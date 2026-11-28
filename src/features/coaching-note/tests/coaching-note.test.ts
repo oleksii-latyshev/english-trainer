@@ -13,7 +13,7 @@ import {
   sayAgainViewAtom,
   secondTryAtom,
 } from '../model/atoms';
-import { cancelSayAgain, startSayAgain } from '../model/controls';
+import { cancelSayAgain, releaseSayAgain, startSayAgain } from '../model/controls';
 import { runtime } from '../model/runtime';
 import { CoachingNoteService } from '../services/coaching-note-service';
 
@@ -244,5 +244,20 @@ describe('say it again', () => {
     cancelSayAgain(registry);
     expect(registry.get(sayAgainActiveAtom)).toBe(false);
     expect(registry.get(sayAgainViewAtom('7:1')).tag).toBe('idle');
+  });
+
+  it('waits while another capture holds the microphone', () => {
+    const registry = opened(aBackend({ coaching: [READY] }));
+    registry.set(captureStateAtom, { tag: 'requesting' });
+    expect(registry.get(sayAgainViewAtom('7:1')).tag).toBe('busy');
+  });
+
+  it('closing the answer being re-spoken cancels it and leaves other attempts alone', () => {
+    const registry = opened(aBackend({ coaching: [READY] }));
+    startSayAgain(registry, TARGET);
+    releaseSayAgain(registry, '7:2');
+    expect(registry.get(sayAgainActiveAtom)).toBe(true);
+    releaseSayAgain(registry, '7:1');
+    expect(registry.get(sayAgainActiveAtom)).toBe(false);
   });
 });

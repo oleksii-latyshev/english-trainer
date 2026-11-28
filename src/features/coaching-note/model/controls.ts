@@ -5,6 +5,7 @@ import {
   stopListening,
   transcribeAgain,
 } from '@/core/answer-capture';
+import { answerKey } from '../helpers/answer-key';
 import type { AnswerTarget } from '../types';
 import { compareFailureAtom, sayAgainTargetAtom } from './atoms';
 
@@ -27,4 +28,9 @@ export function cancelSayAgain(registry: AtomRegistry.AtomRegistry) {
   registry.set(sayAgainTargetAtom, null);
   registry.set(compareFailureAtom, null);
   resetCapture(registry);
+}
+
+export function releaseSayAgain(registry: AtomRegistry.AtomRegistry, key: string) {
+  const target = registry.get(sayAgainTargetAtom);
+  if (target !== null && answerKey(target) === key) cancelSayAgain(registry);
 }

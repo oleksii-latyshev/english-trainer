@@ -171,6 +171,8 @@ sequenceDiagram
     end
     Learner->>UI: Cancel
     UI->>Controls: cancelSayAgain (drops the target, resets capture, interrupts a comparison)
+    Learner->>UI: leaves the card (next answer, another screen)
+    UI->>Controls: releaseSayAgain(key) cancels only when this answer is the target
 ```
 
 The target is the whole better version (`b2_rewrite`), the same text Hear it plays. Rust checks the
@@ -180,6 +182,8 @@ each of the card's words to take, and each corrected fragment (a finding's `impr
 evidence. Days later `features/say-better` runs the same comparison from Mistakes, drawn with the
 same shared `phrase-checks` and `marked-rewrite`.
 
-Only one answer is re-spoken at a time: the other answers' buttons are disabled while one is active.
+Only one answer is re-spoken at a time: the other answers' buttons are disabled while one is active,
+and every button is disabled while another capture (a Talk answer, a retelling round) holds the
+microphone.
 `sayAgainActiveAtom` lets the route lock the turn composer while the write-then-speak review stage
 is open. A comparison lasts for the life of the screen; Rust also saves it (`attempt_comparisons`).

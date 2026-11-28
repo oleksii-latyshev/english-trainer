@@ -1,6 +1,6 @@
 import { RegistryContext, useAtomMount, useAtomValue } from '@effect/atom-react';
 import { Mic, Square } from 'lucide-react';
-import { type ReactNode, useContext } from 'react';
+import { type ReactNode, useContext, useEffect } from 'react';
 import { Button } from '@/shared/ui/button';
 import { Notice } from '@/shared/ui/notice';
 import { PhraseChecks } from '@/shared/ui/phrase-checks';
@@ -8,6 +8,7 @@ import { answerKey } from '../../helpers/answer-key';
 import { sayAgainEffectsAtom, sayAgainViewAtom, secondTryAtom } from '../../model/atoms';
 import {
   cancelSayAgain,
+  releaseSayAgain,
   retryTranscription,
   startSayAgain,
   stopSayAgain,
@@ -62,6 +63,7 @@ export function SayAgain({ target, trailing }: Props) {
   const key = answerKey(target);
   const view = useAtomValue(sayAgainViewAtom(key));
   const comparison = useAtomValue(secondTryAtom(key));
+  useEffect(() => () => releaseSayAgain(registry, key), [registry, key]);
   const isRecording = view.tag === 'requesting' || view.tag === 'capturing';
   const isWorking = isRecording || view.tag === 'transcribing' || view.tag === 'comparing';
 
