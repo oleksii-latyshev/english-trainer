@@ -1,11 +1,16 @@
 use super::{
-    domain::{prompt_for, summarise, RetellResult, RetellRoundInput, ROUND_COUNT},
+    domain::{
+        prompt_for, summarise, PromptInputs, RetellPrompt, RetellResult, RetellRoundInput,
+        RECENT_ANSWER_DAYS, RETOLD_SKIP_DAYS, ROUND_COUNT,
+    },
     error::RetellingError,
     ports::RetellStore,
 };
 use serde::Serialize;
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
+
+const DAY_MS: i64 = 86_400_000;
 
 #[derive(Debug, Clone, PartialEq, Serialize, ts_rs::TS)]
 #[ts(export)]
@@ -32,8 +37,23 @@ impl RetellingService {
         }
     }
 
-    pub fn prompt(&self, offset: u32) -> String {
-        prompt_for((self.now_ms)(), offset).to_string()
+    pub fn prompt(&self, offset: u32) -> RetellPrompt {
+        let now = (self.now_ms)();
+        prompt_for(now, offset, &self.inputs(now))
+    }
+
+    fn inputs(&self, now: i64) -> PromptInputs {
+        PromptInputs {
+            answers: self
+                .store
+                .answered_questions(now - RECENT_ANSWER_DAYS * DAY_MS)
+                .unwrap_or_default(),
+            profile: self.store.profile().unwrap_or_default(),
+            retold: self
+                .store
+                .retold_prompts(now - RETOLD_SKIP_DAYS * DAY_MS)
+                .unwrap_or_default(),
+        }
     }
 
     pub fn finish(
@@ -71,12 +91,17 @@ fn now_ms() -> i64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::retelling::domain::{AnsweredQuestion, RetellProfile, RetellPromptSource};
     use std::sync::Mutex;
 
     #[derive(Clone, Default)]
     struct FakeStore {
         saved: Arc<Mutex<Vec<String>>>,
         knows_session: bool,
+        answers: Vec<AnsweredQuestion>,
+        profile: RetellProfile,
+        retold: Vec<String>,
+        retold_since: Arc<Mutex<Vec<i64>>>,
     }
 
     impl RetellStore for FakeStore {
@@ -87,6 +112,19 @@ mod tests {
 
         fn add_reviewed_round(&self, _: u64) -> Result<bool, RetellingError> {
             Ok(self.knows_session)
+        }
+
+        fn answered_questions(&self, _: i64) -> Result<Vec<AnsweredQuestion>, RetellingError> {
+            Ok(self.answers.clone())
+        }
+
+        fn profile(&self) -> Result<RetellProfile, RetellingError> {
+            Ok(self.profile.clone())
+        }
+
+        fn retold_prompts(&self, since_ms: i64) -> Result<Vec<String>, RetellingError> {
+            self.retold_since.lock().unwrap().push(since_ms);
+            Ok(self.retold.clone())
         }
     }
 
@@ -132,5 +170,31 @@ mod tests {
             ..FakeStore::default()
         };
         assert!(service(known).review_last_round(3).is_ok());
+    }
+
+    #[test]
+    fn the_prompt_comes_from_a_recent_short_answer() {
+        let store = FakeStore {
+            answers: vec![AnsweredQuestion {
+                answered_at: 1_000,
+                question: "Where would you like to travel next?".into(),
+                answer: "Japan.".into(),
+            }],
+            ..FakeStore::default()
+        };
+        let prompt = service(store).prompt(0);
+        assert!(prompt.text.contains("travel next"));
+        assert_eq!(
+            prompt.source,
+            RetellPromptSource::Conversation { answered_at: 1_000 }
+        );
+    }
+
+    #[test]
+    fn a_prompt_retold_in_the_last_week_is_looked_up_from_seven_days_back() {
+        let store = FakeStore::default();
+        let since = store.retold_since.clone();
+        let _ = RetellingService::with_clock(store, || 10 * DAY_MS).prompt(0);
+        assert_eq!(*since.lock().unwrap(), [3 * DAY_MS]);
     }
 }

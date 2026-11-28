@@ -1,15 +1,17 @@
-import { Context, Effect, Layer, Schema } from 'effect';
+import { Context, Effect, Layer } from 'effect';
 import {
   Ipc,
   invokeCommand,
   invokeUnitCommand,
   RetellOutcomeSchema,
+  type RetellPrompt,
+  RetellPromptSchema,
   type RetellRoundInput,
 } from '@/core/ipc';
 import type { RetellFailure, RetellOutcomeView } from '../types';
 
 type RetellServiceShape = {
-  readonly prompt: (offset: number) => Effect.Effect<string, RetellFailure>;
+  readonly prompt: (offset: number) => Effect.Effect<RetellPrompt, RetellFailure>;
   readonly finish: (
     prompt: string,
     rounds: readonly RetellRoundInput[],
@@ -25,7 +27,7 @@ export class RetellService extends Context.Service<RetellService, RetellServiceS
     Effect.gen(function* () {
       const ipc = yield* Ipc;
       return {
-        prompt: (offset) => invokeCommand(ipc, 'get_retell_prompt', Schema.String, { offset }),
+        prompt: (offset) => invokeCommand(ipc, 'get_retell_prompt', RetellPromptSchema, { offset }),
         finish: (prompt, rounds) =>
           invokeCommand(ipc, 'finish_retelling', RetellOutcomeSchema, { prompt, rounds }),
         reviewLastRound: (sessionId) =>

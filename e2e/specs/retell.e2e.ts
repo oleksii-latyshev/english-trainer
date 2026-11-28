@@ -21,6 +21,7 @@ async function beginRetelling({ app, start, retell, tauri }: Scene) {
   await retell.openFromStart.click();
   await expect(retell.heading).toBeVisible();
   await expect(retell.page.getByText(retellPrompt)).toBeVisible();
+  await expect(retell.page.getByText('From your profile')).toBeVisible();
   await retell.anotherPrompt.click();
   await expect
     .poll(async () => (await tauri.calls('get_retell_prompt')).map((call) => call.args.offset))
