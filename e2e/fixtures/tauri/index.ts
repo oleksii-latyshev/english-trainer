@@ -12,6 +12,7 @@ import { MistakesBackend } from './mistakes';
 import { NaturalVoiceBackend } from './natural-voice';
 import { PersonalProfileBackend } from './personal-profile';
 import { PlannerBackend } from './planner';
+import { ProgressBackend } from './progress';
 import { RescueBackend } from './rescue';
 import { ReviewBackend } from './review-backend';
 import { SessionBackend } from './session';
@@ -30,6 +31,7 @@ export class FakeBackend {
   readonly mistakeRun: MistakeRunBackend;
   readonly activity: SpeakingActivityBackend;
   readonly growth: EvaGrowthBackend;
+  readonly progress: ProgressBackend;
   readonly profile: PersonalProfileBackend;
   readonly speech: SpeechBackend;
   readonly translation: TranslationBackend;
@@ -55,6 +57,7 @@ export class FakeBackend {
     this.mistakeRun = new MistakeRunBackend(page);
     this.activity = new SpeakingActivityBackend(page);
     this.growth = new EvaGrowthBackend(page);
+    this.progress = new ProgressBackend(page);
     this.profile = new PersonalProfileBackend(page);
     this.speech = new SpeechBackend(page);
     this.translation = new TranslationBackend(page);
@@ -95,6 +98,7 @@ export class FakeBackend {
     await this.mistakeRun.install();
     await this.activity.install();
     await this.growth.install();
+    await this.progress.install();
     await this.profile.install();
     await this.review.install();
     await this.liveReview.install();

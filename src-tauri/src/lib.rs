@@ -11,6 +11,7 @@ mod mistakes;
 mod persistence;
 mod personal_profile;
 mod platform;
+mod progress;
 mod providers;
 mod setup;
 mod speaking_activity;
@@ -214,6 +215,9 @@ pub fn run() {
             app.manage(speaking_activity::SpeakingActivityService::new(
                 speaking_activity::SessionActivityStore::new(sessions.clone()),
             ));
+            app.manage(progress::ProgressService::new(
+                progress::SessionProgressStore::new(sessions.clone()),
+            ));
             app.manage(eva_growth::EvaGrowthService::new(
                 eva_growth::SessionGrowthStore::new(sessions.clone()),
             ));
@@ -303,6 +307,7 @@ pub fn run() {
             api_usage::commands::get_api_usage,
             speaking_activity::commands::get_speaking_activity,
             eva_growth::commands::get_eva_growth,
+            progress::commands::get_progress,
             mistakes::commands::list_mistake_groups,
             mistakes::commands::get_mistake,
             mistakes::commands::get_rule_card,

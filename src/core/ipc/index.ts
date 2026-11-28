@@ -107,6 +107,7 @@ export {
   TurnCoachingSchema,
   TurnFeedbackSchema,
 } from './schemas/practice-session';
+export { ProgressSchema } from './schemas/progress';
 export { RescueResponseSchema } from './schemas/rescue';
 export {
   MemoryRecallResultSchema,

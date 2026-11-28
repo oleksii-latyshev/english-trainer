@@ -48,7 +48,7 @@ impl SessionStats {
             .map(|ms| self.spoken_words as f64 / (ms as f64 / MS_PER_MINUTE))
     }
 
-    fn average_answer_words(&self) -> Option<f64> {
+    pub fn average_answer_words(&self) -> Option<f64> {
         (self.answer_count > 0).then(|| self.answer_words as f64 / self.answer_count as f64)
     }
 }
