@@ -41,12 +41,28 @@ pub struct OwnUse {
     pub phrase: String,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CorrectUseSource {
+    SteeredAnswer,
+    PracticeAttempt,
+}
+
+/// A learner's own words in which a rule was used correctly, oldest first within its source.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CorrectUse {
+    pub rule_key: String,
+    pub source: CorrectUseSource,
+    pub date: String,
+    pub text: String,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ProgressData {
     pub week_starts: Vec<String>,
     pub sessions: Vec<ProgressSession>,
     pub mistakes: Vec<MistakeEvent>,
     pub own_uses: Vec<OwnUse>,
+    pub correct_uses: Vec<CorrectUse>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
@@ -54,6 +70,13 @@ pub struct ProgressData {
 pub struct RuleExample {
     pub said: String,
     pub more_natural: String,
+    pub date: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
+pub struct RuleAfter {
+    pub said: String,
     pub date: String,
 }
 
@@ -65,6 +88,7 @@ pub struct RuleChange {
     pub recent_per_100_words: f64,
     pub weeks_seen: u32,
     pub example: RuleExample,
+    pub after: Option<RuleAfter>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]

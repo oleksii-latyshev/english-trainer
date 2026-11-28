@@ -793,6 +793,11 @@ practice left out). A week without such a session is a gap (`null`), never a zer
 - **Easier lately**: the rule with the largest drop between the first and the last four weeks (at least
   two mistakes in the first four). **Still comes back**: the other rule seen in the most weeks (at least
   three). "Something else" is never named. Each carries one real wording and its more natural form.
+  Easier lately also carries an optional **after**: the latest later answer of the learner's own that
+  used the rule correctly. First choice is a turn that followed a `turn_steering` row of kind `rule`
+  for that rule, has a `turn_feedback` row (coached) and no `mistake_occurrences` row of that rule;
+  else the latest `mistake_attempts` row with `outcome = 'pass'`, `input = 'spoken'` and step 3 or 4
+  in a `mistake_runs` run of kind `rule` for it. The text is the whole answer cut at 220 characters.
 - **Words in your own speech**: saved phrases used on the learner's own in a session (an independent
   success as in §9.2), counted once per phrase per week, and the latest three with their date.
 - **Everyday words**: the habit words of `top_habits`, each with its weekly rate; a week under 50 words

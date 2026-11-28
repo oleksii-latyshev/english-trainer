@@ -19,6 +19,7 @@ type RuleChangeSeed = {
   recent_per_100_words: number;
   weeks_seen: number;
   example: { said: string; more_natural: string; date: string };
+  after: { said: string; date: string } | null;
 };
 
 const WEEK_STARTS = [
@@ -56,6 +57,7 @@ export const steadyProgress: ProgressSeed = {
         more_natural: 'I bought a car yesterday',
         date: '2026-09-15',
       },
+      after: { said: 'I bought a new car last week', date: '2026-11-04' },
     },
     recurring: {
       title: 'Prepositions',
@@ -67,6 +69,7 @@ export const steadyProgress: ProgressSeed = {
         more_natural: 'I agree with you',
         date: '2026-11-03',
       },
+      after: null,
     },
   },
   own_speech: {

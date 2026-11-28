@@ -1,7 +1,9 @@
 use crate::conversation::SessionStore;
 use crate::learning::infra::sqlite::independent_sessions_by_phrase;
 use crate::progress::{
-    domain::{MistakeEvent, OwnUse, ProgressData, ProgressSession, WEEKS},
+    domain::{
+        CorrectUse, CorrectUseSource, MistakeEvent, OwnUse, ProgressData, ProgressSession, WEEKS,
+    },
     error::ProgressError,
     ports::ProgressStore,
 };
@@ -154,6 +156,62 @@ fn read_own_uses(connection: &Connection) -> rusqlite::Result<Vec<OwnUse>> {
     Ok(uses)
 }
 
+/// Answers Eva steered toward a rule that coaching has reviewed and found no mistake of that rule
+/// in. An answer without a feedback row is still waiting for coaching and says nothing yet.
+fn read_steered_clean_answers(connection: &Connection) -> rusqlite::Result<Vec<CorrectUse>> {
+    let mut statement = connection.prepare(
+        "SELECT m.rule_key, date(s.started_at / 1000, 'unixepoch', 'localtime'), t.user_transcript
+         FROM turn_steering st
+         JOIN mistakes m ON m.id = st.item_id
+         JOIN turns t ON t.session_id = st.session_id AND t.sequence = st.sequence + 1
+         JOIN turn_feedback f ON f.session_id = t.session_id AND f.sequence = t.sequence
+         JOIN sessions s ON s.id = t.session_id
+         WHERE st.item_type = 'rule' AND m.rule_key IS NOT NULL
+           AND s.ended_at IS NOT NULL AND s.is_mistake_practice = 0
+           AND NOT EXISTS (
+               SELECT 1 FROM mistake_occurrences o JOIN mistakes found ON found.id = o.mistake_id
+               WHERE o.session_id = t.session_id AND o.sequence = t.sequence
+                 AND found.rule_key = m.rule_key)
+         ORDER BY t.session_id, t.sequence",
+    )?;
+    let rows = statement.query_map([], |row| {
+        Ok(CorrectUse {
+            rule_key: row.get(0)?,
+            source: CorrectUseSource::SteeredAnswer,
+            date: row.get(1)?,
+            text: row.get(2)?,
+        })
+    })?;
+    rows.collect()
+}
+
+/// Spoken attempts that passed in a run practising one rule, on the steps where the learner writes
+/// the sentence themselves (rewrite and a situation), never a gap fill or a choice.
+fn read_passed_practice_attempts(connection: &Connection) -> rusqlite::Result<Vec<CorrectUse>> {
+    let mut statement = connection.prepare(
+        "SELECT r.rule_key, date(a.created_at / 1000, 'unixepoch', 'localtime'), a.answer
+         FROM mistake_attempts a JOIN mistake_runs r ON r.id = a.run_id
+         WHERE r.kind = 'rule' AND r.rule_key IS NOT NULL
+           AND a.input = 'spoken' AND a.outcome = 'pass' AND a.step IN (3, 4)
+         ORDER BY a.created_at, a.id",
+    )?;
+    let rows = statement.query_map([], |row| {
+        Ok(CorrectUse {
+            rule_key: row.get(0)?,
+            source: CorrectUseSource::PracticeAttempt,
+            date: row.get(1)?,
+            text: row.get(2)?,
+        })
+    })?;
+    rows.collect()
+}
+
+fn read_correct_uses(connection: &Connection) -> rusqlite::Result<Vec<CorrectUse>> {
+    let mut uses = read_steered_clean_answers(connection)?;
+    uses.extend(read_passed_practice_attempts(connection)?);
+    Ok(uses)
+}
+
 fn read_progress(connection: &Connection, now_ms: i64) -> rusqlite::Result<ProgressData> {
     let mut sessions = read_sessions(connection, now_ms)?;
     sessions.retain(|session| session.weeks_ago < WEEKS);
@@ -163,6 +221,7 @@ fn read_progress(connection: &Connection, now_ms: i64) -> rusqlite::Result<Progr
         sessions,
         mistakes: read_mistakes(connection)?,
         own_uses: read_own_uses(connection)?,
+        correct_uses: read_correct_uses(connection)?,
     })
 }
 
@@ -263,5 +322,108 @@ mod tests {
         assert_eq!(mistakes[0].said, "I have went");
         assert_eq!(mistakes[0].more_natural, "I have gone");
         assert_eq!(mistakes[0].rule_key, "past_simple_vs_present_perfect");
+    }
+
+    fn insert_rule_mistake(connection: &Connection, key: &str, rule: &str) -> i64 {
+        connection
+            .execute(
+                "INSERT INTO mistakes (normalized_key, category, original_example, corrected_example, explanation, last_seen_at, next_review_at, rule_key)
+                 VALUES (?1, 'grammar', 'said', 'natural', 'why', 0, 0, ?2)",
+                rusqlite::params![key, rule],
+            )
+            .unwrap();
+        connection.last_insert_rowid()
+    }
+
+    fn steer(connection: &Connection, session: i64, sequence: i64, mistake: i64) {
+        connection
+            .execute(
+                "INSERT INTO turn_steering (session_id, sequence, item_type, item_id) VALUES (?1, ?2, 'rule', ?3)",
+                rusqlite::params![session, sequence, mistake],
+            )
+            .unwrap();
+    }
+
+    fn coach(connection: &Connection, session: i64, sequence: i64) {
+        connection
+            .execute(
+                "INSERT INTO turn_feedback (session_id, sequence, feedback_json) VALUES (?1, ?2, '{}')",
+                rusqlite::params![session, sequence],
+            )
+            .unwrap();
+    }
+
+    fn found(connection: &Connection, mistake: i64, session: i64, sequence: i64) {
+        connection
+            .execute(
+                "INSERT INTO mistake_occurrences (mistake_id, session_id, sequence, created_at) VALUES (?1, ?2, ?3, 0)",
+                rusqlite::params![mistake, session, sequence],
+            )
+            .unwrap();
+    }
+
+    #[test]
+    fn only_coached_steered_answers_without_a_mistake_of_that_rule_count_as_correct() {
+        let mut database = SessionDatabase::open_in_memory().unwrap();
+        let connection = database.connection_mut();
+        let session = insert_session(connection, NOW, "voice", false);
+        for sequence in 1..=7 {
+            insert_turn(connection, session, sequence, &format!("answer {sequence}"));
+        }
+        let articles = insert_rule_mistake(connection, "a", "articles");
+        let prepositions = insert_rule_mistake(connection, "p", "prepositions");
+        steer(connection, session, 1, articles);
+        coach(connection, session, 2);
+        steer(connection, session, 2, articles);
+        coach(connection, session, 3);
+        found(connection, articles, session, 3);
+        steer(connection, session, 3, articles);
+        coach(connection, session, 4);
+        found(connection, prepositions, session, 4);
+        steer(connection, session, 4, articles);
+        steer(connection, session, 5, articles);
+        coach(connection, session, 6);
+
+        let uses = read_steered_clean_answers(connection).unwrap();
+
+        let answers: Vec<&str> = uses.iter().map(|used| used.text.as_str()).collect();
+        assert_eq!(answers, ["answer 2", "answer 4", "answer 6"]);
+        assert!(uses.iter().all(|used| used.rule_key == "articles"));
+        assert_eq!(uses[0].date, "2026-10-08");
+    }
+
+    #[test]
+    fn only_passed_spoken_attempts_on_writing_steps_of_a_rule_run_count_as_correct() {
+        let mut database = SessionDatabase::open_in_memory().unwrap();
+        let connection = database.connection_mut();
+        connection
+            .execute_batch(
+                "INSERT INTO mistake_runs (kind, rule_key, items_json, created_at) VALUES ('rule', 'articles', '[]', 0);
+                 INSERT INTO mistake_runs (kind, rule_key, items_json, created_at) VALUES ('due', NULL, '[]', 0);",
+            )
+            .unwrap();
+        let attempts = [
+            (1, 3, "spoken", "pass", "I bought a car."),
+            (1, 3, "typed", "pass", "typed"),
+            (1, 3, "spoken", "miss", "missed"),
+            (1, 2, "spoken", "pass", "a choice"),
+            (2, 3, "spoken", "pass", "other run"),
+        ];
+        for (index, (run, step, input, outcome, answer)) in attempts.into_iter().enumerate() {
+            let mistake = insert_rule_mistake(connection, &format!("m{index}"), "articles");
+            connection
+                .execute(
+                    "INSERT INTO mistake_attempts (mistake_id, run_id, step, input, answer, outcome, checked_by, created_at)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'local', ?7)",
+                    rusqlite::params![mistake, run, step, input, answer, outcome, 1_000 * (index as i64 + 1)],
+                )
+                .unwrap();
+        }
+
+        let uses = read_passed_practice_attempts(connection).unwrap();
+
+        assert_eq!(uses.len(), 1);
+        assert_eq!(uses[0].text, "I bought a car.");
+        assert_eq!(uses[0].rule_key, "articles");
     }
 }
