@@ -781,6 +781,25 @@ mistake of that rule returns to step 1, due now; fixed ones stay fixed. Idempote
 `finish_mistake_run(run_id)`, `archive_mistake(id)`, `retry_mistake_lesson(id)`. Rust emits
 `mistakes-updated` after a lesson batch or a background check.
 
+### 9.5 Progress
+
+`get_progress` reads the saved sessions and mistakes; nothing is stored apart from them, there is no AI
+call and it is never on the turn path. Rust owns every rule (context `progress`). It covers the last
+eight local calendar weeks (Monday first, the current one included), only finished conversations (mistake
+practice left out). A week without such a session is a gap (`null`), never a zero.
+
+- **Mistakes per 100 words**: `mistake_occurrences` with a rule over the words in the learner's answers
+  of that week, with the per-100 rate of the habits (`learning/habits.rs`).
+- **Easier lately**: the rule with the largest drop between the first and the last four weeks (at least
+  two mistakes in the first four). **Still comes back**: the other rule seen in the most weeks (at least
+  three). "Something else" is never named. Each carries one real wording and its more natural form.
+- **Words in your own speech**: saved phrases used on the learner's own in a session (an independent
+  success as in §9.2), counted once per phrase per week, and the latest three with their date.
+- **Everyday words**: the habit words of `top_habits`, each with its weekly rate; a week under 50 words
+  is a gap.
+- **Speaking**: whole minutes of `active_duration_ms` (text chat excluded) and the average answer length
+  of the wrap-up stats.
+
 ## 10. IPC
 
 - Every Rust type crossing `invoke()` has a TypeScript counterpart updated in the same commit (the
@@ -801,7 +820,7 @@ mistake of that rule returns to step 1, due now; fixed ones stay fixed. Idempote
     `cancel_speech_model_download`. Failures are `TranscriptionError` or `ProviderError` values.
   - Settings and setup: `get_setup_diagnostics`, `get_ai_settings`, `save_ai_settings`,
     `set_dock_icon`, `get_api_usage`, `get_speaking_activity` (minutes spoken per local day over the last
-    190 days, from `sessions.active_duration_ms`, text chat excluded), `get_eva_growth` (§9.3), `prewarm_conversation_provider`, Gemini key commands (§5.1),
+    190 days, from `sessions.active_duration_ms`, text chat excluded), `get_eva_growth` (§9.3), `get_progress` (§9.5), `prewarm_conversation_provider`, Gemini key commands (§5.1),
     translation commands (§7.3), profile commands (§7).
   - Practice: `generate_follow_up`, `start_practice_session`, `get_active_practice_session`,
     `send_practice_turn`, `cancel_practice_reply`, `get_practice_dialogue`, `finish_practice_session`,

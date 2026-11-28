@@ -285,9 +285,9 @@ Seeing a better version once does not make it stick; saying it again from memory
 **Say it better** runs the Debrief's review across all conversations to consolidate it.
 
 - **Which answers:** a run holds up to five answers from conversations before today whose coaching
-  has a better version and at least one word to take or corrected fragment. An answer whose words
-  to take the usage review already saw the learner use on their own comes first, if it is still due;
-  the rest follow, the longest waiting first. The action is off while no answer is due.
+  has a better version and at least one word to take or corrected fragment. The longest waiting
+  come first; an answer whose words to take the usage review already saw the learner use on their
+  own comes last, since those words are already in use. The action is off while no answer is due.
 - **A card:** shows Eva's question and what the learner said. The learner says a better version
   aloud first, from memory ("Say your answer again, a bit better"). Only then does the card show
   "Here is the version to keep", with the changed words marked, and the two lists of §7 (words to

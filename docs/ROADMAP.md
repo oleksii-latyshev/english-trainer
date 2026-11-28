@@ -72,7 +72,7 @@ Ordered by expected value; start only with real usage data.
 1. **Avatar** — 2D Eva animated by real audio, later 3D with lip-sync driven by the natural voice's
    PCM; experimental own character (Rive/Lottie, ten states, fallback to Eva) in Settings › Eva.
 2. **Interview packs** — structured mock interviews on the Talk screen.
-3. **Progress view** — weekly trends with examples from real answers.
+3. **Progress view** — built: a Progress entry in the sidebar with the last eight weeks from local data: mistakes per 100 words with the rule that eased and the one that keeps coming back (each with a real wording), saved words used on the learner's own, everyday-word rates, minutes spoken and answer length. Weeks without a conversation are gaps. Open: a before/after pair from two answers (today the second half is the more natural form).
 4. **Eva check-ins, menu-bar quick practice and widgets** — opt-in floating panel with one
    spontaneous question (30–90 s answer), frequency and quiet hours, never over full-screen apps or
    Focus, no guilt mechanics.

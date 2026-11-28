@@ -59,8 +59,8 @@ pub fn due_count(candidates: &[Candidate], today: i64) -> usize {
         .count()
 }
 
-/// Up to five due answers. Answers whose words the usage review already saw on the learner's own
-/// come first, then the ones waiting longest.
+/// Up to five due answers, the ones waiting longest first. Answers whose words the usage review
+/// already saw on the learner's own come last: those words are already being used.
 pub fn pick(candidates: Vec<Candidate>, today: i64) -> Vec<Candidate> {
     let mut due: Vec<Candidate> = candidates
         .into_iter()
@@ -68,7 +68,7 @@ pub fn pick(candidates: Vec<Candidate>, today: i64) -> Vec<Candidate> {
         .collect();
     due.sort_by_key(|candidate| {
         (
-            !candidate.has_win,
+            candidate.has_win,
             candidate.review(today).due_day,
             candidate.session_id,
             candidate.sequence,
@@ -136,7 +136,7 @@ mod tests {
     }
 
     #[test]
-    fn a_run_takes_five_wins_first_then_the_longest_waiting() {
+    fn a_run_takes_the_longest_waiting_and_leaves_wins_last() {
         let mut candidates: Vec<Candidate> = (1..=7)
             .map(|id| candidate(id, &format!("phrase {id}")))
             .collect();
@@ -149,7 +149,7 @@ mod tests {
             .iter()
             .map(|candidate| candidate.session_id)
             .collect();
-        assert_eq!(ids, [6, 7, 1, 2, 3]);
+        assert_eq!(ids, [7, 1, 2, 3, 4]);
     }
 
     #[test]

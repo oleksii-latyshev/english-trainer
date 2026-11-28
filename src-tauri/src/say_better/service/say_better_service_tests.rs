@@ -97,7 +97,7 @@ fn an_empty_answer_and_a_foreign_answer_are_rejected() {
 }
 
 #[test]
-fn answers_with_a_usage_win_come_first() {
+fn answers_with_a_usage_win_come_last() {
     let h = harness();
     let plain = h.add_answer(2, "Plain?", "I did it", "get by");
     let won = h.add_answer(5, "Won?", "I did it", "carry on");
@@ -108,6 +108,6 @@ fn answers_with_a_usage_win_come_first() {
             .iter()
             .map(|card| card.session_id)
             .collect::<Vec<_>>(),
-        [won, plain]
+        [plain, won]
     );
 }

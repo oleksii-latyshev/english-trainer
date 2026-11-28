@@ -1,0 +1,88 @@
+export type ProgressSeed = {
+  week_starts: string[];
+  mistakes: {
+    per_100_words: (number | null)[];
+    improved: RuleChangeSeed | null;
+    recurring: RuleChangeSeed | null;
+  };
+  own_speech: {
+    per_week: (number | null)[];
+    latest: { phrase: string; date: string }[];
+  };
+  habits: { word: string; per_100_words: (number | null)[] }[];
+  speaking: { minutes: (number | null)[]; average_answer_words: (number | null)[] };
+};
+
+type RuleChangeSeed = {
+  title: string;
+  earlier_per_100_words: number;
+  recent_per_100_words: number;
+  weeks_seen: number;
+  example: { said: string; more_natural: string; date: string };
+};
+
+const WEEK_STARTS = [
+  '2026-09-14',
+  '2026-09-21',
+  '2026-09-28',
+  '2026-10-05',
+  '2026-10-12',
+  '2026-10-19',
+  '2026-10-26',
+  '2026-11-02',
+];
+
+const noWeeks = WEEK_STARTS.map(() => null);
+
+export const emptyProgress: ProgressSeed = {
+  week_starts: WEEK_STARTS,
+  mistakes: { per_100_words: noWeeks, improved: null, recurring: null },
+  own_speech: { per_week: noWeeks, latest: [] },
+  habits: [],
+  speaking: { minutes: noWeeks, average_answer_words: noWeeks },
+};
+
+export const steadyProgress: ProgressSeed = {
+  week_starts: WEEK_STARTS,
+  mistakes: {
+    per_100_words: [6.5, 5.8, null, 4.2, 3.9, null, 3.1, 2.4],
+    improved: {
+      title: 'Articles',
+      earlier_per_100_words: 2.5,
+      recent_per_100_words: 0.8,
+      weeks_seen: 5,
+      example: {
+        said: 'I bought car yesterday',
+        more_natural: 'I bought a car yesterday',
+        date: '2026-09-15',
+      },
+    },
+    recurring: {
+      title: 'Prepositions',
+      earlier_per_100_words: 1.2,
+      recent_per_100_words: 1.1,
+      weeks_seen: 6,
+      example: {
+        said: 'I am agree with you',
+        more_natural: 'I agree with you',
+        date: '2026-11-03',
+      },
+    },
+  },
+  own_speech: {
+    per_week: [0, 1, null, 1, 2, null, 2, 3],
+    latest: [
+      { phrase: 'figure out', date: '2026-11-03' },
+      { phrase: 'carry on', date: '2026-10-28' },
+      { phrase: 'most of', date: '2026-10-15' },
+    ],
+  },
+  habits: [
+    { word: 'really', per_100_words: [4.1, 3.6, null, 3.0, 2.8, null, 2.2, 1.9] },
+    { word: 'very', per_100_words: [3.0, null, null, 2.5, 2.4, null, 2.0, 1.5] },
+  ],
+  speaking: {
+    minutes: [8, 12, null, 15, 18, null, 20, 24],
+    average_answer_words: [14.2, 15.8, null, 18.1, 19.4, null, 22.0, 23.5],
+  },
+};
