@@ -3,6 +3,7 @@ import { Volume2 } from 'lucide-react';
 import { type ReactNode, useContext } from 'react';
 import { createPlayback } from '@/core/speech';
 import { Button } from '@/shared/ui/button';
+import { MarkedRewrite } from '@/shared/ui/marked-rewrite';
 import type { DebriefCard } from '../../helpers/debrief-cards';
 import { findingGroups, reasonLine } from '../../helpers/debrief-findings';
 import { offeredWord } from '../../helpers/offered-word';
@@ -10,7 +11,6 @@ import { reviewView } from '../../helpers/review-view';
 import { winLine } from '../../helpers/win-line';
 import type { DebriefWord, TurnFeedback } from '../../types';
 import { AnswerReview } from '../answer-review';
-import { MarkedRewrite } from '../marked-rewrite';
 import { SayAgain } from '../say-again';
 
 type Props = {

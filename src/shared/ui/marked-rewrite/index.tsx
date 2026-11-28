@@ -1,4 +1,4 @@
-import { highlightRewrite } from '../../helpers/rewrite-diff';
+import { highlightRewrite } from '@/shared/helpers/rewrite-diff';
 
 type Props = {
   transcript: string;

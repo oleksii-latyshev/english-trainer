@@ -23,8 +23,6 @@ export type Habit = ReviewedConversation['habits'][number];
 
 export type AttemptComparison = typeof AttemptComparisonSchema.Type;
 
-export type PhraseCheck = AttemptComparison['words_to_take'][number];
-
 export type ReviewedConversation = typeof PracticeDialogueSchema.Type;
 
 export type CoachingNoteFailure = IpcError | IpcDecodeError;

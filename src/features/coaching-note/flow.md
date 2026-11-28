@@ -177,7 +177,8 @@ The target is the whole better version (`b2_rewrite`), the same text Hear it pla
 local transcript phrase by phrase with `learning::contains_phrase` (`conversation/domain/retry_check.rs`):
 each of the card's words to take, and each corrected fragment (a finding's `improved`, an upgrade's
 `improved`, a gap word). There is no score. A retry is cued practice: it changes no Memory status or
-evidence.
+evidence. Days later `features/say-better` runs the same comparison from Mistakes, drawn with the
+same shared `phrase-checks` and `marked-rewrite`.
 
 Only one answer is re-spoken at a time: the other answers' buttons are disabled while one is active.
 `sayAgainActiveAtom` lets the route lock the turn composer while the write-then-speak review stage

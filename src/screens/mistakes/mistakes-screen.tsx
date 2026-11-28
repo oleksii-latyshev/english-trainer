@@ -4,6 +4,7 @@ import {
   OverviewLine,
   PracticeActions,
 } from '@/features/mistake-library';
+import { SayBetterAction } from '@/features/say-better';
 import type { MistakeCardScreenProps, MistakesScreenProps } from './types';
 
 export function MistakesScreen({
@@ -14,6 +15,7 @@ export function MistakesScreen({
   onTalkItThrough,
   onOpenMistake,
   onPractise,
+  onSayBetter,
 }: MistakesScreenProps) {
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-6">
@@ -25,6 +27,7 @@ export function MistakesScreen({
         <div className="max-narrow:ml-0 ml-auto">
           <PracticeActions
             blockedReason={talkBlockedReason}
+            extra={<SayBetterAction onStart={onSayBetter} />}
             error={talkError}
             isStarting={isStartingTalk}
             isStartingRun={isStartingRun}
