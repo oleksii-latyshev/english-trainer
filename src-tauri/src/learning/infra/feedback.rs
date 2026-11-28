@@ -66,7 +66,8 @@ pub(crate) fn save_turn_feedback(
 
     let mut reused_same_observation = false;
     let mut had_feedback_relapse = false;
-    if let Some(focus) = feedback.focus_feedback.first() {
+    let keeps_mistakes = session_mode != crate::persistence::retelling::RETELLING_MODE;
+    if let Some(focus) = feedback.focus_feedback.first().filter(|_| keeps_mistakes) {
         let normalized_key = mistake_normalized_key(&focus.category, &focus.improved);
         let category_str = match focus.category {
             FocusCategory::Grammar => "grammar",

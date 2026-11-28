@@ -52,6 +52,7 @@ export function startListening(registry: AtomRegistry.AtomRegistry, request: Lis
       mode: request.mode,
       discardPreRoll: assistantWasSpeaking,
       keepsPreRoll: request.keepsPreRoll,
+      untilStopped: request.untilStopped,
     });
   });
 }

@@ -91,7 +91,7 @@ function watchTurns(watch: Watch, hold: Ref.Ref<boolean>, extraPauseMs: Ref.Ref<
             ),
           )
         : Effect.gen(function* () {
-            if (!registry.get(conversationFlowAtom).handsFree) return;
+            if (watch.request.untilStopped || !registry.get(conversationFlowAtom).handsFree) return;
             yield* Ref.set(watch.endedByPause, true);
             Deferred.doneUnsafe(watch.stopped, Effect.succeed('stop'));
           }),

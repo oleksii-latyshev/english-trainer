@@ -15,6 +15,7 @@ TalkStartScreen
                 LengthChoice + StartBar   otherwise
                 StartError            when starting failed
   right column  WarmupCard            when review data is ready
+                RetellCard            when no conversation is open; opens /retell
                 UsualMistakesCard     when a rule has mistakes; opens Mistakes
                 WeekCard              minutes spoken this week
 ```
@@ -56,3 +57,4 @@ sequenceDiagram
 | Continue | `startOrResumePractice` in the open conversation |
 | Review now | `/memory` |
 | Practice 5 questions | `startMistakePractice` (F12), then `/conversation` |
+| Start retelling | `/retell` (the retell-drill feature) |

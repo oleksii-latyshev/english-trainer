@@ -14,6 +14,7 @@ import { PersonalProfileBackend } from './personal-profile';
 import { PlannerBackend } from './planner';
 import { ProgressBackend } from './progress';
 import { RescueBackend } from './rescue';
+import { RetellBackend } from './retell';
 import { ReviewBackend } from './review-backend';
 import { SayBetterBackend } from './say-better';
 import { SessionBackend } from './session';
@@ -46,6 +47,7 @@ export class FakeBackend {
   readonly spokenRecall: SpokenRecallBackend;
   readonly streaming: StreamingBackend;
   readonly rescue: RescueBackend;
+  readonly retell: RetellBackend;
   readonly naturalVoice: NaturalVoiceBackend;
   aiSettingsSeed: AiSettingsOptions = {};
   speechSettingsSeed: SpeechSettingsOptions | null = null;
@@ -73,6 +75,7 @@ export class FakeBackend {
     this.spokenRecall = new SpokenRecallBackend(page);
     this.streaming = new StreamingBackend(page);
     this.rescue = new RescueBackend(page);
+    this.retell = new RetellBackend(page);
     this.naturalVoice = new NaturalVoiceBackend(page);
   }
 
@@ -112,6 +115,7 @@ export class FakeBackend {
     await this.spokenRecall.install();
     await this.streaming.install();
     await this.rescue.install();
+    await this.retell.install();
     await this.naturalVoice.install();
     await this.speech.install();
     await installAiSettings(this.page, this.aiSettingsSeed);

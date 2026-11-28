@@ -3,7 +3,7 @@
 
 use super::normalization::normalize_phrase;
 use serde::Serialize;
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 /// Sessions read for the trend: the most recent ones that were long enough.
 pub const TREND_SESSIONS: usize = 5;
@@ -116,6 +116,48 @@ impl SessionTokens {
     fn count_of(&self, forms: &[String]) -> usize {
         forms.iter().map(|form| self.occurrences(form)).sum()
     }
+}
+
+/// The plain words that fill a pause rather than carry content, by their label in `PLAIN_WORDS`.
+const FILLER_LABELS: &[&str] = &[
+    "really",
+    "basically",
+    "actually",
+    "just",
+    "like",
+    "so",
+    "very",
+];
+
+/// How many of the text's words are fillers, per 100 words; `None` for text without words.
+pub fn filler_rate(text: &str) -> Option<f64> {
+    let tokens = SessionTokens::new(text);
+    if tokens.words() == 0 {
+        return None;
+    }
+    let fillers: usize = PLAIN_WORDS
+        .iter()
+        .filter(|(label, _)| FILLER_LABELS.contains(label))
+        .map(|(_, forms)| {
+            let forms: Vec<String> = forms.iter().map(|form| (*form).to_string()).collect();
+            tokens.count_of(&forms)
+        })
+        .sum();
+    Some(one_decimal(rate(fillers, tokens.words())))
+}
+
+/// The distinct words of the text that carry its content: not a listed plain word, not a
+/// stopword and not a short word, with a plural folded into its singular.
+pub fn content_words(text: &str) -> BTreeSet<String> {
+    SessionTokens::new(text)
+        .tokens
+        .into_iter()
+        .filter(|token| is_candidate(token))
+        .map(|token| match token.strip_suffix('s') {
+            Some(singular) if singular.len() >= MIN_WORD_LETTERS => singular.to_string(),
+            _ => token,
+        })
+        .collect()
 }
 
 pub fn rate(count: usize, words: usize) -> f64 {

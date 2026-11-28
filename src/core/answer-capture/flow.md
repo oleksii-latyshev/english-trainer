@@ -45,6 +45,9 @@ sequenceDiagram
     end
 ```
 
+A request with `untilStopped` ignores the turn detector's end pause, so a long retelling ends only
+when the caller stops it.
+
 ## Cancel, reset, rescue
 
 `cancelListening` interrupts `listenAtom`, which closes the capture scope and releases the

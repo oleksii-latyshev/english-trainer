@@ -19,6 +19,7 @@ mod learning_targets;
 pub(crate) use learning_targets::SteeringKind;
 pub(crate) use learning_targets::TargetKey;
 mod mistake_practice;
+pub(crate) mod retelling;
 mod schema;
 pub(crate) mod session_metadata;
 pub(crate) mod session_wrapup;
@@ -29,7 +30,7 @@ mod translation_settings;
 mod usage_wins;
 use std::path::Path;
 
-pub(crate) const SCHEMA_VERSION: i64 = 29;
+pub(crate) const SCHEMA_VERSION: i64 = 30;
 
 fn stored_turn(row: &rusqlite::Row<'_>) -> rusqlite::Result<StoredTurn> {
     let provider: Option<String> = row.get(3)?;

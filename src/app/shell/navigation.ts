@@ -1,6 +1,7 @@
 import { Bookmark, MessageCircle, Settings, Sparkles, TrendingUp } from 'lucide-react';
 import type React from 'react';
 import { PROGRESS_PATH } from '@/screens/progress';
+import { RETELL_PATH } from '@/screens/retell';
 import { EVA_SETTINGS_PATH } from '@/screens/settings';
 
 export type NavEntry = {
@@ -20,7 +21,7 @@ export const NAVIGATION: NavEntry[] = [
     path: '/',
     label: 'Talk',
     icon: MessageCircle,
-    matches: ['/', '/conversation', '/summary', '/conversations'],
+    matches: ['/', '/conversation', '/summary', '/conversations', RETELL_PATH],
   },
   { path: '/mistakes', label: 'Mistakes', icon: Sparkles, matches: ['/mistakes'], due: 'mistakes' },
   {

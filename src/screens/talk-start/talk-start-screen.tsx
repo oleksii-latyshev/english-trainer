@@ -12,6 +12,7 @@ import {
   TopicChoice,
   toPracticeOptions,
 } from '@/features/practice-setup';
+import { RetellCard } from '@/features/retell-drill';
 import { canOfferWarmup, startsWithWarmup, WarmupCard } from '@/features/review-warmup';
 import { ResumeCard } from '@/features/session-resume';
 import { ActivityCard, WeekCard } from '@/features/speaking-activity';
@@ -29,6 +30,7 @@ export function TalkStartScreen({
   onContinue,
   onOpenMemory,
   onOpenMistakes,
+  onOpenRetell,
   onOpenConversation,
   onSeeAllConversations,
 }: TalkStartScreenProps) {
@@ -105,6 +107,7 @@ export function TalkStartScreen({
             warmupFirst={warmupFirst}
           />
         )}
+        {!openSession && <RetellCard onOpen={onOpenRetell} />}
         <UsualMistakesCard onOpen={onOpenMistakes} />
         <WeekCard />
       </aside>

@@ -677,6 +677,22 @@ pub(super) fn migrate(connection: &Connection) -> rusqlite::Result<()> {
                 FOREIGN KEY(session_id, sequence) REFERENCES turns(session_id, sequence) ON DELETE CASCADE
             );",
         )?;
+        transaction.pragma_update(None, "user_version", 29)?;
+        transaction.commit()?;
+        version = 29;
+    }
+    if version < 30 {
+        let transaction = connection.unchecked_transaction()?;
+        transaction.execute_batch(
+            "CREATE TABLE IF NOT EXISTS retell_rounds (
+                session_id INTEGER NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+                round INTEGER NOT NULL,
+                transcript TEXT NOT NULL,
+                duration_ms INTEGER NOT NULL,
+                long_pauses INTEGER NOT NULL,
+                PRIMARY KEY(session_id, round)
+            );",
+        )?;
         transaction.pragma_update(None, "user_version", SCHEMA_VERSION)?;
         transaction.commit()?;
     }
