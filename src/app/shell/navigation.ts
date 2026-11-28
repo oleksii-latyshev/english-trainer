@@ -1,5 +1,6 @@
-import { Bookmark, MessageCircle, Settings, Sparkles } from 'lucide-react';
+import { Bookmark, MessageCircle, Settings, Sparkles, TrendingUp } from 'lucide-react';
 import type React from 'react';
+import { PROGRESS_PATH } from '@/screens/progress';
 import { EVA_SETTINGS_PATH } from '@/screens/settings';
 
 export type NavEntry = {
@@ -29,6 +30,7 @@ export const NAVIGATION: NavEntry[] = [
     matches: ['/memory', '/memory/review'],
     due: 'memory',
   },
+  { path: PROGRESS_PATH, label: 'Progress', icon: TrendingUp, matches: [PROGRESS_PATH] },
   {
     path: '/settings',
     label: 'Settings',

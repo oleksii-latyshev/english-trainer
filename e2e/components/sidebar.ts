@@ -29,6 +29,10 @@ export class Sidebar {
     await this.growthCard.click();
   }
 
+  async openProgress(): Promise<void> {
+    await this.page.getByRole('button', { name: 'Progress', exact: true }).click();
+  }
+
   async openSettings(): Promise<void> {
     await this.page.getByRole('button', { name: 'Settings', exact: true }).click();
   }

@@ -58,7 +58,7 @@ Light theme (TalkLight, StartLight; `:root[data-theme="light"]` in `src/app/styl
 | Text | `#0E1726`, secondary `#4A5568`, tertiary `#5B6676`, links `#0B6BCB` |
 | Type | SF Pro (system font): large title 34/700, title 20/700, message 15/1.45, secondary 13, label 11/700 caps |
 
-Layout: floating glass sidebar (Talk · Memory · Settings, microphone status at the bottom; Eva's growth card follows with growth); screens put Eva large and
+Layout: floating glass sidebar (Talk · Mistakes · Memory · Progress · Settings, microphone status at the bottom; Eva's growth card follows with growth); screens put Eva large and
 centred on top; Talk floats a translucent chat over Eva (video-call feel), hands-free and pause as
 header pills; 8 px spacing grid.
 

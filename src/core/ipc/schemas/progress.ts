@@ -1,0 +1,67 @@
+import { Schema } from 'effect';
+import type { HabitTrend } from '../bindings/HabitTrend';
+import type { MistakeTrend } from '../bindings/MistakeTrend';
+import type { OwnSpeechExample } from '../bindings/OwnSpeechExample';
+import type { OwnSpeechTrend } from '../bindings/OwnSpeechTrend';
+import type { Progress } from '../bindings/Progress';
+import type { RuleChange } from '../bindings/RuleChange';
+import type { RuleExample } from '../bindings/RuleExample';
+import type { SpeakingTrend } from '../bindings/SpeakingTrend';
+import { bindingSchema } from './binding-schema';
+
+const Count = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
+const Rate = Schema.Number.check(Schema.isGreaterThanOrEqualTo(0));
+
+const RuleExampleSchema = bindingSchema<RuleExample>()(
+  Schema.Struct({ said: Schema.String, more_natural: Schema.String, date: Schema.String }),
+);
+
+const RuleChangeSchema = bindingSchema<RuleChange>()(
+  Schema.Struct({
+    title: Schema.String,
+    earlier_per_100_words: Rate,
+    recent_per_100_words: Rate,
+    weeks_seen: Count,
+    example: RuleExampleSchema,
+  }),
+);
+
+const MistakeTrendSchema = bindingSchema<MistakeTrend>()(
+  Schema.Struct({
+    per_100_words: Schema.Array(Schema.NullOr(Rate)),
+    improved: Schema.NullOr(RuleChangeSchema),
+    recurring: Schema.NullOr(RuleChangeSchema),
+  }),
+);
+
+const OwnSpeechExampleSchema = bindingSchema<OwnSpeechExample>()(
+  Schema.Struct({ phrase: Schema.String, date: Schema.String }),
+);
+
+const OwnSpeechTrendSchema = bindingSchema<OwnSpeechTrend>()(
+  Schema.Struct({
+    per_week: Schema.Array(Schema.NullOr(Count)),
+    latest: Schema.Array(OwnSpeechExampleSchema),
+  }),
+);
+
+const HabitTrendSchema = bindingSchema<HabitTrend>()(
+  Schema.Struct({ word: Schema.String, per_100_words: Schema.Array(Schema.NullOr(Rate)) }),
+);
+
+const SpeakingTrendSchema = bindingSchema<SpeakingTrend>()(
+  Schema.Struct({
+    minutes: Schema.Array(Schema.NullOr(Count)),
+    average_answer_words: Schema.Array(Schema.NullOr(Rate)),
+  }),
+);
+
+export const ProgressSchema = bindingSchema<Progress>()(
+  Schema.Struct({
+    week_starts: Schema.Array(Schema.String),
+    mistakes: MistakeTrendSchema,
+    own_speech: OwnSpeechTrendSchema,
+    habits: Schema.Array(HabitTrendSchema),
+    speaking: SpeakingTrendSchema,
+  }),
+);

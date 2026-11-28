@@ -77,6 +77,14 @@ impl Habit {
             .iter()
             .any(|form| super::normalization::contains_phrase(text, form))
     }
+
+    /// How often per 100 words the text says the habit word; `None` when the text is shorter
+    /// than `MIN_SESSION_WORDS` and so says too little.
+    pub fn rate_in(&self, text: &str) -> Option<f64> {
+        let tokens = SessionTokens::new(text);
+        (tokens.words() >= MIN_SESSION_WORDS)
+            .then(|| one_decimal(rate(tokens.count_of(&self.forms), tokens.words())))
+    }
 }
 
 struct SessionTokens {
@@ -110,11 +118,11 @@ impl SessionTokens {
     }
 }
 
-fn rate(count: usize, words: usize) -> f64 {
+pub fn rate(count: usize, words: usize) -> f64 {
     count as f64 * 100.0 / words as f64
 }
 
-fn one_decimal(value: f64) -> f64 {
+pub fn one_decimal(value: f64) -> f64 {
     (value * 10.0).round() / 10.0
 }
 

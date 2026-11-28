@@ -6,6 +6,7 @@ import { GrowthPage } from '../pages/growth-page';
 import { MemoryPage } from '../pages/memory-page';
 import { MistakeRunPage } from '../pages/mistake-run-page';
 import { MistakesPage } from '../pages/mistakes-page';
+import { ProgressPage } from '../pages/progress-page';
 import { ReviewPage } from '../pages/review-page';
 import { SettingsPage } from '../pages/settings-page';
 import { StartPage } from '../pages/start-page';
@@ -19,6 +20,7 @@ type Fixtures = {
   start: StartPage;
   conversations: ConversationsPage;
   growth: GrowthPage;
+  progress: ProgressPage;
   talk: TalkPage;
   wrapup: WrapupPage;
   memory: MemoryPage;
@@ -47,6 +49,9 @@ export const test = base.extend<Fixtures>({
   },
   growth: async ({ page }, use) => {
     await use(new GrowthPage(page));
+  },
+  progress: async ({ page }, use) => {
+    await use(new ProgressPage(page));
   },
   talk: async ({ page }, use) => {
     await use(new TalkPage(page));
