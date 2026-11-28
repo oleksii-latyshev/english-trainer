@@ -14,6 +14,7 @@ import {
 import { startMistakeRunAtom } from '@/features/mistake-run';
 import { MistakeRunScreen } from '@/screens/mistake-run';
 import { MistakeCardScreen, MistakesScreen } from '@/screens/mistakes';
+import { SayBetterScreen } from '@/screens/say-better';
 import { micBlockedReason } from './mic-blocked-reason';
 import { talkBlockedReason } from './talk-blocked-reason';
 
@@ -50,6 +51,7 @@ export function MistakesRoute() {
         void navigate({ to: '/mistakes/$mistakeId', params: { mistakeId: String(id) } })
       }
       onPractise={run.onPractise}
+      onSayBetter={() => void navigate({ to: '/mistakes/say-better' })}
       onTalkItThrough={() => registry.set(startMistakePracticeAtom, undefined)}
       talkBlockedReason={talkBlockedReason(usual, {
         isSessionOpen,
@@ -87,6 +89,21 @@ export function MistakeRunRoute() {
       })}
       onLeave={() => void navigate({ to: '/mistakes' })}
       runId={Number(runId)}
+    />
+  );
+}
+
+export function SayBetterRoute() {
+  const navigate = useNavigate();
+  const isBusy = useAtomValue(isSessionBusyAtom);
+  const isSessionOpen = useAtomValue(isSessionOpenAtom);
+  return (
+    <SayBetterScreen
+      micBlockedReason={micBlockedReason({
+        isSessionOpen,
+        isAudioBusy: isBusy,
+      })}
+      onLeave={() => void navigate({ to: '/mistakes' })}
     />
   );
 }

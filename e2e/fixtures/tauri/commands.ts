@@ -246,6 +246,7 @@ export async function installTauriCommands(page: Page): Promise<void> {
       get_ai_settings: () => ({ provider: 'gemini', agy_model: 'default', eva_style: 'natural' }),
       get_gemini_key_status: (): GeminiKeyStatus => ({ configured: false, source: null }),
       get_learning_memory: () => ({ mistakes: [], phrase_cards: [], due_count: 0 }),
+      get_say_better_overview: () => ({ due_count: 0 }),
       start_practice_session: start,
       set_practice_clock: setClock,
       transition_practice_phase: transition,

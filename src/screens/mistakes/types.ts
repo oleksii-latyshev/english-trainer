@@ -8,6 +8,7 @@ export type MistakesScreenProps = {
   readonly onTalkItThrough: () => void;
   readonly onOpenMistake: (id: number) => void;
   readonly onPractise: (target: RunTarget) => void;
+  readonly onSayBetter: () => void;
 };
 
 export type MistakeCardScreenProps = {

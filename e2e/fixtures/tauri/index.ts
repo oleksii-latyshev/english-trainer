@@ -15,6 +15,7 @@ import { PlannerBackend } from './planner';
 import { ProgressBackend } from './progress';
 import { RescueBackend } from './rescue';
 import { ReviewBackend } from './review-backend';
+import { SayBetterBackend } from './say-better';
 import { SessionBackend } from './session';
 import { SpeakingActivityBackend } from './speaking-activity';
 import { SpeechBackend } from './speech';
@@ -29,6 +30,7 @@ export class FakeBackend {
   readonly memory: MemoryBackend;
   readonly mistakes: MistakesBackend;
   readonly mistakeRun: MistakeRunBackend;
+  readonly sayBetter: SayBetterBackend;
   readonly activity: SpeakingActivityBackend;
   readonly growth: EvaGrowthBackend;
   readonly progress: ProgressBackend;
@@ -55,6 +57,7 @@ export class FakeBackend {
     this.memory = new MemoryBackend(page);
     this.mistakes = new MistakesBackend(page);
     this.mistakeRun = new MistakeRunBackend(page);
+    this.sayBetter = new SayBetterBackend(page);
     this.activity = new SpeakingActivityBackend(page);
     this.growth = new EvaGrowthBackend(page);
     this.progress = new ProgressBackend(page);
@@ -96,6 +99,7 @@ export class FakeBackend {
     await this.memory.install();
     await this.mistakes.install();
     await this.mistakeRun.install();
+    await this.sayBetter.install();
     await this.activity.install();
     await this.growth.install();
     await this.progress.install();

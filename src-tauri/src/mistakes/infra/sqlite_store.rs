@@ -108,6 +108,21 @@ pub(super) fn question_for(
     Ok(prompt.unwrap_or(opening))
 }
 
+/// Eva's question for the answer at `sequence` of a session.
+pub fn turn_question(
+    connection: &Connection,
+    session_id: i64,
+    sequence: i64,
+) -> rusqlite::Result<String> {
+    question_for(
+        connection,
+        &Occurrence {
+            session_id,
+            sequence,
+        },
+    )
+}
+
 fn read_pending(connection: &Connection, limit: usize) -> rusqlite::Result<Vec<LessonRequest>> {
     let mut statement = connection.prepare(
         "SELECT m.id, m.original_example, m.corrected_example, m.explanation

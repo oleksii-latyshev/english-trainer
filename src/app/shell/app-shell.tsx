@@ -13,6 +13,7 @@ import {
   practiceStateAtom,
   startOrResumePractice,
 } from '@/core/practice-session';
+import { dueSayBetterCountAtom } from '@/core/say-better';
 import { isTranslatablePath, TranslationLayer } from '@/features/text-translation';
 import { GROWTH_PATH } from '@/screens/growth';
 import {
@@ -32,7 +33,7 @@ function useNavigationLocked(): boolean {
 
 function useDueCounts(): DueCounts {
   const due = dueMemory(useAtomValue(learningMemoryAtom));
-  const mistakes = useAtomValue(dueMistakeCountAtom);
+  const mistakes = useAtomValue(dueMistakeCountAtom) + useAtomValue(dueSayBetterCountAtom);
   return { memory: due.tag === 'ready' ? due.dueCount : 0, mistakes };
 }
 

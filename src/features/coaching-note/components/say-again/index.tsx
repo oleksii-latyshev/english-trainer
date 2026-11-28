@@ -1,8 +1,9 @@
 import { RegistryContext, useAtomMount, useAtomValue } from '@effect/atom-react';
-import { Check, Mic, Square, X } from 'lucide-react';
+import { Mic, Square } from 'lucide-react';
 import { type ReactNode, useContext } from 'react';
 import { Button } from '@/shared/ui/button';
 import { Notice } from '@/shared/ui/notice';
+import { PhraseChecks } from '@/shared/ui/phrase-checks';
 import { answerKey } from '../../helpers/answer-key';
 import { sayAgainEffectsAtom, sayAgainViewAtom, secondTryAtom } from '../../model/atoms';
 import {
@@ -11,37 +12,12 @@ import {
   startSayAgain,
   stopSayAgain,
 } from '../../model/controls';
-import type { AnswerTarget, AttemptComparison, PhraseCheck, SayAgainView } from '../../types';
+import type { AnswerTarget, AttemptComparison, SayAgainView } from '../../types';
 
 type Props = {
   target: AnswerTarget;
   trailing?: ReactNode;
 };
-
-function CheckList({ label, checks }: { label: string; checks: readonly PhraseCheck[] }) {
-  if (checks.length === 0) return null;
-  return (
-    <div className="flex flex-col gap-1">
-      <span className="text-caption text-faint">{label}</span>
-      <ul className="m-0 flex list-none flex-col gap-1 p-0">
-        {checks.map((check) => (
-          <li
-            className={`text-caption inline-flex items-center gap-1.5 ${check.said ? 'text-ok' : 'text-muted'}`}
-            key={check.phrase}
-          >
-            {check.said ? (
-              <Check aria-hidden="true" className="size-3.5" />
-            ) : (
-              <X aria-hidden="true" className="size-3.5" />
-            )}
-            <span>{check.phrase}</span>
-            <span className="sr-only">{check.said ? ' said' : ' not said yet'}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
 
 function Comparison({ comparison }: { comparison: AttemptComparison }) {
   return (
@@ -50,8 +26,8 @@ function Comparison({ comparison }: { comparison: AttemptComparison }) {
       <p className="text-body text-foreground m-0" data-word-lookup>
         {comparison.retry_transcript}
       </p>
-      <CheckList checks={comparison.words_to_take} label="Words to take" />
-      <CheckList checks={comparison.corrections} label="Corrected fragments" />
+      <PhraseChecks checks={comparison.words_to_take} label="Words to take" />
+      <PhraseChecks checks={comparison.corrections} label="Corrected fragments" />
     </div>
   );
 }

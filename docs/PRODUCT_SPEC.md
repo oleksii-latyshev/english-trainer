@@ -149,8 +149,9 @@ At the end of a session:
   searched for a word, shown by fillers, roundabout phrasing or repeated very, thing, do, good,
   make: the exact word or phrase and a short plain-English meaning; at most two). Each card offers
   one or two **words to take**, each with its meaning and an example from the better version.
-  Actions: **Hear it**, **Say it again** (record, transcribe locally, compare with the first try)
-  and **Take** per word. After the last card a short summary lists the words taken and, once two
+  Actions: **Hear it**, **Say it again** (record, transcribe locally, compare with the first try;
+  days later the same comparison runs in **Say it better**, §9.5) and **Take** per word. After the
+  last card a short summary lists the words taken and, once two
   conversations have been saved, **Your habits**: up to three plain words the learner says again
   and again, each with its trend, for example "very 3.4 → 1.2 per 100 words" (the rate in the
   earliest and the latest of the last five conversations). The wording is calm and judges nothing;
@@ -236,8 +237,8 @@ English (principle 5); a word in an explanation can be translated on demand (§4
 ### 9.2 The Mistakes screen
 
 - **Practise** (primary): a session of up to six exercises from the mistakes that are due, about
-  five minutes, one exercise per mistake. **Talk it through**: the spoken five-question practice
-  (§8.1).
+  five minutes, one exercise per mistake. **Say it better** (primary): a review of earlier answers
+  (§9.5). **Talk it through**: the spoken five-question practice (§8.1).
 - The list is grouped by rule, the rule that comes back most often first. A group shows its name,
   how many mistakes it holds, how many are fixed, and a short rule card that opens the full rule.
 - A mistake opens as a card: the question, what was said, the corrected version, the lesson,
@@ -275,7 +276,30 @@ Each mistake climbs a ladder; one exercise per mistake per session:
   that has a lesson: the rule broken most, its one-line summary, "N times in this conversation · M open", a "Came
   back" chip when an earlier conversation broke it too, and **Practise this rule**, which starts a
   Mistakes run for that rule and opens it.
-- The sidebar shows how many mistakes are due, like Memory.
+- The sidebar shows how many mistakes are due, like Memory. The count includes the earlier answers
+  that are due in **Say it better** (§9.5).
+
+### 9.5 Say it better
+
+Seeing a better version once does not make it stick; saying it again from memory days later does.
+**Say it better** runs the Debrief's review across all conversations to consolidate it.
+
+- **Which answers:** a run holds up to five answers from conversations before today whose coaching
+  has a better version and at least one word to take or corrected fragment. The longest waiting
+  come first; an answer whose words to take the usage review already saw the learner use on their
+  own comes last, since those words are already in use. The action is off while no answer is due.
+- **A card:** shows Eva's question and what the learner said. The learner says a better version
+  aloud first, from memory ("Say your answer again, a bit better"). Only then does the card show
+  "Here is the version to keep", with the changed words marked, and the two lists of §7 (words to
+  take, corrected fragments) with what was said. The comparison is the one Say it again uses (§7),
+  made on this Mac. There is no AI call and no score. Skip leaves the answer due.
+- **Schedule:** an answer is a pass when every word to take and every corrected fragment was said.
+  A pass moves it up the ladder 1, 3, 7, 14 days (first due today); a miss brings it back the next
+  day. After two passes on different days it leaves the queue. The state is kept per answer, in
+  Rust, and survives restarts.
+- The result is practice: it changes no Memory status, evidence or Mistakes ladder.
+- The wording is calm: "You said it. This one comes back in 3 days.", "Not all of it yet. This one
+  comes back tomorrow.", "You said it twice. This one is yours now."
 
 ## 10. Settings
 
