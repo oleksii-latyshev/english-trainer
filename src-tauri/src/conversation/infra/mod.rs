@@ -4,6 +4,7 @@ pub(crate) mod events;
 mod learning_library;
 mod profile;
 pub(crate) mod providers;
+mod retelling;
 mod speaking_activity;
 mod speech_settings;
 mod translation;

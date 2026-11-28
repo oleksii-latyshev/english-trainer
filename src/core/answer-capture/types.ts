@@ -48,4 +48,5 @@ export type ListenRequest = {
   readonly mode: RecordingMode;
   readonly discardPreRoll: boolean;
   readonly keepsPreRoll?: boolean;
+  readonly untilStopped?: boolean;
 };

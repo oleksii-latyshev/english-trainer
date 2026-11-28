@@ -656,6 +656,21 @@ pub(super) fn migrate(connection: &Connection) -> rusqlite::Result<()> {
                 PRIMARY KEY(text, native_language)
             );",
         )?;
+        transaction.pragma_update(None, "user_version", 28)?;
+        transaction.commit()?;
+    }
+    if version < 29 {
+        let transaction = connection.unchecked_transaction()?;
+        transaction.execute_batch(
+            "CREATE TABLE IF NOT EXISTS retell_rounds (
+                session_id INTEGER NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+                round INTEGER NOT NULL,
+                transcript TEXT NOT NULL,
+                duration_ms INTEGER NOT NULL,
+                long_pauses INTEGER NOT NULL,
+                PRIMARY KEY(session_id, round)
+            );",
+        )?;
         transaction.pragma_update(None, "user_version", SCHEMA_VERSION)?;
         transaction.commit()?;
     }

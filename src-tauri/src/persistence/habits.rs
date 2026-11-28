@@ -15,7 +15,7 @@ impl SessionDatabase {
             "SELECT t.session_id, t.user_transcript FROM turns t
              WHERE t.session_id IN (
                SELECT id FROM sessions
-               WHERE ended_at IS NOT NULL AND is_mistake_practice = 0 AND id <= ?1
+               WHERE ended_at IS NOT NULL AND is_mistake_practice = 0 AND mode <> 'retelling' AND id <= ?1
                ORDER BY id DESC LIMIT ?2)
              ORDER BY t.session_id, t.sequence",
         )?;

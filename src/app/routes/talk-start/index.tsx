@@ -17,6 +17,7 @@ import {
 import { learnerNameAtom } from '@/features/personal-profile';
 import type { PracticeOptions, StartStatus } from '@/features/practice-setup';
 import { useReviewCommands, useWarmupHandoff } from '@/features/spoken-review';
+import { RETELL_PATH } from '@/screens/retell';
 import { SpokenReviewScreen } from '@/screens/spoken-review';
 import { TalkStartScreen } from '@/screens/talk-start';
 import { openSessionOf, reviewSummary } from './summaries';
@@ -92,6 +93,7 @@ export function TalkStartRoute() {
         void navigate({ to: '/conversations/$sessionId', params: { sessionId: String(sessionId) } })
       }
       onOpenMistakes={() => void navigate({ to: '/mistakes' })}
+      onOpenRetell={() => void navigate({ to: RETELL_PATH })}
       onSeeAllConversations={() => void navigate({ to: '/conversations' })}
       onStart={startPractice}
       onStartWarmup={(options) => {

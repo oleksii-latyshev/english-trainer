@@ -11,6 +11,7 @@ import { MemoryRoute } from '@/app/routes/memory';
 import { MemoryReviewRoute } from '@/app/routes/memory/review';
 import { MistakeCardRoute, MistakeRunRoute, MistakesRoute } from '@/app/routes/mistakes';
 import { ProgressRoute } from '@/app/routes/progress';
+import { RetellRoute } from '@/app/routes/retell';
 import { SettingsEvaRoute, SettingsRoute } from '@/app/routes/settings';
 import { TalkRoute } from '@/app/routes/talk';
 import { TalkStartRoute } from '@/app/routes/talk-start';
@@ -18,6 +19,7 @@ import { WrapUpRoute } from '@/app/routes/wrap-up';
 import { FIRST_RUN_PATH } from '@/core/first-run';
 import { GROWTH_PATH } from '@/screens/growth';
 import { PROGRESS_PATH } from '@/screens/progress';
+import { RETELL_PATH } from '@/screens/retell';
 import { AppShell } from './shell/app-shell';
 
 const rootRoute = createRootRoute({
@@ -90,6 +92,12 @@ const progressRoute = createRoute({
   component: ProgressRoute,
 });
 
+const retellRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: RETELL_PATH,
+  component: RetellRoute,
+});
+
 const firstRunRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: FIRST_RUN_PATH,
@@ -126,6 +134,7 @@ const routeTree = rootRoute.addChildren([
   settingsEvaRoute,
   growthRoute,
   progressRoute,
+  retellRoute,
   firstRunRoute,
   summaryRoute,
   conversationsRoute,

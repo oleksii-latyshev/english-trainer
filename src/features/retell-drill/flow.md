@@ -1,0 +1,73 @@
+# Retell 4/3/2 flow
+
+The learner tells one story to Eva three times, in 4, 3 and then 2 minutes. The words are already
+found after the first telling, so the shrinking time trains speed and smoothness. The drill has no
+conversation: Eva speaks only the prompt and the two round lines, and nothing waits on a provider
+or on analysis. Rust owns the prompt list, the metrics and the saved session (context `retelling`);
+the feature owns the rounds, the countdown and the capture.
+
+| Number | Where it comes from |
+| :--- | :--- |
+| Words per minute | words of the round transcript over the round's time |
+| Long pauses per minute | silences over a second counted from the microphone level (100 ms ticks, level under 0.3 on the capture meter, only when speech follows), because local Whisper returns text and no word timestamps |
+| Fillers per 100 words | the plain words `really, basically, actually, just, like, so, very` of the habits list (`learning/habits.rs`), with its rate function |
+| Same story | share of round 1's content words (no stopword or plain word, plurals folded) found again in round 3 |
+
+## Run three rounds
+
+```mermaid
+sequenceDiagram
+    actor Learner
+    participant Start as RetellStart
+    participant Drill as runDrillAtom
+    participant Eva as createPlayback
+    participant Capture as answer-capture
+    participant Whisper as local transcription
+    participant Rust as retelling (Rust)
+
+    Start->>Rust: get_retell_prompt(offset)
+    Rust-->>Start: a prompt from the local list
+    Learner->>Start: Begin round 1 (Another prompt or a prompt of their own first)
+    loop rounds 1, 2, 3
+        Drill->>Eva: round line (the prompt and the rule; "Again, in 3 minutes."; "Last time, in 2 minutes.")
+        Drill->>Capture: startListening(manual, untilStopped)
+        loop every 100 ms until the limit or Finish this round
+            Drill->>Capture: read the level, track pauses over 1 s
+            Drill-->>Learner: countdown 4:00, 3:00, 2:00
+        end
+        Drill->>Capture: stopListening
+        Capture->>Whisper: transcribe the round
+        Whisper-->>Drill: transcript (empty when nothing was heard)
+    end
+    Drill->>Rust: finish_retelling(prompt, three rounds)
+    Rust-->>Drill: session id and four metrics, each with a calm reading
+    Drill-->>Learner: result card
+```
+
+A microphone or transcription failure ends the drill with a message and a way back to Talk. Leaving
+the screen between rounds cancels the capture and the voice; the sidebar stays locked while
+recording.
+
+## Review round 3
+
+```mermaid
+sequenceDiagram
+    actor Learner
+    participant Result as RetellResult
+    participant Rust as review_retell_round
+    participant Queue as CoachingQueue
+    participant Route as /conversations/$sessionId
+
+    Learner->>Result: Review round 3
+    Result->>Rust: session id
+    alt the session is unknown
+        Rust-->>Result: invalid_session, a toast
+    else
+        Rust->>Rust: add round 3 as the one answer of the session (once)
+        Rust->>Queue: answer saved, flush
+        Result->>Route: open the Debrief of that session
+    end
+```
+
+The session is of kind `retelling`: it has no answers until this button is pressed, it is left out
+of habits and the usage review, and feedback on its one answer does not create Mistakes.

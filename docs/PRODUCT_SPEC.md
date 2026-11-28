@@ -277,6 +277,25 @@ Each mistake climbs a ladder; one exercise per mistake per session:
   Mistakes run for that rule and opens it.
 - The sidebar shows how many mistakes are due, like Memory.
 
+### 9.5 Retell 4/3/2
+
+A fluency drill, not a conversation. The Start screen has a **Retell 4/3/2** card; it opens its own
+screen. Eva gives one prompt (from a short local list, with **Another prompt** and a field for the
+learner's own) and says the rule in one line: the same story, in 4, then 3, then 2 minutes.
+
+- Each round is recorded without pressing anything, ends when the countdown reaches zero (or at
+  **Finish this round**) and is transcribed locally. Between rounds Eva only says "Again, in 3
+  minutes." and "Last time, in 2 minutes." Nothing waits on a provider or on analysis.
+- After round 3 a result card shows four lines computed on the device from the transcripts and
+  timings, each as three points with one calm reading: words per minute, pauses longer than a second
+  per minute, fillers per 100 words (the plain words of the habits list), and how much of round 1's
+  content words came back in round 3.
+- The run is saved as a session of its own kind: its minutes count in Progress and the speaking
+  activity grid, but it has no answers, so coaching, Mistakes, the usage review and habits leave it
+  alone.
+- **Review round 3** is optional: it adds only the last round as one answer to the session, queues
+  the usual background coaching for it and opens its Debrief. That review does not create Mistakes.
+
 ## 10. Settings
 
 Microphone choice with a short record/playback check; conversation provider and API key; voice
