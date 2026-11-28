@@ -1,4 +1,5 @@
 export { canChangeSession, isCapturing } from './helpers/capture-state';
+export { type CaptureView, capturedTranscript, captureView } from './helpers/capture-view';
 export {
   cancelListening,
   holdForRescue,

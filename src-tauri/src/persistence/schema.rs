@@ -656,6 +656,27 @@ pub(super) fn migrate(connection: &Connection) -> rusqlite::Result<()> {
                 PRIMARY KEY(text, native_language)
             );",
         )?;
+        transaction.pragma_update(None, "user_version", 28)?;
+        transaction.commit()?;
+        version = 28;
+    }
+    if version < 29 {
+        let transaction = connection.unchecked_transaction()?;
+        // When an earlier answer is due to be said better again. A row exists once the learner has
+        // tried the answer; answers without a row are new and due at once.
+        transaction.execute_batch(
+            "CREATE TABLE IF NOT EXISTS say_better_reviews (
+                session_id INTEGER NOT NULL,
+                sequence INTEGER NOT NULL,
+                passes INTEGER NOT NULL DEFAULT 0,
+                interval_days INTEGER NOT NULL DEFAULT 1,
+                due_day INTEGER NOT NULL,
+                last_pass_day INTEGER,
+                is_done INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY(session_id, sequence),
+                FOREIGN KEY(session_id, sequence) REFERENCES turns(session_id, sequence) ON DELETE CASCADE
+            );",
+        )?;
         transaction.pragma_update(None, "user_version", SCHEMA_VERSION)?;
         transaction.commit()?;
     }

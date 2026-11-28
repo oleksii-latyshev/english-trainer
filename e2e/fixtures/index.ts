@@ -7,6 +7,7 @@ import { MemoryPage } from '../pages/memory-page';
 import { MistakeRunPage } from '../pages/mistake-run-page';
 import { MistakesPage } from '../pages/mistakes-page';
 import { ReviewPage } from '../pages/review-page';
+import { SayBetterPage } from '../pages/say-better-page';
 import { SettingsPage } from '../pages/settings-page';
 import { StartPage } from '../pages/start-page';
 import { TalkPage } from '../pages/talk-page';
@@ -24,6 +25,7 @@ type Fixtures = {
   memory: MemoryPage;
   mistakes: MistakesPage;
   mistakeRun: MistakeRunPage;
+  sayBetter: SayBetterPage;
   review: ReviewPage;
   settings: SettingsPage;
   firstRun: FirstRunPage;
@@ -62,6 +64,9 @@ export const test = base.extend<Fixtures>({
   },
   mistakeRun: async ({ page }, use) => {
     await use(new MistakeRunPage(page));
+  },
+  sayBetter: async ({ page }, use) => {
+    await use(new SayBetterPage(page));
   },
   review: async ({ page }, use) => {
     await use(new ReviewPage(page));

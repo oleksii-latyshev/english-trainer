@@ -1,7 +1,9 @@
 import { Effect } from 'effect';
 import { Atom, type AtomRegistry } from 'effect/reactivity';
 import {
+  capturedTranscript,
   captureStateAtom,
+  captureView,
   resetCapture,
   startListening,
   stopListening,
@@ -14,17 +16,7 @@ import { cursorAtom, heardAtom, saveAnswer } from './atoms';
 
 const spokenTargetAtom = Atom.keepAlive(Atom.make<SpokenTarget | null>(null));
 
-const transcriptAtom = Atom.make((get): string => {
-  const capture = get(captureStateAtom);
-  return capture.tag === 'transcript' ? capture.text.trim() : '';
-});
-
-const captureProblemAtom = Atom.make((get): string => {
-  const capture = get(captureStateAtom);
-  if (capture.tag === 'error') return capture.failure?.message ?? capture.message;
-  if (capture.tag === 'ready') return capture.failure?.message ?? '';
-  return '';
-});
+const transcriptAtom = Atom.make((get): string => capturedTranscript(get(captureStateAtom)));
 
 export function startSpoken(registry: AtomRegistry.AtomRegistry, target: SpokenTarget) {
   registry.set(spokenTargetAtom, target);
@@ -71,23 +63,6 @@ export const spokenViewAtom = Atom.family((key: string) =>
     const target = get(spokenTargetAtom);
     if (target === null) return { tag: 'idle' };
     if (exerciseKey(target.runId, target.position) !== key) return { tag: 'busy' };
-    const capture = get(captureStateAtom);
-    switch (capture.tag) {
-      case 'idle':
-        return { tag: 'idle' };
-      case 'requesting':
-        return { tag: 'requesting' };
-      case 'recording':
-      case 'stopping':
-        return { tag: 'recording', liveText: capture.liveText };
-      case 'transcribing':
-        return { tag: 'transcribing' };
-      case 'transcript':
-        return { tag: 'saving' };
-      case 'ready':
-        return { tag: 'failed', message: get(captureProblemAtom), canRetryTranscription: true };
-      case 'error':
-        return { tag: 'failed', message: get(captureProblemAtom), canRetryTranscription: false };
-    }
+    return captureView(get(captureStateAtom));
   }),
 );

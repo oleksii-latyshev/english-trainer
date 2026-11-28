@@ -9,4 +9,4 @@ pub use agy_checker::AgyAnswerChecker;
 pub use agy_provider::AgyLessonProvider;
 pub use clock::SystemClock;
 pub use events::TauriMistakesNotifier;
-pub use sqlite_store::SessionMistakeStore;
+pub use sqlite_store::{turn_question, SessionMistakeStore};

@@ -9,7 +9,12 @@ import { FirstRunRoute } from '@/app/routes/first-run';
 import { GrowthRoute } from '@/app/routes/growth';
 import { MemoryRoute } from '@/app/routes/memory';
 import { MemoryReviewRoute } from '@/app/routes/memory/review';
-import { MistakeCardRoute, MistakeRunRoute, MistakesRoute } from '@/app/routes/mistakes';
+import {
+  MistakeCardRoute,
+  MistakeRunRoute,
+  MistakesRoute,
+  SayBetterRoute,
+} from '@/app/routes/mistakes';
 import { SettingsEvaRoute, SettingsRoute } from '@/app/routes/settings';
 import { TalkRoute } from '@/app/routes/talk';
 import { TalkStartRoute } from '@/app/routes/talk-start';
@@ -50,6 +55,12 @@ const mistakeRunRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/mistakes/practice/$runId',
   component: MistakeRunRoute,
+});
+
+const sayBetterRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/mistakes/say-better',
+  component: SayBetterRoute,
 });
 
 const memoryRoute = createRoute({
@@ -112,6 +123,7 @@ const routeTree = rootRoute.addChildren([
   mistakesRoute,
   mistakeCardRoute,
   mistakeRunRoute,
+  sayBetterRoute,
   memoryRoute,
   memoryReviewRoute,
   settingsRoute,

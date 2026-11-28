@@ -7,7 +7,8 @@ mod service;
 
 pub use domain::rules::RuleKey;
 pub use infra::{
-    AgyAnswerChecker, AgyLessonProvider, SessionMistakeStore, SystemClock, TauriMistakesNotifier,
+    turn_question, AgyAnswerChecker, AgyLessonProvider, SessionMistakeStore, SystemClock,
+    TauriMistakesNotifier,
 };
 pub use service::{LessonQueue, LessonWorker, MistakesService, PracticeService, QUOTA_PAUSE};
 

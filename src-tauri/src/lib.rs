@@ -12,6 +12,7 @@ mod persistence;
 mod personal_profile;
 mod platform;
 mod providers;
+mod say_better;
 mod setup;
 mod speaking_activity;
 mod speech_recognition;
@@ -148,6 +149,10 @@ pub fn run() {
                 lesson_store,
                 lessons.kicker(),
                 std::sync::Arc::new(mistakes::SystemClock),
+            ));
+            app.manage(say_better::SayBetterService::new(
+                std::sync::Arc::new(say_better::SessionReviewStore::new(sessions.clone())),
+                std::sync::Arc::new(say_better::SystemClock),
             ));
             let lesson_kick = lessons.kicker();
             app.manage(lessons);
@@ -314,6 +319,9 @@ pub fn run() {
             mistakes::commands::check_mistake_answer,
             mistakes::commands::retry_mistake_check,
             mistakes::commands::finish_mistake_run,
+            say_better::commands::get_say_better_overview,
+            say_better::commands::start_say_better_run,
+            say_better::commands::answer_say_better_card,
             ai_settings::commands::save_ai_settings,
             ai_settings::commands::prewarm_conversation_provider,
             gemini_key::commands::get_gemini_key_status,

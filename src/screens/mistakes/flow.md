@@ -4,7 +4,7 @@ Layout for `/mistakes` and `/mistakes/:mistakeId`. Logic lives in `features/mist
 route (`src/app/routes/mistakes`) passes navigation, the F12 start and `onPractise` for the runs.
 
 ```text
-MistakesScreen      header (title, OverviewLine, PracticeActions) + MistakeGroups
+MistakesScreen      header (title, OverviewLine, PracticeActions with the Say it better action from `features/say-better`) + MistakeGroups
 MistakeCardScreen   MistakeCard (back to the list, archive returns to the list)
 ```
 

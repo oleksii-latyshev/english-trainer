@@ -113,6 +113,11 @@ export {
   MemoryReviewRunSchema,
   ReviewMaterialsSchema,
 } from './schemas/review';
+export {
+  SayBetterOverviewSchema,
+  SayBetterResultSchema,
+  SayBetterRunSchema,
+} from './schemas/say-better';
 export { SetupDiagnosticsSchema } from './schemas/setup-diagnostics';
 export { SpeakingActivitySchema } from './schemas/speaking-activity';
 export {

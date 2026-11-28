@@ -4,11 +4,11 @@ import { Volume2 } from 'lucide-react';
 import { useContext } from 'react';
 import { createPlayback } from '@/core/speech';
 import { Button } from '@/shared/ui/button';
+import { MarkedRewrite } from '@/shared/ui/marked-rewrite';
 import { answerKey } from '../../helpers/answer-key';
 import { reviewView } from '../../helpers/review-view';
 import { retryCoachingAtom } from '../../model/atoms';
 import type { AnswerTarget, TurnCoaching, TurnFeedback } from '../../types';
-import { MarkedRewrite } from '../marked-rewrite';
 import { SayAgain } from '../say-again';
 
 type Props = {
