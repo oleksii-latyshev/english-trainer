@@ -9,7 +9,7 @@ URL="https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/$NAME.ta
 CACHE="${VOICE_MODEL_CACHE:-${RUNNER_TEMP:-${TMPDIR:-/tmp}}/english-trainer-voice-model}"
 mkdir -p "$CACHE"
 sha256_of() {
-  if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d' ' -f1; else shasum -a 256 "$1" | cut -d' ' -f1; fi
+  if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d' ' -f1 | tr -d '\\'; else shasum -a 256 "$1" | cut -d' ' -f1; fi
 }
 ARCHIVE="$CACHE/$NAME.tar.bz2"
 if [ ! -d "$CACHE/$NAME" ]; then
