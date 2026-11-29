@@ -34,6 +34,7 @@ export type { NativeLanguageSettings } from './bindings/NativeLanguageSettings';
 export type { PersonalProfile } from './bindings/PersonalProfile';
 export type { PhraseCardRecord } from './bindings/PhraseCardRecord';
 export type { PhraseKind } from './bindings/PhraseKind';
+export type { Platform } from './bindings/Platform';
 export type { RescueKind } from './bindings/RescueKind';
 export type { RescueRequest } from './bindings/RescueRequest';
 export type { RescueResponse } from './bindings/RescueResponse';
@@ -99,6 +100,7 @@ export {
   RunViewSchema,
 } from './schemas/mistakes';
 export { PersonalProfileSchema } from './schemas/personal-profile';
+export { PlatformSchema } from './schemas/platform';
 export {
   AttemptComparisonSchema,
   COACHING_UPDATED_EVENT,

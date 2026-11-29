@@ -2,6 +2,7 @@ import { useAtomRefresh, useAtomSet, useAtomValue } from '@effect/atom-react';
 import { Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import { ipcFailureMessage } from '@/core/ipc';
+import { platformWordingAtom } from '@/core/platform';
 import {
   nativeLanguageAtom,
   prepareTranslationLanguagesAtom,
@@ -63,6 +64,7 @@ function TranslationRows({ language }: { language: string }) {
   const save = useAtomSet(setNativeLanguageAtom);
   const saveResult = useAtomValue(setNativeLanguageAtom);
   const prepareResult = useAtomValue(prepareTranslationLanguagesAtom);
+  const { translationSettingsNote } = useAtomValue(platformWordingAtom);
   const isSaving = AsyncResult.isWaiting(saveResult);
   const isPreparing = AsyncResult.isWaiting(prepareResult);
   const saveFailure = isSaving ? Option.none() : AsyncResult.error(saveResult);
@@ -82,10 +84,7 @@ function TranslationRows({ language }: { language: string }) {
         />
       </FormRow>
       <AvailabilityRow isBusy={isPreparing} language={language} />
-      <Notice tone="quiet">
-        Translation stays on this Mac. English explanations use Apple Intelligence and may be
-        unavailable independently.
-      </Notice>
+      <Notice tone="quiet">{translationSettingsNote}</Notice>
       {Option.isSome(saveFailure) && (
         <Notice role="alert" tone="error">
           {ipcFailureMessage(saveFailure.value, SAVE_FAILED)}

@@ -39,7 +39,7 @@ export function deviceDescription(options: {
 }): string | undefined {
   const lines = [
     options.hasUnnamed
-      ? 'Microphone names are hidden by macOS until you record once; then they appear.'
+      ? 'Microphone names are hidden by the system until you record once; then they appear.'
       : undefined,
     options.lastInputLabel === undefined
       ? undefined

@@ -2,6 +2,7 @@ import { useAtomRefresh, useAtomSet, useAtomValue } from '@effect/atom-react';
 import { Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import { openExternalLinkAtom } from '@/core/external-link';
+import { platformWordingAtom } from '@/core/platform';
 import { Button } from '@/shared/ui/button';
 import { FormRow } from '@/shared/ui/form-row';
 import { Notice } from '@/shared/ui/notice';
@@ -81,12 +82,13 @@ export function ApiUsageSettings() {
   const result = useAtomValue(apiUsageAtom);
   const retry = useAtomRefresh(apiUsageAtom);
   const snapshot = Option.getOrNull(AsyncResult.value(result));
+  const { thisDevice } = useAtomValue(platformWordingAtom);
 
   if (snapshot !== null) return <UsageDetails snapshot={snapshot} />;
   if (AsyncResult.isFailure(result)) {
     return (
       <FormRow
-        description="The counts are saved on this Mac. Try again in a moment."
+        description={`The counts are saved on ${thisDevice}. Try again in a moment.`}
         title="Usage could not be loaded"
       >
         <Button onClick={retry}>Retry</Button>

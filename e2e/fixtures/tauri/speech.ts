@@ -58,6 +58,7 @@ export async function installSpeech(page: Page): Promise<void> {
 
 export class SpeechBackend {
   private isMicrophoneGranted = false;
+  private voiceName: string | null = null;
 
   constructor(private readonly page: Page) {}
 
@@ -65,7 +66,18 @@ export class SpeechBackend {
     this.isMicrophoneGranted = true;
   }
 
+  withVoiceName(name: string): void {
+    this.voiceName = name;
+  }
+
   async install(): Promise<void> {
+    if (this.voiceName !== null) {
+      await this.page.addInitScript((name: string) => {
+        window.speechSynthesis.getVoices = () => [
+          { voiceURI: 'fixture-en-us', lang: 'en-US', name } as SpeechSynthesisVoice,
+        ];
+      }, this.voiceName);
+    }
     if (!this.isMicrophoneGranted) return;
     await this.page.addInitScript(() => {
       const retainedAudioContexts: AudioContext[] = [];

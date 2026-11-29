@@ -13,6 +13,7 @@ import { MistakesBackend } from './mistakes';
 import { NaturalVoiceBackend } from './natural-voice';
 import { PersonalProfileBackend } from './personal-profile';
 import { PlannerBackend } from './planner';
+import { PlatformBackend } from './platform';
 import { ProgressBackend } from './progress';
 import { RescueBackend } from './rescue';
 import { RetellBackend } from './retell';
@@ -51,6 +52,7 @@ export class FakeBackend {
   readonly retell: RetellBackend;
   readonly interview: InterviewBackend;
   readonly naturalVoice: NaturalVoiceBackend;
+  readonly platform: PlatformBackend;
   aiSettingsSeed: AiSettingsOptions = {};
   speechSettingsSeed: SpeechSettingsOptions | null = null;
   private installed = false;
@@ -80,6 +82,7 @@ export class FakeBackend {
     this.retell = new RetellBackend(page);
     this.interview = new InterviewBackend(page);
     this.naturalVoice = new NaturalVoiceBackend(page);
+    this.platform = new PlatformBackend(page);
   }
 
   async install(): Promise<void> {
@@ -122,6 +125,7 @@ export class FakeBackend {
     await this.interview.install();
     await this.naturalVoice.install();
     await this.speech.install();
+    await this.platform.install();
     await installAiSettings(this.page, this.aiSettingsSeed);
     if (this.speechSettingsSeed) await installSpeechSettings(this.page, this.speechSettingsSeed);
   }

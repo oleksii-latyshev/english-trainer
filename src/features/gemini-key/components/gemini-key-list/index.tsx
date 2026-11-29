@@ -4,6 +4,7 @@ import { AsyncResult } from 'effect/reactivity';
 import { Check } from 'lucide-react';
 import type { ChangeEvent, FormEvent, MouseEvent } from 'react';
 import { openExternalLinkAtom } from '@/core/external-link';
+import { platformWordingAtom } from '@/core/platform';
 import { Input } from '@/shared/ui/input';
 import { ListActionRow, ListFootnote, ListGroup, ListRow } from '@/shared/ui/list-group';
 import { Notice } from '@/shared/ui/notice';
@@ -26,6 +27,7 @@ export function GeminiKeyList() {
   const failure = useAtomValue(geminiKeyFailureAtom);
   const save = useAtomSet(saveGeminiKeyAtom);
   const openLink = useAtomSet(openExternalLinkAtom);
+  const { thisDevice } = useAtomValue(platformWordingAtom);
 
   const status = Option.getOrNull(AsyncResult.value(statusResult));
   const controls = keyFieldControls({ draft, isBusy, status });
@@ -50,6 +52,7 @@ export function GeminiKeyList() {
       <form onSubmit={handleSubmit}>
         <ListGroup>
           <ListRow
+            fill
             title={<label htmlFor="gemini-key-list">API key</label>}
             trailing={
               <>
@@ -93,8 +96,8 @@ export function GeminiKeyList() {
         >
           Get a free key
         </a>{' '}
-        · Stored encrypted on this Mac. On the free tier, Google may use what you send to improve
-        its models — practice text only, never audio.
+        · Stored encrypted on {thisDevice}. On the free tier, Google may use what you send to
+        improve its models — practice text only, never audio.
       </ListFootnote>
     </div>
   );

@@ -3,6 +3,7 @@ import { AsyncResult } from 'effect/reactivity';
 import { Mic, Square } from 'lucide-react';
 import { clipPhaseAtom, IDLE_CLIP, stopClipAtom, usePreferredMicrophone } from '@/core/audio';
 import type { SentenceStatus, SpeechCheckStatus } from '@/core/ipc';
+import { platformWordingAtom } from '@/core/platform';
 import { Button } from '@/shared/ui/button';
 import { FormRow } from '@/shared/ui/form-row';
 import { LevelMeter } from '@/shared/ui/level-meter';
@@ -102,6 +103,7 @@ export function SpeechCheck({ check, isPracticeCapturing }: Props) {
   const deleteAll = useAtomSet(deleteSpeechCheckRecordingsAtom);
   const current = currentSentenceIndex(selected, check.sentences);
   const sentence = check.sentences.find((item) => item.index === current);
+  const { thisDevice } = useAtomValue(platformWordingAtom);
   const recordedCount = check.sentences.filter((item) => item.is_recorded).length;
   const isActive = recorder.tag !== 'idle' && recorder.tag !== 'error';
   const isOccupiedElsewhere = phase.tag !== 'idle' && !isActive;
@@ -110,7 +112,7 @@ export function SpeechCheck({ check, isPracticeCapturing }: Props) {
   return (
     <>
       <FormRow
-        description={`${recordedCount} of ${check.sentences.length} sentences recorded. The recordings stay on this Mac as a test set, only because you made one, until you delete them.`}
+        description={`${recordedCount} of ${check.sentences.length} sentences recorded. The recordings stay on ${thisDevice} as a test set, only because you made one, until you delete them.`}
         title="Speech check"
       >
         <Button

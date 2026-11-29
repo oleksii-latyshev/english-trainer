@@ -10,6 +10,7 @@ import {
   useRef,
 } from 'react';
 import { ipcFailureMessage } from '@/core/ipc';
+import { platformWordingAtom } from '@/core/platform';
 import {
   prepareTranslationLanguagesAtom,
   TRANSLATION_LANGUAGES,
@@ -149,6 +150,7 @@ export function TranslationPanel() {
   const registry = useContext(RegistryContext);
   const draft = useAtomValue(draftAtom);
   const lookup = useAtomValue(lookupAtom);
+  const { translationPanelNote } = useAtomValue(platformWordingAtom);
   const inputRef = useRef<HTMLInputElement>(null);
   const isTranslating = lookup.tag === 'translating';
 
@@ -210,9 +212,7 @@ export function TranslationPanel() {
       </form>
       <LookupView lookup={lookup} />
       <PreparationNotice />
-      <p className="text-faint text-pip leading-copy mt-3 mb-0">
-        Translation stays on this Mac. Conversation and practice remain in English.
-      </p>
+      <p className="text-faint text-pip leading-copy mt-3 mb-0">{translationPanelNote}</p>
     </section>
   );
 }

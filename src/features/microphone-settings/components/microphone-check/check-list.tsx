@@ -68,7 +68,7 @@ export function CheckList({
         </span>
         {hasUnnamed && (
           <span className="mt-1 block">
-            macOS hides microphone names until the first check; they appear after it.
+            Microphone names are hidden until the first check; they appear after it.
           </span>
         )}
       </ListFootnote>

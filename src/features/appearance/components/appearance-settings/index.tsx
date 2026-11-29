@@ -9,7 +9,7 @@ export function AppearanceSettings() {
   const [appearance, setAppearance] = useAtom(appearanceAtom);
   return (
     <GroupCard id="appearance" title="Appearance">
-      <FormRow description="System follows the macOS appearance." title="Theme">
+      <FormRow description="System follows your computer’s appearance." title="Theme">
         <SegmentedControl
           label="Theme"
           onChange={(theme) => setAppearance({ theme })}

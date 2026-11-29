@@ -15,8 +15,8 @@ export function keptRecordingsText(kept: KeptRecordings): string {
   return `${kept.count} ${noun} kept, ${formatRecordingsSize(kept.size_bytes)}, in the recordings folder of the app data.`;
 }
 
-export function keepRawAudioText(keepsAudio: boolean): string {
+export function keepRawAudioText(keepsAudio: boolean, thisDevice: string): string {
   return keepsAudio
-    ? 'On: each answer is kept on this Mac as a recording, after transcription, until you delete it. Nothing is uploaded.'
+    ? `On: each answer is kept on ${thisDevice} as a recording, after transcription, until you delete it. Nothing is uploaded.`
     : 'Off: audio is deleted right after transcription.';
 }

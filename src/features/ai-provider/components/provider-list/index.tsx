@@ -4,6 +4,7 @@ import { AsyncResult } from 'effect/reactivity';
 import { Smartphone, Sparkles } from 'lucide-react';
 import { aiSettingsAtom, aiSettingsErrorMessage, updateAiSettingsAtom } from '@/core/ai-settings';
 import type { ConversationProvider } from '@/core/ipc';
+import { offersAppleOnDeviceAtom } from '@/core/platform';
 import { Button } from '@/shared/ui/button';
 import { ChoiceList } from '@/shared/ui/choice-list';
 import { IconTile } from '@/shared/ui/icon-tile';
@@ -33,10 +34,13 @@ const OPTIONS = [
   },
 ] as const;
 
-const OFFERED = new Set<ConversationProvider>(OPTIONS.map((option) => option.value));
+type OfferedProvider = (typeof OPTIONS)[number]['value'];
 
-function isOffered(provider: ConversationProvider): provider is (typeof OPTIONS)[number]['value'] {
-  return OFFERED.has(provider);
+function isOffered(
+  provider: ConversationProvider,
+  options: readonly { readonly value: OfferedProvider }[],
+): provider is OfferedProvider {
+  return options.some((option) => option.value === provider);
 }
 
 export function ProviderList() {
@@ -44,6 +48,8 @@ export function ProviderList() {
   const updateResult = useAtomValue(updateAiSettingsAtom);
   const update = useAtomSet(updateAiSettingsAtom);
   const reload = useAtomRefresh(aiSettingsAtom);
+  const offersApple = useAtomValue(offersAppleOnDeviceAtom);
+  const options = OPTIONS.filter((option) => option.value !== 'apple' || offersApple);
   const settings = Option.getOrNull(AsyncResult.value(settingsResult));
   const isSaving = AsyncResult.isWaiting(updateResult);
   const saveFailure = isSaving ? Option.none() : AsyncResult.error(updateResult);
@@ -66,8 +72,10 @@ export function ProviderList() {
         disabled={settings === null || isSaving}
         label="Conversation AI"
         onChange={(provider) => update({ provider })}
-        options={OPTIONS}
-        value={settings !== null && isOffered(settings.provider) ? settings.provider : null}
+        options={options}
+        value={
+          settings !== null && isOffered(settings.provider, options) ? settings.provider : null
+        }
       />
       {Option.isSome(saveFailure) && (
         <Notice role="alert" tone="error">
@@ -79,8 +87,9 @@ export function ProviderList() {
       )}
       {settings?.provider === 'agy' && (
         <Notice role="status" tone="quiet">
-          Antigravity is selected from an earlier setup. Choose Gemini or Apple on-device above, or
-          keep it and change nothing.
+          Antigravity is selected from an earlier setup. Choose{' '}
+          {offersApple ? 'Gemini or Apple on-device' : 'Gemini'} above, or keep it and change
+          nothing.
         </Notice>
       )}
     </div>

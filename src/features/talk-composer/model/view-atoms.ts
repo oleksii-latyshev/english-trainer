@@ -3,6 +3,7 @@ import { aiSettingsAtom } from '@/core/ai-settings';
 import { captureRequestIdAtom, captureStateAtom } from '@/core/answer-capture';
 import { microphoneSnapshotAtom } from '@/core/audio';
 import { conversationFlowAtom } from '@/core/conversation-flow';
+import { offersAppleOnDeviceAtom } from '@/core/platform';
 import {
   canSendPracticeStage,
   practiceKeepsMicrophoneWarm,
@@ -68,7 +69,9 @@ export const composerTranscriptAtom = Atom.make((get) => {
 
 const canSwitchToAppleAtom = Atom.make((get) => {
   const settings = AsyncResult.value(get(aiSettingsAtom));
-  return settings._tag === 'Some' && settings.value.provider !== 'apple';
+  return (
+    get(offersAppleOnDeviceAtom) && settings._tag === 'Some' && settings.value.provider !== 'apple'
+  );
 });
 
 const issueAtom = Atom.make((get) => {

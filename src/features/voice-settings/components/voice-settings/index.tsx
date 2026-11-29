@@ -1,5 +1,7 @@
+import { useAtomValue } from '@effect/atom-react';
 import { Pause, Play } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { platformWordingAtom } from '@/core/platform';
 import { SPEECH_RATE_OPTIONS } from '@/core/voice-preference';
 import { Button } from '@/shared/ui/button';
 import { FormRow } from '@/shared/ui/form-row';
@@ -24,13 +26,14 @@ const RATE_OPTIONS = SPEECH_RATE_OPTIONS.map((rate) => ({
 
 export function VoiceSettings({ systemVoices }: Props) {
   const picker = useNaturalVoicePicker();
+  const { thisDevice } = useAtomValue(platformWordingAtom);
   const { natural, availability, previewing } = picker;
   const isNaturalListShown = natural.engine === 'natural' && availability === 'ready';
 
   return (
     <GroupCard id="voice" title="Voice">
       <FormRow
-        description="Natural speech runs on this Mac. A system voice keeps replies moving if it is unavailable or slow."
+        description={`Natural speech runs on ${thisDevice}. A system voice keeps replies moving if it is unavailable or slow.`}
         title="Voice engine"
       >
         <SegmentedControl

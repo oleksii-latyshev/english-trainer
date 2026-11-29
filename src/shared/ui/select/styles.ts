@@ -3,7 +3,7 @@ import { tv } from '@/shared/ui/tv';
 export const select = tv({
   slots: {
     trigger:
-      'rounded-control border-control-line bg-surface-2 text-caption text-foreground hover:bg-surface-3 focus-visible:ring-accent focus-visible:ring-offset-background data-popup-open:bg-surface-3 flex h-8.5 min-w-52 cursor-pointer items-center justify-between gap-3 border px-3 transition duration-150 ease-in-out outline-none focus-visible:ring-2 focus-visible:ring-offset-2 data-disabled:cursor-default data-disabled:opacity-50 motion-reduce:transition-none',
+      'rounded-control border-control-line bg-surface-2 text-caption text-foreground hover:bg-surface-3 focus-visible:ring-accent focus-visible:ring-offset-background data-popup-open:bg-surface-3 flex h-8.5 w-52 max-w-full min-w-0 cursor-pointer items-center justify-between gap-3 border px-3 transition duration-150 ease-in-out outline-none focus-visible:ring-2 focus-visible:ring-offset-2 data-disabled:cursor-default data-disabled:opacity-50 motion-reduce:transition-none',
     value: 'data-placeholder:text-faint truncate',
     icon: 'text-muted flex-none',
     positioner: 'z-50 outline-none',
