@@ -1,4 +1,6 @@
+import { useAtomValue } from '@effect/atom-react';
 import type { ConversationProvider } from '@/core/ipc';
+import { offersAppleOnDeviceAtom } from '@/core/platform';
 import { FormRowDescription, FormRowTitle } from '@/shared/ui/form-row';
 import { PROVIDER_CARDS } from './constants';
 
@@ -9,13 +11,15 @@ type Props = {
 };
 
 export function ProviderChoice({ provider, disabled, onChoose }: Props) {
+  const offersApple = useAtomValue(offersAppleOnDeviceAtom);
+  const cards = PROVIDER_CARDS.filter((card) => card.id !== 'apple' || offersApple);
   return (
     <div
       aria-label="Conversation AI provider"
       className="border-line flex flex-col gap-2 border-t px-5 pt-3 pb-4"
       role="radiogroup"
     >
-      {PROVIDER_CARDS.map((card) => (
+      {cards.map((card) => (
         <label
           className="border-line bg-surface has-checked:border-accent-line has-checked:bg-accent-soft has-focus-visible:outline-accent relative flex cursor-pointer items-start gap-3 rounded-2xl border p-3.5 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-disabled:cursor-default has-disabled:opacity-60"
           key={card.id}

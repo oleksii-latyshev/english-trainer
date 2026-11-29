@@ -2,13 +2,15 @@ import { useAtomValue } from '@effect/atom-react';
 import type { ReactNode } from 'react';
 import { evaStageAtom } from '@/core/eva-growth';
 import type { FirstRunStepId } from '@/core/first-run';
+import { platformWordingAtom } from '@/core/platform';
 import { Eva, type EvaMood } from '@/shared/ui/eva';
 import { stepCopy, stepLabel } from '../../helpers/step-copy';
 
 type Props = { step: FirstRunStepId; mood: EvaMood; children: ReactNode };
 
 export function StepLayout({ step, mood, children }: Props) {
-  const copy = stepCopy(step);
+  const { thisDevice } = useAtomValue(platformWordingAtom);
+  const copy = stepCopy(step, thisDevice);
   const stage = useAtomValue(evaStageAtom);
   return (
     <>

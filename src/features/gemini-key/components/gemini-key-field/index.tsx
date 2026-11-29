@@ -2,6 +2,7 @@ import { useAtom, useAtomSet, useAtomValue } from '@effect/atom-react';
 import { Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import type { ChangeEvent, FormEvent } from 'react';
+import { offersAppleOnDeviceAtom } from '@/core/platform';
 import { Button } from '@/shared/ui/button';
 import { FormRow } from '@/shared/ui/form-row';
 import { Input } from '@/shared/ui/input';
@@ -25,6 +26,7 @@ export function GeminiKeyField() {
   const failure = useAtomValue(geminiKeyFailureAtom);
   const save = useAtomSet(saveGeminiKeyAtom);
   const remove = useAtomSet(removeGeminiKeyAtom);
+  const offersApple = useAtomValue(offersAppleOnDeviceAtom);
 
   const status = Option.getOrNull(AsyncResult.value(statusResult));
   const controls = keyFieldControls({ draft, isBusy, status });
@@ -75,8 +77,9 @@ export function GeminiKeyField() {
           private in practice sessions.
         </p>
         <p className="mt-1.5">
-          When a free limit is reached, replies come from Apple on-device instead. Limits and usage
-          are in Google AI Studio.
+          {offersApple
+            ? 'When a free limit is reached, replies come from Apple on-device instead. Limits and usage are in Google AI Studio.'
+            : 'Limits and usage are in Google AI Studio.'}
         </p>
       </Notice>
     </>

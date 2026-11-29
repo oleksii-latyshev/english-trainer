@@ -1,3 +1,5 @@
+import { useAtomValue } from '@effect/atom-react';
+import { platformWordingAtom } from '@/core/platform';
 import { Button } from '@/shared/ui/button';
 import { FormRow } from '@/shared/ui/form-row';
 import { Notice } from '@/shared/ui/notice';
@@ -13,6 +15,12 @@ export type SystemVoicesProps = {
   readonly onPreview: () => void;
 };
 
+function voicesHint(systemName: string): string {
+  return systemName === 'macOS'
+    ? 'Voices come from macOS; Premium and Enhanced ones sound most natural.'
+    : `Voices come from ${systemName}. Add more under Settings › Time & language › Speech.`;
+}
+
 export function SystemVoices({
   voices,
   selectedVoiceURI,
@@ -21,19 +29,17 @@ export function SystemVoices({
   onSelect,
   onPreview,
 }: SystemVoicesProps) {
+  const { systemName, voiceSettingsPath } = useAtomValue(platformWordingAtom);
   if (voices.length === 0)
     return (
       <Notice role="status" tone="warn">
-        No system speech voices are available right now. Add an English voice in macOS System
-        Settings.
+        No system speech voices are available right now. Add an English voice in {voiceSettingsPath}
+        .
       </Notice>
     );
   return (
     <>
-      <FormRow
-        description="Voices come from macOS; Premium and Enhanced ones sound most natural."
-        title="Eva's voice"
-      >
+      <FormRow description={voicesHint(systemName)} title="Eva's voice">
         <Select
           label="Eva's voice"
           onChange={onSelect}

@@ -12,9 +12,14 @@ export function ListGroup({ className, children }: GroupProps) {
 
 type TextProps = { title: ReactNode; subtitle?: ReactNode; badge?: string };
 
-export function ListRowText({ title, subtitle, badge: badgeText }: TextProps) {
+export function ListRowText({
+  title,
+  subtitle,
+  badge: badgeText,
+  fill = false,
+}: TextProps & { fill?: boolean }) {
   return (
-    <span className={copy()}>
+    <span className={copy({ fill })}>
       <span className={titleSlot()}>
         {title}
         {badgeText && <span className={badge()}>{badgeText}</span>}
@@ -27,15 +32,24 @@ export function ListRowText({ title, subtitle, badge: badgeText }: TextProps) {
 type RowProps = TextProps & {
   icon?: ReactNode;
   trailing?: ReactNode;
+  fill?: boolean;
   className?: string;
 };
 
-export function ListRow({ icon, trailing: trailingContent, className, ...text }: RowProps) {
+export function ListRow({
+  icon,
+  trailing: trailingContent,
+  fill = false,
+  className,
+  ...text
+}: RowProps) {
   return (
-    <div className={root({ inset: icon !== undefined, className })}>
+    <div className={root({ inset: icon !== undefined, fill, className })}>
       {icon}
-      <ListRowText {...text} />
-      {trailingContent !== undefined && <span className={trailing()}>{trailingContent}</span>}
+      <ListRowText fill={fill} {...text} />
+      {trailingContent !== undefined && (
+        <span className={trailing({ fill })}>{trailingContent}</span>
+      )}
     </div>
   );
 }

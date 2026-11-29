@@ -22,7 +22,7 @@ describe('recordings text', () => {
   });
 
   it('explains what the switch does in each position', () => {
-    expect(keepRawAudioText(false)).toStartWith('Off:');
-    expect(keepRawAudioText(true)).toStartWith('On:');
+    expect(keepRawAudioText(false, 'this Mac')).toStartWith('Off:');
+    expect(keepRawAudioText(true, 'this Mac')).toStartWith('On:');
   });
 });

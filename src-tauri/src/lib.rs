@@ -310,6 +310,7 @@ pub fn run() {
             translation_settings::commands::prepare_translation_languages,
             translation::commands::translate_text,
             translation::commands::explain_text,
+            platform::commands::get_platform,
             setup::commands::get_setup_diagnostics,
             ai_settings::commands::get_ai_settings,
             set_dock_icon,

@@ -11,7 +11,7 @@ export function AllowMicrophone({ isDisabled, isPreparing, onAllow }: Props) {
         <Mic aria-hidden="true" />
         {isPreparing ? 'Preparing the microphone…' : 'Allow Microphone'}
       </Button>
-      <ListFootnote>macOS will ask for permission once.</ListFootnote>
+      <ListFootnote>You will be asked for permission once.</ListFootnote>
     </div>
   );
 }

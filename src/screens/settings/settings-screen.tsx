@@ -1,4 +1,6 @@
+import { useAtomValue } from '@effect/atom-react';
 import { useEffect } from 'react';
+import { platformWordingAtom } from '@/core/platform';
 import { AiProviderSettings } from '@/features/ai-provider';
 import { ApiUsageSettings } from '@/features/api-usage';
 import { AppearanceSettings } from '@/features/appearance';
@@ -25,6 +27,7 @@ export function SettingsScreen({
   onOpenEva,
   onRunSetupAgain,
 }: SettingsScreenProps) {
+  const { thisDevice } = useAtomValue(platformWordingAtom);
   useEffect(() => {
     if (focusedSection) document.getElementById(focusedSection)?.scrollIntoView({ block: 'start' });
   }, [focusedSection]);
@@ -33,7 +36,9 @@ export function SettingsScreen({
     <div className="mx-auto flex max-w-205 flex-col gap-5">
       <header className="flex flex-col gap-1">
         <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
-        <p className="text-muted">Everything stays on this Mac unless a section says otherwise.</p>
+        <p className="text-muted">
+          Everything stays on {thisDevice} unless a section says otherwise.
+        </p>
       </header>
       <MicrophoneSettings
         isDeviceFocused={focusedSection === 'microphone'}

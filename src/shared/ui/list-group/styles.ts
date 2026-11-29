@@ -18,8 +18,12 @@ export const listRow = tv({
       true: { root: 'before:left-14' },
       false: { root: 'before:left-4' },
     },
+    fill: {
+      true: { copy: 'flex-none', trailing: 'min-w-0 flex-1 justify-end' },
+      false: {},
+    },
   },
-  defaultVariants: { inset: false },
+  defaultVariants: { inset: false, fill: false },
 });
 
 export const listFootnote = tv({

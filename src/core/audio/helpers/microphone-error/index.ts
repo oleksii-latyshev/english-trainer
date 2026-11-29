@@ -15,7 +15,7 @@ export function microphoneError(error: unknown): string {
   const name = getErrorName(error);
 
   if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
-    return 'Microphone access was denied. Allow access in macOS System Settings → Privacy & Security → Microphone, then try again.';
+    return 'Microphone access was denied. Allow access in your system’s microphone privacy settings, then try again.';
   }
   if (name === 'OverconstrainedError') {
     return 'The selected microphone is unavailable. Reconnect it or choose another device in Settings.';

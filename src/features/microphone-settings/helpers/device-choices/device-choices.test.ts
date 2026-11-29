@@ -50,7 +50,7 @@ describe('deviceDescription', () => {
 
   it('explains hidden names and names the last input', () => {
     expect(deviceDescription({ hasUnnamed: true, lastInputLabel: 'USB microphone' })).toBe(
-      'Microphone names are hidden by macOS until you record once; then they appear. Last recorded with: USB microphone.',
+      'Microphone names are hidden by the system until you record once; then they appear. Last recorded with: USB microphone.',
     );
   });
 

@@ -1,6 +1,7 @@
 import { useAtomSet, useAtomValue } from '@effect/atom-react';
 import { Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
+import { platformWordingAtom } from '@/core/platform';
 import { Button } from '@/shared/ui/button';
 import { FormRow } from '@/shared/ui/form-row';
 import { GroupCard } from '@/shared/ui/group-card';
@@ -19,9 +20,13 @@ import type { Retention } from '../../types';
 function RetentionRows({ retention }: { retention: Retention }) {
   const setKeepRawAudio = useAtomSet(setKeepRawAudioAtom);
   const deleteKept = useAtomSet(deleteKeptRecordingsAtom);
+  const { thisDevice } = useAtomValue(platformWordingAtom);
   return (
     <>
-      <FormRow description={keepRawAudioText(retention.keepsAudio)} title="Keep raw audio">
+      <FormRow
+        description={keepRawAudioText(retention.keepsAudio, thisDevice)}
+        title="Keep raw audio"
+      >
         <Switch
           checked={retention.keepsAudio}
           isLabelHidden
@@ -45,11 +50,12 @@ function RetentionRows({ retention }: { retention: Retention }) {
 export function PrivacySettings() {
   const retention = useAtomValue(retentionAtom);
   const problem = useAtomValue(privacyProblemAtom);
+  const { thisDevice } = useAtomValue(platformWordingAtom);
   return (
     <GroupCard id="privacy" title="Privacy">
       <FormRow
         description="Speech recognition, your history, Memory, session numbers."
-        title="Stays on this Mac"
+        title={`Stays on ${thisDevice}`}
       />
       <FormRow
         description="The text of your answers and Eva's recent replies — never audio."

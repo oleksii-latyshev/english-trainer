@@ -1,6 +1,7 @@
 import { useAtomRefresh, useAtomValue } from '@effect/atom-react';
 import { Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
+import { platformWordingAtom } from '@/core/platform';
 import { Button } from '@/shared/ui/button';
 import { GlassPanel } from '@/shared/ui/glass-panel';
 import { Notice } from '@/shared/ui/notice';
@@ -32,6 +33,7 @@ export function ProgressSection() {
   const result = useAtomValue(progressAtom);
   const retry = useAtomRefresh(progressAtom);
   const progress = Option.getOrNull(AsyncResult.value(result));
+  const { thisDevice } = useAtomValue(platformWordingAtom);
 
   return (
     <div className="flex flex-col gap-3">
@@ -40,7 +42,7 @@ export function ProgressSection() {
           Your progress
         </h1>
         <span className="text-muted">
-          Week by week, counted on this Mac from your own answers. Nothing is graded.
+          Week by week, counted on {thisDevice} from your own answers. Nothing is graded.
         </span>
       </GlassPanel>
       {progress !== null && <ProgressBody progress={progress} />}

@@ -1,7 +1,9 @@
+import { useAtomValue } from '@effect/atom-react';
 import { Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import { Check } from 'lucide-react';
 import type { GeminiKeyStatus } from '@/core/ipc';
+import { platformWordingAtom } from '@/core/platform';
 import { keySourceLabel } from '../../helpers/key-source-label';
 import type { GeminiKeyFailure } from '../../types';
 
@@ -10,11 +12,12 @@ type Props = {
 };
 
 function SavedKeyLine({ status }: { status: GeminiKeyStatus | null }) {
+  const { thisDevice } = useAtomValue(platformWordingAtom);
   if (!status?.configured || status.source === null) return <>No API key saved.</>;
   return (
     <span className="flex items-center gap-1.5">
       <Check aria-hidden="true" className="text-ok flex-none" size={12} strokeWidth={2.4} />
-      {keySourceLabel(status.source)}
+      {keySourceLabel(status.source, thisDevice)}
     </span>
   );
 }
