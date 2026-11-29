@@ -25,6 +25,7 @@ const progress = {
       recent_per_100_words: 1,
       weeks_seen: 3,
       example: { said: 'I have car', more_natural: 'I have a car', date: '2026-11-03' },
+      after: null,
     },
   },
   own_speech: { per_week: gaps, latest: [{ phrase: 'figure out', date: '2026-11-03' }] },

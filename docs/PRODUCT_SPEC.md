@@ -276,6 +276,11 @@ Each mistake climbs a ladder; one exercise per mistake per session:
   that has a lesson: the rule broken most, its one-line summary, "N times in this conversation · M open", a "Came
   back" chip when an earlier conversation broke it too, and **Practise this rule**, which starts a
   Mistakes run for that rule and opens it.
+- Progress shows the rule that eased as a **Before / After** pair with dates: the earliest mistake of
+  that rule next to a later answer of the learner's own where it was used correctly. That is an
+  answer Eva steered toward the rule and coaching found no mistake of that rule in, else a correct
+  spoken attempt in a practice run of the rule. Without such an answer, the earliest mistake is shown
+  with its more natural form.
 - The sidebar shows how many mistakes are due, like Memory. The count includes the earlier answers
   that are due in **Say it better** (§9.5).
 
