@@ -55,6 +55,12 @@ jobs:
       - name: Build the speech helper
         run: sh ./scripts/build-voice-windows.sh
 
+      - name: Check every bundled import is shipped or a Windows system DLL
+        run: python scripts/check-windows-imports.py src-tauri/resources/natural-voice-windows src-tauri/resources/whisper-windows/cuda src-tauri/resources/whisper-windows/cpu
+
+      - name: Smoke-run the speech helper with only the system directories on PATH
+        run: python scripts/smoke-voice.py --clean-path --directory src-tauri/resources/natural-voice-windows --executable speech.exe --output "$RUNNER_TEMP/smoke.wav"
+
       - name: Build the installer
         run: |
           rm -f /usr/bin/link.exe

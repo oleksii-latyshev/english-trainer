@@ -28,5 +28,6 @@ export const SetupDiagnosticsSchema = bindingSchema<SetupDiagnostics>()(
     claude_cli: ComponentCheckSchema,
     database_path: Schema.String,
     agy_default_model: Schema.optionalKey(Schema.String),
+    natural_voice_failure: Schema.optionalKey(Schema.String),
   }),
 );

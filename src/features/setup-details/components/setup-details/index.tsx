@@ -27,6 +27,11 @@ function Findings({ data }: { data: SetupDiagnostics }) {
       )}
       <DiagnosticLine check={data.whisper_model} label="Whisper model" />
       <DiagnosticLine check={data.claude_cli} label="claude command" />
+      {data.natural_voice_failure && (
+        <p>
+          <strong className="text-foreground">Local voice</strong> · {data.natural_voice_failure}
+        </p>
+      )}
       <div>
         <p>
           <strong className="text-foreground">Local database</strong>

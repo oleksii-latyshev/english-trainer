@@ -152,6 +152,7 @@ fn serializes_diagnostics_with_snake_case_statuses() {
     let data = temp.path().join("data");
     let diagnostics = SetupDiagnostics {
         agy_default_model: None,
+        natural_voice_failure: None,
         whisper_cli: check_cli(None),
         whisper_model: check_model(&data.join("model.bin")),
         whisper_server: check_server(None, &idle_server()),
