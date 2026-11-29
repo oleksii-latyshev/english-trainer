@@ -27,11 +27,12 @@ def read_exact(pipe, size, timeout=5):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--directory', type=Path, default=Path(__file__).resolve().parent.parent / 'src-tauri/binaries/natural-voice')
+    parser.add_argument('--model', type=Path, default=os.environ.get('ENG_TRAINER_VOICE_MODEL'), required='ENG_TRAINER_VOICE_MODEL' not in os.environ, help='Unpacked voice model folder (scripts/fetch-voice-model.sh prints it)')
     parser.add_argument('--sample', type=Path)
     parser.add_argument('--max-p95-ms', type=float, default=750)
     args = parser.parse_args()
     started = time.monotonic()
-    process = subprocess.Popen([str(args.directory / 'speech'), str(args.directory / 'model')], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    process = subprocess.Popen([str(args.directory / 'speech'), str(args.model)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     measurements = []
     try:
         if read_exact(process.stdout, 4) != b'TTS1':

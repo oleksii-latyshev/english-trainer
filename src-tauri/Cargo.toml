@@ -32,6 +32,8 @@ machine-uid = "0.6"
 sha2 = "0.11"
 thiserror = "2"
 ts-rs = "12"
+tar = { version = "0.4", default-features = false }
+bzip2 = "0.6"
 
 # The Dock icon choice (src/dock_icon.rs); both crates are already in the tree through tauri.
 [target.'cfg(target_os = "macos")'.dependencies]

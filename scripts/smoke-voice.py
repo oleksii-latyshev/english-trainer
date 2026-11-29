@@ -24,13 +24,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--directory', type=Path, required=True)
     parser.add_argument('--executable', default='speech')
+    parser.add_argument('--model', type=Path, required=True, help='Unpacked voice model folder (scripts/fetch-voice-model.sh prints it)')
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--text', default='Hi! What have you been up to today?')
     parser.add_argument('--timeout', type=float, default=120)
     parser.add_argument('--clean-path', action='store_true', help='Run with only the Windows system directories on PATH')
     args = parser.parse_args()
     environment = clean_environment() if args.clean_path else None
-    process = subprocess.Popen([str(args.directory / args.executable), str(args.directory / 'model')], stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=environment)
+    process = subprocess.Popen([str(args.directory / args.executable), str(args.model)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=environment)
     watchdog = threading.Timer(args.timeout, process.kill)
     watchdog.start()
     try:

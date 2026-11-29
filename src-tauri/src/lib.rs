@@ -275,6 +275,10 @@ pub fn run() {
                 .map(|p| p.join(NATURAL_VOICE_RESOURCE));
             app.manage(voice::VoiceService::new(voice::SupertonicEngine::new(
                 voice_directory,
+                voice::model_directory(&app_data),
+            )));
+            app.manage(voice::VoiceModelService::new(voice::VoiceModelFiles::new(
+                app_data.clone(),
             )));
             Ok(())
         })
@@ -283,6 +287,9 @@ pub fn run() {
             diagnostics::commands::record_diagnostic_event,
             voice::commands::prewarm_natural_voice,
             voice::commands::synthesize_natural_voice,
+            voice::commands::get_voice_model_offer,
+            voice::commands::download_voice_model,
+            voice::commands::cancel_voice_model_download,
             speech_recognition::commands::transcribe_audio,
             speech_recognition::commands::transcribe_partial,
             speech_recognition::commands::transcribe_rescue,

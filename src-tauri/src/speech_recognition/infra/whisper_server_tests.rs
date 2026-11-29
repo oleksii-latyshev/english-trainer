@@ -2,8 +2,7 @@ use super::{
     binaries::{resolve_server_builds, ServerBuild},
     whisper_engine::{Binaries, WhisperEngine},
     whisper_server::{
-        multipart_body, parse_server_output, reports_missing_cuda_device, ServerError,
-        WhisperServer,
+        multipart_body, parse_server_output, reports_missing_gpu_device, ServerError, WhisperServer,
     },
 };
 use crate::providers::agy::runner::ScratchDirectory;
@@ -434,12 +433,12 @@ fn tagged(path: &Path, backend: WhisperBackend) -> ServerBuild {
 }
 
 #[test]
-fn a_cuda_server_that_cannot_start_falls_back_to_the_cpu_one() {
+fn a_vulkan_server_that_cannot_start_falls_back_to_the_cpu_one() {
     let f = fixture();
-    let crashing = script(f.directory.path(), "cuda-server", CRASHING_SERVER);
+    let crashing = script(f.directory.path(), "vulkan-server", CRASHING_SERVER);
     let server = WhisperServer::new(None);
     let candidates = [
-        tagged(&crashing, WhisperBackend::Cuda),
+        tagged(&crashing, WhisperBackend::Vulkan),
         tagged(&f.server, WhisperBackend::Cpu),
     ];
     server.ensure(&candidates, &f.small, false).unwrap();
@@ -449,11 +448,11 @@ fn a_cuda_server_that_cannot_start_falls_back_to_the_cpu_one() {
 }
 
 #[test]
-fn a_cuda_server_reporting_no_device_falls_back_to_the_cpu_one() {
+fn a_vulkan_server_reporting_no_device_falls_back_to_the_cpu_one() {
     let f = fixture();
     let no_device = script(
         f.directory.path(),
-        "cuda-server",
+        "vulkan-server",
         &format!(
             "#!/bin/sh\necho 'whisper_backend_init_gpu: no GPU found' >&2\nexec {} \"$@\"\n",
             f.server.display()
@@ -461,7 +460,7 @@ fn a_cuda_server_reporting_no_device_falls_back_to_the_cpu_one() {
     );
     let server = WhisperServer::new(None);
     let candidates = [
-        tagged(&no_device, WhisperBackend::Cuda),
+        tagged(&no_device, WhisperBackend::Vulkan),
         tagged(&f.server, WhisperBackend::Cpu),
     ];
     server.ensure(&candidates, &f.small, false).unwrap();
@@ -469,24 +468,24 @@ fn a_cuda_server_reporting_no_device_falls_back_to_the_cpu_one() {
 }
 
 #[test]
-fn a_working_cuda_server_is_kept_and_reported() {
+fn a_working_vulkan_server_is_kept_and_reported() {
     let f = fixture();
     let server = WhisperServer::new(None);
     let candidates = [
-        tagged(&f.server, WhisperBackend::Cuda),
+        tagged(&f.server, WhisperBackend::Vulkan),
         tagged(&f.server, WhisperBackend::Cpu),
     ];
     server.ensure(&candidates, &f.small, false).unwrap();
-    assert_eq!(server.status().backend, Some(WhisperBackend::Cuda));
+    assert_eq!(server.status().backend, Some(WhisperBackend::Vulkan));
 }
 
 #[test]
 fn every_candidate_failing_reports_the_reason() {
     let f = fixture();
-    let crashing = script(f.directory.path(), "cuda-server", CRASHING_SERVER);
+    let crashing = script(f.directory.path(), "vulkan-server", CRASHING_SERVER);
     let server = WhisperServer::new(None);
     let candidates = [
-        tagged(&crashing, WhisperBackend::Cuda),
+        tagged(&crashing, WhisperBackend::Vulkan),
         tagged(&crashing, WhisperBackend::Cpu),
     ];
     let error = server.ensure(&candidates, &f.small, false).unwrap_err();
@@ -494,14 +493,15 @@ fn every_candidate_failing_reports_the_reason() {
 }
 
 #[test]
-fn log_lines_about_a_missing_cuda_device_are_recognised() {
-    assert!(reports_missing_cuda_device(
+fn log_lines_about_a_missing_gpu_device_are_recognised() {
+    assert!(reports_missing_gpu_device(
         "whisper_backend_init_gpu: no GPU found"
     ));
-    assert!(reports_missing_cuda_device(
-        "ggml_cuda_init: failed to initialize CUDA: no CUDA-capable device is detected"
+    assert!(reports_missing_gpu_device("ggml_vulkan: No devices found."));
+    assert!(reports_missing_gpu_device(
+        "ggml_vulkan: Failed to initialize Vulkan: the loader found no driver"
     ));
-    assert!(!reports_missing_cuda_device(
-        "ggml_cuda_init: found 1 CUDA devices"
+    assert!(!reports_missing_gpu_device(
+        "ggml_vulkan: Found 1 Vulkan devices:"
     ));
 }

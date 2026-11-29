@@ -13,11 +13,18 @@ pub enum VoiceError {
     Timeout,
     #[error("the local voice process failed")]
     ProcessFailed,
+    #[error("the voice model download failed: {0}")]
+    DownloadFailed(String),
+    #[error("the voice model download was cancelled")]
+    DownloadCancelled,
+    #[error("the voice model is already downloading")]
+    DownloadInProgress,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum StartFailure {
     NotInstalled,
+    ModelNotDownloaded,
     SpawnFailed { os_code: Option<i32> },
     PipesUnavailable,
     ExitedEarly { code: Option<i32>, stderr: String },
@@ -43,7 +50,7 @@ fn exit_code_label(code: Option<i32>) -> String {
 impl StartFailure {
     pub fn into_error(self) -> VoiceError {
         match self {
-            Self::NotInstalled => VoiceError::Unavailable,
+            Self::NotInstalled | Self::ModelNotDownloaded => VoiceError::Unavailable,
             Self::StartupTimeout { .. } | Self::WarmupFailed(VoiceError::Timeout) => {
                 VoiceError::Timeout
             }
@@ -59,6 +66,7 @@ impl std::fmt::Display for StartFailure {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let text = match self {
             Self::NotInstalled => "The local voice helper is not installed".to_owned(),
+            Self::ModelNotDownloaded => "The natural voice has not been downloaded yet".to_owned(),
             Self::SpawnFailed {
                 os_code: Some(code),
             } => {
@@ -98,6 +106,15 @@ impl From<VoiceError> for IpcError {
             VoiceError::Busy => IpcErrorCode::Busy,
             VoiceError::Timeout => IpcErrorCode::Timeout,
             VoiceError::ProcessFailed => IpcErrorCode::ProcessFailed,
+            VoiceError::DownloadCancelled => {
+                return Self::new(IpcErrorCode::Cancelled, "The voice download was cancelled.")
+            }
+            VoiceError::DownloadInProgress => {
+                return Self::new(IpcErrorCode::Busy, "The voice is already downloading.")
+            }
+            VoiceError::DownloadFailed(message) => {
+                return Self::new(IpcErrorCode::ProcessFailed, message)
+            }
         };
         Self::new(
             code,
@@ -117,6 +134,11 @@ mod tests {
                 StartFailure::NotInstalled,
                 VoiceError::Unavailable,
                 "not installed",
+            ),
+            (
+                StartFailure::ModelNotDownloaded,
+                VoiceError::Unavailable,
+                "not been downloaded",
             ),
             (
                 StartFailure::SpawnFailed { os_code: Some(193) },
@@ -156,6 +178,19 @@ mod tests {
             assert!(failure.to_string().contains(fragment), "{failure}");
             assert_eq!(failure.into_error(), error);
         }
+    }
+
+    #[test]
+    fn download_failures_keep_their_own_message_and_code() {
+        let failed = IpcError::from(VoiceError::DownloadFailed("No space left.".into()));
+        assert_eq!(failed.code, IpcErrorCode::ProcessFailed);
+        assert_eq!(failed.message, "No space left.");
+        let cancelled = IpcError::from(VoiceError::DownloadCancelled);
+        assert_eq!(cancelled.code, IpcErrorCode::Cancelled);
+        assert_eq!(
+            IpcError::from(VoiceError::DownloadInProgress).code,
+            IpcErrorCode::Busy
+        );
     }
 
     #[test]

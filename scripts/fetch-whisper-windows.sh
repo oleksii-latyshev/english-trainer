@@ -1,16 +1,15 @@
 #!/usr/bin/env bash
-# Fetches the official whisper.cpp Windows builds into src-tauri/resources/whisper-windows
-# (cuda/ and cpu/), pinned by release tag and SHA-256. Bundled by tauri.windows.conf.json.
+# Fetches the official whisper.cpp CPU build for Windows into src-tauri/resources/whisper-windows/cpu,
+# pinned by release tag (scripts/whisper-pin.sh) and SHA-256. The Vulkan build next to it comes from
+# scripts/build-whisper-vulkan-windows.sh. Bundled by tauri.windows.conf.json.
 set -euo pipefail
 
-TAG="b5907"
+root="$(cd "$(dirname "$0")/.." && pwd)"
+. "$root/scripts/whisper-pin.sh"
 BASE="https://github.com/ggml-org/whisper.cpp/releases/download/${TAG}"
-CUDA_ZIP="whisper-bin-win-cuda-12.4.0-x64.zip"
-CUDA_SHA256="34f872ce724ca1ff0a4afca481853e5ee74250f8cb22153e499f953562846039"
 CPU_ZIP="whisper-bin-x64.zip"
 CPU_SHA256="ecca07b277d943e9b9f4712856a144b857271a6b333104e511e1988e80db582b"
 
-root="$(cd "$(dirname "$0")/.." && pwd)"
 target="$root/src-tauri/resources/whisper-windows"
 cache="${WHISPER_DOWNLOAD_CACHE:-$root/src-tauri/resources/.whisper-downloads}"
 
@@ -58,5 +57,4 @@ fetch() {
   echo "whisper $TAG $backend ready in $target/$backend"
 }
 
-fetch "$CUDA_ZIP" "$CUDA_SHA256" cuda
 fetch "$CPU_ZIP" "$CPU_SHA256" cpu

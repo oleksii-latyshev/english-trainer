@@ -26,6 +26,7 @@ import { installSpeechSettings, type SpeechSettingsOptions } from './speech-sett
 import { SpokenRecallBackend } from './spoken-recall';
 import { StreamingBackend } from './streaming';
 import { TranslationBackend } from './translation';
+import { VoiceModelBackend } from './voice-model';
 import { WrapupBackend } from './wrapup';
 
 export class FakeBackend {
@@ -52,6 +53,7 @@ export class FakeBackend {
   readonly retell: RetellBackend;
   readonly interview: InterviewBackend;
   readonly naturalVoice: NaturalVoiceBackend;
+  readonly voiceModel: VoiceModelBackend;
   readonly platform: PlatformBackend;
   aiSettingsSeed: AiSettingsOptions = {};
   speechSettingsSeed: SpeechSettingsOptions | null = null;
@@ -82,6 +84,7 @@ export class FakeBackend {
     this.retell = new RetellBackend(page);
     this.interview = new InterviewBackend(page);
     this.naturalVoice = new NaturalVoiceBackend(page);
+    this.voiceModel = new VoiceModelBackend(page);
     this.platform = new PlatformBackend(page);
   }
 
@@ -124,6 +127,7 @@ export class FakeBackend {
     await this.retell.install();
     await this.interview.install();
     await this.naturalVoice.install();
+    await this.voiceModel.install();
     await this.speech.install();
     await this.platform.install();
     await installAiSettings(this.page, this.aiSettingsSeed);

@@ -1,4 +1,5 @@
 use super::model_files::models_dir;
+use crate::core::download::{hex, http_client, ChunkReader, CHUNK_BYTES};
 use crate::speech_recognition::{
     domain::{ModelDownloadProgress, ModelSource, PREFERRED_MODEL_SOURCE},
     error::SpeechRecognitionError,
@@ -9,21 +10,10 @@ use std::{
     fs,
     io::{Read, Write},
     path::{Path, PathBuf},
-    sync::{
-        atomic::{AtomicBool, Ordering},
-        mpsc, OnceLock,
-    },
-    thread,
-    time::{Duration, Instant},
+    sync::atomic::{AtomicBool, Ordering},
 };
 
-const CHUNK_BYTES: usize = 256 * 1024;
 const PROGRESS_STEPS: u64 = 200;
-const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
-const STALL_TIMEOUT: Duration = Duration::from_secs(60);
-const CANCEL_POLL: Duration = Duration::from_millis(250);
-const TOTAL_TIMEOUT: Duration = Duration::from_secs(2 * 60 * 60);
-const QUEUED_CHUNKS: usize = 4;
 const PARTIAL_SUFFIX: &str = ".partial";
 
 pub struct ModelDownloadFiles {
@@ -40,24 +30,14 @@ fn failed(message: &str) -> SpeechRecognitionError {
     SpeechRecognitionError::DownloadFailed(message.into())
 }
 
-fn http_client() -> PortResult<&'static reqwest::blocking::Client> {
-    static CLIENT: OnceLock<Option<reqwest::blocking::Client>> = OnceLock::new();
-    CLIENT
-        .get_or_init(|| {
-            reqwest::blocking::Client::builder()
-                .connect_timeout(CONNECT_TIMEOUT)
-                .timeout(TOTAL_TIMEOUT)
-                .build()
-                .ok()
-        })
-        .as_ref()
-        .ok_or_else(|| failed("The download could not be prepared. Please retry."))
-}
-
 fn open_download(source: &ModelSource) -> PortResult<reqwest::blocking::Response> {
-    let response = http_client()?.get(source.url).send().map_err(|_| {
-        failed("The speech model could not be downloaded. Check your connection and try again.")
-    })?;
+    let response = http_client()
+        .ok_or_else(|| failed("The download could not be prepared. Please retry."))?
+        .get(source.url)
+        .send()
+        .map_err(|_| {
+            failed("The speech model could not be downloaded. Check your connection and try again.")
+        })?;
     if !response.status().is_success() {
         return Err(failed(
             "The model server did not provide the file. Please try again later.",
@@ -83,74 +63,6 @@ impl ModelDownloader for ModelDownloadFiles {
             on_progress,
         )
     }
-}
-
-struct ChunkReader<'a> {
-    chunks: mpsc::Receiver<std::io::Result<Vec<u8>>>,
-    pending: Vec<u8>,
-    offset: usize,
-    cancel: &'a AtomicBool,
-}
-
-impl<'a> ChunkReader<'a> {
-    fn spawn(mut source: impl Read + Send + 'static, cancel: &'a AtomicBool) -> Self {
-        let (sender, chunks) = mpsc::sync_channel(QUEUED_CHUNKS);
-        thread::spawn(move || loop {
-            let mut chunk = vec![0u8; CHUNK_BYTES];
-            let message = match source.read(&mut chunk) {
-                Ok(0) => return,
-                Ok(count) => {
-                    chunk.truncate(count);
-                    Ok(chunk)
-                }
-                Err(error) => Err(error),
-            };
-            let is_error = message.is_err();
-            if sender.send(message).is_err() || is_error {
-                return;
-            }
-        });
-        Self {
-            chunks,
-            pending: Vec::new(),
-            offset: 0,
-            cancel,
-        }
-    }
-}
-
-impl Read for ChunkReader<'_> {
-    fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
-        if self.offset >= self.pending.len() {
-            let waiting_since = Instant::now();
-            loop {
-                if self.cancel.load(Ordering::Acquire) {
-                    return Err(std::io::ErrorKind::Interrupted.into());
-                }
-                match self.chunks.recv_timeout(CANCEL_POLL) {
-                    Ok(chunk) => {
-                        self.pending = chunk?;
-                        self.offset = 0;
-                        break;
-                    }
-                    Err(mpsc::RecvTimeoutError::Disconnected) => return Ok(0),
-                    Err(mpsc::RecvTimeoutError::Timeout) => {
-                        if waiting_since.elapsed() > STALL_TIMEOUT {
-                            return Err(std::io::ErrorKind::TimedOut.into());
-                        }
-                    }
-                }
-            }
-        }
-        let count = buffer.len().min(self.pending.len() - self.offset);
-        buffer[..count].copy_from_slice(&self.pending[self.offset..self.offset + count]);
-        self.offset += count;
-        Ok(count)
-    }
-}
-
-fn hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
 fn partial_path(directory: &Path, file: &str) -> PathBuf {

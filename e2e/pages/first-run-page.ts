@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
+import { VoiceDownload } from '../components/voice-download';
 
 export class FirstRunPage {
   readonly allowMicrophone: Locator;
@@ -10,8 +11,10 @@ export class FirstRunPage {
   readonly providers: Locator;
   readonly voices: Locator;
   readonly keyField: Locator;
+  readonly voiceDownload: VoiceDownload;
 
   constructor(private readonly page: Page) {
+    this.voiceDownload = new VoiceDownload(page);
     this.allowMicrophone = page.getByRole('button', { name: 'Allow Microphone' });
     this.continueButton = page.getByRole('button', { name: 'Continue', exact: true });
     this.backButton = page.getByRole('button', { name: 'Back', exact: true });

@@ -63,9 +63,11 @@ on every `v*` tag and on demand.
 2. Create a Gemini API key and paste it in Settings.
 3. Install Claude Code with its **native installer** and log in. The npm package starts through
    `claude.cmd`, which passes long prompts badly.
-4. Speech recognition uses CUDA when an NVIDIA driver is present and falls back to the CPU otherwise.
-   The speech model (465 MB) is downloaded in the app: Settings › Speech recognition and the first-run
-   microphone step both offer **Download**.
+4. Speech recognition runs on the GPU through Vulkan (NVIDIA, AMD or Intel graphics drivers include it) and
+   falls back to the CPU when there is no Vulkan driver. The installer is small (about 30–60 MB): the speech
+   model (465 MB) and Eva's natural voice (about 123 MB) are downloaded in the app. The first-run microphone
+   step and Settings (Speech recognition, Voice) both offer **Download**; until the voice is downloaded Eva
+   speaks with a system voice.
 
 Data lives in `%APPDATA%\com.user.english-trainer` and is separate from the Mac.
 

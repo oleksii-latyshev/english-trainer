@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { MicrophoneCheck } from '@/features/microphone-settings';
 import { SpeechModelDownload } from '@/features/speech-recognition-settings';
+import { VoiceModelDownload } from '@/features/voice-settings';
 import { StepLayout } from '../step-layout';
 
 type Props = {
@@ -27,6 +28,7 @@ export function MicrophoneStep({
         onListeningChange={setIsListening}
       />
       <SpeechModelDownload />
+      <VoiceModelDownload />
     </StepLayout>
   );
 }

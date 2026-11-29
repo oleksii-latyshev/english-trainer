@@ -9,7 +9,7 @@ const ComponentStatusSchema = bindingSchema<ComponentStatus>()(
   Schema.Literals(['available', 'downloading', 'missing', 'unreadable']),
 );
 
-const WhisperBackendSchema = bindingSchema<WhisperBackend>()(Schema.Literals(['cuda', 'cpu']));
+const WhisperBackendSchema = bindingSchema<WhisperBackend>()(Schema.Literals(['vulkan', 'cpu']));
 
 const ComponentCheckSchema = bindingSchema<ComponentCheck>()(
   Schema.Struct({

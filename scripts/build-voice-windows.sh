@@ -1,12 +1,11 @@
 #!/bin/sh
-# Builds the natural voice helper for Windows x64. Run from Git Bash in a Visual Studio
-# developer environment (cl.exe on PATH). Pinned assets are build inputs, never downloaded by the app.
+# Builds the natural voice helper (runtime only, no model) for Windows x64. Run from Git Bash in a Visual Studio
+# developer environment (cl.exe on PATH). The model is downloaded by the app (scripts/fetch-voice-model.sh fetches it for tests).
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 DEST="$ROOT/src-tauri/resources/natural-voice-windows"
 CACHE="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/english-trainer-voice-assets-windows"
 RUNTIME_NAME=sherpa-onnx-v1.13.8-win-x64-shared-MD-Release
-MODEL_NAME=sherpa-onnx-supertonic-3-tts-int8-2026-05-11
 mkdir -p "$CACHE" "$DEST"
 fetch() {
   name="$1" hash="$2" url="$3"
@@ -17,12 +16,8 @@ fetch() {
   printf '%s  %s\n' "$hash" "$CACHE/$name" | sha256sum -c -
 }
 fetch runtime.tar.bz2 3e971a04b2e0ba4dfa53d381a006367ce8c9f5f09b4ae00043e9845c2baded22 "https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.13.8/$RUNTIME_NAME.tar.bz2"
-fetch model.tar.bz2 82fa96f91c4ef8abaae3a14a3f4153facf88bed821d1f7331cec2700f432c427 "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/$MODEL_NAME.tar.bz2"
 [ -d "$CACHE/$RUNTIME_NAME" ] || (cd "$CACHE" && tar -xjf runtime.tar.bz2)
-if [ ! -d "$DEST/model" ]; then
-  [ -d "$CACHE/$MODEL_NAME" ] || (cd "$CACHE" && tar -xjf model.tar.bz2)
-  cp -R "$CACHE/$MODEL_NAME" "$DEST/model"
-fi
+rm -rf "$DEST/model"
 for dll in sherpa-onnx-c-api.dll onnxruntime.dll onnxruntime_providers_shared.dll; do
   cp "$CACHE/$RUNTIME_NAME/lib/$dll" "$DEST/"
 done

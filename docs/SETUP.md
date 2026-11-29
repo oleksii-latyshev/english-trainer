@@ -51,10 +51,14 @@ Settings › Speech recognition measures every installed model on your own recor
 
 ## Natural voice
 
-The Supertonic 3 helper, model and runtime are pinned build assets (`scripts/prepare-voice.sh`) and
-ship with their licences. On Windows, run `scripts/build-voice-windows.sh` from Git Bash in a Visual Studio developer prompt. Measure real latency before changing phrase length or the helper:
+The Supertonic 3 helper and runtime are pinned build assets (`scripts/prepare-voice.sh`) and
+ship with their licences. The model (about 123 MB) is not bundled: the app downloads it into its data folder
+(first-run microphone step, Settings › Voice). On Windows, run `scripts/build-voice-windows.sh` from Git Bash in a Visual Studio developer prompt.
+Tests and benchmarks need a local copy of the model: `scripts/fetch-voice-model.sh` downloads the pinned archive
+into a cache and prints the unpacked folder. Measure real latency before changing phrase length or the helper:
 
 ```bash
+export ENG_TRAINER_VOICE_MODEL=$(sh scripts/fetch-voice-model.sh)
 python3 scripts/check-voice.py
 cargo test --manifest-path src-tauri/Cargo.toml voice::infra::supertonic::tests::real_bundled_voice_latency -- --ignored --nocapture
 bun scripts/measure-voice-gaps.ts --replies replies.json --rounds 3

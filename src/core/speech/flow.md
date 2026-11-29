@@ -1,7 +1,7 @@
 # Speech output flow
 
-Eva's voice: the reply text goes in, audio comes out. The natural voice is the bundled Supertonic
-model behind the `voice` Rust context; system voices (`speechSynthesis`) cover everything else.
+Eva's voice: the reply text goes in, audio comes out. The natural voice is the Supertonic
+model (downloaded into app data, see `features/voice-settings/flow.md`) behind the `voice` Rust context; system voices (`speechSynthesis`) cover everything else.
 `useSpeech` is the facade legacy screens call; it writes the reply into `replyLogAtom` and starts
 `speakAtom`, whose Effect owns the whole stream. Interrupting is closing that Effect's scope.
 

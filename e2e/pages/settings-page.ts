@@ -1,8 +1,11 @@
 import type { Locator, Page } from '@playwright/test';
+import { VoiceDownload } from '../components/voice-download';
 
 export class SettingsPage {
   readonly voices: Locator;
+  readonly voiceDownload: VoiceDownload;
   readonly unavailableNotice: Locator;
+  readonly notDownloadedNotice: Locator;
   readonly nativeLanguage: Locator;
   readonly statusFailure: Locator;
   readonly runTestButton: Locator;
@@ -16,7 +19,11 @@ export class SettingsPage {
   readonly nameField: Locator;
 
   constructor(private readonly page: Page) {
+    this.voiceDownload = new VoiceDownload(page);
     this.unavailableNotice = page.getByText('Local voice is unavailable. Using system speech.');
+    this.notDownloadedNotice = page.getByText(
+      "Eva's natural voice is not downloaded yet. Using system speech.",
+    );
     this.voices = page.getByRole('radiogroup', { name: "Eva's voice" });
     this.nativeLanguage = page.getByRole('combobox', { name: 'Native language' });
     this.runTestButton = page.getByRole('button', { name: 'Run test' });

@@ -25,7 +25,7 @@ const START_TIMEOUT: Duration = Duration::from_secs(20);
 const FINAL_TIMEOUT: Duration = Duration::from_secs(120);
 const PARTIAL_TIMEOUT: Duration = Duration::from_secs(5);
 const MAX_DEATHS_WITHOUT_ANSWER: u32 = 2;
-const CUDA_REPORT_GRACE: Duration = Duration::from_millis(200);
+const GPU_REPORT_GRACE: Duration = Duration::from_millis(200);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Phase {
@@ -184,7 +184,7 @@ impl WhisperServer {
     fn start(&self, build: &ServerBuild, model: &Path) -> Result<Running, String> {
         let binary = &build.path;
         let port = free_port().map_err(|error| format!("no free local port: {error}"))?;
-        let watches_cuda = build.backend == Some(WhisperBackend::Cuda);
+        let watches_gpu = build.backend == Some(WhisperBackend::Vulkan);
         let mut command = Command::new(binary);
         command
             .arg("-m")
@@ -193,7 +193,7 @@ impl WhisperServer {
             .arg(port.to_string())
             .stdin(Stdio::null())
             .stdout(Stdio::null())
-            .stderr(if watches_cuda {
+            .stderr(if watches_gpu {
                 Stdio::piped()
             } else {
                 Stdio::null()
@@ -201,9 +201,9 @@ impl WhisperServer {
         let mut child = command
             .spawn()
             .map_err(|error| format!("could not start {}: {error}", binary.display()))?;
-        let no_cuda_device = Arc::new(AtomicBool::new(false));
+        let no_gpu_device = Arc::new(AtomicBool::new(false));
         if let Some(stderr) = child.stderr.take() {
-            watch_for_missing_cuda_device(stderr, Arc::clone(&no_cuda_device));
+            watch_for_missing_gpu_device(stderr, Arc::clone(&no_gpu_device));
         }
         if let Some(path) = &self.pid_file {
             ignore_unwritable_note(fs::write(path, child.id().to_string()));
@@ -226,12 +226,12 @@ impl WhisperServer {
                 }
             }
             if TcpStream::connect_timeout(&address, Duration::from_millis(100)).is_ok() {
-                if watches_cuda {
-                    thread::sleep(CUDA_REPORT_GRACE);
-                    if no_cuda_device.load(Ordering::Acquire) {
+                if watches_gpu {
+                    thread::sleep(GPU_REPORT_GRACE);
+                    if no_gpu_device.load(Ordering::Acquire) {
                         stop_child(&mut child);
                         self.forget_pid();
-                        return Err("whisper-server found no usable CUDA device".into());
+                        return Err("whisper-server found no usable Vulkan device".into());
                     }
                 }
                 return Ok(Running {
@@ -375,22 +375,22 @@ impl Drop for WhisperServer {
     }
 }
 
-fn watch_for_missing_cuda_device(stderr: std::process::ChildStderr, flag: Arc<AtomicBool>) {
+fn watch_for_missing_gpu_device(stderr: std::process::ChildStderr, flag: Arc<AtomicBool>) {
     thread::spawn(move || {
         for line in BufReader::new(stderr).lines().map_while(Result::ok) {
-            if reports_missing_cuda_device(&line) {
+            if reports_missing_gpu_device(&line) {
                 flag.store(true, Ordering::Release);
             }
         }
     });
 }
 
-pub(super) fn reports_missing_cuda_device(line: &str) -> bool {
+pub(super) fn reports_missing_gpu_device(line: &str) -> bool {
     let line = line.to_ascii_lowercase();
     line.contains("no gpu found")
-        || line.contains("failed to initialize cuda")
-        || line.contains("no cuda-capable device")
-        || line.contains("no cuda devices")
+        || line.contains("ggml_vulkan: no devices found")
+        || line.contains("failed to initialize vulkan")
+        || line.contains("no vulkan devices")
 }
 
 fn free_port() -> std::io::Result<u16> {

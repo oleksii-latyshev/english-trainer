@@ -1,5 +1,8 @@
-use super::{domain::SynthesisRequest, error::VoiceError};
-use std::time::Duration;
+use super::{
+    domain::{SynthesisRequest, VoiceModelProgress},
+    error::VoiceError,
+};
+use std::{sync::atomic::AtomicBool, time::Duration};
 
 pub trait SpeechEngine: Send + Sync {
     fn prewarm(&self) -> Result<bool, VoiceError>;
@@ -9,4 +12,13 @@ pub trait SpeechEngine: Send + Sync {
     fn last_failure(&self) -> Option<String> {
         None
     }
+}
+
+pub trait VoiceModelStore: Send + Sync {
+    fn is_installed(&self) -> bool;
+    fn download(
+        &self,
+        cancel: &AtomicBool,
+        on_progress: &mut dyn FnMut(VoiceModelProgress),
+    ) -> Result<(), VoiceError>;
 }

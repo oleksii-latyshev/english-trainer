@@ -13,7 +13,7 @@ SYSTEM_DLLS = {
     'mmdevapi.dll', 'msvcrt.dll', 'ntdll.dll', 'ole32.dll', 'oleaut32.dll', 'powrprof.dll',
     'psapi.dll', 'rpcrt4.dll', 'secur32.dll', 'setupapi.dll', 'shell32.dll', 'shlwapi.dll',
     'ucrtbase.dll', 'user32.dll', 'userenv.dll', 'version.dll', 'winmm.dll', 'ws2_32.dll',
-    'nvcuda.dll', 'nvml.dll',
+    'vulkan-1.dll',
 }
 SYSTEM_PREFIXES = ('api-ms-win-', 'ext-ms-win-')
 SECTION = re.compile(r'following (?:delay load )?dependencies:', re.IGNORECASE)

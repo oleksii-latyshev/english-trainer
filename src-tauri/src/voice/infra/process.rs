@@ -77,10 +77,14 @@ impl Drop for Running {
 }
 
 impl Running {
-    pub fn spawn(directory: &Path, startup_timeout: Duration) -> Result<Self, StartFailure> {
+    pub fn spawn(
+        directory: &Path,
+        model: &Path,
+        startup_timeout: Duration,
+    ) -> Result<Self, StartFailure> {
         let executable = directory.join(executable_file_name("speech"));
         let mut child = hidden(Command::new(executable))
-            .arg(directory.join("model"))
+            .arg(model)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
