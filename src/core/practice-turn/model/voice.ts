@@ -1,6 +1,12 @@
 import type { AtomRegistry } from 'effect/reactivity';
 import { captureTimingAtom } from '@/core/answer-capture';
-import type { SessionDetails } from '@/core/practice-session';
+import {
+  finishPracticeAtom,
+  isInterviewFinished,
+  practiceStateAtom,
+  type SessionDetails,
+  sessionDetails,
+} from '@/core/practice-session';
 import { createPlayback } from '@/core/speech';
 import { closeJoinWindow } from './continuation';
 import {
@@ -31,6 +37,11 @@ function endsMistakePractice(session: SessionDetails): boolean {
   return session.isMistakePractice && session.turnCount + 1 >= session.targetTurns;
 }
 
+function endsInterview(registry: AtomRegistry.AtomRegistry): boolean {
+  const latest = sessionDetails(registry.get(practiceStateAtom));
+  return latest !== undefined && isInterviewFinished(latest);
+}
+
 export function beginReplyVoice(
   registry: AtomRegistry.AtomRegistry,
   context: VoiceContext,
@@ -55,7 +66,12 @@ export function beginReplyVoice(
     },
     onError: () => registry.set(voiceErrorAtom, VOICE_FAILED_MESSAGE),
     onEnd: () => {
-      if (!endsMistakePractice(session)) registry.set(replyEndedAtom, generation);
+      if (endsMistakePractice(session)) return;
+      if (isCurrent() && endsInterview(registry)) {
+        registry.set(finishPracticeAtom, undefined);
+        return;
+      }
+      registry.set(replyEndedAtom, generation);
     },
   });
   registry.set(replyVoiceAtom, handle);

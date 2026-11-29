@@ -1,8 +1,20 @@
-import type { PracticeSession, SessionDetails } from '../../types';
+import type { InterviewProgress } from '@/core/ipc';
+import type { InterviewState, PracticeSession, SessionDetails } from '../../types';
 
 function writtenTurnCountOf(session: PracticeSession): number {
   const isWritingText = session.practice_mode !== 'voice' && session.practice_phase === 'writing';
   return isWritingText ? session.turn_count : session.written_turn_count;
+}
+
+export function interviewStateFrom(
+  progress: InterviewProgress | null | undefined,
+): InterviewState | null {
+  if (!progress) return null;
+  return {
+    questionNumber: progress.question_number,
+    questionTotal: progress.question_total,
+    isFinished: progress.is_finished,
+  };
 }
 
 export function sessionDetailsFrom(session: PracticeSession, nowMs: number): SessionDetails {
@@ -25,5 +37,6 @@ export function sessionDetailsFrom(session: PracticeSession, nowMs: number): Ses
     writtenTurnCount: writtenTurnCountOf(session),
     spokenTurnCount: session.spoken_turn_count,
     isMistakePractice: session.is_mistake_practice,
+    interview: interviewStateFrom(session.interview),
   };
 }

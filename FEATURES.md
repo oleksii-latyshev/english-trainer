@@ -79,6 +79,7 @@ Screen: [`screens/talk-start`](src/screens/talk-start/flow.md).
 | Say it again today | F10 | The next due phrase, with a spoken warm-up before the session or a skip | [review-warmup](src/features/review-warmup/flow.md) |
 | Your usual mistakes | F12 | Up to three repeated mistakes and a five-question practice | [usual-mistakes](src/features/usual-mistakes/flow.md) |
 | Retell 4/3/2 | — | One story told in 4, 3 and 2 minutes, with a local result card of pace, pauses, fillers and kept content | [retell-drill](src/features/retell-drill/flow.md) |
+| Mock interview | — | HR, behavioural or technical interview of six planned questions with at most one follow-up each, "Question N of 6", a closing line, and a STAR check on behavioural answers | [mock-interview](src/features/mock-interview/flow.md) |
 | Speaking activity | — | A 26-week grid and "This week" minutes, from local sessions only | [speaking-activity](src/features/speaking-activity/flow.md) |
 | Continue | — | Resumes a conversation that is still open, also after a restart | [session-resume](src/features/session-resume/flow.md) |
 

@@ -1,4 +1,5 @@
 use super::{active_session_mut, lifecycle, wrapup, SessionStore, State};
+use crate::conversation::domain::interview::{InterviewKind, InterviewPlan};
 use crate::conversation::domain::rehearsal::{
     parse_practice_mode, parse_practice_phase, spoken_turn_count,
 };
@@ -38,6 +39,19 @@ impl SessionStore {
             .into_iter()
             .map(|habit| habit.word)
             .collect()
+    }
+
+    /// Whether the session is a behavioural mock interview, so its answers get the STAR check.
+    pub(crate) fn is_behavioural_interview(&self, session_id: u64) -> bool {
+        let state = self.lock();
+        state
+            .database
+            .session_metadata(session_id)
+            .ok()
+            .flatten()
+            .and_then(|stored| stored.interview_plan)
+            .and_then(|json| serde_json::from_str::<InterviewPlan>(&json).ok())
+            .is_some_and(|plan| plan.kind == InterviewKind::Behavioural)
     }
 
     pub fn dialogue(&self, session_id: u64) -> Result<PracticeDialogue, ConversationError> {
@@ -174,7 +188,10 @@ impl SessionStore {
             target_turns: if active.is_mistake_practice {
                 5
             } else {
-                DAILY_TARGET_TURNS
+                active
+                    .interview
+                    .as_ref()
+                    .map_or(DAILY_TARGET_TURNS, InterviewPlan::total)
             },
             retry_evidence: state.database.comparisons(active.id)?,
             topic_id: active.topic_id.clone(),
@@ -194,6 +211,7 @@ impl SessionStore {
                 active.written_turn_count,
             ),
             is_mistake_practice: active.is_mistake_practice,
+            interview: active.interview_progress(),
         })
     }
 }

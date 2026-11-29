@@ -15,6 +15,7 @@ use std::time::Instant;
 
 fn turn(reply: &str, question: &str) -> ConversationTurn {
     ConversationTurn {
+        interview: None,
         spoken_reply: reply.into(),
         question: Some(question.into()),
         session_phase: "active".into(),
@@ -475,6 +476,7 @@ fn practice_start_options_persist_and_active_reopen_starts_paused() {
             topic_id: Some(topics::TOPIC_PLANS_STORIES.into()),
             topic_custom: None,
             duration_goal_seconds: Some(Some(300)),
+            mock_interview: false,
         }))
         .unwrap();
     assert_eq!(session.topic_id, topics::TOPIC_PLANS_STORIES);
@@ -531,6 +533,7 @@ fn finishing_a_new_session_keeps_its_zero_active_duration() {
             topic_id: Some(topics::TOPIC_DAILY_LIFE.into()),
             topic_custom: None,
             duration_goal_seconds: Some(Some(600)),
+            mock_interview: false,
         }))
         .unwrap();
     let finished = store.finish(session.session_id).unwrap();

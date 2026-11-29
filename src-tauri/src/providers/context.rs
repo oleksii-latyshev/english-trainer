@@ -32,6 +32,11 @@ impl ConversationContext {
                 .unwrap_or(0)
             + self.topic.as_ref().map(count).unwrap_or(0)
             + count(&self.question_style_hint)
+            + self
+                .interview
+                .as_ref()
+                .map(|directive| count(&directive.question))
+                .unwrap_or(0)
     }
 
     /// Drops the least useful history until the context fits `max_chars`: condensed older answers

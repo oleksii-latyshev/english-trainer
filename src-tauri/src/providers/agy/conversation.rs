@@ -253,6 +253,7 @@ fn validate_turn(raw: RawTurn, limits: ReplyLimits) -> Result<ConversationTurn, 
         return Err(ReplyStage::Content);
     }
     Ok(ConversationTurn {
+        interview: None,
         spoken_reply,
         question,
         session_phase: "active".into(),

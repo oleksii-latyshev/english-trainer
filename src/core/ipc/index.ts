@@ -14,6 +14,7 @@ export type { EvaStyle } from './bindings/EvaStyle';
 export type { FinishedPracticeSession } from './bindings/FinishedPracticeSession';
 export type { GeminiKeyStatus } from './bindings/GeminiKeyStatus';
 
+export type { InterviewProgress } from './bindings/InterviewProgress';
 export type { IpcErrorCode } from './bindings/IpcErrorCode';
 
 export type { KeySource } from './bindings/KeySource';

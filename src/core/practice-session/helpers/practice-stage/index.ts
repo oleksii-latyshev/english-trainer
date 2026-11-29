@@ -29,8 +29,13 @@ export function canTransitionPracticePhase(transition: Transition): boolean {
   return phase === 'speaking' && next === 'speaking_review' && spokenCount === writtenCount;
 }
 
+export function isInterviewFinished(session: SessionDetails): boolean {
+  return session.interview?.isFinished === true;
+}
+
 export function canSendPracticeStage(session: SessionDetails): boolean {
   if (session.isMistakePractice) return session.turnCount < session.targetTurns;
+  if (isInterviewFinished(session)) return false;
   if (phaseAllowsText(session.practiceMode, session.practicePhase)) return true;
   if (session.practiceMode === 'voice') {
     return phaseAllowsAudio(session.practiceMode, session.practicePhase);
@@ -56,6 +61,7 @@ export function practiceStageUsesAudio(session: SessionDetails): boolean {
 export function practiceKeepsMicrophoneWarm(session: SessionDetails): boolean {
   return (
     practiceStageUsesAudio(session) &&
+    !isInterviewFinished(session) &&
     (!session.isMistakePractice || session.turnCount < session.targetTurns)
   );
 }

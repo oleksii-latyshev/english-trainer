@@ -693,6 +693,14 @@ pub(super) fn migrate(connection: &Connection) -> rusqlite::Result<()> {
                 PRIMARY KEY(session_id, round)
             );",
         )?;
+        transaction.pragma_update(None, "user_version", 30)?;
+        transaction.commit()?;
+    }
+    if version < 31 {
+        let transaction = connection.unchecked_transaction()?;
+        if !has_column(&transaction, "sessions", "interview_plan")? {
+            transaction.execute_batch("ALTER TABLE sessions ADD COLUMN interview_plan TEXT;")?;
+        }
         transaction.pragma_update(None, "user_version", SCHEMA_VERSION)?;
         transaction.commit()?;
     }

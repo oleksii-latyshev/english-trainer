@@ -25,6 +25,7 @@ mod tests {
 
     fn turn() -> ConversationTurn {
         ConversationTurn {
+            interview: None,
             spoken_reply: "Thanks.".into(),
             question: Some("What next?".into()),
             session_phase: "conversation".into(),

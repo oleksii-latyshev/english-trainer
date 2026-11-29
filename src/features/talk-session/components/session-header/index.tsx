@@ -24,6 +24,11 @@ type Props = {
   children?: ReactNode;
 };
 
+function progressBarLabel(session: SessionDetails): string {
+  if (session.interview) return 'Interview questions';
+  return session.isMistakePractice ? 'Mistake practice questions' : 'Suggested session time';
+}
+
 function PauseButton() {
   const pause = useAtomValue(pauseAtom);
   const commands = useSessionCommands();
@@ -84,9 +89,7 @@ export function SessionHeader({ session, isFinishing, isFinishBlocked, leading, 
         </div>
         {progress.bar && (
           <div
-            aria-label={
-              session.isMistakePractice ? 'Mistake practice questions' : 'Suggested session time'
-            }
+            aria-label={progressBarLabel(session)}
             aria-valuemax={progress.bar.max}
             aria-valuemin={0}
             aria-valuenow={progress.bar.value}
@@ -101,7 +104,7 @@ export function SessionHeader({ session, isFinishing, isFinishBlocked, leading, 
         )}
       </div>
       <div className="flex shrink-0 items-center gap-2">
-        {!session.isMistakePractice && <TimingPopover timing={timing} />}
+        {!session.isMistakePractice && !session.interview && <TimingPopover timing={timing} />}
         {keepsMicrophone && <PauseButton />}
         {children}
         {stageAction && (

@@ -1,14 +1,17 @@
 use super::{active_session_mut, SessionStore, State};
 use crate::conversation::domain::context_builder::{build_context, ContextInput};
+use crate::conversation::domain::interview::InterviewStep;
 use crate::conversation::domain::rehearsal::{
     scripted_reply, validate_answer_source, ScriptedReply,
 };
 use crate::conversation::domain::rules::validate_transcript;
-use crate::conversation::domain::{InputSource, StoredTurn};
+use crate::conversation::domain::{ActiveSession, InputSource, StoredTurn};
 use crate::conversation::error::ConversationError;
 use crate::conversation::ports::ReplyEngine;
 use crate::persistence::TargetKey;
-use crate::providers::{cancelled_reply, ConversationContext, ConversationTurn};
+use crate::providers::{
+    cancelled_reply, ConversationContext, ConversationTurn, InterviewDirective,
+};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
@@ -22,6 +25,20 @@ struct PreparedTurn {
 /// Eva steers toward one saved word on her reply to the 1st answer and then every 3rd one
 /// (`answers_so_far` counts the answers before the one being sent).
 const STEERING_INTERVAL: usize = 3;
+
+fn interview_step(
+    session: &ActiveSession,
+    answer: &str,
+) -> Result<Option<(InterviewStep, Option<InterviewDirective>)>, ConversationError> {
+    let (Some(plan), Some(position)) = (&session.interview, session.interview_position()) else {
+        return Ok(None);
+    };
+    if position.is_finished {
+        return Err(ConversationError::InvalidPhaseTransition);
+    }
+    let step = plan.decide(position, answer);
+    Ok(Some((step, plan.directive(position, step))))
+}
 
 fn is_steering_turn(answers_so_far: usize) -> bool {
     answers_so_far.is_multiple_of(STEERING_INTERVAL)
@@ -76,8 +93,16 @@ impl SessionStore {
             .active
             .as_ref()
             .ok_or(ConversationError::InvalidSession)?;
-        let scripted = scripted_reply(session)?;
-        let steering = if !session.is_mistake_practice && is_steering_turn(session.turns.len()) {
+        let mut scripted = scripted_reply(session)?;
+        let interview = interview_step(session, transcript)?;
+        if matches!(&interview, Some((InterviewStep::Close, _))) {
+            scripted = Some(ScriptedReply::interview_closing());
+        }
+        let directive = interview.and_then(|(_, directive)| directive);
+        let steering = if !session.is_mistake_practice
+            && session.interview.is_none()
+            && is_steering_turn(session.turns.len())
+        {
             state.database.next_learning_target(
                 session_id,
                 &session.steered_targets,
@@ -101,6 +126,10 @@ impl SessionStore {
             profile: Some(profile),
             topic: Some(session.topic_label.clone()),
         });
+        let context = ConversationContext {
+            interview: directive,
+            ..context
+        };
         Ok(PreparedTurn {
             context,
             cancellation,
@@ -121,7 +150,7 @@ impl SessionStore {
         if prepared.cancellation.load(Ordering::Acquire) {
             return Err(cancelled_reply().into());
         }
-        let turn = match result {
+        let mut turn = match result {
             Ok(turn) => turn,
             Err(error) => {
                 if let Ok(session) = active_session_mut(&mut state, session_id) {
@@ -151,9 +180,9 @@ impl SessionStore {
             ),
             prepared.steered,
         )?;
-        active_session_mut(&mut state, session_id)?
-            .turns
-            .push(stored);
+        let session = active_session_mut(&mut state, session_id)?;
+        session.turns.push(stored);
+        turn.interview = session.interview_progress();
         Ok(turn)
     }
 
@@ -307,6 +336,7 @@ mod continuation_tests {
 
     fn reply(text: &str) -> ConversationTurn {
         ConversationTurn {
+            interview: None,
             spoken_reply: text.into(),
             question: Some("What next?".into()),
             session_phase: "conversation".into(),

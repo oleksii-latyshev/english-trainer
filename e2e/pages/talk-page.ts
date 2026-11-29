@@ -43,6 +43,7 @@ export class TalkPage {
   readonly timingButton: Locator;
   readonly timingDialog: Locator;
   readonly practiceComplete: Locator;
+  readonly interviewComplete: Locator;
   readonly preparingQuestions: Locator;
   readonly sessionTimeBar: Locator;
   readonly sessionProgressLabel: Locator;
@@ -96,6 +97,7 @@ export class TalkPage {
     this.unfoldEvaButton = page.getByRole('button', { name: 'Unfold Eva', exact: true });
     this.evaStage = page.getByRole('complementary', { name: 'Eva', exact: true });
     this.foldedEvaStatus = page.locator('header').getByRole('status');
+    this.interviewComplete = page.getByText('Interview complete', { exact: true });
     this.preparingQuestions = page.getByText('Preparing five questions…');
   }
 

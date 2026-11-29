@@ -86,6 +86,7 @@ mod tests {
                     example: "We are back up and running.".into(),
                 },
             ],
+            star: None,
         }
     }
 

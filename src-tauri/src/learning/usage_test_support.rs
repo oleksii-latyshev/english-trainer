@@ -11,6 +11,7 @@ pub(super) fn usage_service(store: &SessionStore) -> UsageReviewService {
 
 fn turn(question: &str) -> ConversationTurn {
     ConversationTurn {
+        interview: None,
         spoken_reply: "Good.".into(),
         question: Some(question.into()),
         session_phase: "active".into(),

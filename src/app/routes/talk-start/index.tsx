@@ -14,13 +14,14 @@ import {
   startOrResumePractice,
   startPracticeAtom,
 } from '@/core/practice-session';
+import type { InterviewKind } from '@/features/mock-interview';
 import { learnerNameAtom } from '@/features/personal-profile';
 import type { PracticeOptions, StartStatus } from '@/features/practice-setup';
 import { useReviewCommands, useWarmupHandoff } from '@/features/spoken-review';
 import { RETELL_PATH } from '@/screens/retell';
 import { SpokenReviewScreen } from '@/screens/spoken-review';
 import { TalkStartScreen } from '@/screens/talk-start';
-import { openSessionOf, reviewSummary } from './summaries';
+import { interviewStartOptions, openSessionOf, reviewSummary } from './summaries';
 
 function startStatus(isRestoring: boolean, isBusy: boolean): StartStatus {
   if (isRestoring) return 'restoring';
@@ -96,6 +97,7 @@ export function TalkStartRoute() {
       onOpenRetell={() => void navigate({ to: RETELL_PATH })}
       onSeeAllConversations={() => void navigate({ to: '/conversations' })}
       onStart={startPractice}
+      onStartInterview={(kind: InterviewKind) => startPractice(interviewStartOptions(kind))}
       onStartWarmup={(options) => {
         review.begin('warmup');
         warmupStarted.current = false;

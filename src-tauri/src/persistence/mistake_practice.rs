@@ -143,6 +143,7 @@ mod tests {
                     practice_phase: "speaking",
                     written_turn_count: 0,
                     is_mistake_practice: true,
+                    interview_plan: None,
                 },
                 &questions,
                 &candidates,

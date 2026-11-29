@@ -11,13 +11,15 @@ import type { PracticeDialogue } from '../bindings/PracticeDialogue';
 import type { PracticeMode } from '../bindings/PracticeMode';
 import type { PracticePhase } from '../bindings/PracticePhase';
 import type { PracticeSession } from '../bindings/PracticeSession';
+import type { StarCheck } from '../bindings/StarCheck';
+import type { StarPart } from '../bindings/StarPart';
 import type { StoredTurn } from '../bindings/StoredTurn';
 import type { TurnCoaching } from '../bindings/TurnCoaching';
 import type { TurnFeedback } from '../bindings/TurnFeedback';
 import type { Upgrade } from '../bindings/Upgrade';
 import type { WordToTake } from '../bindings/WordToTake';
 import { bindingSchema } from './binding-schema';
-import { AnsweredBySchema } from './conversation-turn';
+import { AnsweredBySchema, InterviewProgressSchema } from './conversation-turn';
 import { FocusCategorySchema } from './learning';
 import { RuleKeySchema } from './mistakes';
 
@@ -66,6 +68,7 @@ export const PracticeSessionSchema = bindingSchema<PracticeSession>()(
     written_turn_count: Count,
     spoken_turn_count: Count,
     is_mistake_practice: Schema.Boolean,
+    interview: Schema.NullOr(InterviewProgressSchema),
   }),
 );
 
@@ -146,6 +149,17 @@ const DebriefWinSchema = bindingSchema<DebriefWin>()(
   }),
 );
 
+const StarPartSchema = bindingSchema<StarPart>()(
+  Schema.Literals(['situation', 'task', 'action', 'result']),
+);
+
+const StarCheckSchema = bindingSchema<StarCheck>()(
+  Schema.Struct({
+    missing: Schema.Array(StarPartSchema),
+    note: Schema.String,
+  }),
+);
+
 export const TurnFeedbackSchema = bindingSchema<TurnFeedback>()(
   Schema.Struct({
     focus_feedback: Schema.Array(FocusFeedbackSchema),
@@ -153,6 +167,7 @@ export const TurnFeedbackSchema = bindingSchema<TurnFeedback>()(
     upgrades: Schema.Array(UpgradeSchema),
     gaps: Schema.Array(GapSchema),
     words_to_take: Schema.Array(WordToTakeSchema),
+    star: Schema.optionalKey(StarCheckSchema),
   }),
 );
 

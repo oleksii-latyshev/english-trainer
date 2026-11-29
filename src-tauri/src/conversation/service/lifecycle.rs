@@ -1,4 +1,5 @@
 use super::{active_session_mut, SessionStore, State, SESSION_MODE};
+use crate::conversation::domain::interview::{InterviewKind, InterviewPlan};
 use crate::conversation::domain::rules::MAX_SAFE_SESSION_ID;
 use crate::conversation::domain::topics::resolve_start_options;
 use crate::conversation::domain::{
@@ -11,6 +12,12 @@ use crate::persistence::session_metadata::{NewSession, PracticePhaseTransition};
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 use std::time::Instant;
+
+fn current_time_ms() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |elapsed| i64::try_from(elapsed.as_millis()).unwrap_or(0))
+}
 
 struct MistakePracticePreparationGuard {
     state: Arc<std::sync::Mutex<State>>,
@@ -52,8 +59,29 @@ impl SessionStore {
             PracticeMode::Voice => PracticePhase::Speaking,
             PracticeMode::TextChat | PracticeMode::WriteThenSpeak => PracticePhase::Writing,
         };
+        let interview_kind = options
+            .as_ref()
+            .filter(|options| options.mock_interview)
+            .and_then(|options| options.topic_id.as_deref())
+            .and_then(|id| InterviewKind::from_topic_id(id.trim()));
         let (topic, duration_goal_seconds, opening_question) =
             resolve_start_options(options, session_count)?;
+        let interview = match interview_kind {
+            Some(kind) => Some(InterviewPlan::build(
+                kind,
+                &state.database.get_personal_profile()?.without_name(),
+                current_time_ms(),
+            )),
+            None => None,
+        };
+        let opening_question = interview
+            .as_ref()
+            .map_or(opening_question, |plan| plan.first_question().to_string());
+        let interview_json = interview
+            .as_ref()
+            .map(serde_json::to_string)
+            .transpose()
+            .map_err(|_| rusqlite::Error::InvalidQuery)?;
         let session_id = state.database.create_session_with_options(NewSession {
             mode: SESSION_MODE,
             opening_question: &opening_question,
@@ -65,6 +93,7 @@ impl SessionStore {
             practice_phase: practice_phase.as_str(),
             written_turn_count: 0,
             is_mistake_practice: false,
+            interview_plan: interview_json.as_deref(),
         })?;
         if session_id > MAX_SAFE_SESSION_ID {
             discard_unusable_session(&mut state, session_id);
@@ -93,6 +122,7 @@ impl SessionStore {
             is_mistake_practice: false,
             mistake_questions: Vec::new(),
             steered_targets: Vec::new(),
+            interview,
         };
         let practice_session = self.build_practice_session(&state, &active)?;
         state.active = Some(active);
@@ -162,6 +192,7 @@ impl SessionStore {
                         practice_phase: "speaking",
                         written_turn_count: 0,
                         is_mistake_practice: true,
+                        interview_plan: None,
                     },
                     &snapshots,
                     &candidates,
@@ -190,6 +221,7 @@ impl SessionStore {
                 is_mistake_practice: true,
                 mistake_questions: snapshots,
                 steered_targets: Vec::new(),
+                interview: None,
             };
             state.active = Some(active);
             let active = state

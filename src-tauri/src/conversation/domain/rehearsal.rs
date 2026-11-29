@@ -85,21 +85,30 @@ pub(crate) fn validate_answer_source(
     }
 }
 
+const INTERVIEW_CLOSING_LINE: &str =
+    "Thank you, that was my last question. You did well, so let's look at how it went.";
+
 pub(crate) struct ScriptedReply {
+    reply: &'static str,
     next_question: Option<String>,
     is_final: bool,
     phase: &'static str,
 }
 
 impl ScriptedReply {
+    pub(crate) fn interview_closing() -> Self {
+        Self {
+            reply: INTERVIEW_CLOSING_LINE,
+            next_question: None,
+            is_final: true,
+            phase: "interview",
+        }
+    }
+
     pub(crate) fn turn(&self) -> ConversationTurn {
         ConversationTurn {
-            spoken_reply: if self.is_final {
-                "Thanks for practicing those answers."
-            } else {
-                "Thanks for sharing that."
-            }
-            .to_string(),
+            interview: None,
+            spoken_reply: self.reply.to_string(),
             question: self.next_question.clone(),
             session_phase: self.phase.to_string(),
             is_complete: self.is_final,
@@ -107,6 +116,14 @@ impl ScriptedReply {
             first_token_ms: None,
             answered_by: None,
         }
+    }
+}
+
+fn scripted_line(is_final: bool) -> &'static str {
+    if is_final {
+        "Thanks for practicing those answers."
+    } else {
+        "Thanks for sharing that."
     }
 }
 
@@ -145,6 +162,7 @@ pub(crate) fn scripted_reply(
     }
     if replay_question.is_some() {
         return Ok(Some(ScriptedReply {
+            reply: scripted_line(replay_is_final),
             next_question: questions.get(spoken_count + 1).cloned(),
             is_final: replay_is_final,
             phase: "rehearsal",
@@ -152,6 +170,7 @@ pub(crate) fn scripted_reply(
     }
     if is_mistake_practice {
         return Ok(Some(ScriptedReply {
+            reply: scripted_line(mistake_is_final),
             next_question: session
                 .mistake_questions
                 .get(session.turns.len() + 1)

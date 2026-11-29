@@ -1,6 +1,7 @@
 mod coaching;
 pub(crate) mod context_builder;
 mod debrief;
+pub(crate) mod interview;
 pub(crate) mod rehearsal;
 mod retry_check;
 pub(crate) mod rules;

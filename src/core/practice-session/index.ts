@@ -3,6 +3,7 @@ export {
   canSendPracticeStage,
   type InputSource,
   isClockedStage,
+  isInterviewFinished,
   isReviewPhase,
   isSpokenStage,
   practiceKeepsMicrophoneWarm,
@@ -38,6 +39,7 @@ export {
 } from './model/updates';
 export { PracticeSessions } from './services/practice-session-service';
 export type {
+  InterviewState,
   PracticeMode,
   PracticePhase,
   PracticeState,

@@ -24,9 +24,7 @@ export function useTalkGuards() {
     isRetrying,
     isHelpOpen,
     isStageLocked,
-    lockedReason: session
-      ? lockReason(isRecalling, isRetrying, isStageLocked, session.isMistakePractice)
-      : undefined,
+    lockedReason: session ? lockReason(isRecalling, isRetrying, isStageLocked, session) : undefined,
   };
 }
 

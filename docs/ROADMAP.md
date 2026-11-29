@@ -71,7 +71,7 @@ Ordered by expected value; start only with real usage data.
 
 1. **Avatar** — 2D Eva animated by real audio, later 3D with lip-sync driven by the natural voice's
    PCM; experimental own character (Rive/Lottie, ten states, fallback to Eva) in Settings › Eva.
-2. **Interview packs** — structured mock interviews on the Talk screen.
+2. **Interview packs** — built: a Mock interview card on the Start screen (HR, behavioural or technical). Rust builds a plan of six questions from a local bank (varied by day, role and stack filled in from the profile) and saves it with the session. Eva acts as the interviewer: one acknowledgement, at most one follow-up when an answer is thin, then the next planned question; Talk shows "Question 3 of 6"; after the last answer Eva closes and the usual wrap-up follows. Behavioural answers get a STAR check (missing Situation, Task, Action or Result) in the Debrief. Open: more questions per bank and packs for other roles.
 3. **Progress view** — built: a Progress entry in the sidebar with the last eight weeks from local data: mistakes per 100 words with the rule that eased and the one that keeps coming back (each with a real wording), saved words used on the learner's own, everyday-word rates, minutes spoken and answer length. Weeks without a conversation are gaps. The rule that eased shows a Before / After pair of the learner's own answers when a later correct one exists (a coached answer Eva steered toward the rule, else a spoken practice attempt), else the earliest wording with its more natural form. Open: nothing.
 4. **Eva check-ins, menu-bar quick practice and widgets** — opt-in floating panel with one
    spontaneous question (30–90 s answer), frequency and quiet hours, never over full-screen apps or

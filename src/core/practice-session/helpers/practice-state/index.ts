@@ -5,6 +5,7 @@ import type {
   PracticeState,
   SessionDetails,
 } from '../../types';
+import { interviewStateFrom } from '../session-from-ipc';
 
 export function sessionDetails(state: PracticeState): SessionDetails | undefined {
   switch (state.tag) {
@@ -45,13 +46,14 @@ function spokenAfterTurn(current: SessionDetails): number {
 export function advancePractice(
   current: PracticeState,
   sessionId: number,
-  turn: Pick<ConversationTurn, 'question' | 'spoken_reply'>,
+  turn: Pick<ConversationTurn, 'question' | 'spoken_reply' | 'interview'>,
 ): PracticeState {
   if (current.tag !== 'active' && current.tag !== 'waiting') return current;
   if (current.sessionId !== sessionId) return current;
   return {
     ...current,
     question: turn.question ?? turn.spoken_reply,
+    interview: interviewStateFrom(turn.interview) ?? current.interview,
     turnCount: current.turnCount + 1,
     writtenTurnCount: writtenAfterTurn(current),
     spokenTurnCount: spokenAfterTurn(current),
@@ -61,11 +63,15 @@ export function advancePractice(
 export function reviseTurn(
   current: PracticeState,
   sessionId: number,
-  turn: Pick<ConversationTurn, 'question' | 'spoken_reply'>,
+  turn: Pick<ConversationTurn, 'question' | 'spoken_reply' | 'interview'>,
 ): PracticeState {
   if (current.tag !== 'active' && current.tag !== 'waiting') return current;
   if (current.sessionId !== sessionId) return current;
-  return { ...current, question: turn.question ?? turn.spoken_reply };
+  return {
+    ...current,
+    question: turn.question ?? turn.spoken_reply,
+    interview: interviewStateFrom(turn.interview) ?? current.interview,
+  };
 }
 
 export function setTurnPending(current: PracticeState, isPending: boolean): PracticeState {
@@ -108,6 +114,7 @@ export function updatePracticeClock(
     startedAt: session.started_at,
     isClockRunning: session.is_clock_running,
     isMistakePractice: session.is_mistake_practice,
+    interview: interviewStateFrom(session.interview),
     clockSnapshotAtMs: nowMs,
   };
 }

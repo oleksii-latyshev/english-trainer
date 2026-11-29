@@ -7,6 +7,7 @@ fn answer(sequence: usize, transcript: &str) -> CoachingAnswer {
         question: "What did you do?".into(),
         transcript: transcript.into(),
         habits: Vec::new(),
+        is_star_checked: false,
     }
 }
 
@@ -360,4 +361,40 @@ fn live_coaching_batch() {
         );
     }
     assert!(!coached.is_empty());
+}
+
+#[test]
+fn star_is_kept_only_for_answers_checked_for_it_and_only_with_a_missing_part() {
+    let dir = TestDirectory::new();
+    let cli = recording_cli(
+        &dir,
+        &reply(
+            r#"{"answers":[
+            {"n":1,"mistakes":[],"rewrite":"I fixed it.","star":{"missing":["result","situation","result","bogus"],"note":"Say how it ended."}},
+            {"n":2,"mistakes":[],"rewrite":"I fixed it.","star":{"missing":["result"],"note":"Say how it ended."}},
+            {"n":3,"mistakes":[],"rewrite":"I fixed it.","star":{"missing":[],"note":"All four are there."}}]}"#,
+        ),
+    );
+    let mut checked = answer(1, "I fixed it");
+    checked.is_star_checked = true;
+    let mut all_there = answer(3, "I fixed it");
+    all_there.is_star_checked = true;
+    let answers = [checked, answer(2, "I fixed it"), all_there];
+
+    let coached = coach_answers_with(&cli, &answers).unwrap();
+
+    let star = coached[0].feedback.star.clone().unwrap();
+    assert_eq!(star.missing, [StarPart::Situation, StarPart::Result]);
+    assert_eq!(star.note, "Say how it ended.");
+    assert!(coached[1].feedback.star.is_none());
+    assert!(coached[2].feedback.star.is_none());
+}
+
+#[test]
+fn the_prompt_marks_which_answers_get_the_star_check() {
+    let mut checked = answer(1, "I fixed it");
+    checked.is_star_checked = true;
+    let prompt = make_prompt(&[checked, answer(2, "Hello")]);
+    assert!(prompt.contains(r#""star":true"#));
+    assert!(prompt.contains(r#""star":false"#));
 }

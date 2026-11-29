@@ -4,6 +4,7 @@ use crate::providers::ConversationTurn;
 
 fn reply() -> ConversationTurn {
     ConversationTurn {
+        interview: None,
         spoken_reply: "Nice.".into(),
         question: Some("And then?".into()),
         session_phase: "active".into(),

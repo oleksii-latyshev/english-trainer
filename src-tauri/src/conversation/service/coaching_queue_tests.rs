@@ -10,6 +10,7 @@ const WAIT: Duration = Duration::from_secs(5);
 
 fn eva(reply: &str) -> ConversationTurn {
     ConversationTurn {
+        interview: None,
         spoken_reply: reply.into(),
         question: Some("And then?".into()),
         session_phase: "active".into(),

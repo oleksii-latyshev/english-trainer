@@ -15,6 +15,7 @@ pub(super) fn plain_turn(raw: &str) -> Result<ConversationTurn, ProviderError> {
     }
     let (spoken_reply, question) = split_question(&text);
     Ok(ConversationTurn {
+        interview: None,
         spoken_reply,
         question,
         session_phase: "active".into(),

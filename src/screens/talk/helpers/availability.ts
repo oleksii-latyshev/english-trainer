@@ -8,12 +8,13 @@ export function lockReason(
   isRecalling: boolean,
   isRetrying: boolean,
   isStageLocked: boolean,
-  isMistakePractice: boolean,
+  session: Pick<SessionDetails, 'isMistakePractice' | 'interview'>,
 ): string | undefined {
   if (isRecalling) return 'Spoken phrase recall is in progress above.';
   if (isRetrying) return 'Re-speaking in progress. Finish or cancel it in the review.';
   if (!isStageLocked) return undefined;
-  return isMistakePractice
+  if (session.interview?.isFinished) return 'The interview is complete.';
+  return session.isMistakePractice
     ? 'Practice complete. Finish when you are ready.'
     : 'All original questions have been answered. Review this stage to continue.';
 }
@@ -30,7 +31,7 @@ export function hasRescue(session: SessionDetails): boolean {
 }
 
 export function offersRecall(session: SessionDetails): boolean {
-  if (session.isMistakePractice) return false;
+  if (session.isMistakePractice || session.interview) return false;
   if (session.practiceMode !== 'voice' || session.practicePhase !== 'speaking') return false;
   return session.turnCount >= session.targetTurns;
 }
