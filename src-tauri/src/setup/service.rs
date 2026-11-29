@@ -35,6 +35,7 @@ pub fn collect(
         agy_default_model: crate::platform::home_dir().and_then(|home| {
             read_agy_default_model(&home.join(".gemini/antigravity-cli/settings.json"))
         }),
+        natural_voice_failure: None,
         database_path: app_data
             .join("english-trainer.sqlite3")
             .to_string_lossy()

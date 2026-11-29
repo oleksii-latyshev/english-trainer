@@ -2,4 +2,4 @@
 import type { ComponentCheck } from "./ComponentCheck";
 import type { WhisperBackend } from "./WhisperBackend";
 
-export type SetupDiagnostics = { whisper_cli: ComponentCheck, whisper_model: ComponentCheck, whisper_server: ComponentCheck, whisper_backend: WhisperBackend | null, claude_cli: ComponentCheck, database_path: string, agy_default_model?: string, };
+export type SetupDiagnostics = { whisper_cli: ComponentCheck, whisper_model: ComponentCheck, whisper_server: ComponentCheck, whisper_backend: WhisperBackend | null, claude_cli: ComponentCheck, database_path: string, agy_default_model?: string, natural_voice_failure?: string, };

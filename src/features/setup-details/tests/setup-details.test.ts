@@ -63,6 +63,19 @@ it('reads the default Antigravity model when the app found one', async () => {
   expect((await diagnostics(registry)).agy_default_model).toBe('Gemini 3.8 Flash');
 });
 
+it('reads why the local voice failed to start when the app recorded a reason', async () => {
+  const registry = makeRegistry(() => ({
+    whisper_cli: FOUND,
+    whisper_model: FOUND,
+    whisper_server: FOUND,
+    whisper_backend: null,
+    claude_cli: FOUND,
+    database_path: '/data/english-trainer.sqlite3',
+    natural_voice_failure: 'The local voice helper stopped while loading with exit code 3',
+  }));
+  expect((await diagnostics(registry)).natural_voice_failure).toContain('exit code 3');
+});
+
 it('rechecking asks the backend again', async () => {
   let reads = 0;
   const registry = makeRegistry(() => {

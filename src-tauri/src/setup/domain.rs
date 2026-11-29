@@ -14,6 +14,9 @@ pub struct SetupDiagnostics {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub agy_default_model: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub natural_voice_failure: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, TS)]

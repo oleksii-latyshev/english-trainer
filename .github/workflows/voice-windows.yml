@@ -8,6 +8,8 @@ on:
       - src-tauri/voice/**
       - scripts/build-voice-windows.sh
       - scripts/smoke-voice.py
+      - scripts/copy-vc-runtime.sh
+      - scripts/check-windows-imports.py
       - .github/workflows/voice-windows.yml
 
 permissions:
@@ -33,5 +35,8 @@ jobs:
       - name: Build the helper with the pinned sherpa-onnx runtime and model
         run: sh ./scripts/build-voice-windows.sh
 
-      - name: Synthesise a sentence to a WAV file
-        run: python scripts/smoke-voice.py --directory src-tauri/resources/natural-voice-windows --executable speech.exe --output "$RUNNER_TEMP/smoke.wav"
+      - name: Check every bundled import is shipped or a Windows system DLL
+        run: python scripts/check-windows-imports.py src-tauri/resources/natural-voice-windows
+
+      - name: Synthesise a sentence to a WAV file with only the system directories on PATH
+        run: python scripts/smoke-voice.py --clean-path --directory src-tauri/resources/natural-voice-windows --executable speech.exe --output "$RUNNER_TEMP/smoke.wav"

@@ -21,6 +21,10 @@ impl VoiceService {
         self.engine.prewarm()
     }
 
+    pub fn last_failure(&self) -> Option<String> {
+        self.engine.last_failure()
+    }
+
     pub fn synthesize(&self, text: &str, voice_id: u32, speed: f32) -> Result<Vec<u8>, VoiceError> {
         let request = SynthesisRequest::new(text, voice_id, speed)?;
         let wave = self

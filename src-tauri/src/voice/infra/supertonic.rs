@@ -1,6 +1,10 @@
 use super::process::Running;
 use crate::platform::executable_file_name;
-use crate::voice::{domain::SynthesisRequest, error::VoiceError, ports::SpeechEngine};
+use crate::voice::{
+    domain::SynthesisRequest,
+    error::{StartFailure, VoiceError},
+    ports::SpeechEngine,
+};
 use std::{
     path::PathBuf,
     sync::{
@@ -11,21 +15,64 @@ use std::{
 };
 
 const WARMUP_TEXT: &str = "Hi!";
-const WARMUP_DEADLINE: Duration = Duration::from_secs(3);
+
+#[derive(Clone, Copy)]
+pub struct StartLimits {
+    pub startup: Duration,
+    pub warmup: Duration,
+}
+
+impl StartLimits {
+    pub const FIRST_START: Self = Self {
+        startup: Duration::from_secs(45),
+        warmup: Duration::from_secs(30),
+    };
+}
 
 #[derive(Clone)]
 pub struct SupertonicEngine {
     directory: Option<PathBuf>,
     running: Arc<Mutex<Option<Running>>>,
     ready: Arc<AtomicBool>,
+    limits: StartLimits,
+    failure: Arc<Mutex<Option<String>>>,
 }
 
 impl SupertonicEngine {
     pub fn new(directory: Option<PathBuf>) -> Self {
+        Self::with_limits(directory, StartLimits::FIRST_START)
+    }
+
+    pub fn with_limits(directory: Option<PathBuf>, limits: StartLimits) -> Self {
         Self {
             directory,
+            limits,
+            failure: Arc::new(Mutex::new(None)),
             running: Arc::new(Mutex::new(None)),
             ready: Arc::new(AtomicBool::new(false)),
+        }
+    }
+
+    fn start(&self) -> Result<Running, StartFailure> {
+        let directory = self
+            .directory
+            .as_ref()
+            .filter(|path| path.join(executable_file_name("speech")).is_file())
+            .ok_or(StartFailure::NotInstalled)?;
+        let mut running = Running::spawn(directory, self.limits.startup)?;
+        let warmup =
+            SynthesisRequest::new(WARMUP_TEXT, 0, 1.0).map_err(StartFailure::WarmupFailed)?;
+        running
+            .request(&warmup, self.limits.warmup)
+            .map_err(StartFailure::WarmupFailed)?;
+        Ok(running)
+    }
+
+    fn remember(&self, failure: Option<&StartFailure>) {
+        let mut slot = self.failure.lock().unwrap_or_else(|p| p.into_inner());
+        *slot = failure.map(ToString::to_string);
+        if let Some(reason) = slot.as_deref() {
+            eprintln!("natural voice failed to start: {reason}");
         }
     }
 
@@ -41,17 +88,20 @@ impl SpeechEngine for SupertonicEngine {
         if self.ready.load(Ordering::Acquire) {
             return Ok(true);
         }
-        let directory = self
-            .directory
-            .as_ref()
-            .filter(|path| path.join(executable_file_name("speech")).is_file());
-        let Some(directory) = directory else {
-            return Ok(false);
-        };
-        let mut running = Running::spawn(directory)?;
-        let warmup = SynthesisRequest::new(WARMUP_TEXT, 0, 1.0)?;
-        running.request(&warmup, WARMUP_DEADLINE)?;
-        *slot = Some(running);
+        match self.start() {
+            Ok(running) => {
+                *slot = Some(running);
+                self.remember(None);
+            }
+            Err(StartFailure::NotInstalled) => {
+                self.remember(Some(&StartFailure::NotInstalled));
+                return Ok(false);
+            }
+            Err(failure) => {
+                self.remember(Some(&failure));
+                return Err(failure.into_error());
+            }
+        }
         self.ready.store(true, Ordering::Release);
         Ok(true)
     }
@@ -70,6 +120,13 @@ impl SpeechEngine for SupertonicEngine {
             self.discard(&mut slot);
         }
         result
+    }
+
+    fn last_failure(&self) -> Option<String> {
+        self.failure
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .clone()
     }
 }
 
@@ -98,6 +155,118 @@ mod tests {
         std::fs::write(&binary, script).unwrap();
         std::fs::set_permissions(binary, std::fs::Permissions::from_mode(0o700)).unwrap();
         (SupertonicEngine::new(Some(path.clone())), path)
+    }
+
+    #[cfg(unix)]
+    fn scripted_engine(body: &str, limits: StartLimits) -> (SupertonicEngine, PathBuf) {
+        use std::os::unix::fs::PermissionsExt;
+        use std::sync::atomic::AtomicUsize;
+        static NEXT_START: AtomicUsize = AtomicUsize::new(0);
+        let path = std::env::temp_dir().join(format!(
+            "english-trainer-voice-start-{}-{}",
+            std::process::id(),
+            NEXT_START.fetch_add(1, Ordering::Relaxed)
+        ));
+        std::fs::create_dir_all(&path).unwrap();
+        let binary = path.join("speech");
+        std::fs::write(&binary, format!("#!/bin/sh\n{body}\n")).unwrap();
+        std::fs::set_permissions(binary, std::fs::Permissions::from_mode(0o700)).unwrap();
+        (
+            SupertonicEngine::with_limits(Some(path.clone()), limits),
+            path,
+        )
+    }
+
+    #[cfg(unix)]
+    fn short_limits() -> StartLimits {
+        StartLimits {
+            startup: Duration::from_millis(400),
+            warmup: Duration::from_millis(400),
+        }
+    }
+
+    #[test]
+    fn the_first_start_gets_generous_limits_while_turns_keep_their_own_deadline() {
+        assert!(StartLimits::FIRST_START.startup >= Duration::from_secs(30));
+        assert!(StartLimits::FIRST_START.warmup >= Duration::from_secs(20));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_helper_that_exits_while_loading_reports_its_code_and_stderr() {
+        let (engine, path) =
+            scripted_engine("echo 'cannot load model' >&2\nexit 3", short_limits());
+
+        assert_eq!(engine.prewarm().unwrap_err(), VoiceError::ProcessFailed);
+
+        let reason = engine.last_failure().unwrap();
+        assert!(reason.contains("exit code 3"), "{reason}");
+        assert!(reason.contains("cannot load model"), "{reason}");
+        std::fs::remove_dir_all(path).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_helper_that_never_gets_ready_reports_a_startup_timeout() {
+        let (engine, path) = scripted_engine("exec sleep 30", short_limits());
+
+        assert_eq!(engine.prewarm().unwrap_err(), VoiceError::Timeout);
+
+        assert!(engine
+            .last_failure()
+            .unwrap()
+            .contains("did not finish loading"));
+        std::fs::remove_dir_all(path).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_helper_that_loads_but_never_answers_the_warmup_reports_a_warmup_timeout() {
+        let (engine, path) = scripted_engine("printf TTS1\nexec sleep 30", short_limits());
+
+        assert_eq!(engine.prewarm().unwrap_err(), VoiceError::Timeout);
+
+        assert!(engine
+            .last_failure()
+            .unwrap()
+            .contains("first phrase took too long"));
+        std::fs::remove_dir_all(path).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_helper_that_cannot_be_executed_reports_the_os_error() {
+        let (engine, path) = scripted_engine("exit 0", short_limits());
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(path.join("speech"), std::fs::Permissions::from_mode(0o600))
+                .unwrap();
+        }
+
+        assert_eq!(engine.prewarm().unwrap_err(), VoiceError::ProcessFailed);
+
+        assert!(engine.last_failure().unwrap().contains("OS error 13"));
+        std::fs::remove_dir_all(path).unwrap();
+    }
+
+    #[test]
+    fn a_missing_helper_reports_unavailable_with_a_reason() {
+        let engine = SupertonicEngine::new(None);
+        assert!(!engine.prewarm().unwrap());
+        assert!(engine.last_failure().unwrap().contains("not installed"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_successful_start_clears_the_previous_reason() {
+        let (engine, path) = fake_helper(false);
+        engine.remember(Some(&StartFailure::PipesUnavailable));
+
+        assert!(engine.prewarm().unwrap());
+
+        assert_eq!(engine.last_failure(), None);
+        drop(engine);
+        std::fs::remove_dir_all(path).unwrap();
     }
 
     fn hello() -> SynthesisRequest {

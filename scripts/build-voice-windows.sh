@@ -36,3 +36,4 @@ SOURCE=$(cygpath -m "$ROOT/src-tauri/voice/Speech.cpp")
 OUT=$(cygpath -m "$DEST/speech.exe")
 OBJ=$(cygpath -m "$WORK")/
 MSYS2_ARG_CONV_EXCL='*' cl.exe -nologo -std:c++17 -O2 -EHsc -MD -I"$INCLUDE_DIR" -Fo"$OBJ" -Fe"$OUT" "$SOURCE" "$LIB_FILE"
+sh "$ROOT/scripts/copy-vc-runtime.sh" "$DEST"

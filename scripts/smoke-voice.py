@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Runs the bundled speech helper once and writes the reply to a WAV file."""
 import argparse
+import os
 import struct
 import subprocess
 import threading
@@ -14,6 +15,11 @@ def read_exact(pipe, size):
     return data
 
 
+def clean_environment():
+    root = os.environ['SystemRoot']
+    return {'SystemRoot': root, 'PATH': rf'{root}\System32;{root}'}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--directory', type=Path, required=True)
@@ -21,8 +27,10 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--text', default='Hi! What have you been up to today?')
     parser.add_argument('--timeout', type=float, default=120)
+    parser.add_argument('--clean-path', action='store_true', help='Run with only the Windows system directories on PATH')
     args = parser.parse_args()
-    process = subprocess.Popen([str(args.directory / args.executable), str(args.directory / 'model')], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+    environment = clean_environment() if args.clean_path else None
+    process = subprocess.Popen([str(args.directory / args.executable), str(args.directory / 'model')], stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=environment)
     watchdog = threading.Timer(args.timeout, process.kill)
     watchdog.start()
     try:
