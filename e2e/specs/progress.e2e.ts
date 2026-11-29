@@ -17,7 +17,12 @@ test('Progress shows the weekly trends with real examples and leaves empty weeks
   await expect(progress.mistakes).toContainText('Easier lately');
   await expect(progress.mistakes).toContainText('Articles');
   await expect(progress.mistakes).toContainText('“I bought car yesterday”');
-  await expect(progress.mistakes).toContainText('“I bought a car yesterday”');
+  await expect(progress.mistakes.getByLabel('Before')).toContainText('“I bought car yesterday”');
+  await expect(progress.mistakes.getByLabel('Before')).toContainText('15 Sep');
+  await expect(progress.mistakes.getByLabel('After')).toContainText(
+    '“I bought a new car last week”',
+  );
+  await expect(progress.mistakes.getByLabel('After')).toContainText('4 Nov');
   await expect(progress.mistakes).toContainText('Still comes back');
   await expect(progress.mistakes).toContainText('Prepositions');
   await expect(progress.ownSpeech).toContainText('Used figure out on 3 Nov');
@@ -31,6 +36,25 @@ test('Progress shows the weekly trends with real examples and leaves empty weeks
   const mistakeLine = progress.sparkline(progress.mistakes, 'Mistakes per 100 words, week by week');
   await expect(mistakeLine.locator('[data-point="true"]')).toHaveCount(6);
   await expect(mistakeLine.locator('[data-gap="true"]')).toHaveCount(2);
+});
+
+test('Progress keeps the earlier wording with its more natural form while there is no later correct answer', async ({
+  app,
+  progress,
+  tauri,
+}) => {
+  const improved = steadyProgress.mistakes.improved;
+  if (!improved) throw new Error('steadyProgress needs an improved rule');
+  tauri.progress.with({
+    ...steadyProgress,
+    mistakes: { ...steadyProgress.mistakes, improved: { ...improved, after: null } },
+  });
+  await app.open();
+
+  await app.sidebar.openProgress();
+
+  await expect(progress.mistakes).toContainText('“I bought a car yesterday”');
+  await expect(progress.mistakes.getByLabel('After')).toHaveCount(0);
 });
 
 test('Progress with no conversations yet shows calm empty text, not zeros', async ({

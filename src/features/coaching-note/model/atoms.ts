@@ -1,6 +1,6 @@
 import { Effect, Stream } from 'effect';
 import { Atom } from 'effect/reactivity';
-import { captureStateAtom, resetCapture } from '@/core/answer-capture';
+import { captureStateAtom, isCapturing, resetCapture } from '@/core/answer-capture';
 import { ipcFailureMessage } from '@/core/ipc';
 import { MISTAKES } from '@/core/mistakes';
 import { answerKey } from '../helpers/answer-key';
@@ -90,11 +90,19 @@ export const sayAgainEffectsAtom = runtime.atom((get) => {
   }).pipe(Effect.ignore);
 });
 
+const micHolderAtom = Atom.family((key: string) =>
+  Atom.make((get): 'this' | 'other' | 'none' => {
+    const target = get(sayAgainTargetAtom);
+    if (target !== null) return answerKey(target) === key ? 'this' : 'other';
+    return isCapturing(get(captureStateAtom)) ? 'other' : 'none';
+  }),
+);
+
 export const sayAgainViewAtom = Atom.family((key: string) =>
   Atom.make((get): SayAgainView => {
-    const target = get(sayAgainTargetAtom);
-    if (target === null) return { tag: 'idle' };
-    if (answerKey(target) !== key) return { tag: 'busy' };
+    const holder = get(micHolderAtom(key));
+    if (holder === 'none') return { tag: 'idle' };
+    if (holder === 'other') return { tag: 'busy' };
     const phase = get(capturePhaseAtom);
     switch (phase) {
       case 'requesting':

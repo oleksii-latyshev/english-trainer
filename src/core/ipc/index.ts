@@ -37,6 +37,7 @@ export type { PhraseKind } from './bindings/PhraseKind';
 export type { RescueKind } from './bindings/RescueKind';
 export type { RescueRequest } from './bindings/RescueRequest';
 export type { RescueResponse } from './bindings/RescueResponse';
+export type { RetellPrompt } from './bindings/RetellPrompt';
 export type { RetellRoundInput } from './bindings/RetellRoundInput';
 export type { ReviewMaterials } from './bindings/ReviewMaterials';
 export type { SentenceStatus } from './bindings/SentenceStatus';
@@ -111,7 +112,7 @@ export {
 } from './schemas/practice-session';
 export { ProgressSchema } from './schemas/progress';
 export { RescueResponseSchema } from './schemas/rescue';
-export { RetellOutcomeSchema } from './schemas/retelling';
+export { RetellOutcomeSchema, RetellPromptSchema } from './schemas/retelling';
 export {
   MemoryRecallResultSchema,
   MemoryReviewRunSchema,

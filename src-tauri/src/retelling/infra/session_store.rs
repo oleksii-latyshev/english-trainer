@@ -1,6 +1,10 @@
 use crate::conversation::SessionStore;
 use crate::persistence::retelling::SavedRound;
-use crate::retelling::{domain::RetellRoundInput, error::RetellingError, ports::RetellStore};
+use crate::retelling::{
+    domain::{AnsweredQuestion, RetellProfile, RetellRoundInput},
+    error::RetellingError,
+    ports::RetellStore,
+};
 
 pub struct SessionRetellStore {
     sessions: SessionStore,
@@ -37,6 +41,30 @@ impl RetellStore for SessionRetellStore {
     fn add_reviewed_round(&self, session_id: u64) -> Result<bool, RetellingError> {
         self.sessions
             .add_reviewed_round(session_id)
+            .map_err(storage("read"))
+    }
+
+    fn answered_questions(&self, since_ms: i64) -> Result<Vec<AnsweredQuestion>, RetellingError> {
+        self.sessions
+            .answered_questions_since(since_ms)
+            .map_err(storage("read"))
+    }
+
+    fn profile(&self) -> Result<RetellProfile, RetellingError> {
+        let profile = self
+            .sessions
+            .stored_personal_profile()
+            .map_err(storage("read"))?;
+        Ok(RetellProfile {
+            role: profile.role,
+            stack: profile.stack,
+            interests: profile.interests,
+        })
+    }
+
+    fn retold_prompts(&self, since_ms: i64) -> Result<Vec<String>, RetellingError> {
+        self.sessions
+            .retold_prompts_since(since_ms)
             .map_err(storage("read"))
     }
 }

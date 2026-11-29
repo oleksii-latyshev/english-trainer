@@ -1,12 +1,13 @@
 use super::{
-    weekly::Week, MistakeEvent, ProgressData, RuleChange, RuleExample, MIN_EARLIER_MISTAKES,
-    MIN_RECURRING_WEEKS, WEEKS,
+    weekly::Week, CorrectUse, CorrectUseSource, MistakeEvent, ProgressData, RuleAfter, RuleChange,
+    RuleExample, MIN_EARLIER_MISTAKES, MIN_RECURRING_WEEKS, WEEKS,
 };
 use crate::learning::habits::{one_decimal, rate};
 use crate::mistakes::RuleKey;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 const HALF: usize = WEEKS / 2;
+const MAX_AFTER_CHARS: usize = 220;
 
 struct RuleHistory<'a> {
     title: &'static str,
@@ -116,7 +117,49 @@ fn change(
             more_natural: example.more_natural.clone(),
             date,
         },
+        after: None,
     }
+}
+
+fn excerpt(text: &str) -> String {
+    let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    if flat.chars().count() <= MAX_AFTER_CHARS {
+        return flat;
+    }
+    let cut: String = flat.chars().take(MAX_AFTER_CHARS).collect();
+    let words = cut.rsplit_once(' ').map_or(cut.as_str(), |(head, _)| head);
+    format!("{}…", words.trim_end_matches([',', ';', ':', ' ']))
+}
+
+fn latest_after(
+    uses: &[CorrectUse],
+    rule_key: &str,
+    source: CorrectUseSource,
+    before_date: &str,
+) -> Option<RuleAfter> {
+    uses.iter()
+        .rev()
+        .find(|used| {
+            used.rule_key == rule_key
+                && used.source == source
+                && used.date.as_str() > before_date
+                && !used.text.trim().is_empty()
+        })
+        .map(|used| RuleAfter {
+            said: excerpt(&used.text),
+            date: used.date.clone(),
+        })
+}
+
+fn after_answer(uses: &[CorrectUse], rule_key: &str, before_date: &str) -> Option<RuleAfter> {
+    latest_after(uses, rule_key, CorrectUseSource::SteeredAnswer, before_date).or_else(|| {
+        latest_after(
+            uses,
+            rule_key,
+            CorrectUseSource::PracticeAttempt,
+            before_date,
+        )
+    })
 }
 
 fn most_improved<'a>(
@@ -163,9 +206,11 @@ pub(super) fn rule_changes(
     let histories = histories(data, week_of);
     let halves = Halves::of(weeks);
     let improved = most_improved(&histories, &halves);
-    let improved_change = improved.and_then(|(_, history)| {
+    let improved_change = improved.and_then(|(key, history)| {
         let first = history.occurrences.first()?;
-        Some(change(data, &halves, history, first.1))
+        let mut improved = change(data, &halves, history, first.1);
+        improved.after = after_answer(&data.correct_uses, key, &improved.example.date);
+        Some(improved)
     });
     let recurring = most_recurring(&histories, improved.map(|(key, _)| key)).and_then(|history| {
         let last = history.occurrences.last()?;
@@ -206,7 +251,112 @@ mod tests {
             sessions,
             mistakes,
             own_uses: Vec::new(),
+            correct_uses: Vec::new(),
         }
+    }
+
+    fn correct(rule: &str, source: CorrectUseSource, date: &str, text: &str) -> CorrectUse {
+        CorrectUse {
+            rule_key: rule.into(),
+            source,
+            date: date.into(),
+            text: text.into(),
+        }
+    }
+
+    fn improved_with(uses: Vec<CorrectUse>) -> RuleChange {
+        let sessions = vec![session(1, 7, 100), session(2, 0, 100)];
+        let mistakes = vec![mistake(1, 1, "articles"), mistake(1, 2, "articles")];
+        let mut progress = data(sessions, mistakes);
+        progress.correct_uses = uses;
+        summarise(&progress).mistakes.improved.unwrap()
+    }
+
+    #[test]
+    fn a_steered_clean_answer_is_the_after_and_beats_a_practice_attempt() {
+        let improved = improved_with(vec![
+            correct(
+                "articles",
+                CorrectUseSource::PracticeAttempt,
+                "2026-11-20",
+                "I bought a car.",
+            ),
+            correct(
+                "articles",
+                CorrectUseSource::SteeredAnswer,
+                "2026-11-05",
+                "Older answer.",
+            ),
+            correct(
+                "articles",
+                CorrectUseSource::SteeredAnswer,
+                "2026-11-09",
+                "I saw a film.",
+            ),
+        ]);
+
+        let after = improved.after.unwrap();
+
+        assert_eq!(after.said, "I saw a film.");
+        assert_eq!(after.date, "2026-11-09");
+    }
+
+    #[test]
+    fn a_practice_attempt_is_the_after_when_no_steered_answer_exists() {
+        let improved = improved_with(vec![
+            correct(
+                "articles",
+                CorrectUseSource::PracticeAttempt,
+                "2026-11-20",
+                "I bought a car.",
+            ),
+            correct(
+                "prepositions",
+                CorrectUseSource::SteeredAnswer,
+                "2026-11-21",
+                "Other rule.",
+            ),
+        ]);
+
+        assert_eq!(improved.after.unwrap().said, "I bought a car.");
+    }
+
+    #[test]
+    fn without_a_later_correct_use_there_is_no_after() {
+        let none = improved_with(Vec::new());
+        let too_early = improved_with(vec![correct(
+            "articles",
+            CorrectUseSource::SteeredAnswer,
+            "2026-11-01",
+            "Same day as the mistake.",
+        )]);
+
+        assert!(none.after.is_none());
+        assert!(too_early.after.is_none());
+    }
+
+    #[test]
+    fn a_long_answer_is_cut_at_a_word_and_a_blank_one_is_ignored() {
+        let long = "word ".repeat(100);
+        let improved = improved_with(vec![
+            correct(
+                "articles",
+                CorrectUseSource::SteeredAnswer,
+                "2026-11-09",
+                "   ",
+            ),
+            correct(
+                "articles",
+                CorrectUseSource::PracticeAttempt,
+                "2026-11-10",
+                &long,
+            ),
+        ]);
+
+        let said = improved.after.unwrap().said;
+
+        assert!(said.ends_with("word…"));
+        assert!(said.chars().count() <= MAX_AFTER_CHARS + 1);
     }
 
     #[test]

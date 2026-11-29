@@ -4,6 +4,7 @@ import type { MistakeTrend } from '../bindings/MistakeTrend';
 import type { OwnSpeechExample } from '../bindings/OwnSpeechExample';
 import type { OwnSpeechTrend } from '../bindings/OwnSpeechTrend';
 import type { Progress } from '../bindings/Progress';
+import type { RuleAfter } from '../bindings/RuleAfter';
 import type { RuleChange } from '../bindings/RuleChange';
 import type { RuleExample } from '../bindings/RuleExample';
 import type { SpeakingTrend } from '../bindings/SpeakingTrend';
@@ -16,6 +17,10 @@ const RuleExampleSchema = bindingSchema<RuleExample>()(
   Schema.Struct({ said: Schema.String, more_natural: Schema.String, date: Schema.String }),
 );
 
+const RuleAfterSchema = bindingSchema<RuleAfter>()(
+  Schema.Struct({ said: Schema.String, date: Schema.String }),
+);
+
 const RuleChangeSchema = bindingSchema<RuleChange>()(
   Schema.Struct({
     title: Schema.String,
@@ -23,6 +28,7 @@ const RuleChangeSchema = bindingSchema<RuleChange>()(
     recent_per_100_words: Rate,
     weeks_seen: Count,
     example: RuleExampleSchema,
+    after: Schema.NullOr(RuleAfterSchema),
   }),
 );
 

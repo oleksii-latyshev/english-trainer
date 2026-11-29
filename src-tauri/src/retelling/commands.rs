@@ -1,10 +1,20 @@
-use super::{domain::RetellRoundInput, service::RetellOutcome, RetellingService};
+use super::{
+    domain::{RetellPrompt, RetellRoundInput},
+    service::RetellOutcome,
+    RetellingService,
+};
 use crate::conversation::CoachingQueue;
 use crate::core::IpcError;
 
 #[tauri::command]
-pub fn get_retell_prompt(service: tauri::State<'_, RetellingService>, offset: u32) -> String {
-    service.prompt(offset)
+pub async fn get_retell_prompt(
+    service: tauri::State<'_, RetellingService>,
+    offset: u32,
+) -> Result<RetellPrompt, IpcError> {
+    let service = service.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || service.prompt(offset))
+        .await
+        .map_err(IpcError::task_failed("Could not prepare a prompt."))
 }
 
 #[tauri::command]
