@@ -19,6 +19,11 @@ for dll in "$CRT"/msvcp140*.dll "$CRT"/vcruntime140*.dll "$CRT"/concrt140.dll; d
   cp "$dll" "$DEST/"
   copied=$((copied + 1))
 done
+for openmp in "${REDIST%/}"/x64/Microsoft.VC*.OpenMP/vcomp140.dll; do
+  [ -f "$openmp" ] || continue
+  cp "$openmp" "$DEST/"
+  copied=$((copied + 1))
+done
 for required in msvcp140.dll vcruntime140.dll vcruntime140_1.dll; do
   [ -f "$DEST/$required" ] || { echo "$required was not copied from $CRT" >&2; exit 1; }
 done

@@ -55,6 +55,11 @@ jobs:
       - name: Build the speech helper
         run: sh ./scripts/build-voice-windows.sh
 
+      - name: Bundle the Visual C++ runtime next to the whisper helpers
+        run: |
+          sh ./scripts/copy-vc-runtime.sh src-tauri/resources/whisper-windows/cuda
+          sh ./scripts/copy-vc-runtime.sh src-tauri/resources/whisper-windows/cpu
+
       - name: Check every bundled import is shipped or a Windows system DLL
         run: python scripts/check-windows-imports.py src-tauri/resources/natural-voice-windows src-tauri/resources/whisper-windows/cuda src-tauri/resources/whisper-windows/cpu
 
