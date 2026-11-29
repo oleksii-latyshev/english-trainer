@@ -1,7 +1,7 @@
 # Voice settings flow
 
 Settings › Voice: engine, the ten natural voices, speed. The choice is stored by
-`core/voice-preference`; the sample is synthesized by the bundled model through
+`core/voice-preference`; the sample is synthesized by the downloaded model through
 `synthesize_natural_voice` and played by `core/speech` (`previewNaturalVoiceAtom`). When the local voice is unavailable
 the host passes the system voice picker in `systemVoices` (the feature's own `SystemVoices`, fed by the app layer).
 
@@ -23,8 +23,47 @@ sequenceDiagram
     Ipc->>Command: IPC
     alt model present and started
         Command-->>Settings: true, the voice list is shown
-    else model missing or start failed
-        Command-->>Settings: false or error, a notice and the system voices are shown
+    else model not downloaded
+        Command-->>Settings: false, the download row, a "not downloaded" notice and the system voices are shown
+    else model present but start failed
+        Command-->>Settings: error, an "unavailable" notice with Retry and the system voices are shown
+    end
+```
+
+## Download the natural voice
+
+The model is not bundled on either platform. While `get_voice_model_offer` says it is not installed,
+Settings › Voice, the voice step and the microphone step of first run show the same row
+"Download Eva's natural voice (~123 MB)" (`VoiceModelDownload`). The state lives in `core/speech`
+(`voiceModelOfferAtom`, `downloadVoiceModelAtom`, `voiceModelProgressAtom`), so every row shows the same
+progress and the download keeps running when the learner leaves the screen.
+
+```mermaid
+sequenceDiagram
+    actor Learner
+    participant Row as VoiceModelDownload
+    participant Atoms as core/speech voice-model atoms
+    participant Rust as voice context (download_voice_model)
+    participant Files as <app data>/voice-models
+    participant Avail as naturalAvailabilityAtom
+
+    Learner->>Row: presses Download
+    Row->>Atoms: downloadVoiceModelAtom
+    Atoms->>Rust: invoke with a progress channel
+    Rust->>Files: resume or create <name>.tar.bz2.partial (Range request when bytes are kept)
+    loop about 200 steps
+        Rust-->>Row: downloaded and total bytes (progress bar)
+    end
+    alt Cancel pressed or the connection drops
+        Rust-->>Row: cancelled or failed, the partial file is kept, the row shows Download or Try again
+    else size or SHA-256 mismatch
+        Rust->>Files: delete the partial file
+        Rust-->>Row: failed, "did not match its checksum and was discarded"
+    else archive verified
+        Rust->>Files: unpack safely into <name>.extracting, rename to <name>
+        Rust-->>Atoms: offer { is_installed: true }
+        Atoms->>Avail: refresh, the helper starts with the downloaded model
+        Row-->>Learner: "Eva's natural voice is downloaded." then the voice list
     end
 ```
 

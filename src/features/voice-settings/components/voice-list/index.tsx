@@ -8,6 +8,7 @@ import { Notice } from '@/shared/ui/notice';
 import { SegmentedControl } from '@/shared/ui/segmented-control';
 import { VOICE_OPTIONS, voiceIdFromOption } from '../../helpers/voice-options';
 import { useNaturalVoicePicker } from '../../model/use-natural-voice-picker';
+import { VoiceModelDownload } from '../voice-model-download';
 
 const RATE_OPTIONS = SPEECH_RATE_OPTIONS.map((rate) => ({
   value: rate,
@@ -21,6 +22,14 @@ const CHOICES = VOICE_OPTIONS.map((option) => ({
 }));
 
 type Props = { systemVoices: ReactNode };
+
+function notice(availability: 'loading' | 'unavailable', isNotDownloaded: boolean): string {
+  if (isNotDownloaded)
+    return "Eva's natural voice is not downloaded yet. Choose a system voice for now.";
+  return availability === 'loading'
+    ? 'Preparing the local voice…'
+    : 'The local voice is unavailable. Choose a system voice instead.';
+}
 
 export function VoiceList({ systemVoices }: Props) {
   const picker = useNaturalVoicePicker();
@@ -52,11 +61,10 @@ export function VoiceList({ systemVoices }: Props) {
         />
       ) : (
         <>
+          <VoiceModelDownload />
           <Notice role="status">
-            {availability === 'loading'
-              ? 'Preparing the local voice…'
-              : 'The local voice is unavailable. Choose a system voice instead.'}
-            {availability === 'unavailable' && (
+            {notice(availability, picker.isNotDownloaded)}
+            {availability === 'unavailable' && !picker.isNotDownloaded && (
               <Button onClick={picker.retry} tone="ghost">
                 Retry local voice
               </Button>

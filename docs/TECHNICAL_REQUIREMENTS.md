@@ -71,15 +71,21 @@ pm`) and the home directory go through `src/platform`. Off macOS the Apple conve
   `<app data>/whisper-server.pid` so a server from a crashed run is stopped first.
   `get_speech_engine_status` feeds Settings ("Kept loaded · ready", "Loading…", "Not running (using
   one-off runs)") and a Whisper server line in setup details.
-- **Windows backend:** the Windows bundle carries two official whisper.cpp builds under
-  `<app folder>\whisper\`: `cuda\` (release `b5907`, `whisper-bin-win-cuda-12.4.0-x64.zip`, cuBLAS with its
-  CUDA runtime DLLs) and `cpu\` (`whisper-bin-x64.zip`). `scripts/fetch-whisper-windows.sh` downloads them into
-  `src-tauri/resources/whisper-windows`, checks pinned SHA-256 sums and is run by the
-  Windows installer build; the binaries are not committed, and a `.gitkeep` keeps the folder for `cargo check`. Lookup order (`speech_recognition/infra/binaries.rs`):
-  the `ENG_TRAINER_WHISPER_*_BIN` override, then `whisper\cuda`, then `whisper\cpu`, then `PATH` through
-  `platform::find_tool`; macOS keeps `PATH` and Homebrew. The server tries the builds in that order: a CUDA build
-  that exits, does not load the model in time, or logs that it found no GPU or CUDA device is stopped and
-  the next one starts. The running backend (`cuda`/`cpu`, empty for an override or a `PATH` build) is
+- **Windows backend:** the Windows bundle carries two whisper.cpp builds under
+  `<app folder>\whisper\`: `vulkan\` (built in CI from the pinned release tag `b5907` with `-DGGML_VULKAN=ON`,
+  about 20 MB; any GPU with a Vulkan driver) and `cpu\` (the official `whisper-bin-x64.zip`). The tag and commit are
+  pinned in `scripts/whisper-pin.sh`. `scripts/fetch-whisper-windows.sh` downloads the CPU zip into
+  `src-tauri/resources/whisper-windows`, checking its pinned SHA-256; `scripts/build-whisper-vulkan-windows.sh`
+  clones the tag (commit checked) and builds `whisper-server.exe`, `whisper-cli.exe` and their DLLs with the LunarG
+  Vulkan SDK that `scripts/install-vulkan-sdk-windows.sh` installs from a pinned installer (SHA-256 checked); the
+  build output is cached in CI by tag and script hash. The Vulkan SDK is a build tool only: `vulkan-1.dll`
+  comes with GPU drivers, is never bundled and is allowed by `scripts/check-windows-imports.py` as a system DLL.
+  Both are run by the Windows installer build; the binaries are not committed, and a `.gitkeep` keeps the folder for `cargo check`. Lookup order (`speech_recognition/infra/binaries.rs`):
+  the `ENG_TRAINER_WHISPER_*_BIN` override, then `whisper\vulkan` (skipped when `System32\vulkan-1.dll` is absent),
+  then `whisper\cpu`, then `PATH` through
+  `platform::find_tool`; macOS keeps `PATH` and Homebrew. The server tries the builds in that order: a Vulkan build
+  that exits, does not load the model in time, or logs that it found no Vulkan device is stopped and
+  the next one starts. The running backend (`vulkan`/`cpu`, empty for an override or a `PATH` build) is
   `whisper_backend` in setup diagnostics. The model is not bundled: the app downloads it (next bullet).
 - **Model download (`speech_recognition/infra/model_download.rs`):** `ggml-small.en.bin` (487,614,201 bytes,
   about 465 MB) is fetched from the whisper.cpp Hugging Face repository at a pinned commit; the URL
@@ -121,8 +127,10 @@ pm`) and the home directory go through `src/platform`. Off macOS the Apple conve
 
 ## 4. Speech output
 
-- **Natural voice (default):** local Supertonic 3 INT8 in one persistent bundled helper, prewarmed
-  outside conversation turns. `prewarm_natural_voice() -> bool`; `synthesize_natural_voice(text,
+- **Natural voice (default):** local Supertonic 3 INT8 in one persistent helper (the small runtime is bundled, the
+  model is a download), prewarmed
+  outside conversation turns. `prewarm_natural_voice() -> bool` (false while the model is not downloaded);
+  `synthesize_natural_voice(text,
   voice_id, speed) -> binary PCM WAV` accepts nonempty text ≤ 4096 bytes, voice IDs 0–9 and a finite
   rate 0.85–1.2. Failures are `IpcError` with `unavailable | busy | invalid_request | timeout |
   process_failed`. WAV frames ≤ 60 s. The inference deadline is 750 ms plus 25 ms per character
@@ -130,12 +138,28 @@ pm`) and the home directory go through `src/platform`. Off macOS the Apple conve
   audio is never retained or sent anywhere.
 - **Natural voice on Windows (x64):** the same helper (`src-tauri/voice/Speech.cpp`, binary stdin/stdout)
   is compiled with MSVC against the pinned sherpa-onnx v1.13.8 `win-x64-shared-MD-Release` runtime
-  (SHA-256 checked, bundles onnxruntime) and the same pinned Supertonic model as the Mac. The script
-  `scripts/build-voice-windows.sh` writes `speech.exe`, the DLLs beside it, `model/` and `licenses/` to the
+  (SHA-256 checked, bundles onnxruntime). The script
+  `scripts/build-voice-windows.sh` writes `speech.exe`, the DLLs beside it and `licenses/` (no model) to the
   git-ignored `src-tauri/resources/natural-voice-windows/`, bundled as `natural-voice/`. CI job
-  `voice-windows.yml` (manual, and on changes to the helper or its scripts) builds it and synthesises a
-  sentence to a WAV with `scripts/smoke-voice.py`. If `speech.exe` is absent or fails, the engine reports
+  `voice-windows.yml` (manual, and on changes to the helper or its scripts) builds it, fetches the model into the
+  build cache with `scripts/fetch-voice-model.sh` (never bundled) and synthesises a
+  sentence to a WAV with `scripts/smoke-voice.py --model <folder>`. If `speech.exe` is absent or fails, the engine reports
   `unavailable` and the frontend uses the WebView2 system voice.
+- **Natural voice model download (both platforms, `voice/infra/model_download.rs`):** the model is the sherpa-onnx
+  `tts-models` release archive `sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2` (128,774,318 bytes, about 123 MB;
+  URL, size and SHA-256 are constants in `voice/domain/model_source.rs`, mirrored by `scripts/fetch-voice-model.sh`).
+  `get_voice_model_offer() -> { size_bytes, is_installed }`, `download_voice_model(on_progress)` (channel of
+  `{downloaded_bytes, total_bytes}`) and `cancel_voice_model_download()` stream the archive into
+  `<app data>/voice-models/<name>.tar.bz2.partial`, hashing while streaming. A cancelled or interrupted download keeps
+  the partial file and the next start resumes it with an HTTP `Range` request (the kept bytes are hashed again, so
+  corruption is caught by the final check); a size or SHA-256 mismatch deletes it. Only after the whole archive matches
+  is it unpacked (`tar` and `bzip2`, pure Rust) into `<name>.extracting`: only regular files and folders are allowed,
+  every path must sit under the archive's one top folder without `..`, absolute or link entries, and the unpacked size is
+  capped. The folder is then renamed to `<app data>/voice-models/<name>`, which is what `is_installed` checks and what
+  the helper receives as its model argument. Until it exists the engine answers `prewarm_natural_voice` with `false`
+  ("not downloaded", reported as such in setup details), system voices are used, and Settings and setup offer
+  "Download Eva's natural voice (~123 MB)". A model that is present but fails to start is "unavailable" with the
+  helper's reason and a Retry, never a download offer.
 - Each stream freezes voice and rate and plays phrases back to back. Sentences are the unit; a
   sentence is cut only when it is longer than the budget, at a clause boundary (`, ; :` or before
   `and but because so which when`), never leaving a trailing fragment under 16 characters. The first
@@ -176,7 +200,7 @@ pm`) and the home directory go through `src/platform`. Off macOS the Apple conve
 
 ## 4. Speech output
 
-- **Natural voice (default):** local Supertonic 3 INT8 in one persistent bundled helper, prewarmed
+- **Natural voice (default):** local Supertonic 3 INT8 in one persistent helper (model downloaded, see section 4 above), prewarmed
   outside conversation turns. `prewarm_natural_voice() -> bool`; `synthesize_natural_voice(text,
   voice_id, speed) -> binary PCM WAV` accepts nonempty text ≤ 4096 bytes, voice IDs 0–9 and a finite
   rate 0.85–1.2. `VoiceError.code`: `unavailable | busy | invalid_input | timeout | process_failed`.

@@ -2,13 +2,14 @@ import { useAtomSet, useAtomValue } from '@effect/atom-react';
 import { Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import { useState } from 'react';
+import { formatSize } from '@/shared/helpers/format-size';
 import { AlertDialog } from '@/shared/ui/alert-dialog';
 import { Button } from '@/shared/ui/button';
 import { FormRow } from '@/shared/ui/form-row';
 import { Notice } from '@/shared/ui/notice';
 import { ProgressBar } from '@/shared/ui/progress-bar';
 import { DOWNLOAD_FAILED, settledFailureMessage } from '../../helpers/failure-copy';
-import { downloadProgressText, formatSize } from '../../helpers/speech-check';
+import { downloadProgressText } from '../../helpers/speech-check';
 import {
   cancelModelDownloadAtom,
   downloadModelAtom,

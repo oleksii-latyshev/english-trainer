@@ -125,10 +125,10 @@ export type Helper = {
   readonly close: () => void;
 };
 
-export async function openHelper(directory: string): Promise<Helper> {
+export async function openHelper(directory: string, model: string): Promise<Helper> {
   const child: ChildProcessByStdio<Writable, Readable, null> = spawn(
     `${directory}/speech`,
-    [`${directory}/model`],
+    [model],
     { stdio: ['pipe', 'pipe', 'ignore'] },
   );
   const stdout = reader(child.stdout);

@@ -16,6 +16,12 @@ export {
 export { createPlayback } from './model/playback';
 export { SpeechRecognitionLive } from './model/recognition-runtime';
 export { useSpeech } from './model/use-speech';
+export {
+  cancelVoiceModelDownloadAtom,
+  downloadVoiceModelAtom,
+  voiceModelOfferAtom,
+  voiceModelProgressAtom,
+} from './model/voice-model-atoms';
 export { liveTranscript } from './services/live-transcript';
 export { rescueTranscript } from './services/rescue-transcript';
 export {

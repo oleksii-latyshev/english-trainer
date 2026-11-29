@@ -1,10 +1,12 @@
 import { useAtom, useAtomRefresh, useAtomSet, useAtomValue } from '@effect/atom-react';
+import { Option } from 'effect';
 import { AsyncResult, Atom } from 'effect/reactivity';
 import {
   naturalAvailability,
   naturalAvailabilityAtom,
   previewingNaturalVoiceAtom,
   previewNaturalVoiceAtom,
+  voiceModelOfferAtom,
 } from '@/core/speech';
 import {
   type NaturalVoiceId,
@@ -19,6 +21,7 @@ export function useNaturalVoicePicker() {
   const [speech, setSpeech] = useAtom(speechVoiceAtom);
   const availability = naturalAvailability(useAtomValue(naturalAvailabilityAtom));
   const retry = useAtomRefresh(naturalAvailabilityAtom);
+  const offer = Option.getOrUndefined(AsyncResult.value(useAtomValue(voiceModelOfferAtom)));
   const preview = useAtomSet(previewNaturalVoiceAtom);
   const previewResult = useAtomValue(previewNaturalVoiceAtom);
   const previewing = useAtomValue(previewingNaturalVoiceAtom);
@@ -58,6 +61,7 @@ export function useNaturalVoicePicker() {
     natural,
     rate: speech.rate,
     availability,
+    isNotDownloaded: offer?.is_installed === false,
     previewing,
     previewFailed: AsyncResult.isFailure(previewResult),
     retry,

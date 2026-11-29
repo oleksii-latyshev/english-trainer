@@ -6,6 +6,7 @@ import { AudioOutput } from '../services/audio-output-service';
 import { NaturalVoice } from '../services/natural-voice-service';
 import { Speech } from '../services/speech-service';
 import { SystemVoice } from '../services/system-voice-service';
+import { VoiceModel } from '../services/voice-model-service';
 
 const Edges = Layer.mergeAll(
   Diagnostics.layer.pipe(Layer.provide(CoreLive)),
@@ -14,6 +15,9 @@ const Edges = Layer.mergeAll(
   SystemVoice.layer,
 );
 
-const SpeechLive = Speech.layer.pipe(Layer.provide(Edges));
+const SpeechLive = Layer.mergeAll(
+  Speech.layer.pipe(Layer.provide(Edges)),
+  VoiceModel.layer.pipe(Layer.provide(CoreLive)),
+);
 
 export const runtime = Atom.runtime(SpeechLive);

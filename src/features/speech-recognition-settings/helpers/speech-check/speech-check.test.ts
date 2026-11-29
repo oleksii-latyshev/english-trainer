@@ -4,7 +4,6 @@ import {
   currentSentenceIndex,
   downloadProgressText,
   formatPercent,
-  formatSize,
   modelName,
   modelOptionLabel,
   nextSentenceIndex,
@@ -30,11 +29,9 @@ const sentences = (recorded: boolean[]): SentenceStatus[] =>
   recorded.map((is_recorded, position) => ({ index: position + 1, text: 's', is_recorded }));
 
 describe('formatting', () => {
-  it('shows ratios as percent and sizes in MB or GB', () => {
+  it('shows ratios as percent and model names without their prefix', () => {
     expect(formatPercent(0.725)).toBe('73%');
     expect(formatPercent(null)).toBe('no terms');
-    expect(formatSize(148 * 1024 * 1024)).toBe('148 MB');
-    expect(formatSize(1.5 * 1024 * 1024 * 1024)).toBe('1.5 GB');
     expect(modelName('ggml-large-v3-turbo-q5_0.bin')).toBe('large-v3-turbo-q5_0');
   });
 

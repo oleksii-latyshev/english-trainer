@@ -55,9 +55,9 @@ def measure(wav):
     return len(samples) / rate, peak, clipped
 
 
-def run(directory, steps, voices, out, rounds):
+def run(directory, model, steps, voices, out, rounds):
     env = dict(os.environ, ENGLISH_TRAINER_VOICE_STEPS=str(steps))
-    process = subprocess.Popen([str(directory / 'speech'), str(directory / 'model')], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=env)
+    process = subprocess.Popen([str(directory / 'speech'), str(model)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=env)
     rows = []
     try:
         if read_exact(process.stdout, 4) != b'TTS1':
@@ -83,13 +83,14 @@ def run(directory, steps, voices, out, rounds):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--directory', type=Path, default=Path(__file__).resolve().parent.parent / 'src-tauri/binaries/natural-voice')
+    parser.add_argument('--model', type=Path, default=os.environ.get('ENG_TRAINER_VOICE_MODEL'), required='ENG_TRAINER_VOICE_MODEL' not in os.environ, help='Unpacked voice model folder (scripts/fetch-voice-model.sh prints it)')
     parser.add_argument('--out', type=Path, default=Path('/tmp/et-voice-samples'))
     parser.add_argument('--steps', type=int, nargs='+', default=[5, 8, 10])
     parser.add_argument('--voices', type=int, nargs='+', default=[0, 1, 5, 6])
     parser.add_argument('--rounds', type=int, default=3)
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
-    rows = [row for steps in args.steps for row in run(args.directory, steps, args.voices, args.out, args.rounds)]
+    rows = [row for steps in args.steps for row in run(args.directory, args.model, steps, args.voices, args.out, args.rounds)]
     lines = ['# Voice samples', '', 'Files: `<steps>/voice<id>-<n>.wav`. Sentence 9 is a typical first phrase.', '']
     for n, text in enumerate(SENTENCES + [FIRST_PHRASE], 1):
         lines.append(f'{n}. {text}')

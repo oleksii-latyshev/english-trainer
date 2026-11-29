@@ -22,7 +22,7 @@ function Findings({ data }: { data: SetupDiagnostics }) {
       {data.whisper_backend && (
         <p>
           <strong className="text-foreground">Whisper backend</strong>{' '}
-          {data.whisper_backend === 'cuda' ? 'CUDA (GPU)' : 'CPU'}
+          {data.whisper_backend === 'vulkan' ? 'Vulkan (GPU)' : 'CPU'}
         </p>
       )}
       <DiagnosticLine check={data.whisper_model} label="Whisper model" />

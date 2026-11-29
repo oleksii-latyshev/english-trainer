@@ -14,7 +14,7 @@ pub enum ServerState {
 #[serde(rename_all = "snake_case")]
 #[ts(export)]
 pub enum WhisperBackend {
-    Cuda,
+    Vulkan,
     Cpu,
 }
 

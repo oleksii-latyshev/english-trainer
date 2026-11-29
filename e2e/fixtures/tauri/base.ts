@@ -66,6 +66,8 @@ export async function installBase(page: Page, options: BaseSeed): Promise<void> 
     const invoke = window.__TAURI_INTERNALS__.invoke;
     window.__TAURI_INTERNALS__.invoke = (command, args) => {
       if (command === 'prewarm_natural_voice') return Promise.resolve(false);
+      if (command === 'get_voice_model_offer')
+        return Promise.resolve({ size_bytes: 128_774_318, is_installed: true });
       if (command === 'record_diagnostic_event') return Promise.resolve(null);
       return invoke(command, args);
     };

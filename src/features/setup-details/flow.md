@@ -2,7 +2,7 @@
 
 The Setup details panel at the end of Settings shows what the app found for local transcription and
 coaching: the Whisper command, server and model, the `claude` command, the database path and, when the natural voice failed to start, the short
-reason Rust recorded (`natural_voice_failure`: missing helper, OS error, exit code with the helper's
+reason Rust recorded (`natural_voice_failure`: missing helper, voice not downloaded yet, OS error, exit code with the helper's
 last words, or the start-up limit that was missed). It stays
 closed until the learner needs it, and offers to run setup again. `get_setup_diagnostics` belongs to
 the `setup` module in Rust, which has no context of its own yet: its types derive `ts_rs::TS` and

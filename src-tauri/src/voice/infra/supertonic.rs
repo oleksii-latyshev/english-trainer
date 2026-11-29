@@ -32,6 +32,7 @@ impl StartLimits {
 #[derive(Clone)]
 pub struct SupertonicEngine {
     directory: Option<PathBuf>,
+    model: PathBuf,
     running: Arc<Mutex<Option<Running>>>,
     ready: Arc<AtomicBool>,
     limits: StartLimits,
@@ -39,13 +40,14 @@ pub struct SupertonicEngine {
 }
 
 impl SupertonicEngine {
-    pub fn new(directory: Option<PathBuf>) -> Self {
-        Self::with_limits(directory, StartLimits::FIRST_START)
+    pub fn new(directory: Option<PathBuf>, model: PathBuf) -> Self {
+        Self::with_limits(directory, model, StartLimits::FIRST_START)
     }
 
-    pub fn with_limits(directory: Option<PathBuf>, limits: StartLimits) -> Self {
+    pub fn with_limits(directory: Option<PathBuf>, model: PathBuf, limits: StartLimits) -> Self {
         Self {
             directory,
+            model,
             limits,
             failure: Arc::new(Mutex::new(None)),
             running: Arc::new(Mutex::new(None)),
@@ -59,7 +61,10 @@ impl SupertonicEngine {
             .as_ref()
             .filter(|path| path.join(executable_file_name("speech")).is_file())
             .ok_or(StartFailure::NotInstalled)?;
-        let mut running = Running::spawn(directory, self.limits.startup)?;
+        if !self.model.is_dir() {
+            return Err(StartFailure::ModelNotDownloaded);
+        }
+        let mut running = Running::spawn(directory, &self.model, self.limits.startup)?;
         let warmup =
             SynthesisRequest::new(WARMUP_TEXT, 0, 1.0).map_err(StartFailure::WarmupFailed)?;
         running
@@ -93,8 +98,8 @@ impl SpeechEngine for SupertonicEngine {
                 *slot = Some(running);
                 self.remember(None);
             }
-            Err(StartFailure::NotInstalled) => {
-                self.remember(Some(&StartFailure::NotInstalled));
+            Err(failure @ (StartFailure::NotInstalled | StartFailure::ModelNotDownloaded)) => {
+                self.remember(Some(&failure));
                 return Ok(false);
             }
             Err(failure) => {
@@ -154,7 +159,11 @@ mod tests {
         let binary = path.join("speech");
         std::fs::write(&binary, script).unwrap();
         std::fs::set_permissions(binary, std::fs::Permissions::from_mode(0o700)).unwrap();
-        (SupertonicEngine::new(Some(path.clone())), path)
+        std::fs::create_dir_all(path.join("model")).unwrap();
+        (
+            SupertonicEngine::new(Some(path.clone()), path.join("model")),
+            path,
+        )
     }
 
     #[cfg(unix)]
@@ -171,8 +180,9 @@ mod tests {
         let binary = path.join("speech");
         std::fs::write(&binary, format!("#!/bin/sh\n{body}\n")).unwrap();
         std::fs::set_permissions(binary, std::fs::Permissions::from_mode(0o700)).unwrap();
+        std::fs::create_dir_all(path.join("model")).unwrap();
         (
-            SupertonicEngine::with_limits(Some(path.clone()), limits),
+            SupertonicEngine::with_limits(Some(path.clone()), path.join("model"), limits),
             path,
         )
     }
@@ -249,9 +259,27 @@ mod tests {
         std::fs::remove_dir_all(path).unwrap();
     }
 
+    #[cfg(unix)]
+    #[test]
+    fn a_helper_without_a_downloaded_model_is_not_installed_rather_than_failed() {
+        let (engine, path) = fake_helper(false);
+        std::fs::remove_dir(path.join("model")).unwrap();
+
+        assert!(!engine.prewarm().unwrap());
+
+        assert!(engine
+            .last_failure()
+            .unwrap()
+            .contains("not been downloaded"));
+        std::fs::create_dir(path.join("model")).unwrap();
+        assert!(engine.prewarm().unwrap());
+        drop(engine);
+        std::fs::remove_dir_all(path).unwrap();
+    }
+
     #[test]
     fn a_missing_helper_reports_unavailable_with_a_reason() {
-        let engine = SupertonicEngine::new(None);
+        let engine = SupertonicEngine::new(None, PathBuf::from("missing-model"));
         assert!(!engine.prewarm().unwrap());
         assert!(engine.last_failure().unwrap().contains("not installed"));
     }
@@ -275,7 +303,7 @@ mod tests {
 
     #[test]
     fn a_missing_model_reports_unavailable_and_never_starts_in_a_turn() {
-        let engine = SupertonicEngine::new(None);
+        let engine = SupertonicEngine::new(None, PathBuf::from("missing-model"));
 
         assert!(!engine.prewarm().unwrap());
         assert_eq!(
@@ -331,10 +359,13 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "Runs the real bundled model; opt-in hardware latency regression check"]
+    #[ignore = "Runs the real model from ENG_TRAINER_VOICE_MODEL; opt-in hardware latency regression check"]
     fn real_bundled_voice_latency() {
         let directory = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("binaries/natural-voice");
-        let engine = SupertonicEngine::new(Some(directory));
+        let model = std::env::var_os("ENG_TRAINER_VOICE_MODEL")
+            .map(PathBuf::from)
+            .unwrap();
+        let engine = SupertonicEngine::new(Some(directory), model);
         let start = std::time::Instant::now();
         assert!(engine.prewarm().unwrap());
         let prewarm_ms = start.elapsed().as_millis();

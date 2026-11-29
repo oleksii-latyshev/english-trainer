@@ -8,6 +8,7 @@ on:
       - src-tauri/voice/**
       - scripts/build-voice-windows.sh
       - scripts/smoke-voice.py
+      - scripts/fetch-voice-model.sh
       - scripts/copy-vc-runtime.sh
       - scripts/check-windows-imports.py
       - .github/workflows/voice-windows.yml
@@ -32,11 +33,23 @@ jobs:
       - name: Set up the Visual Studio developer environment
         uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
 
-      - name: Build the helper with the pinned sherpa-onnx runtime and model
+      - name: Build the helper with the pinned sherpa-onnx runtime
         run: sh ./scripts/build-voice-windows.sh
 
       - name: Check every bundled import is shipped or a Windows system DLL
         run: python scripts/check-windows-imports.py src-tauri/resources/natural-voice-windows
 
+      - name: Cache the voice model (smoke test only, never bundled)
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/voice-model
+          key: voice-model-${{ hashFiles('scripts/fetch-voice-model.sh') }}
+
+      - name: Fetch the voice model for the smoke test
+        id: voice-model
+        env:
+          VOICE_MODEL_CACHE: ${{ runner.temp }}/voice-model
+        run: echo "path=$(sh ./scripts/fetch-voice-model.sh)" >> "$GITHUB_OUTPUT"
+
       - name: Synthesise a sentence to a WAV file with only the system directories on PATH
-        run: python scripts/smoke-voice.py --clean-path --directory src-tauri/resources/natural-voice-windows --executable speech.exe --output "$RUNNER_TEMP/smoke.wav"
+        run: python scripts/smoke-voice.py --clean-path --directory src-tauri/resources/natural-voice-windows --executable speech.exe --model "${{ steps.voice-model.outputs.path }}" --output "$RUNNER_TEMP/smoke.wav"

@@ -58,6 +58,8 @@ export type { TranslationRequest } from './bindings/TranslationRequest';
 export type { TranslationStatus } from './bindings/TranslationStatus';
 
 export type { UsageEventRecord } from './bindings/UsageEventRecord';
+export type { VoiceModelOffer } from './bindings/VoiceModelOffer';
+export type { VoiceModelProgress } from './bindings/VoiceModelProgress';
 
 export { IpcDecodeError, IpcError } from './errors';
 export { ipcFailureMessage } from './failure-message';
@@ -151,3 +153,4 @@ export {
   NativeLanguageSettingsSchema,
   TranslationStatusSchema,
 } from './schemas/translation-settings';
+export { VoiceModelOfferSchema, VoiceModelProgressSchema } from './schemas/voice-model';

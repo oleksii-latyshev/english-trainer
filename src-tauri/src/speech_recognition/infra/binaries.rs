@@ -43,16 +43,33 @@ fn bundled_directories() -> Vec<(PathBuf, WhisperBackend)> {
     if !cfg!(windows) {
         return Vec::new();
     }
-    std::env::current_exe()
+    let directories = std::env::current_exe()
         .ok()
         .and_then(|exe| exe.parent().map(bundled_directories_in))
-        .unwrap_or_default()
+        .unwrap_or_default();
+    usable_directories(directories, vulkan_loader_installed())
+}
+
+fn usable_directories(
+    directories: Vec<(PathBuf, WhisperBackend)>,
+    has_vulkan_loader: bool,
+) -> Vec<(PathBuf, WhisperBackend)> {
+    directories
+        .into_iter()
+        .filter(|(_, backend)| *backend != WhisperBackend::Vulkan || has_vulkan_loader)
+        .collect()
+}
+
+fn vulkan_loader_installed() -> bool {
+    std::env::var_os("SystemRoot")
+        .map(|root| Path::new(&root).join("System32").join("vulkan-1.dll"))
+        .is_some_and(|loader| loader.is_file())
 }
 
 fn bundled_directories_in(app_directory: &Path) -> Vec<(PathBuf, WhisperBackend)> {
     let root = app_directory.join("whisper");
     vec![
-        (root.join("cuda"), WhisperBackend::Cuda),
+        (root.join("vulkan"), WhisperBackend::Vulkan),
         (root.join("cpu"), WhisperBackend::Cpu),
     ]
 }
@@ -168,13 +185,13 @@ mod tests {
     }
 
     #[test]
-    fn bundled_builds_come_before_path_and_cuda_before_cpu() {
+    fn bundled_builds_come_before_path_and_vulkan_before_cpu() {
         let app = directory();
         let on_path = directory();
         let path_binary = executable(&on_path, "whisper-server");
         let bundled = bundled_directories_in(&app);
         let cpu = executable(&bundled[1].0, "whisper-server");
-        let cuda = executable(&bundled[0].0, "whisper-server");
+        let vulkan = executable(&bundled[0].0, "whisper-server");
         let builds = resolve_builds_from(
             "whisper-server",
             None,
@@ -184,13 +201,23 @@ mod tests {
         assert_eq!(
             builds,
             vec![
-                build(cuda, Some(WhisperBackend::Cuda)),
+                build(vulkan, Some(WhisperBackend::Vulkan)),
                 build(cpu, Some(WhisperBackend::Cpu)),
                 build(path_binary, None),
             ]
         );
         let _ = fs::remove_dir_all(app);
         let _ = fs::remove_dir_all(on_path);
+    }
+
+    #[test]
+    fn the_vulkan_build_is_skipped_without_the_graphics_driver_loader() {
+        let bundled = bundled_directories_in(Path::new("/app"));
+        assert_eq!(usable_directories(bundled.clone(), true), bundled);
+        assert_eq!(
+            usable_directories(bundled, false),
+            vec![(PathBuf::from("/app/whisper/cpu"), WhisperBackend::Cpu)]
+        );
     }
 
     #[test]

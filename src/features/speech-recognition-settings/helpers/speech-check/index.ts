@@ -5,6 +5,7 @@ import type {
   SpeechCheckProgress,
   SpeechModel,
 } from '@/core/ipc';
+import { formatSize } from '@/shared/helpers/format-size';
 
 export function formatPercent(ratio: number | null): string {
   return ratio === null ? 'no terms' : `${Math.round(ratio * 100)}%`;
@@ -12,12 +13,6 @@ export function formatPercent(ratio: number | null): string {
 
 export function formatSeconds(ms: number): string {
   return `${(ms / 1000).toFixed(1)} s`;
-}
-
-export function formatSize(bytes: number): string {
-  const megabytes = bytes / (1024 * 1024);
-  if (megabytes >= 1000) return `${(megabytes / 1024).toFixed(1)} GB`;
-  return `${Math.max(1, Math.round(megabytes))} MB`;
 }
 
 export function modelName(file: string): string {

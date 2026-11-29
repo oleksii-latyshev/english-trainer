@@ -11,6 +11,7 @@ import { RadioList } from '@/shared/ui/radio-list';
 import { SegmentedControl } from '@/shared/ui/segmented-control';
 import { VOICE_OPTIONS, voiceIdFromOption } from '../../helpers/voice-options';
 import { useNaturalVoicePicker } from '../../model/use-natural-voice-picker';
+import { VoiceModelDownload } from '../voice-model-download';
 
 type Props = { systemVoices: ReactNode };
 
@@ -23,6 +24,13 @@ const RATE_OPTIONS = SPEECH_RATE_OPTIONS.map((rate) => ({
   value: rate,
   label: `${rate.toFixed(1)}×`,
 }));
+
+function notice(availability: 'loading' | 'unavailable', isNotDownloaded: boolean): string {
+  if (isNotDownloaded) return "Eva's natural voice is not downloaded yet. Using system speech.";
+  return availability === 'loading'
+    ? 'Preparing local voice. System speech is available meanwhile.'
+    : 'Local voice is unavailable. Using system speech.';
+}
 
 export function VoiceSettings({ systemVoices }: Props) {
   const picker = useNaturalVoicePicker();
@@ -43,12 +51,11 @@ export function VoiceSettings({ systemVoices }: Props) {
           value={natural.engine}
         />
       </FormRow>
+      <VoiceModelDownload />
       {natural.engine === 'natural' && availability !== 'ready' && (
         <Notice role="status">
-          {availability === 'loading'
-            ? 'Preparing local voice. System speech is available meanwhile.'
-            : 'Local voice is unavailable. Using system speech.'}
-          {availability === 'unavailable' && (
+          {notice(availability, picker.isNotDownloaded)}
+          {availability === 'unavailable' && !picker.isNotDownloaded && (
             <Button onClick={picker.retry} tone="ghost">
               Retry local voice
             </Button>

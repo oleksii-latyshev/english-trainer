@@ -30,7 +30,12 @@ function flag(name: string, fallback: string): string {
 async function main() {
   const replies: string[] = JSON.parse(readFileSync(flag('--replies', ''), 'utf8'));
   const rounds = Number(flag('--rounds', '1'));
-  const helper = await openHelper(flag('--directory', DEFAULT_DIRECTORY));
+  const model = flag('--model', process.env.ENG_TRAINER_VOICE_MODEL ?? '');
+  if (!model)
+    throw new Error(
+      'Pass --model or set ENG_TRAINER_VOICE_MODEL (scripts/fetch-voice-model.sh prints it)',
+    );
+  const helper = await openHelper(flag('--directory', DEFAULT_DIRECTORY), model);
   for (const line of WARMUP_LINES) await helper.synthesize(line, 0, 1);
   const startLoad = loadavg()[0];
   const previous: ReplyRun[] = [];

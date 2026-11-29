@@ -10,7 +10,8 @@ microphone check and records the marker (`core/first-run`).
 FirstRunScreen
   header   English Trainer, StepBars (done / current / upcoming), Skip setup
   step 1   MicrophoneStep  -> features/microphone-settings MicrophoneCheck, then SpeechModelDownload
-                           (only while the speech model is missing; consent first)
+                           (only while the speech model is missing; consent first) and VoiceModelDownload
+                           (only while Eva's natural voice is not downloaded; one press starts it)
   step 2   AiStep          -> features/ai-provider ProviderList, features/gemini-key GeminiKeyList
   step 3   VoiceStep       -> features/voice-settings VoiceList (natural voices, instant preview, speed)
   footer   Back, Continue (hidden on step 1 until the microphone is allowed), Start Talking on step 3
@@ -46,6 +47,11 @@ sequenceDiagram
 
 Going Back to step 1 later does not ask again: the screen remembers that the microphone was allowed.
 
+Below the microphone check two separate rows offer the downloads, each with its own button, progress bar
+and Cancel: the speech model (consent dialog first) and Eva's natural voice. They run independently and
+keep going if the learner moves to the next step. See `features/speech-recognition-settings/flow.md` and
+`features/voice-settings/flow.md` (Download the natural voice).
+
 ## Choose the conversation AI
 
 Choosing a provider saves it at once (`updateAiSettingsAtom`); only Gemini shows the key list. Saving
@@ -53,7 +59,8 @@ a key goes through `features/gemini-key`; see its flow.
 
 ## Choose a voice
 
-Choosing a natural voice stores it and plays the sample; the play button on a row previews it without
+While the natural voice is not downloaded the list is replaced by the download row, a notice and the system
+voices. Choosing a natural voice stores it and plays the sample; the play button on a row previews it without
 choosing. Speed is stored with the voice preference. See `features/voice-settings/flow.md`.
 
 ## Leave
