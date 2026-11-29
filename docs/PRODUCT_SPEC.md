@@ -309,8 +309,17 @@ Seeing a better version once does not make it stick; saying it again from memory
 ### 9.5 Retell 4/3/2
 
 A fluency drill, not a conversation. The Start screen has a **Retell 4/3/2** card; it opens its own
-screen. Eva gives one prompt (from a short local list, with **Another prompt** and a field for the
-learner's own) and says the rule in one line: the same story, in 4, then 3, then 2 minutes.
+screen. Eva gives one prompt and says the rule in one line: the same story, in 4, then 3, then 2
+minutes. **Another prompt** moves to the next one, and a field takes the learner's own.
+
+- Prompts are built on the device from the learner's data, with no provider call, so the prompt is
+  there at once. In order: Eva's questions from finished conversations of the last 14 days that the
+  learner answered in under 20 words (most recent first, a full retelling is the second chance;
+  retellings, mistake practice and very short questions are skipped); then prompts from the profile
+  (role, stack, interests; the name is never used); then the fixed list of ten, which also stays the
+  fallback when there is no data. A prompt retold in the last 7 days is skipped.
+- Each prompt shows where it came from under it ("From your conversation on Tuesday", "From your
+  profile", "From Eva's list"). A prompt the learner writes has no source line.
 
 - Each round is recorded without pressing anything, ends when the countdown reaches zero (or at
   **Finish this round**) and is transcribed locally. Between rounds Eva only says "Again, in 3

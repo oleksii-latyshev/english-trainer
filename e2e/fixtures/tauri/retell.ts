@@ -37,7 +37,7 @@ export class RetellBackend {
       const originalInvoke = internals.invoke;
       let heard = 0;
       const handlers: Record<string, () => unknown> = {
-        get_retell_prompt: () => state.prompt,
+        get_retell_prompt: () => ({ text: state.prompt, source: { kind: 'profile' } }),
         finish_retelling: () => state.outcome,
         review_retell_round: () => null,
         transcribe_audio: () => {

@@ -3,7 +3,7 @@
 The learner tells one story to Eva three times, in 4, 3 and then 2 minutes. The words are already
 found after the first telling, so the shrinking time trains speed and smoothness. The drill has no
 conversation: Eva speaks only the prompt and the two round lines, and nothing waits on a provider
-or on analysis. Rust owns the prompt list, the metrics and the saved session (context `retelling`);
+or on analysis. Rust owns the prompt candidates, the metrics and the saved session (context `retelling`);
 the feature owns the rounds, the countdown and the capture.
 
 | Number | Where it comes from |
@@ -26,7 +26,9 @@ sequenceDiagram
     participant Rust as retelling (Rust)
 
     Start->>Rust: get_retell_prompt(offset)
-    Rust-->>Start: a prompt from the local list
+    Rust->>Rust: candidates: short answers of the last 14 days, profile, fixed list; minus prompts retold in 7 days
+    Rust-->>Start: the prompt at the offset with its source (conversation day, profile or fixed list)
+    Start-->>Learner: prompt and "From your conversation on Tuesday" (no source line for the learner's own prompt)
     Learner->>Start: Begin round 1 (Another prompt or a prompt of their own first)
     loop rounds 1, 2, 3
         Drill->>Eva: round line (the prompt and the rule; "Again, in 3 minutes."; "Last time, in 2 minutes.")
