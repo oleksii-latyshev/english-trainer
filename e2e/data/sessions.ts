@@ -43,6 +43,7 @@ export const initialSession: PracticeSession = {
   written_turn_count: 0,
   spoken_turn_count: 0,
   is_mistake_practice: false,
+  interview: null,
 };
 
 export const finishedSession: FinishedPracticeSession = {

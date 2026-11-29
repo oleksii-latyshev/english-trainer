@@ -5,6 +5,7 @@ import { CoachingBackend } from './coaching';
 import { EvaGrowthBackend } from './eva-growth';
 import type { IpcCall } from './harness';
 import { HistoryBackend } from './history';
+import { InterviewBackend } from './interview';
 import { LiveReviewBackend } from './live-review';
 import { MemoryBackend } from './memory';
 import { MistakeRunBackend } from './mistake-run';
@@ -48,6 +49,7 @@ export class FakeBackend {
   readonly streaming: StreamingBackend;
   readonly rescue: RescueBackend;
   readonly retell: RetellBackend;
+  readonly interview: InterviewBackend;
   readonly naturalVoice: NaturalVoiceBackend;
   aiSettingsSeed: AiSettingsOptions = {};
   speechSettingsSeed: SpeechSettingsOptions | null = null;
@@ -76,6 +78,7 @@ export class FakeBackend {
     this.streaming = new StreamingBackend(page);
     this.rescue = new RescueBackend(page);
     this.retell = new RetellBackend(page);
+    this.interview = new InterviewBackend(page);
     this.naturalVoice = new NaturalVoiceBackend(page);
   }
 
@@ -116,6 +119,7 @@ export class FakeBackend {
     await this.streaming.install();
     await this.rescue.install();
     await this.retell.install();
+    await this.interview.install();
     await this.naturalVoice.install();
     await this.speech.install();
     await installAiSettings(this.page, this.aiSettingsSeed);

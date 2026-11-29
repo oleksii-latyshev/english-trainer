@@ -1,9 +1,10 @@
+use super::interview::{InterviewPlan, InterviewPosition};
 use super::rehearsal::replay_questions;
 use super::{DebriefWin, DebriefWord, PracticeMode, PracticePhase, RecurringMistake, TurnCoaching};
 use crate::learning::focus_rule::FocusRule;
 use crate::learning::habits::Habit;
 use crate::learning::mistake_practice::MistakePracticeQuestion;
-use crate::providers::{AnsweredBy, AttemptComparison};
+use crate::providers::{AnsweredBy, AttemptComparison, InterviewProgress};
 use serde::{Deserialize, Serialize};
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
@@ -29,6 +30,7 @@ pub struct PracticeSession {
     pub written_turn_count: usize,
     pub spoken_turn_count: usize,
     pub is_mistake_practice: bool,
+    pub interview: Option<InterviewProgress>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -132,9 +134,26 @@ pub struct ActiveSession {
     pub(crate) mistake_questions: Vec<MistakePracticeQuestion>,
     /// Learning targets Eva already steered toward this session; each is used at most once.
     pub(crate) steered_targets: Vec<crate::persistence::TargetKey>,
+    pub(crate) interview: Option<InterviewPlan>,
 }
 
 impl ActiveSession {
+    pub(crate) fn interview_position(&self) -> Option<InterviewPosition> {
+        self.interview
+            .as_ref()
+            .map(|plan| plan.position(self.turns.iter().map(|turn| turn.learner.as_str())))
+    }
+
+    pub(crate) fn interview_progress(&self) -> Option<InterviewProgress> {
+        let plan = self.interview.as_ref()?;
+        let position = self.interview_position()?;
+        Some(InterviewProgress {
+            question_number: position.question_index + 1,
+            question_total: plan.total(),
+            is_finished: position.is_finished,
+        })
+    }
+
     pub(crate) fn current_question(&self) -> String {
         if self.is_mistake_practice {
             return self

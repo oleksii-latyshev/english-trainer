@@ -1,4 +1,9 @@
-import type { PracticeMode, PracticePhase, SessionDetails } from '@/core/practice-session';
+import type {
+  InterviewState,
+  PracticeMode,
+  PracticePhase,
+  SessionDetails,
+} from '@/core/practice-session';
 
 type ProgressBar = {
   value: number;
@@ -62,7 +67,28 @@ function stageSuffix(session: SessionDetails): string {
   return ` · ${phase} · ${spoken} of ${session.writtenTurnCount}`;
 }
 
+function interviewProgress(interview: InterviewState) {
+  const { questionNumber, questionTotal, isFinished } = interview;
+  const shown = isFinished ? questionTotal : questionNumber;
+  return {
+    label: isFinished ? 'Interview complete' : `Question ${questionNumber} of ${questionTotal}`,
+    value: shown,
+    percent: (shown / questionTotal) * 100,
+  };
+}
+
 export function sessionProgress(session: SessionDetails, elapsedMs: number): SessionProgress {
+  if (session.interview) {
+    const interview = interviewProgress(session.interview);
+    return {
+      label: interview.label,
+      bar: {
+        value: interview.value,
+        max: session.interview.questionTotal,
+        percent: interview.percent,
+      },
+    };
+  }
   if (session.isMistakePractice) {
     const drill = mistakePracticeProgress(session.turnCount, session.targetTurns);
     return {

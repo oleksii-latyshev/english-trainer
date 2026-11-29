@@ -16,6 +16,7 @@ fn request(question: String) -> RescueRequest {
 }
 fn reply() -> ConversationTurn {
     ConversationTurn {
+        interview: None,
         spoken_reply: "That sounds useful.".into(),
         question: Some("Why?".into()),
         session_phase: "conversation".into(),

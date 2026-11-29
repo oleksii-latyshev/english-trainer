@@ -2,6 +2,7 @@ import { Schema } from 'effect';
 import type { AnsweredBy } from '../bindings/AnsweredBy';
 import type { AnswerProvider } from '../bindings/AnswerProvider';
 import type { ConversationTurn } from '../bindings/ConversationTurn';
+import type { InterviewProgress } from '../bindings/InterviewProgress';
 import type { ReplyStreamEvent } from '../bindings/ReplyStreamEvent';
 import { bindingSchema } from './binding-schema';
 
@@ -17,6 +18,14 @@ export const AnsweredBySchema = bindingSchema<AnsweredBy>()(
   }),
 );
 
+export const InterviewProgressSchema = bindingSchema<InterviewProgress>()(
+  Schema.Struct({
+    question_number: Schema.Int.check(Schema.isGreaterThan(0)),
+    question_total: Schema.Int.check(Schema.isGreaterThan(0)),
+    is_finished: Schema.Boolean,
+  }),
+);
+
 const Milliseconds = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
 
 export const ConversationTurnSchema = bindingSchema<ConversationTurn>()(
@@ -28,6 +37,7 @@ export const ConversationTurnSchema = bindingSchema<ConversationTurn>()(
     provider_latency_ms: Schema.optionalKey(Milliseconds),
     first_token_ms: Schema.optionalKey(Milliseconds),
     answered_by: Schema.optionalKey(AnsweredBySchema),
+    interview: Schema.optionalKey(InterviewProgressSchema),
   }),
 );
 

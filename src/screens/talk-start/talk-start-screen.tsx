@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { RecentConversations } from '@/features/conversation-history';
+import { MockInterviewCard } from '@/features/mock-interview';
 import {
   canStart,
   DEFAULT_SELECTION,
@@ -26,6 +27,7 @@ export function TalkStartScreen({
   openSession,
   review,
   onStart,
+  onStartInterview,
   onStartWarmup,
   onContinue,
   onOpenMemory,
@@ -108,6 +110,7 @@ export function TalkStartScreen({
           />
         )}
         {!openSession && <RetellCard onOpen={onOpenRetell} />}
+        {!openSession && <MockInterviewCard isDisabled={!isIdle} onStart={onStartInterview} />}
         <UsualMistakesCard onOpen={onOpenMistakes} />
         <WeekCard />
       </aside>

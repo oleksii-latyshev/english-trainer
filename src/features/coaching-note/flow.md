@@ -10,7 +10,7 @@ this feature never imports that one.
 
 One card per spoken answer, in order, with "3 / 8" and Back / Next. A card shows Eva's question,
 what was said, the better version with changed words marked, one line of why, the findings grouped
-as Fix, Better and Missing word, and the words to take. Only words in `debrief_words` (at most five
+as Fix, Better and Missing word, and the words to take. A behavioural mock-interview answer also shows a STAR line naming the missing parts. Only words in `debrief_words` (at most five
 per session, chosen in Rust) get a Take button. After the last card, Finish opens a summary of the
 words taken. A taken word the usage review saw the learner use on their own in that answer shows
 "✓ Used on your own: <phrase>" under the answer, and the summary lists those words too

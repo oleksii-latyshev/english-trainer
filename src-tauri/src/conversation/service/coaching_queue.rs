@@ -240,6 +240,7 @@ impl Shared {
 
     fn check(&self, session_id: u64, answers: Vec<crate::persistence::UncoachedAnswer>) {
         let habits = self.store.habit_words(session_id);
+        let is_star_checked = self.store.is_behavioural_interview(session_id);
         let request: Vec<CoachingAnswer> = answers
             .iter()
             .map(|answer| CoachingAnswer {
@@ -247,6 +248,7 @@ impl Shared {
                 question: answer.question.clone(),
                 transcript: answer.transcript.clone(),
                 habits: habits.clone(),
+                is_star_checked,
             })
             .collect();
         match self.coach.coach(&request) {

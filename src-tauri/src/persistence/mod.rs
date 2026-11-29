@@ -30,7 +30,7 @@ mod translation_settings;
 mod usage_wins;
 use std::path::Path;
 
-pub(crate) const SCHEMA_VERSION: i64 = 30;
+pub(crate) const SCHEMA_VERSION: i64 = 31;
 
 fn stored_turn(row: &rusqlite::Row<'_>) -> rusqlite::Result<StoredTurn> {
     let provider: Option<String> = row.get(3)?;
@@ -404,6 +404,7 @@ pub struct StoredSession {
     pub practice_phase: String,
     pub written_turn_count: usize,
     pub is_mistake_practice: bool,
+    pub interview_plan: Option<String>,
 }
 
 use schema::migrate;

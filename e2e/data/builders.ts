@@ -22,6 +22,7 @@ export function savedMistakePractice(answered: number): {
     written_turn_count: 0,
     spoken_turn_count: answered,
     is_mistake_practice: true,
+    interview: null,
   };
   const dialogue: PracticeDialogue = {
     session_id: session.session_id,

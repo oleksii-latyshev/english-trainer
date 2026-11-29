@@ -224,6 +224,8 @@ pub struct CoachingAnswer {
     pub transcript: String,
     /// The learner's top habit words, the same for every answer of a batch.
     pub habits: Vec<String>,
+    /// The answer is to a behavioural interview question, so the STAR parts are checked.
+    pub is_star_checked: bool,
 }
 
 /// The coaching a batch returned for one answer.
@@ -255,6 +257,29 @@ pub struct TurnFeedback {
     pub gaps: Vec<Gap>,
     #[serde(default)]
     pub words_to_take: Vec<WordToTake>,
+    /// Which parts of a behavioural interview answer were missing; absent in every other answer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub star: Option<StarCheck>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ts_rs::TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum StarPart {
+    Situation,
+    Task,
+    Action,
+    Result,
+}
+
+/// The STAR parts a behavioural interview answer left out, with one short line on what to add.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ts_rs::TS)]
+#[serde(deny_unknown_fields)]
+#[ts(export)]
+pub struct StarCheck {
+    pub missing: Vec<StarPart>,
+    pub note: String,
 }
 
 /// A correct but plain fragment and a version one step above the learner's level.
@@ -354,6 +379,34 @@ pub struct ConversationContext {
     /// How Eva should sound; set from the saved settings, never part of the data sent to a model.
     #[serde(skip)]
     pub eva_style: EvaStyle,
+    /// What the mock interviewer does with this reply; absent outside a mock interview.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub interview: Option<InterviewDirective>,
+}
+
+/// Where a mock interview stands; absent for every other session.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ts_rs::TS)]
+#[ts(export)]
+pub struct InterviewProgress {
+    pub question_number: usize,
+    pub question_total: usize,
+    pub is_finished: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum InterviewMove {
+    FollowUp,
+    NextQuestion,
+}
+
+/// Decided by Rust from the plan: `question` is the planned question to follow up on or to ask next.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct InterviewDirective {
+    pub step: InterviewMove,
+    pub question: String,
+    pub question_number: usize,
+    pub question_total: usize,
 }
 
 /// Eva steers toward one saved word per question.
@@ -390,6 +443,10 @@ pub struct ConversationTurn {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub answered_by: Option<AnsweredBy>,
+    /// Where the mock interview stands after this reply; absent outside a mock interview.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub interview: Option<InterviewProgress>,
 }
 
 impl ConversationTurn {
@@ -467,6 +524,7 @@ mod timing_tests {
         let turn = measure_turn(&mut |text| forwarded.push(text.to_string()), |forward| {
             forward("I see.");
             Ok(ConversationTurn {
+                interview: None,
                 spoken_reply: "I see.".into(),
                 question: Some("Why?".into()),
                 session_phase: "active".into(),

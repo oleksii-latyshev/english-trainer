@@ -124,6 +124,13 @@ memory evidence. Planning expiry never starts recording; the learner chooses whe
 
 - Topic groups: work and technology, daily life, opinions and debates, plans and stories, job
   interview (HR, behavioural, technical), free topic.
+- Mock interview: from the Start screen the learner picks HR, behavioural or technical. The app
+  holds a plan of six questions for that kind (a local bank, varied by day, with role and stack from
+  the profile) and decides each turn: after an answer, one follow-up if the answer is thin and none
+  was asked yet, otherwise the next planned question. Eva acts as a neutral interviewer (one short
+  acknowledgement, one question, no coaching). Talk shows "Question 3 of 6"; after the sixth answer
+  Eva closes the interview and the usual wrap-up follows. For behavioural answers the Debrief also
+  names the missing STAR parts (Situation, Task, Action, Result).
 - The AI varies question types: describe, explain, compare, give an opinion, tell a story,
   disagree politely, explain a technical idea simply, react to an unexpected follow-up.
 - A short profile (role, stack, interests, goals) makes questions relevant and feeds the speech

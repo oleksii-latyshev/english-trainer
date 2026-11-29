@@ -21,6 +21,7 @@ const SESSION: SessionDetails = {
   writtenTurnCount: 0,
   spokenTurnCount: 0,
   isMistakePractice: false,
+  interview: null,
 };
 
 describe('usual-mistake practice progress', () => {

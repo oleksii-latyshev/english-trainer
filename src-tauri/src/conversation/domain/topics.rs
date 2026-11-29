@@ -42,6 +42,8 @@ pub struct StartPracticeOptions {
     pub topic_custom: Option<String>,
     #[serde(default, deserialize_with = "explicit_or_absent")]
     pub duration_goal_seconds: Option<Option<u32>>,
+    #[serde(default)]
+    pub mock_interview: bool,
 }
 
 fn explicit_or_absent<'de, D>(deserializer: D) -> Result<Option<Option<u32>>, D::Error>
@@ -133,6 +135,22 @@ pub fn is_valid_duration_goal(seconds: u32) -> bool {
 }
 
 pub fn validate_start_options(options: &StartPracticeOptions) -> Result<(), ConversationError> {
+    if options.mock_interview {
+        let is_interview = options
+            .topic_id
+            .as_deref()
+            .and_then(|id| super::interview::InterviewKind::from_topic_id(id.trim()))
+            .is_some();
+        if !is_interview {
+            return Err(ConversationError::UnknownTopic);
+        }
+        if options
+            .practice_mode
+            .is_some_and(|mode| mode != PracticeMode::Voice)
+        {
+            return Err(ConversationError::InvalidPhaseTransition);
+        }
+    }
     if let Some(topic_id) = &options.topic_id {
         let trimmed = topic_id.trim();
         if !is_valid_topic_id(trimmed) {
@@ -328,12 +346,36 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_mock_interview_needs_an_interview_topic_and_voice_practice() {
+        let interview = |topic: &str, mode: Option<PracticeMode>| StartPracticeOptions {
+            topic_id: Some(topic.into()),
+            practice_mode: mode,
+            mock_interview: true,
+            ..Default::default()
+        };
+        assert!(validate_start_options(&interview(TOPIC_JOB_INTERVIEW_HR, None)).is_ok());
+        assert!(validate_start_options(&interview(
+            TOPIC_JOB_INTERVIEW_TECHNICAL,
+            Some(PracticeMode::Voice)
+        ))
+        .is_ok());
+        assert!(validate_start_options(&interview(TOPIC_DAILY_LIFE, None)).is_err());
+        assert!(validate_start_options(&interview("random", None)).is_err());
+        assert!(validate_start_options(&interview(
+            TOPIC_JOB_INTERVIEW_HR,
+            Some(PracticeMode::TextChat)
+        ))
+        .is_err());
+    }
+
+    #[test]
     fn validates_topic_duration_and_free_text_bounds() {
         let valid = StartPracticeOptions {
             practice_mode: None,
             topic_id: Some(TOPIC_FREE_TOPIC.into()),
             topic_custom: Some("  Open source software  ".into()),
             duration_goal_seconds: Some(Some(900)),
+            mock_interview: false,
         };
         assert!(validate_start_options(&valid).is_ok());
         assert!(validate_start_options(&StartPracticeOptions {

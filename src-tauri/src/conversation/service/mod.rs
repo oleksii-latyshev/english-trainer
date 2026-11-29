@@ -23,6 +23,8 @@ mod wrapup;
 pub use coaching_queue::{CoachingQueue, IDLE_FLUSH, QUOTA_PAUSE};
 
 #[cfg(test)]
+mod interview_tests;
+#[cfg(test)]
 mod tests;
 
 const SESSION_MODE: &str = "conversation";
@@ -77,6 +79,10 @@ impl SessionStore {
                 is_mistake_practice: stored.is_mistake_practice,
                 mistake_questions,
                 steered_targets: Vec::new(),
+                interview: stored
+                    .interview_plan
+                    .as_deref()
+                    .and_then(|json| serde_json::from_str(json).ok()),
             })
         } else {
             None

@@ -32,6 +32,7 @@ mod tests {
 
     fn reply(first_token_ms: Option<u64>, latency_ms: Option<u64>) -> ConversationTurn {
         ConversationTurn {
+            interview: None,
             spoken_reply: "I see.".into(),
             question: Some("Why?".into()),
             session_phase: "active".into(),

@@ -27,6 +27,7 @@ export type StartOptions = {
   readonly topic_custom: string | null;
   readonly duration_goal_seconds: DurationGoalSeconds;
   readonly practice_mode?: PracticeMode;
+  readonly mock_interview?: boolean;
 };
 
 export type SessionDetails = {
@@ -48,6 +49,13 @@ export type SessionDetails = {
   readonly writtenTurnCount: number;
   readonly spokenTurnCount: number;
   readonly isMistakePractice: boolean;
+  readonly interview: InterviewState | null;
+};
+
+export type InterviewState = {
+  readonly questionNumber: number;
+  readonly questionTotal: number;
+  readonly isFinished: boolean;
 };
 
 export type PracticeState =

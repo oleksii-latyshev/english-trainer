@@ -58,3 +58,4 @@ sequenceDiagram
 | Review now | `/memory` |
 | Practice 5 questions | `startMistakePractice` (F12), then `/conversation` |
 | Start retelling | `/retell` (the retell-drill feature) |
+| Mock interview | `startPractice` with the chosen interview topic and `mock_interview`, then `/conversation` (mock-interview feature) |

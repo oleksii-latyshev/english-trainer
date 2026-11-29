@@ -8,6 +8,7 @@ import type { DebriefCard } from '../../helpers/debrief-cards';
 import { findingGroups, reasonLine } from '../../helpers/debrief-findings';
 import { offeredWord } from '../../helpers/offered-word';
 import { reviewView } from '../../helpers/review-view';
+import { starLine } from '../../helpers/star-line';
 import { winLine } from '../../helpers/win-line';
 import type { DebriefWord, TurnFeedback } from '../../types';
 import { AnswerReview } from '../answer-review';
@@ -69,6 +70,20 @@ function Findings({ feedback }: { feedback: TurnFeedback }) {
   );
 }
 
+function StarCheck({ feedback }: { feedback: TurnFeedback }) {
+  const line = starLine(feedback);
+  if (!line) return null;
+  return (
+    <div className="flex flex-col gap-1">
+      <span className={LABEL}>STAR check</span>
+      <p className="text-caption text-muted leading-copy m-0">
+        <strong className="text-foreground font-semibold">Missing: {line.missing}</strong>
+        <span> · {line.note}</span>
+      </p>
+    </div>
+  );
+}
+
 function WordsToTake({
   feedback,
   offered,
@@ -121,6 +136,7 @@ function ReadyBody({ card, feedback, renderTake }: Props & { feedback: TurnFeedb
         {reasonLine(feedback)}
       </p>
       <Findings feedback={feedback} />
+      <StarCheck feedback={feedback} />
       <WordsToTake feedback={feedback} offered={card.offered} renderTake={renderTake} />
       <SayAgain
         target={card.target}

@@ -46,6 +46,7 @@ fn temporary_database_path() -> std::path::PathBuf {
 
 fn generated(question: &str) -> ConversationTurn {
     ConversationTurn {
+        interview: None,
         spoken_reply: "A fast reply.".into(),
         question: Some(question.into()),
         session_phase: "active".into(),

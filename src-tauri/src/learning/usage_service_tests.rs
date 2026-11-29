@@ -21,6 +21,7 @@ fn empty_candidates_persists_empty_assessment_without_calling_provider() {
             "I love writing code every day.".into(),
             |_| {
                 Ok(ConversationTurn {
+                    interview: None,
                     spoken_reply: "Great.".into(),
                     question: Some("What stack?".into()),
                     session_phase: "active".into(),
@@ -60,6 +61,7 @@ fn real_provider_in_flight_does_not_block_send_finish_and_rejects_duplicate_revi
             "I work in there yesterday.".into(),
             |_| {
                 Ok(ConversationTurn {
+                    interview: None,
                     spoken_reply: "I see.".into(),
                     question: Some("Where was that?".into()),
                     session_phase: "active".into(),
@@ -95,6 +97,7 @@ fn real_provider_in_flight_does_not_block_send_finish_and_rejects_duplicate_revi
     let _ = store
         .send_turn(session.session_id, "I work there now.".into(), |_| {
             Ok(ConversationTurn {
+                interview: None,
                 spoken_reply: "Good to hear.".into(),
                 question: Some("What do you like about it?".into()),
                 session_phase: "active".into(),
@@ -143,6 +146,7 @@ fn real_provider_in_flight_does_not_block_send_finish_and_rejects_duplicate_revi
         "I enjoy the helpful people.".into(),
         |_| {
             Ok(ConversationTurn {
+                interview: None,
                 spoken_reply: "Nice.".into(),
                 question: Some("How often?".into()),
                 session_phase: "active".into(),
@@ -168,6 +172,7 @@ fn ended_saved_session_can_be_reviewed() {
     let _ = store
         .send_turn(session.session_id, "First turn answer here.".into(), |_| {
             Ok(ConversationTurn {
+                interview: None,
                 spoken_reply: "Understood.".into(),
                 question: Some("Second question?".into()),
                 session_phase: "active".into(),
@@ -188,6 +193,7 @@ fn ended_saved_session_can_be_reviewed() {
 
 fn turn(question: &str) -> ConversationTurn {
     ConversationTurn {
+        interview: None,
         spoken_reply: "Good.".into(),
         question: Some(question.into()),
         session_phase: "active".into(),

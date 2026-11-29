@@ -28,6 +28,7 @@ export type PracticeOptions = {
   readonly topic_custom: string | null;
   readonly duration_goal_seconds: DurationGoalSeconds;
   readonly practice_mode: PracticeMode;
+  readonly mock_interview?: boolean;
 };
 
 export type StartStatus = 'ready' | 'restoring' | 'starting';

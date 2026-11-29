@@ -44,6 +44,7 @@ function layerOf(backend: Backend) {
             written_turn_count: 0,
             spoken_turn_count: 1,
             is_mistake_practice: false,
+            interview: null,
           });
         }),
       ),
