@@ -47,7 +47,7 @@ only F1–F10 and reports that answers are easier to structure than in the first
 | M1 | Mistakes section: lessons by rule, four-step exercises, back-again by rule ([spec](PRODUCT_SPEC.md#9-mistakes)) | `[~]` | a week of real sessions: every mistake gets a lesson; a practice run of six steps in about five minutes; a broken rule comes back as due |
 | V1 | Natural local voice (Supertonic 3, four voices, system fallback) — taken ahead of the avatar | `[~]` | sounds natural; first audio quick; busy or slow engine falls back without a gap |
 
-The learner chose to batch the physical-Mac checks for F3–F13 and V1 into one later pass.
+The physical-Mac checks for F3–F13 and V1 run in one later pass.
 
 ## In progress
 
@@ -91,11 +91,11 @@ Ordered by expected value; start only with real usage data.
 
 | Topic | Decision |
 | :--- | :--- |
-| Practice language | English only. One exception: on-demand translation of a selected word or short phrase into the native language (F13), on device. |
+| Practice language | English only. One exception: on-demand translation of a selected word or short phrase into the native language (F13), on device; Russian is the default native language. |
 | Conversation provider | Gemini API (default, free tier) and Apple Foundation Models (on-device fallback), both streaming behind one trait. Default chosen by measured time to first spoken word. |
 | Background AI | Coaching (batches of ≤ 5 answers), wrap-up, review material and rescue run through the Claude Code CLI (`claude`) on Sonnet; legacy `agy` only when Claude Code is missing. The Gemini API free quota is reserved for conversation and the F6 planner. Background AI never runs on the real-time path. |
-| Speech | Local Whisper (`small.en` when installed). Local natural voice (Supertonic 3) with macOS system voices as fallback; it came before the avatar at the learner's request. |
+| Speech | Local Whisper (`small.en` when installed). Local natural voice (Supertonic 3) with macOS system voices as fallback. |
 | Gemini key | Pasted in Settings, encrypted file bound to this Mac (no Keychain prompt); `ENG_TRAINER_GEMINI_API_KEY` for development. Free-tier data use is stated next to the field. |
-| Usage-review / mastery streak | Frozen: kept working, not extended. Exception (owner, 2026-11-27): it runs after the session on answers 1, 2 and those after a steered question (TR §9.2). |
+| Usage-review / mastery streak | Frozen: kept working, not extended. Exception: it runs after the session on answers 1, 2 and those after a steered question (TR §9.2). |
 | Portability | macOS is the shipped target. The Rust core builds and tests on Windows (CI); Apple helpers report unavailable there. Core code keeps providers behind traits and no macOS APIs outside adapters. |
 | Not planned | Streaks, guilt mechanics, badges, five-dimension benchmark, separate Interview/Drills/Progress modes before the MVP. |

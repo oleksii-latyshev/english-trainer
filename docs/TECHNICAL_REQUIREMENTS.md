@@ -631,9 +631,6 @@ Session rows also carry the practice mode/phase columns and `is_mistake_practice
 
 ### 9.2 Usage review and mastery (frozen subsystem)
 
-The owner approved widening eligibility and moving the trigger to the end of the session on
-2026-11-27; every other rule below is unchanged.
-
 1. **Eligibility:** saved first-pass answers 1 and 2, and every saved first-pass answer that directly
    follows a steered question (Eva's question that carried a phrase or mistake target, §6.1; a
    `rule` steering row makes no answer eligible, the rule is not graded). Retries, drills,

@@ -2,7 +2,6 @@
 
 This file is the only agent instruction file: Claude Code, Codex and other agents load it directly.
 There is deliberately no `CLAUDE.md`; while one exists, Claude Code reads it instead of this file.
-Global workflow (architect and implementer, sessions, tokens) lives in the owner's `~/.claude`.
 
 ## Where to look
 
@@ -62,8 +61,8 @@ shape.
 ## Rules and what enforces them
 
 Rules a tool enforces need no rereading: run the tool and follow its error message. Judgment is
-needed only for the rows marked *review*, which the `dod` skill checks. When the owner corrects the
-same mistake twice, move it up this table with `/correct` (global skill) and add or update its row.
+needed only for the rows marked *review*, which the `dod` skill checks. When the same mistake is
+corrected twice, add a tool check for it and a row here.
 
 | Rule | Enforced by |
 | --- | --- |
@@ -87,7 +86,7 @@ same mistake twice, move it up this table with `/correct` (global skill) and add
   format pass, and re-read a file only if a later edit fails to match.
 - Dev server for the browser pane: the `web` entry in `.claude/launch.json` (`:1420`, `bun run dev:web`),
   started with `preview_start`, never through Bash. Tauri commands are unavailable there; e2e fakes
-  them. The real app (`bun run dev`) is for the owner's manual checks.
+  them. The real app (`bun run dev`) is for manual checks.
 
 ## Done
 
