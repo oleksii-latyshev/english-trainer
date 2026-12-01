@@ -152,8 +152,6 @@ pub fn candidates(now_ms: i64, inputs: &PromptInputs) -> Vec<RetellPrompt> {
     }
 }
 
-/// Recent short answers first, then the profile, then the fixed list started on this day's prompt;
-/// `offset` walks the list each time the learner asks for another.
 pub fn prompt_for(now_ms: i64, offset: u32, inputs: &PromptInputs) -> RetellPrompt {
     let list = candidates(now_ms, inputs);
     let index = usize::try_from(offset).unwrap_or(0) % list.len();

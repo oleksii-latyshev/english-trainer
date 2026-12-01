@@ -1,5 +1,3 @@
-//! Which words the Debrief lets the learner take: a learning decision, so it lives in Rust.
-
 use super::TurnCoaching;
 use crate::learning::habits::Habit;
 use crate::learning::{contains_phrase, normalize_phrase};
@@ -7,7 +5,6 @@ use crate::providers::{FocusCategory, TurnFeedback};
 use serde::Serialize;
 use std::collections::HashSet;
 
-/// Words offered for taking across one whole session.
 pub const MAX_DEBRIEF_WORDS: usize = 5;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, ts_rs::TS)]
@@ -19,7 +16,6 @@ pub struct DebriefWord {
     pub example: String,
 }
 
-/// A taken word the learner used on their own in this session, as the usage review saw it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, ts_rs::TS)]
 #[ts(export)]
 pub struct DebriefWin {
@@ -27,9 +23,6 @@ pub struct DebriefWin {
     pub phrase: String,
 }
 
-/// Where a word came from, best first: it replaces one of the learner's habit words, the learner
-/// was looking for it, it makes a plain fragment better, it fixes a word choice, or it only
-/// appears in the better version.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum Source {
     Habit,
@@ -68,9 +61,6 @@ fn source_of(phrase: &str, feedback: &TurnFeedback, habits: &[Habit]) -> Source 
     }
 }
 
-/// At most `MAX_DEBRIEF_WORDS` words from the ready answers (answer `n` is `coaching[n - 1]`):
-/// words that replace a habit first, then missing words, then better words, then vocabulary
-/// fixes, then the rest, each group in answer order, without repeats.
 pub fn pick_debrief_words(coaching: &[TurnCoaching], habits: &[Habit]) -> Vec<DebriefWord> {
     let mut candidates: Vec<(Source, DebriefWord)> = coaching
         .iter()

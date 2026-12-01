@@ -1,8 +1,3 @@
-//! Background coaching: several of the learner's answers checked by one Antigravity call.
-//!
-//! One call per answer used up the Antigravity quota after about 50 answers, while up to five
-//! answers per call found as many real mistakes. The prompt is the one measured on real answers.
-
 use super::super::{
     max_rewrite_chars, CoachedAnswer, CoachingAnswer, FocusCategory, FocusFeedback, Gap,
     ProviderError, ProviderErrorCode, StarCheck, StarPart, TurnFeedback, Upgrade, WordToTake,
@@ -18,18 +13,14 @@ use serde::Deserialize;
 use serde_json::Value;
 use std::{collections::HashSet, fs, path::Path, time::Duration};
 
-/// The model coaching is pinned to.
 pub(crate) const COACHING_MODEL: &str = AGY_DEFAULT_MODEL;
-/// Measured batches took 14 to 136 s, with a median near 40 s.
 pub(crate) const BATCH_TIMEOUT: Duration = Duration::from_secs(170);
-/// Answers per call.
 pub(crate) const MAX_BATCH_ANSWERS: usize = 5;
 
 const MAX_QUESTION_CHARS: usize = 300;
 const MAX_MISTAKE_TEXT_CHARS: usize = 180;
 const MAX_EXPLANATION_CHARS: usize = 240;
 const MAX_WORD_CHARS: usize = 80;
-/// Each list of findings of one answer: mistakes, upgrades, gaps and words to take.
 const MAX_FINDINGS: usize = 2;
 const MAX_HABITS: usize = crate::learning::habits::MAX_HABITS;
 
@@ -59,7 +50,6 @@ pub(crate) const SCHEMA: &str = r#"{"type":"object","additionalProperties":false
 #[derive(Deserialize)]
 struct Envelope {
     status: String,
-    // Absent when the model tried a tool instead of answering; `response` may then hold the JSON.
     #[serde(default)]
     structured_output: Option<Value>,
     #[serde(default)]
@@ -122,8 +112,6 @@ struct RawMistake {
     category: Option<String>,
 }
 
-/// Checks the answers with one call and returns the ones that came back valid. An answer missing
-/// from the result got nothing usable; the caller decides whether to ask again.
 pub fn coach_answers(answers: &[CoachingAnswer]) -> Result<Vec<CoachedAnswer>, ProviderError> {
     let binary = runner::resolve_binary().ok_or_else(|| {
         ProviderError::new(
@@ -207,7 +195,6 @@ fn invalid_output() -> ProviderError {
     )
 }
 
-/// A reply that says the quota is used up is a rate limit, and is noted in the usage log.
 fn quota_or_invalid_output(output: &str) -> ProviderError {
     if !mentions_quota(output) {
         return invalid_output();
@@ -240,7 +227,6 @@ fn json_in_text(text: Option<&str>) -> Result<Value, ProviderError> {
     serde_json::from_str(&text[start..=end]).map_err(|_| invalid_output())
 }
 
-/// Keeps the answers that came back usable; a bad entry costs only its own answer.
 pub(crate) fn validate_batch(raw: RawBatch, requested: &[CoachingAnswer]) -> Vec<CoachedAnswer> {
     let mut seen = HashSet::new();
     let mut coached = Vec::new();
@@ -271,8 +257,6 @@ pub(crate) fn validate_batch(raw: RawBatch, requested: &[CoachingAnswer]) -> Vec
     coached
 }
 
-/// The findings of one answer. Every list drops its invalid entries; only a bad rewrite costs the
-/// whole answer.
 fn validate_entry(entry: RawAnswer, answer: &CoachingAnswer) -> Option<TurnFeedback> {
     let transcript = answer.transcript.as_str();
     let star = entry
@@ -354,7 +338,6 @@ fn validate_star(star: RawStar) -> Option<StarCheck> {
     (!missing.is_empty()).then_some(StarCheck { missing, note })
 }
 
-/// At most `MAX_FINDINGS` entries whose key is new, case-insensitively, and not in `taken`.
 fn distinct<T>(
     entries: impl Iterator<Item = T>,
     key: impl Fn(&T) -> &str,
@@ -407,8 +390,6 @@ fn validate_gap(gap: RawGap, transcript: &str) -> Option<Gap> {
     })
 }
 
-/// A word to take is new to the learner, comes from the better version and has an example that
-/// uses it.
 fn validate_word(word: RawWord, transcript: &str, better_texts: &[&str]) -> Option<WordToTake> {
     let phrase = validate_feedback_text(&word.phrase, MAX_WORD_CHARS).ok()?;
     let meaning = validate_feedback_text(&word.meaning, MAX_EXPLANATION_CHARS).ok()?;

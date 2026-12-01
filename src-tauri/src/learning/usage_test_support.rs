@@ -28,8 +28,6 @@ pub(super) struct Steered {
     pub phrase_ids: [u64; 2],
 }
 
-/// A finished conversation in which Eva steered toward "save time" in her first question and
-/// toward "makes sense" in her fourth. Answers 1, 2 and 5 are reviewable.
 pub(super) fn finished_steered_session() -> Steered {
     let store = SessionStore::default();
     let earlier = store.start().unwrap();

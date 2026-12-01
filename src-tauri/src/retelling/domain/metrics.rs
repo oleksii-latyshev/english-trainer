@@ -62,7 +62,6 @@ pub fn fillers_per_100_words(round: &RetellRoundInput) -> f64 {
     filler_rate(&round.transcript).unwrap_or(0.0)
 }
 
-/// The share of the first telling's content words that came back in the last one, in whole percent.
 pub fn content_carried_percent(first: &str, last: &str) -> u32 {
     let first_words = content_words(first);
     if first_words.is_empty() {

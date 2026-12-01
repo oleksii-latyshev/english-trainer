@@ -17,7 +17,6 @@ const SYNTHETIC_TRANSCRIPTS: [&str; 10] = [
     "When a project changes direction, I first clarify the goal and then adjust the plan.",
 ];
 
-/// Measures provider generation readiness only; it does not include speech, audio output, or turn latency.
 #[test]
 #[ignore = "live benchmark; requires a physical Mac with Apple Foundation Models available"]
 fn real_apple_f4_sentence_readiness_latency() {

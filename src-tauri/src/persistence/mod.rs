@@ -52,14 +52,10 @@ fn stored_turn(row: &rusqlite::Row<'_>) -> rusqlite::Result<StoredTurn> {
     })
 }
 
-/// Per-turn details kept beside a turn; each is absent for turns stored before it was recorded.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct TurnDetails {
-    /// Time to Eva's first words, or the whole provider latency when there was no first-token time.
     pub reply_ms: Option<u64>,
-    /// How long the learner spoke the answer; absent for typed answers.
     pub answer_duration_ms: Option<u64>,
-    /// The learner opened a help level for this answer before sending it.
     pub help_used: bool,
 }
 
@@ -137,8 +133,6 @@ impl SessionDatabase {
         )
     }
 
-    /// Saves a turn and, when Eva's question steered toward a saved item, which item, in one
-    /// transaction. The answer to that question is the next sequence.
     pub fn save_turn_with_steering(
         &mut self,
         session_id: u64,
@@ -187,7 +181,6 @@ impl SessionDatabase {
         rows.collect()
     }
 
-    /// Reply time, answer duration and help use for each turn, in turn order.
     pub fn turn_details(&self, session_id: u64) -> rusqlite::Result<Vec<TurnDetails>> {
         let mut statement = self.connection.prepare(
             "SELECT t.reply_ms, t.answer_duration_ms, h.sequence IS NOT NULL FROM turns t LEFT JOIN answer_help_uses h ON h.session_id = t.session_id AND h.sequence = t.sequence WHERE t.session_id = ?1 ORDER BY t.sequence",
@@ -204,7 +197,6 @@ impl SessionDatabase {
         rows.collect()
     }
 
-    /// Per-answer exposure excludes that answer from independent spoken evidence.
     pub fn has_answer_help_used(&self, session_id: u64, sequence: usize) -> rusqlite::Result<bool> {
         self.connection.query_row(
             "SELECT EXISTS(SELECT 1 FROM answer_help_uses WHERE session_id = ?1 AND sequence = ?2)",
@@ -213,7 +205,6 @@ impl SessionDatabase {
         )
     }
 
-    /// Records help once for the pending answer.
     pub fn record_answer_help_used(
         &mut self,
         session_id: u64,

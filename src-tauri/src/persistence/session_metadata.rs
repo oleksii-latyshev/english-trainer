@@ -133,7 +133,6 @@ impl SessionDatabase {
         Ok(())
     }
 
-    /// Saves a phase change and its rehearsal cue exposure atomically.
     pub(crate) fn transition_practice_phase(
         &mut self,
         transition: PracticePhaseTransition<'_>,

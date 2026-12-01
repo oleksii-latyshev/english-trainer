@@ -1,10 +1,6 @@
-//! Size accounting and trimming for [`ConversationContext`], so each provider takes what fits
-//! its own window.
-
 use super::{ConversationContext, ProviderError, ProviderErrorCode, MAX_LEARNING_TARGETS};
 
 impl ConversationContext {
-    /// Characters of everything that is sent to a provider except fixed instruction text.
     pub fn char_count(&self) -> usize {
         let count = |text: &String| text.chars().count();
         count(&self.opening_question)
@@ -39,9 +35,6 @@ impl ConversationContext {
                 .unwrap_or(0)
     }
 
-    /// Drops the least useful history until the context fits `max_chars`: condensed older answers
-    /// first, then the oldest full turns, then the oldest asked questions. The latest transcript,
-    /// opening question and learning targets are never dropped.
     pub fn trim_to(&mut self, max_chars: usize) {
         while self.char_count() > max_chars {
             if !self.earlier_answers.is_empty() {
@@ -56,8 +49,6 @@ impl ConversationContext {
         }
     }
 
-    /// A smaller copy for a model with a short window: the last `max_turns` turns and
-    /// `max_questions` asked questions, no condensed older answers, at most `max_chars`.
     pub fn compact(&self, max_turns: usize, max_chars: usize, max_questions: usize) -> Self {
         let mut compact = self.clone();
         let skipped_turns = compact.recent_turns.len().saturating_sub(max_turns);
@@ -70,7 +61,6 @@ impl ConversationContext {
     }
 }
 
-/// Limits shared by the plain-text providers (Gemini and Apple); each adapter compacts first.
 pub(super) fn validate_plain_context(
     context: &ConversationContext,
     max_chars: usize,
@@ -161,7 +151,6 @@ mod tests {
         context.trim_to(without_answers + 10);
         assert_eq!(context.recent_turns.len(), 20);
         assert!(context.char_count() <= without_answers + 10);
-        // Oldest condensed answers go first.
         assert!(context.earlier_answers.iter().all(|a| a != "old 0"));
     }
 

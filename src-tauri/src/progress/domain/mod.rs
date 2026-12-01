@@ -6,14 +6,10 @@ use ts_rs::TS;
 
 pub use weekly::summarise;
 
-/// Weeks shown, the current one included.
 pub const WEEKS: usize = 8;
 
-/// A mistake rule has to show up in this many of the weeks to count as one that keeps coming back.
 pub const MIN_RECURRING_WEEKS: usize = 3;
-/// A rule needs this many mistakes in the earlier weeks before an improvement says anything.
 pub const MIN_EARLIER_MISTAKES: usize = 2;
-/// Habit words and own-speech examples listed.
 pub const LATEST_OWN_USES: usize = 3;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -47,7 +43,6 @@ pub enum CorrectUseSource {
     PracticeAttempt,
 }
 
-/// A learner's own words in which a rule was used correctly, oldest first within its source.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CorrectUse {
     pub rule_key: String,

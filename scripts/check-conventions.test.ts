@@ -172,3 +172,22 @@ it('allows the global stylesheet but still rejects comments in it', () => {
     expect(collectViolations(root)).toHaveLength(1);
   });
 });
+
+it('rejects comments in every Rust file under src-tauri/src', () => {
+  withProject(
+    {
+      'src-tauri/src/main.rs': '// note\nfn main() {}',
+      'src-tauri/src/conversation/domain/debrief.rs': '/// note\npub fn take() {}',
+      'src-tauri/src/core/error.rs': 'pub struct IpcError;',
+    },
+    (root) => {
+      const locations = collectViolations(root)
+        .map((violation) => violation.location)
+        .sort();
+      expect(locations).toEqual([
+        `${join('src-tauri', 'src', 'conversation', 'domain', 'debrief.rs')}:1`,
+        `${join('src-tauri', 'src', 'main.rs')}:1`,
+      ]);
+    },
+  );
+});

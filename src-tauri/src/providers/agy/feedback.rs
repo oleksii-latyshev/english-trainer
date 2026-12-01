@@ -1,8 +1,5 @@
-//! Checks shared by everything that turns model output into coaching text.
-
 use serde_json::Value;
 
-/// A model-written coaching string: one plain line, within the limit, no markdown or embedded JSON.
 pub(super) fn validate_feedback_text(value: &str, max_chars: usize) -> Result<String, ()> {
     let value = value.trim();
     if value.is_empty()
@@ -17,7 +14,6 @@ pub(super) fn validate_feedback_text(value: &str, max_chars: usize) -> Result<St
     Ok(value.to_string())
 }
 
-/// True when `original` is a quote from `transcript`, ignoring case and punctuation.
 pub(super) fn is_transcript_excerpt(original: &str, transcript: &str) -> bool {
     let original_words = normalized_words(original);
     let transcript_words = normalized_words(transcript);

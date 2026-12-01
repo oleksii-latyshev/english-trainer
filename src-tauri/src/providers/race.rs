@@ -1,7 +1,3 @@
-//! Races a primary reply stream against a backup. The Gemini free tier sometimes accepts a
-//! request and then sends nothing for 10–15 s, so a missing first word, not only an error,
-//! starts the backup. The first stream that produces text is shown; the other is abandoned.
-
 use super::{AnsweredBy, ProviderError, ProviderErrorCode};
 use std::{
     sync::mpsc::{self, RecvTimeoutError, Sender},
@@ -18,15 +14,11 @@ pub(super) enum Event {
     },
 }
 
-/// One reply stream. It reports events through `emit`; `emit` returns false once the race
-/// no longer wants them, and the leg should then stop as soon as it can.
 pub(super) type Leg = Box<dyn FnOnce(&dyn Fn(Event) -> bool) + Send>;
 
 pub(super) struct Backup {
     pub leg: Leg,
-    /// Start the backup if the primary has produced no text by then.
     pub after: Duration,
-    /// Reported as the reply's origin when this leg wins.
     pub label: AnsweredBy,
 }
 
@@ -36,8 +28,6 @@ enum Source {
     Backup,
 }
 
-/// Streams the first reply that produces text and returns its full text with the label of the
-/// leg that wrote it.
 #[cfg(test)]
 pub(super) fn race(
     primary: (Leg, AnsweredBy),
@@ -139,7 +129,6 @@ pub(super) fn race_cancellable(
             }
         }
         if committed.is_none() && alive == 0 {
-            // The primary is the provider the user chose, so its error explains the failure best.
             return Err(primary_error.or(backup_error).unwrap_or_else(empty_reply));
         }
     }
@@ -147,7 +136,6 @@ pub(super) fn race_cancellable(
 
 fn spawn(leg: Leg, source: Source, sender: Sender<(Source, Event)>) {
     thread::spawn(move || {
-        // A send error means the race is over; this leg's result is no longer wanted.
         leg(&|event| sender.send((source, event)).is_ok());
     });
 }

@@ -10,8 +10,6 @@ use std::{
     time::Duration,
 };
 
-/// The Claude model every background call runs on. Never optional: a call without `--model` would
-/// run on whatever the CLI is configured with.
 pub(crate) const CLAUDE_MODEL: &str = "sonnet";
 const QUOTA_MARKERS: [&str; 7] = [
     "usage limit",
@@ -48,7 +46,6 @@ pub(crate) fn resolve_binary() -> Option<PathBuf> {
     )
 }
 
-/// A GUI app started from Finder has a minimal PATH, so the usual install folders are tried too.
 pub(crate) fn find_binary(
     configured: Option<OsString>,
     path: Option<OsString>,
@@ -77,7 +74,6 @@ pub(crate) fn resolve_or_unavailable() -> Result<PathBuf, ProviderError> {
     resolve_binary().ok_or_else(unavailable)
 }
 
-/// The error for a used-up Claude quota; coaching pauses on it instead of retrying.
 pub(crate) fn quota_error() -> ProviderError {
     ProviderError::new(
         ProviderErrorCode::RateLimited,
@@ -85,8 +81,6 @@ pub(crate) fn quota_error() -> ProviderError {
     )
 }
 
-/// Runs one call that must answer in `schema` and returns the validated object. The working
-/// directory is a fresh scratch folder, so the CLI sees no project and no memory of earlier calls.
 pub(crate) fn run_json(
     binary: &Path,
     prompt: &str,
@@ -99,7 +93,6 @@ pub(crate) fn run_json(
             "Could not create a temporary workspace.",
         )
     })?;
-    // `--bare` would skip the subscription sign-in, so the call would never be logged in.
     let mut command = Command::new(binary);
     command.current_dir(workspace.path()).args([
         "-p",
@@ -134,7 +127,6 @@ pub(crate) fn run_json(
     }
 }
 
-/// Reads the `--output-format json` envelope: the schema-validated object, or why there is none.
 pub(crate) fn parse_envelope(output: &str) -> Result<Value, ProviderError> {
     let envelope: Envelope = serde_json::from_str(output).map_err(|_| invalid_output())?;
     if envelope.is_error {
@@ -185,7 +177,6 @@ pub(crate) fn invalid_output() -> ProviderError {
     )
 }
 
-/// Words a feature's own error for the reader, keeping the code the caller reacts to.
 pub(crate) fn for_feature(error: ProviderError, feature: &str, retry: &str) -> ProviderError {
     let message = match error.code {
         ProviderErrorCode::Unavailable | ProviderErrorCode::Unauthorized => format!(

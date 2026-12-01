@@ -1,9 +1,6 @@
-//! The grammar rule worth practising right after a conversation. Pure selection: no storage.
-
 use crate::mistakes::RuleKey;
 use serde::Serialize;
 
-/// What the stored mistakes say about one rule, as seen from one session.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RuleCount {
     pub rule: RuleKey,
@@ -12,18 +9,14 @@ pub struct RuleCount {
     pub came_back: bool,
 }
 
-/// The rule the Debrief offers to practise, with its card text and the numbers behind it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, ts_rs::TS)]
 #[ts(export)]
 pub struct FocusRule {
     pub rule_key: RuleKey,
     pub title: String,
     pub summary: String,
-    /// Mistakes of this rule recorded in the session.
     pub in_session: u32,
-    /// Mistakes of this rule that are not fixed yet.
     pub open: u32,
-    /// The rule was broken in an earlier session too.
     pub came_back: bool,
 }
 
@@ -42,9 +35,6 @@ fn best_of<'a>(counts: impl Iterator<Item = &'a RuleCount>) -> Option<&'a RuleCo
     })
 }
 
-/// The rule with the most mistakes in the session, ties broken by open mistakes of the rule.
-/// Grammar rules come first; word choice and collocations only when nothing else was broken, and
-/// "something else" never.
 pub fn pick_focus_rule(counts: &[RuleCount]) -> Option<FocusRule> {
     let usable = || {
         counts

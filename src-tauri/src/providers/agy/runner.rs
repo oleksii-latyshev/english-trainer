@@ -12,12 +12,10 @@ use std::{
 };
 
 pub(crate) const TIMEOUT: Duration = Duration::from_secs(45);
-/// The Gemini model every Antigravity call runs on. Without `--model` agy falls back to its own
-/// default, which is a Claude model and spends the learner's Claude quota.
 pub(crate) const AGY_DEFAULT_MODEL: &str = "gemini-3.8-flash-medium";
-/// Output markers that mean the Antigravity quota is used up, so retrying right away cannot help.
 const QUOTA_MARKERS: [&str; 3] = ["RESOURCE_EXHAUSTED", "429", "quota"];
 const MAX_OUTPUT_BYTES: u64 = 64 * 1024;
+const AGY_PRINT_TIMEOUT_MARGIN_SECONDS: u64 = 5;
 static TEMP_SEQUENCE: AtomicU64 = AtomicU64::new(0);
 
 #[derive(Deserialize)]
@@ -39,8 +37,6 @@ pub(super) fn resolve_binary() -> Option<PathBuf> {
     crate::platform::find_tool("agy", std::env::var_os("PATH"), fallback_dirs)
 }
 
-/// How one Antigravity call runs. The model is required, never optional: a call without one would
-/// run on agy's own default model.
 pub(super) struct CliOptions {
     pub timeout: Duration,
     pub model: &'static str,
@@ -63,8 +59,14 @@ pub(super) fn run_cli(
     prompt: &str,
     options: CliOptions,
 ) -> Result<String, ProviderError> {
-    // agy stops waiting on its own a little before the process deadline so it can answer cleanly.
-    let print_timeout = format!("{}s", options.timeout.as_secs().saturating_sub(5).max(1));
+    let print_timeout = format!(
+        "{}s",
+        options
+            .timeout
+            .as_secs()
+            .saturating_sub(AGY_PRINT_TIMEOUT_MARGIN_SECONDS)
+            .max(1)
+    );
     let mut command = Command::new(binary);
     command.current_dir(working_directory).args([
         "--print",
@@ -79,7 +81,6 @@ pub(super) fn run_cli(
         print_timeout.as_str(),
         "--log-file",
         log_path.to_string_lossy().as_ref(),
-        // These verified model IDs already encode effort. An extra low override conflicts with Flash High.
         "--model",
         options.model,
     ]);
@@ -113,15 +114,12 @@ pub(crate) fn run_process(
     read_output(&finished.stdout)
 }
 
-/// A process that ran to its end; its output waits in two files of the working directory.
 pub(crate) struct Finished {
     pub(crate) success: bool,
     pub(crate) stdout: PathBuf,
     pub(crate) stderr: PathBuf,
 }
 
-/// Runs the command until it ends or the deadline passes. Output goes to files so a chatty
-/// process can never fill a pipe; stderr is kept only to recognise an exhausted quota.
 pub(crate) fn execute(
     command: &mut Command,
     working_directory: &Path,
@@ -185,7 +183,6 @@ pub(crate) fn execute(
     })
 }
 
-/// The whole stdout of a finished process, bounded and valid UTF-8.
 pub(crate) fn read_output(stdout_path: &Path) -> Result<String, ProviderError> {
     let output_size = fs::metadata(stdout_path)
         .map(|metadata| metadata.len())
@@ -215,7 +212,6 @@ pub(crate) fn read_output(stdout_path: &Path) -> Result<String, ProviderError> {
     })
 }
 
-/// The error for a used-up Antigravity quota; coaching pauses on it instead of retrying.
 pub(crate) fn quota_error() -> ProviderError {
     ProviderError::new(
         ProviderErrorCode::RateLimited,
@@ -223,7 +219,6 @@ pub(crate) fn quota_error() -> ProviderError {
     )
 }
 
-/// The bounded head of a file, empty when it cannot be read.
 pub(crate) fn read_head(path: &Path) -> String {
     use std::io::Read;
     let mut text = Vec::new();
@@ -236,7 +231,6 @@ pub(crate) fn read_head(path: &Path) -> String {
     String::from_utf8_lossy(&text).into_owned()
 }
 
-/// Notes a used-up quota in the usage log.
 pub(crate) fn record_quota_limit(model: &str, text: &str) {
     api_usage::record(api_usage::antigravity_limit_event(
         model,

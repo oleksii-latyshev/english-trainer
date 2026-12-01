@@ -108,7 +108,6 @@ pub(super) fn question_for(
     Ok(prompt.unwrap_or(opening))
 }
 
-/// Eva's question for the answer at `sequence` of a session.
 pub fn turn_question(
     connection: &Connection,
     session_id: i64,

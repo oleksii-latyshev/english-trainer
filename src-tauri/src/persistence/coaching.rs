@@ -1,23 +1,16 @@
-//! What background coaching reads and writes: which answers still wait for feedback, and how
-//! often checking an answer has failed.
-
 use super::{to_sql_id, to_sql_sequence, SessionDatabase};
 use rusqlite::params;
 
-/// An answer without feedback has this many tries; one retry after the first failure.
 pub(crate) const MAX_COACHING_ATTEMPTS: u32 = 2;
 
-/// An answer that has no feedback yet.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct UncoachedAnswer {
     pub(crate) sequence: usize,
     pub(crate) transcript: String,
-    /// What Eva asked, which the learner answered.
     pub(crate) question: String,
     pub(crate) failed_attempts: u32,
 }
 
-/// Where one answer stands with background coaching.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum CoachingProgress {
     Done,
@@ -26,7 +19,6 @@ pub(crate) enum CoachingProgress {
 }
 
 impl SessionDatabase {
-    /// Answers of the session without feedback, in order, including those that gave up.
     fn uncoached_answers(&self, session_id: u64) -> rusqlite::Result<Vec<UncoachedAnswer>> {
         let turns = self.turns(session_id)?;
         let opening: String = self.connection.query_row(
@@ -83,7 +75,6 @@ impl SessionDatabase {
         Ok(answers)
     }
 
-    /// Answers still waiting for coaching, oldest first: no feedback and attempts left.
     pub(crate) fn coaching_queue(&self, session_id: u64) -> rusqlite::Result<Vec<UncoachedAnswer>> {
         Ok(self
             .uncoached_answers(session_id)?
@@ -92,7 +83,6 @@ impl SessionDatabase {
             .collect())
     }
 
-    /// Coaching progress of every answer of the session, in turn order.
     pub(crate) fn coaching_progress(
         &self,
         session_id: u64,
@@ -128,8 +118,6 @@ impl SessionDatabase {
         Ok(())
     }
 
-    /// Gives an answer its tries back for a manual retry. False when the answer is not waiting
-    /// for feedback (it has some, or does not exist).
     pub(crate) fn reset_coaching_failures(
         &mut self,
         session_id: u64,

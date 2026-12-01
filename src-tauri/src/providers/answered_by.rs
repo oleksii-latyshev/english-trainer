@@ -1,5 +1,3 @@
-//! Which model produced a conversation reply, recorded with the turn so the learner can see it.
-
 use super::AgyModel;
 use serde::{Deserialize, Serialize};
 
@@ -39,7 +37,6 @@ impl AnswerProvider {
 pub struct AnsweredBy {
     pub provider: AnswerProvider,
     pub model: String,
-    /// True when this model answered because the provider the learner chose stalled or failed.
     pub is_backup: bool,
 }
 

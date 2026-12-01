@@ -22,8 +22,6 @@ struct PreparedTurn {
     steered: Option<TargetKey>,
 }
 
-/// Eva steers toward one saved word on her reply to the 1st answer and then every 3rd one
-/// (`answers_so_far` counts the answers before the one being sent).
 const STEERING_INTERVAL: usize = 3;
 
 fn interview_step(

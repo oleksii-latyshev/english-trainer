@@ -1,6 +1,3 @@
-//! Apple Foundation Models adapter: one long-lived helper process per app run,
-//! speaking JSON lines over stdin/stdout.
-
 use super::{
     context::validate_plain_context,
     plain_prompt,
@@ -23,8 +20,6 @@ use std::{
 
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(20);
 
-// The on-device model has a small window and prefills slowly: more history makes its replies
-// slower and no better, so it gets only the last few turns and the questions to avoid repeating.
 const MAX_TURNS: usize = 6;
 const MAX_CONTEXT_CHARS: usize = 3_500;
 const MAX_ASKED_QUESTIONS: usize = 10;
@@ -77,7 +72,6 @@ const HELPER_MISSING_MESSAGE: &str =
 const HELPER_MISSING_MESSAGE: &str =
     "Apple Foundation Models are not available on this computer. Choose Gemini.";
 
-/// Handle to the lazily started helper; cheap to clone, one request at a time.
 #[derive(Clone)]
 pub struct AppleHelper {
     binary: Option<PathBuf>,
@@ -125,7 +119,6 @@ impl AppleHelper {
         Ok(turn)
     }
 
-    /// The on-device reply as a race leg, used when the chosen cloud provider stalls.
     pub(super) fn backup_leg_cancellable(
         &self,
         context: ConversationContext,
@@ -133,7 +126,6 @@ impl AppleHelper {
     ) -> Leg {
         let helper = self.clone();
         Box::new(move |emit| {
-            // A leg that lost the race still finishes its short reply; the helper stays usable.
             let finished = helper.stream_reply(
                 &context,
                 &mut |text| {
@@ -231,7 +223,6 @@ impl AppleHelper {
         let (sender, events) = mpsc::channel();
         thread::spawn(move || {
             for line in BufReader::new(stdout).lines().map_while(Result::ok) {
-                // Unparseable lines are ignored; a request then ends by timeout or exit.
                 if let Ok(event) = serde_json::from_str::<HelperEvent>(&line) {
                     if sender.send(event).is_err() {
                         break;

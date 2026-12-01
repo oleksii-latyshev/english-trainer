@@ -1,26 +1,16 @@
-//! The learner's plain everyday words that come back conversation after conversation, counted
-//! locally from saved answers. Pure rules: no AI, no storage.
-
 use super::normalization::normalize_phrase;
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
-/// Sessions read for the trend: the most recent ones that were long enough.
 pub const TREND_SESSIONS: usize = 5;
-/// A session with fewer learner words says too little about how the learner usually speaks.
 pub const MIN_SESSION_WORDS: usize = 50;
-/// A word outside the fixed list is a habit from this rate per 100 words across the window.
-pub const BASELINE_RATE: f64 = 2.0;
-/// A fixed-list word below this mean rate per 100 words is not worth mentioning.
-pub const MIN_LISTED_RATE: f64 = 1.0;
+pub const HABIT_RATE_PER_100_WORDS: f64 = 2.0;
+pub const MIN_LISTED_RATE_PER_100_WORDS: f64 = 1.0;
 pub const MAX_HABITS: usize = 3;
-/// A habit has to show up in this many of the sessions read.
 pub const MIN_HABIT_SESSIONS: usize = 2;
-/// A trend needs this many qualifying sessions.
 pub const MIN_TREND_SESSIONS: usize = 2;
 const MIN_WORD_LETTERS: usize = 3;
 
-/// The plain words watched for in every learner, each with the forms counted as the same word.
 const PLAIN_WORDS: &[(&str, &[&str])] = &[
     ("very", &["very"]),
     ("really", &["really"]),
@@ -41,7 +31,6 @@ const PLAIN_WORDS: &[(&str, &[&str])] = &[
     ("so", &["so"]),
 ];
 
-/// Words too common in any English to say anything about one learner.
 const STOPWORDS: &[&str] = &[
     "the", "and", "but", "for", "nor", "yet", "not", "you", "your", "she", "her", "him", "his",
     "they", "them", "their", "our", "ours", "its", "this", "that", "these", "those", "there",
@@ -57,8 +46,6 @@ const STOPWORDS: &[&str] = &[
     "down", "after", "before", "while", "during", "between", "through", "under", "again",
 ];
 
-/// One plain word and how often per 100 words the learner said it in the earliest and the latest
-/// of the sessions read.
 #[derive(Debug, Clone, PartialEq, Serialize, ts_rs::TS)]
 #[ts(export)]
 pub struct Habit {
@@ -71,15 +58,12 @@ pub struct Habit {
 }
 
 impl Habit {
-    /// True when the text says the habit word in any of its forms.
     pub fn is_in(&self, text: &str) -> bool {
         self.forms
             .iter()
             .any(|form| super::normalization::contains_phrase(text, form))
     }
 
-    /// How often per 100 words the text says the habit word; `None` when the text is shorter
-    /// than `MIN_SESSION_WORDS` and so says too little.
     pub fn rate_in(&self, text: &str) -> Option<f64> {
         let tokens = SessionTokens::new(text);
         (tokens.words() >= MIN_SESSION_WORDS)
@@ -118,7 +102,6 @@ impl SessionTokens {
     }
 }
 
-/// The plain words that fill a pause rather than carry content, by their label in `PLAIN_WORDS`.
 const FILLER_LABELS: &[&str] = &[
     "really",
     "basically",
@@ -129,7 +112,6 @@ const FILLER_LABELS: &[&str] = &[
     "very",
 ];
 
-/// How many of the text's words are fillers, per 100 words; `None` for text without words.
 pub fn filler_rate(text: &str) -> Option<f64> {
     let tokens = SessionTokens::new(text);
     if tokens.words() == 0 {
@@ -146,8 +128,6 @@ pub fn filler_rate(text: &str) -> Option<f64> {
     Some(one_decimal(rate(fillers, tokens.words())))
 }
 
-/// The distinct words of the text that carry its content: not a listed plain word, not a
-/// stopword and not a short word, with a plural folded into its singular.
 pub fn content_words(text: &str) -> BTreeSet<String> {
     SessionTokens::new(text)
         .tokens
@@ -183,8 +163,6 @@ fn is_candidate(token: &str) -> bool {
         && !is_listed(token)
 }
 
-/// The words to watch in these sessions: the fixed list plus any other word said at
-/// `BASELINE_RATE` or more per 100 words over all of them. Each is its label and its forms.
 fn candidates(window: &[SessionTokens]) -> Vec<(String, Vec<String>)> {
     let mut watched: Vec<(String, Vec<String>)> = PLAIN_WORDS
         .iter()
@@ -203,17 +181,13 @@ fn candidates(window: &[SessionTokens]) -> Vec<(String, Vec<String>)> {
         }
     }
     for (token, count) in counts {
-        if rate(count, total) >= BASELINE_RATE {
+        if rate(count, total) >= HABIT_RATE_PER_100_WORDS {
             watched.push((token.to_string(), vec![token.to_string()]));
         }
     }
     watched
 }
 
-/// Up to `MAX_HABITS` words with the highest mean rate per 100 words over the last
-/// `TREND_SESSIONS` sessions of at least `MIN_SESSION_WORDS` words, said in at least
-/// `MIN_HABIT_SESSIONS` of them. `sessions` holds each session's learner answers joined, oldest
-/// first. Empty when fewer than `MIN_TREND_SESSIONS` sessions qualify.
 pub fn top_habits(sessions: &[String]) -> Vec<Habit> {
     let all: Vec<SessionTokens> = sessions
         .iter()
@@ -234,9 +208,9 @@ pub fn top_habits(sessions: &[String]) -> Vec<Habit> {
             let present = rates.iter().filter(|rate| **rate > 0.0).count();
             let mean = rates.iter().sum::<f64>() / rates.len() as f64;
             let floor = if is_listed(&forms[0]) {
-                MIN_LISTED_RATE
+                MIN_LISTED_RATE_PER_100_WORDS
             } else {
-                BASELINE_RATE
+                HABIT_RATE_PER_100_WORDS
             };
             (present >= MIN_HABIT_SESSIONS && mean >= floor).then(|| {
                 (
@@ -265,7 +239,6 @@ pub fn top_habits(sessions: &[String]) -> Vec<Habit> {
 mod tests {
     use super::*;
 
-    /// A session of exactly `total` words: `said` repeated, the rest neutral filler words.
     fn session(said: &[(&str, usize)], total: usize) -> String {
         let mut words: Vec<String> = said
             .iter()

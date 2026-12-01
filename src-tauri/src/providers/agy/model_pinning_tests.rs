@@ -1,6 +1,3 @@
-//! Every Antigravity call names a Gemini model. Without `--model`, agy runs its own default,
-//! which is a Claude model and spends the learner's Claude quota.
-
 use super::test_support::{recorded_calls, recording_cli, TestDirectory};
 use super::{coaching, structured, AgyEngine};
 use crate::learning::LearningItemType;
@@ -31,7 +28,6 @@ fn assert_every_call_is_gemini(dir: &TestDirectory, expected_calls: usize) {
 
 #[test]
 fn every_agy_entry_point_passes_a_gemini_model() {
-    // The replies are not valid answers; only the command line matters here.
     let dir = TestDirectory::new();
     let cli = recording_cli(
         &dir,

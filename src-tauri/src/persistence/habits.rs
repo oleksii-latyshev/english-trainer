@@ -1,12 +1,9 @@
 use super::{to_sql_id, SessionDatabase};
 use rusqlite::params;
 
-/// Finished sessions read for habits; more than the trend uses, since short ones are skipped.
 const SESSIONS_READ: i64 = 30;
 
 impl SessionDatabase {
-    /// The learner's answers of each finished conversation session up to this one, joined into one
-    /// text per session, oldest first. Mistake practice is a drill and is left out.
     pub(crate) fn finished_session_texts(
         &self,
         up_to_session_id: u64,

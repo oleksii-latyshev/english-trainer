@@ -41,7 +41,6 @@ impl Harness {
         self.clock.0.fetch_add(days * DAY, Ordering::SeqCst);
     }
 
-    /// A finished session that started `days_ago` days before now, with one coached answer.
     pub fn add_answer(&self, days_ago: i64, question: &str, said: &str, phrase: &str) -> u64 {
         let started = NOON - days_ago * DAY;
         let feedback = TurnFeedback {

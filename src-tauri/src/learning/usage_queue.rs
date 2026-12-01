@@ -1,5 +1,3 @@
-//! Background usage review of finished sessions: one job per session, never on the turn path.
-
 use super::error::LearningError;
 use super::usage_service::UsageReviewService;
 use crate::providers::{ProviderErrorCode, UsageBatchAnswer, UsageBatchResult};
@@ -7,7 +5,6 @@ use std::sync::mpsc::{self, RecvTimeoutError, Sender};
 use std::thread;
 use std::time::{Duration, Instant};
 
-/// A session review has this many tries; one retry after the first failure.
 pub const MAX_ATTEMPTS: u32 = 2;
 pub const RETRY_DELAY: Duration = Duration::from_secs(60);
 pub const QUOTA_PAUSE: Duration = Duration::from_secs(30 * 60);
@@ -27,10 +24,8 @@ where
     }
 }
 
-/// Finished sessions older than this are not picked up again after a restart.
 pub const RESUME_WINDOW: Duration = Duration::from_secs(7 * 24 * 60 * 60);
 
-/// What a run leaves to do.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Next {
     Done,
@@ -61,7 +56,6 @@ impl UsageReviewWorker {
         }
     }
 
-    /// One try at reviewing the session. `attempt` counts from 1.
     pub fn run(&self, session_id: u64, attempt: u32) -> Next {
         let outcome = self
             .service
@@ -109,7 +103,6 @@ pub struct UsageReviewQueue {
 }
 
 impl UsageReviewQueue {
-    /// Starts the worker thread. `notify` runs after every run, so the screens can read the result.
     pub fn start(
         worker: UsageReviewWorker,
         notify: impl Fn(u64) + Send + 'static,
@@ -164,13 +157,10 @@ impl UsageReviewQueue {
         Ok(Self { sender })
     }
 
-    /// Queues the review of a finished session; it never blocks and never fails the caller.
     pub fn enqueue(&self, session_id: u64) {
         let _ = self.sender.send(session_id);
     }
 
-    /// Queues the sessions of the last `RESUME_WINDOW` that still have unreviewed answers, so a
-    /// restart does not lose the jobs that only lived in memory.
     pub fn resume(&self, service: &UsageReviewService, now_ms: i64) -> usize {
         let window = i64::try_from(RESUME_WINDOW.as_millis()).unwrap_or(i64::MAX);
         match service.unreviewed_sessions(now_ms.saturating_sub(window)) {

@@ -48,7 +48,6 @@ impl SessionDatabase {
         )
     }
 
-    /// Rechecks every selected target and saves the session, plan and cue atomically.
     pub fn create_mistake_practice_session(
         &mut self,
         options: NewSession<'_>,

@@ -6,21 +6,4 @@ import type { Habit } from "./Habit";
 import type { StoredTurn } from "./StoredTurn";
 import type { TurnCoaching } from "./TurnCoaching";
 
-export type PracticeDialogue = { session_id: number, opening_question: string, turns: Array<StoredTurn>, input_sources: Array<string>, reply_times_ms: Array<number | null>, answer_durations_ms: Array<number | null>, help_used: Array<boolean>, coaching: Array<TurnCoaching>, 
-/**
- * The words the learner may take from the Debrief, at most five across the session.
- */
-debrief_words: Array<DebriefWord>, 
-/**
- * Taken words used on their own in this session, once the usage review has landed.
- */
-debrief_wins: Array<DebriefWin>, 
-/**
- * The learner's plain words that keep coming back, with their trend; empty until two
- * conversations of enough words have been saved.
- */
-habits: Array<Habit>, 
-/**
- * The grammar rule broken most in this session, offered for practice in Mistakes.
- */
-focus_rule: FocusRule | null, };
+export type PracticeDialogue = { session_id: number, opening_question: string, turns: Array<StoredTurn>, input_sources: Array<string>, reply_times_ms: Array<number | null>, answer_durations_ms: Array<number | null>, help_used: Array<boolean>, coaching: Array<TurnCoaching>, debrief_words: Array<DebriefWord>, debrief_wins: Array<DebriefWin>, habits: Array<Habit>, focus_rule: FocusRule | null, };

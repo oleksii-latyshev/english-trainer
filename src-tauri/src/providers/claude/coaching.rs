@@ -1,5 +1,3 @@
-//! Background coaching on Claude: the batch, prompt and validation are the ones in `agy::coaching`.
-
 use super::super::agy::coaching::{
     make_prompt, require_batch_size, validate_batch, RawBatch, BATCH_TIMEOUT, SCHEMA,
 };

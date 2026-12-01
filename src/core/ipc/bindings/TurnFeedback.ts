@@ -5,8 +5,4 @@ import type { StarCheck } from "./StarCheck";
 import type { Upgrade } from "./Upgrade";
 import type { WordToTake } from "./WordToTake";
 
-export type TurnFeedback = { focus_feedback: Array<FocusFeedback>, b2_rewrite: string, upgrades: Array<Upgrade>, gaps: Array<Gap>, words_to_take: Array<WordToTake>, 
-/**
- * Which parts of a behavioural interview answer were missing; absent in every other answer.
- */
-star?: StarCheck, };
+export type TurnFeedback = { focus_feedback: Array<FocusFeedback>, b2_rewrite: string, upgrades: Array<Upgrade>, gaps: Array<Gap>, words_to_take: Array<WordToTake>, star?: StarCheck, };

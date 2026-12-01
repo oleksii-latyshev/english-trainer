@@ -23,8 +23,6 @@ struct RawBatchAnswer {
     findings: Value,
 }
 
-/// Reviews all answers of a session with one call. An answer whose findings do not validate is
-/// left out of the result so the caller can try it again.
 pub(crate) fn review_usage_batch(
     answers: &[UsageBatchAnswer],
 ) -> Result<Vec<UsageBatchResult>, ProviderError> {

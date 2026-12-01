@@ -14,7 +14,6 @@ use crate::learning::habits::{top_habits, Habit};
 use std::time::Instant;
 
 impl SessionStore {
-    /// Habits from the finished sessions up to this one. A failed read only hides them.
     pub(crate) fn habits(&self, state: &State, session_id: u64) -> Vec<Habit> {
         state
             .database
@@ -23,7 +22,6 @@ impl SessionStore {
             .unwrap_or_default()
     }
 
-    /// The rule to practise after this session. A failed read only hides it.
     fn focus_rule(&self, state: &State, session_id: u64) -> Option<FocusRule> {
         state
             .database
@@ -32,7 +30,6 @@ impl SessionStore {
             .and_then(|counts| pick_focus_rule(&counts))
     }
 
-    /// The top habit words as the coaching prompt gets them.
     pub(crate) fn habit_words(&self, session_id: u64) -> Vec<String> {
         let state = self.lock();
         self.habits(&state, session_id)
@@ -41,7 +38,6 @@ impl SessionStore {
             .collect()
     }
 
-    /// Whether the session is a behavioural mock interview, so its answers get the STAR check.
     pub(crate) fn is_behavioural_interview(&self, session_id: u64) -> bool {
         let state = self.lock();
         state

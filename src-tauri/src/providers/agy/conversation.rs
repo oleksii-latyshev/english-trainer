@@ -171,7 +171,6 @@ pub(crate) fn make_prompt(context: &ConversationContext, retry: bool) -> String 
     )
 }
 
-/// How much the schema lets Eva say in `spoken_reply`; the question limit is the same for both styles.
 #[derive(Clone, Copy)]
 pub(crate) struct ReplyLimits {
     reply_chars: usize,
@@ -193,8 +192,6 @@ impl ReplyLimits {
     }
 }
 
-/// The reply fields take their limits from the style; `__REPLY_CHARS__`, `__REPLY_WORDS__` and
-/// `__REPLY_EXTRA_WORDS__` (words minus the first) are filled in by `response_schema`.
 const RESPONSE_SCHEMA_TEMPLATE: &str = r#"{"type":"object","additionalProperties":false,"required":["spoken_reply","question","session_phase","is_complete"],"properties":{"spoken_reply":{"type":"string","minLength":1,"maxLength":__REPLY_CHARS__,"description":"Plain statements, no question or markdown, at most __REPLY_WORDS__ words.","allOf":[{"pattern":"^[^>\\-\u0000-\u001f\u007f`#*_{}\\[\\]?][^\u0000-\u001f\u007f`#*_{}\\[\\]?]*$"},{"pattern":"^\\s*\\S+(?:\\s+\\S+){0,__REPLY_EXTRA_WORDS__}\\s*$"}]},"question":{"type":"string","minLength":1,"maxLength":140,"description":"One plain question, at most 20 words, exactly one ? at the end.","allOf":[{"pattern":"^[^>\\-\u0000-\u001f\u007f`#*_{}\\[\\]?][^\u0000-\u001f\u007f`#*_{}\\[\\]?]*\\?$"},{"pattern":"^\\s*\\S+(?:\\s+\\S+){0,19}\\s*$"}]},"session_phase":{"type":"string","enum":["active"]},"is_complete":{"type":"boolean","const":false}}}"#;
 
 fn response_schema(limits: ReplyLimits) -> String {

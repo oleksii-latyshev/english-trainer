@@ -1,6 +1,3 @@
-//! The cloud translation ports over the app's providers: Gemini Flash-Lite first, the Claude CLI
-//! when Gemini reports a quota or rate limit, and the local SQLite cache.
-
 use super::cloud::{CloudFailure, PhraseTranslator, TranslationCache};
 use super::domain::{TranslationError, TranslationErrorCode, TranslationRequest};
 use crate::api_usage::now_ms;
@@ -10,8 +7,6 @@ use crate::providers::{
 };
 use serde_json::{json, Value};
 
-/// A Flash-Lite model other than the conversation model (`gemini-3.5-flash-lite`): the free tier
-/// counts each model separately, so lookups never use up the conversation's allowance.
 const GEMINI_TRANSLATION_MODEL: &str = "gemini-3.1-flash-lite";
 const MAX_OUTPUT_TOKENS: u16 = 300;
 
@@ -105,7 +100,6 @@ impl PhraseTranslator for GeminiTranslator {
     }
 }
 
-/// Slower (about 2 to 3 s), so it only answers when Gemini is limited.
 pub struct ClaudeTranslator;
 
 impl PhraseTranslator for ClaudeTranslator {

@@ -1,5 +1,3 @@
-//! One-shot Gemini answer-help request. It has no conversation race or transcript context.
-
 use super::{resolve_key, wire::error_for_status, BASE_URL};
 use crate::{
     api_usage::{self, UsageSource},
@@ -14,7 +12,6 @@ const MAX_RESPONSE_BYTES: u64 = 16_000;
 const MAX_OUTPUT_TOKENS: u16 = 600;
 const MODEL: &str = super::super::answered_by::GEMINI_CONVERSATION_MODEL;
 
-/// Generates a bounded answer plan using only the current question.
 pub fn generate_answer_plan(question: &str) -> Result<AnswerPlan, ProviderError> {
     validate_question(question)?;
     let api_key = resolve_key()?;
@@ -44,7 +41,7 @@ fn generate_from(
     api_key: &str,
     question: &str,
 ) -> Result<AnswerPlan, ProviderError> {
-    let client = super::client()?;
+    let client = super::shared_client()?;
     api_usage::record_request(UsageSource::Gemini, MODEL);
     let response = client
         .post(format!("{base_url}/v1beta/models/{MODEL}:generateContent"))

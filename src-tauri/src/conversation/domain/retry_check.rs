@@ -1,6 +1,3 @@
-//! What a second try said of the whole better version: a learning decision, so it lives in Rust.
-//! Practice only; the result never reaches Memory.
-
 use crate::learning::{contains_phrase, normalize_phrase};
 use crate::providers::{AttemptComparison, PhraseCheck, TurnFeedback};
 use std::collections::HashSet;

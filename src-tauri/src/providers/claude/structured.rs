@@ -1,6 +1,3 @@
-//! One background Claude call that must answer with JSON in a given schema. The caller owns the
-//! prompt and the validation.
-
 use super::super::ProviderError;
 use super::runner::{resolve_or_unavailable, run_json};
 use serde_json::Value;

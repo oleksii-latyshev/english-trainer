@@ -14,8 +14,6 @@ pub(crate) struct SavedRound {
 }
 
 impl SessionDatabase {
-    /// Saves a finished retelling as an ended session of its own kind, with no turns, and its
-    /// rounds beside it. The session carries the speaking time so Progress counts it.
     pub(crate) fn save_retelling(
         &mut self,
         prompt: &str,
@@ -56,8 +54,6 @@ impl SessionDatabase {
             .map_err(|_| rusqlite::Error::IntegralValueOutOfRange(0, session_id))
     }
 
-    /// Makes the last round the one answer of its session so background coaching can read it.
-    /// Returns false when the session has no such round. Calling it again changes nothing.
     pub(crate) fn add_reviewed_round(&mut self, session_id: u64) -> rusqlite::Result<bool> {
         let sql_id = to_sql_id(session_id)?;
         let round: Option<(String, i64)> = self
@@ -95,8 +91,6 @@ impl SessionDatabase {
         Ok(true)
     }
 
-    /// Answers of finished conversations since `since_ms`, each with the question it replied to.
-    /// Retellings and mistake practice are left out.
     pub(crate) fn answered_questions_since(
         &self,
         since_ms: i64,

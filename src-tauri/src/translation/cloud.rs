@@ -1,6 +1,3 @@
-//! Translation without the Apple helper: the local cache first, then a primary translator, and a
-//! fallback translator only when the primary reports that its quota or rate limit is used up.
-
 use super::domain::{validate_translation, TextTranslation, TranslationError, TranslationRequest};
 use std::sync::Arc;
 

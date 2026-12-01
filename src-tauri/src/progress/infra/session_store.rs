@@ -156,8 +156,6 @@ fn read_own_uses(connection: &Connection) -> rusqlite::Result<Vec<OwnUse>> {
     Ok(uses)
 }
 
-/// Answers Eva steered toward a rule that coaching has reviewed and found no mistake of that rule
-/// in. An answer without a feedback row is still waiting for coaching and says nothing yet.
 fn read_steered_clean_answers(connection: &Connection) -> rusqlite::Result<Vec<CorrectUse>> {
     let mut statement = connection.prepare(
         "SELECT m.rule_key, date(s.started_at / 1000, 'unixepoch', 'localtime'), t.user_transcript
@@ -185,8 +183,6 @@ fn read_steered_clean_answers(connection: &Connection) -> rusqlite::Result<Vec<C
     rows.collect()
 }
 
-/// Spoken attempts that passed in a run practising one rule, on the steps where the learner writes
-/// the sentence themselves (rewrite and a situation), never a gap fill or a choice.
 fn read_passed_practice_attempts(connection: &Connection) -> rusqlite::Result<Vec<CorrectUse>> {
     let mut statement = connection.prepare(
         "SELECT r.rule_key, date(a.created_at / 1000, 'unixepoch', 'localtime'), a.answer

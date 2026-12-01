@@ -1,5 +1,3 @@
-//! Gemini API conversation adapter: streamed plain-text replies over HTTPS.
-
 mod planner;
 mod stream;
 mod structured;
@@ -17,7 +15,6 @@ use super::{
 use crate::gemini_key;
 use std::{sync::OnceLock, time::Duration};
 
-/// The key as providers see it: a failure becomes the provider error the callers already handle.
 fn resolve_key() -> Result<String, ProviderError> {
     gemini_key::resolve_key()
         .map_err(|error| ProviderError::from(crate::core::IpcError::from(error)))
@@ -30,10 +27,8 @@ const BASE_URL: &str = "https://generativelanguage.googleapis.com";
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(20);
 
-/// Total context the primary accepts: 20 full turns plus condensed history and asked questions.
 pub(crate) const MAX_CONTEXT_CHARS: usize = 24_000;
 
-/// Streams a reply; `backup` takes over if Gemini stalls or is overloaded before its first word.
 #[cfg(test)]
 pub(super) fn generate_turn(
     context: &ConversationContext,
@@ -64,7 +59,6 @@ pub(super) fn generate_turn_cancellable(
     result
 }
 
-/// Decrypts the API key into memory before the first reply.
 pub(super) fn prewarm() -> Result<(), ProviderError> {
     resolve_key().map(|_| ())
 }
@@ -113,8 +107,7 @@ fn generate_from_cancellable(
     Ok(turn)
 }
 
-// One client per app run keeps the TLS connection alive between turns, saving a handshake per reply.
-fn client() -> Result<&'static reqwest::blocking::Client, ProviderError> {
+fn shared_client() -> Result<&'static reqwest::blocking::Client, ProviderError> {
     static CLIENT: OnceLock<reqwest::blocking::Client> = OnceLock::new();
     if let Some(client) = CLIENT.get() {
         return Ok(client);

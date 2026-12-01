@@ -1,5 +1,3 @@
-//! Validated answer help returned by a provider.
-
 use super::{ProviderError, ProviderErrorCode};
 use serde::{Deserialize, Serialize};
 
@@ -18,7 +16,6 @@ pub struct AnswerPlan {
     pub adaptation: String,
 }
 
-/// Parses provider JSON and accepts it only when every field fits the help contract.
 pub fn parse_answer_plan(raw: &str) -> Result<AnswerPlan, ProviderError> {
     if raw.chars().count() > MAX_RAW_CHARS {
         return Err(invalid_plan());
