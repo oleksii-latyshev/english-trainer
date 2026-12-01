@@ -830,3 +830,47 @@ fn session_wins_are_taken_phrases_used_on_their_own() {
     );
     assert!(db.session_wins(first).unwrap().is_empty());
 }
+
+#[test]
+fn version_thirty_two_archives_mistakes_older_than_two_weeks_and_closes_open_runs() {
+    let path = test_database_path();
+    let db = SessionDatabase::open(&path).unwrap();
+    let now_ms = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_millis();
+    let now_ms = i64::try_from(now_ms).unwrap();
+    let old = now_ms - 20 * 86_400_000;
+    let recent = now_ms - 86_400_000;
+    db.connection
+        .execute_batch(&format!(
+            "INSERT INTO mistakes (id, normalized_key, category, original_example, corrected_example, explanation, last_seen_at, next_review_at)
+             VALUES (1, 'old', 'grammar', 'a', 'b', 'c', {old}, 1),
+                    (2, 'recent', 'grammar', 'a', 'b', 'c', {recent}, 1);
+             INSERT INTO mistake_runs (kind, items_json, created_at) VALUES ('due', '[]', {old});
+             PRAGMA user_version = 31;"
+        ))
+        .unwrap();
+    drop(db);
+    let db = SessionDatabase::open(&path).unwrap();
+    let statuses: Vec<(i64, String)> = db
+        .connection
+        .prepare("SELECT id, status FROM mistakes ORDER BY id")
+        .unwrap()
+        .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))
+        .unwrap()
+        .collect::<Result<_, _>>()
+        .unwrap();
+    assert_eq!(statuses, [(1, "archived".into()), (2, "new".into())]);
+    let open: i64 = db
+        .connection
+        .query_row(
+            "SELECT COUNT(*) FROM mistake_runs WHERE finished_at IS NULL",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(open, 0);
+    drop(db);
+    let _ = std::fs::remove_file(path);
+}

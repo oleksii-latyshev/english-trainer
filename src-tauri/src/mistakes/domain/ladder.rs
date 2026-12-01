@@ -1,5 +1,6 @@
 pub const DAY_MS: i64 = 86_400_000;
 pub const TOP_STEP: u8 = 4;
+pub const CHOOSE_STEP: u8 = 0;
 pub const STEP4_PASS_DAYS_TO_FIX: u8 = 2;
 const PASS_DUE_DAYS: [i64; 4] = [1, 3, 7, 14];
 
@@ -35,7 +36,7 @@ pub fn schedule(
     offset_ms: i64,
 ) -> ScheduleUpdate {
     let step = exercise_step.clamp(1, TOP_STEP);
-    if !passed {
+    if !passed || exercise_step == CHOOSE_STEP {
         return ScheduleUpdate {
             ladder_step: progress.ladder_step,
             next_review_at: next_local_day_start(now_ms, offset_ms),
@@ -99,6 +100,13 @@ mod tests {
         assert_eq!(update.ladder_step, 2);
         assert_eq!(update.next_review_at, DAY_MS);
         assert_eq!(update.step4_pass_days, 0);
+    }
+
+    #[test]
+    fn a_choose_pass_keeps_the_step_and_returns_on_the_next_local_day() {
+        let update = schedule(fresh(1), CHOOSE_STEP, true, NOON, 0);
+        assert_eq!(update.ladder_step, 1);
+        assert_eq!(update.next_review_at, DAY_MS);
     }
 
     #[test]

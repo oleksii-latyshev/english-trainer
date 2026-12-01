@@ -1,4 +1,5 @@
 use super::answer::{said_in_order, same_sentence};
+use super::ladder::CHOOSE_STEP;
 use super::lesson::WordRange;
 use super::rules::{RuleKey, RULES};
 use serde::{Deserialize, Serialize};
@@ -131,10 +132,11 @@ pub fn one_line(text: &str) -> String {
 fn exercise_for(candidate: &Candidate) -> (u8, Option<String>) {
     let step = candidate.ladder_step.clamp(1, 4);
     let Some(lesson) = &candidate.lesson else {
-        return (3, None);
+        return (CHOOSE_STEP, None);
     };
     match step {
         1 if gaps_fit(&lesson.gaps, &candidate.corrected) => (1, None),
+        1 => (CHOOSE_STEP, None),
         2 => (2, None),
         4 => {
             let count = lesson.situations.len();
@@ -232,6 +234,7 @@ pub fn gap_words(item: &RunItem) -> Vec<String> {
 
 pub fn local_match(item: &RunItem, answer: &str) -> bool {
     match item.step {
+        CHOOSE_STEP => same_sentence(&item.corrected, answer),
         1 => {
             same_sentence(&item.corrected, answer)
                 || same_sentence(&gap_words(item).join(" "), answer)
@@ -325,7 +328,8 @@ pub struct ExerciseView {
     pub step: u8,
     pub rule_key: Option<RuleKey>,
     pub question: String,
-    pub said: Option<String>,
+    pub said: String,
+    pub options: Vec<String>,
     pub sentence: Option<GapSentenceView>,
     pub result: Option<ExerciseResult>,
 }
@@ -337,6 +341,18 @@ pub struct RunView {
     pub kind: RunKind,
     pub finished: bool,
     pub items: Vec<ExerciseView>,
+}
+
+fn choose_options(item: &RunItem) -> Vec<String> {
+    if item.step != CHOOSE_STEP {
+        return Vec::new();
+    }
+    let pair = [item.said.clone(), item.corrected.clone()];
+    if item.mistake_id.is_multiple_of(2) {
+        pair.into_iter().rev().collect()
+    } else {
+        pair.into()
+    }
 }
 
 fn sentence_view(item: &RunItem) -> GapSentenceView {
@@ -401,7 +417,8 @@ pub fn exercise_view(item: &RunItem, attempts: &[AttemptRecord]) -> ExerciseView
             .situation
             .clone()
             .unwrap_or_else(|| item.question.clone()),
-        said: (item.step == 2).then(|| item.said.clone()),
+        said: item.said.clone(),
+        options: choose_options(item),
         sentence: (item.step == 1).then(|| sentence_view(item)),
         result: result_view(item, &own),
     }
@@ -517,22 +534,46 @@ mod tests {
     }
 
     #[test]
-    fn missing_lesson_data_falls_back_to_the_say_it_step() {
+    fn missing_lesson_data_falls_back_to_choose_and_missing_situations_to_say_it() {
         let mut no_lesson = candidate(1, None, 0, 2);
         no_lesson.lesson = None;
-        assert_eq!(plan_run(vec![no_lesson]).remove(0).step, 3);
+        assert_eq!(plan_run(vec![no_lesson]).remove(0).step, CHOOSE_STEP);
         let mut no_gaps = candidate(1, Some(RuleKey::Articles), 1, 1);
         no_gaps.lesson.as_mut().unwrap().gaps = vec![];
-        assert_eq!(plan_run(vec![no_gaps]).remove(0).step, 3);
+        assert_eq!(plan_run(vec![no_gaps]).remove(0).step, CHOOSE_STEP);
         let mut out_of_range = candidate(1, Some(RuleKey::Articles), 1, 1);
         out_of_range.lesson.as_mut().unwrap().gaps = vec![WordRange { start: 5, end: 9 }];
-        assert_eq!(plan_run(vec![out_of_range]).remove(0).step, 3);
+        assert_eq!(plan_run(vec![out_of_range]).remove(0).step, CHOOSE_STEP);
         let mut no_situations = candidate(1, Some(RuleKey::Articles), 1, 4);
         no_situations.lesson.as_mut().unwrap().situations = vec![];
         assert_eq!(plan_run(vec![no_situations]).remove(0).step, 3);
         let mut no_sentence = candidate(1, None, 0, 3);
         no_sentence.corrected = " ".into();
         assert!(plan_run(vec![no_sentence]).is_empty());
+    }
+
+    #[test]
+    fn choose_offers_both_versions_and_accepts_only_the_one_to_keep() {
+        let mut no_lesson = candidate(2, None, 0, 1);
+        no_lesson.lesson = None;
+        let item = plan_run(vec![no_lesson]).remove(0);
+        let view = exercise_view(&item, &[]);
+        assert_eq!(view.options.len(), 2);
+        assert!(view.options.contains(&item.said));
+        assert!(view.options.contains(&item.corrected));
+        assert_eq!(view.said, item.said);
+        assert!(local_match(&item, &item.corrected));
+        assert!(!local_match(&item, &item.said));
+    }
+
+    #[test]
+    fn every_exercise_shows_what_was_said() {
+        for step in 1..=4 {
+            let item = item(step);
+            let view = exercise_view(&item, &[]);
+            assert_eq!(view.said, item.said, "step {step}");
+            assert!(view.options.is_empty(), "step {step}");
+        }
     }
 
     #[test]
@@ -666,23 +707,21 @@ mod tests {
         let shown = format!("{view:?}");
         assert!(!shown.contains("have"));
         assert!(!shown.contains("been"));
-        assert!(view.said.is_none());
+        assert_eq!(view.said, "I was there since May");
     }
 
     #[test]
-    fn the_say_it_view_reveals_only_the_situation() {
+    fn the_say_it_view_shows_what_was_said_but_not_the_correction() {
         let view = exercise_view(&item(3), &[]);
         assert_eq!(view.question, "Where were you?");
-        assert!(view.sentence.is_none() && view.said.is_none());
+        assert!(view.sentence.is_none());
+        assert_eq!(view.said, "I was there since May");
         assert!(!format!("{view:?}").contains("have been"));
     }
 
     #[test]
     fn the_fix_it_view_shows_the_learner_sentence_and_the_use_it_view_a_new_question() {
-        assert_eq!(
-            exercise_view(&item(2), &[]).said.as_deref(),
-            Some("I was there since May")
-        );
+        assert_eq!(exercise_view(&item(2), &[]).said, "I was there since May");
         assert_eq!(
             exercise_view(&item(4), &[]).question,
             "What have you done lately?"

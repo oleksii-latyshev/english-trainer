@@ -715,8 +715,8 @@ title and a one-line summary: `past_simple_vs_present_perfect`, `past_perfect`, 
 | `mistakes` + columns | `rule_key` (null until the lesson is ready), `ladder_step` 1–4 (default 1), `fixed_at`, `step4_pass_days` |
 | `mistake_lessons` | `mistake_id` PK, `state` `pending · ready · failed`, `explanation`, `contrast_json`, `examples_json`, `word_json` (nullable), `gaps_json` (word ranges of the corrected sentence), `accepted_json` (up to 4 accepted rewrites), `situations_json` (2 new questions for step 4), `failures`, `updated_at` |
 | `rule_cards` | `rule_key` PK, `title`, `summary`, `body`, `examples_json`; prepared once per rule, reused |
-| `mistake_attempts` | `id`, `mistake_id`, `run_id`, `step`, `input` `typed · spoken`, `answer`, `outcome` `pass · miss · checking · retry`, `checked_by` `local · ai`, `created_at` |
-| `mistake_runs` | practice runs: `id`, `kind` `due · one · rule`, `rule_key`, items snapshot, `finished_at`; an open run resumes intact |
+| `mistake_attempts` | `id`, `mistake_id`, `run_id`, `step` (0 = Choose, 1–4 = ladder), `input` `typed · spoken`, `answer`, `outcome` `pass · miss · checking · retry`, `checked_by` `local · ai`, `created_at` |
+| `mistake_runs` | practice runs: `id`, `kind` `due · one · rule`, `rule_key`, items snapshot, `finished_at`; an open run resumes intact; one opened 7 days or more after it was created is closed and planned afresh |
 | `rule_relapses` | `rule_key`, `session_id`, `sequence`, `created_at` |
 
 Existing `mistakes.times_seen` and the dedupe by `normalized_key` stay; the Memory eligibility rule
@@ -753,8 +753,10 @@ Talk, the wrap-up or a practice run.
 **Schedule.** Pass at step n → step min(n+1, 4), due in 1, 3, 7 or 14 days for n = 1…4; miss →
 same step, due next local day. Step 4 pass on a new local day increments `step4_pass_days`; at 2
 the mistake is fixed (`fixed_at`), leaves the due queue and stays listed. A run takes up to six due
-mistakes, the most frequent rule first, one exercise each; steps without their lesson data (lesson
-not ready) fall back to step 3 when a corrected sentence exists.
+mistakes, the most frequent rule first, one exercise each. A mistake without a ready lesson, or at
+step 1 without usable gaps, gets Choose (step 0): a pass or a miss keeps the ladder step and makes
+it due the next local day. Step 4 without situations falls back to step 3. Every exercise view
+carries `said`; Choose also carries `options`, the two versions in a fixed order per mistake.
 
 **Back again.** When saved feedback yields a mistake whose `rule_key` (once its lesson is ready) is
 not `other` and already has another mistake, a `rule_relapses` row is written and every open

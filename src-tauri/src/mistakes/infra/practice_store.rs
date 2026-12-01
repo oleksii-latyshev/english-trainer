@@ -1,7 +1,7 @@
 use super::sqlite_store::{
     from_json, json, latest_occurrence, question_for, sql_id, to_id, SessionMistakeStore,
 };
-use crate::mistakes::domain::ladder::{Progress, ScheduleUpdate};
+use crate::mistakes::domain::ladder::{Progress, ScheduleUpdate, DAY_MS};
 use crate::mistakes::domain::lesson::WordRange;
 use crate::mistakes::domain::practice::{
     AttemptOutcome, AttemptRecord, Candidate, CandidateLesson, CheckedBy, InputKind, RunItem,
@@ -167,7 +167,14 @@ fn read_run(connection: &Connection, run_id: u64) -> rusqlite::Result<Option<Run
     }))
 }
 
-fn open_run_id(connection: &Connection) -> rusqlite::Result<Option<i64>> {
+const STALE_RUN_MS: i64 = 7 * DAY_MS;
+
+fn open_run_id(connection: &Connection, now_ms: i64) -> rusqlite::Result<Option<i64>> {
+    connection.execute(
+        "UPDATE mistake_runs SET finished_at = ?1
+         WHERE finished_at IS NULL AND created_at <= ?2",
+        params![now_ms, now_ms - STALE_RUN_MS],
+    )?;
     connection
         .query_row(
             "SELECT id FROM mistake_runs WHERE finished_at IS NULL ORDER BY id DESC LIMIT 1",
@@ -184,11 +191,14 @@ fn start(
     plan: RunPlanner<'_>,
 ) -> rusqlite::Result<Option<RunRecord>> {
     let transaction = connection.transaction()?;
-    if let Some(open) = open_run_id(&transaction)? {
-        return read_run(&transaction, to_id(open));
+    if let Some(open) = open_run_id(&transaction, now_ms)? {
+        let run = read_run(&transaction, to_id(open))?;
+        transaction.commit()?;
+        return Ok(run);
     }
     let items = plan(read_candidates(&transaction, target, now_ms)?);
     if items.is_empty() {
+        transaction.commit()?;
         return Ok(None);
     }
     let rule = match target {

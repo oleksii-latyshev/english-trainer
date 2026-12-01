@@ -2,7 +2,7 @@ import type { RuleKey } from '@/core/ipc/bindings/RuleKey';
 
 export type RunItemSeed = {
   mistake_id: number;
-  step: 1 | 2 | 3 | 4;
+  step: 0 | 1 | 2 | 3 | 4;
   rule_key: RuleKey;
   question: string;
   said: string;
@@ -64,3 +64,15 @@ export const fourStepRun: RunItemSeed[] = [pullRequestItem, fixItItem, sayItItem
 
 export const SPOKEN_CORRECT = 'I have been working on it since March.';
 export const SPOKEN_WRONG = 'I work on it since March.';
+
+export const chooseItem: RunItemSeed = {
+  mistake_id: 4,
+  step: 0,
+  rule_key: 'word_choice',
+  question: 'Did the app help you fix your mistakes?',
+  said: 'I can parse a smokes that they use.',
+  corrected: 'I can copy the smokes they use.',
+  lesson: 'Parse means to analyse data; copy means to borrow what you saw.',
+  accepted: [],
+  gaps: [],
+};

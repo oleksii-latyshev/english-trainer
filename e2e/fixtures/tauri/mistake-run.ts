@@ -96,6 +96,7 @@ export class MistakeRunBackend {
       }
       function matches(index: number, answer: string): boolean {
         const item = state.items[index];
+        if (item.step === 0) return same(item.corrected, answer);
         if (item.step === 1) return same(item.corrected, answer) || same(gapWords(index), answer);
         if (item.step === 2) {
           return same(item.corrected, answer) || item.accepted.some((kept) => same(kept, answer));
@@ -114,7 +115,13 @@ export class MistakeRunBackend {
           step: item.step,
           rule_key: item.rule_key,
           question: item.question,
-          said: item.step === 2 ? item.said : null,
+          said: item.said,
+          options:
+            item.step === 0
+              ? item.mistake_id % 2 === 0
+                ? [item.corrected, item.said]
+                : [item.said, item.corrected]
+              : [],
           sentence:
             item.step === 1
               ? {

@@ -57,6 +57,10 @@ export class MistakeRunPage {
     return this.page.getByText(text, { exact: true });
   }
 
+  option(text: string): Locator {
+    return this.page.getByRole('button', { name: text, exact: true });
+  }
+
   async fillGap(words: string): Promise<void> {
     await this.gapField.fill(words);
     await this.submit.click();

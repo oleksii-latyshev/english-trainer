@@ -3,4 +3,4 @@ import type { ExerciseResult } from "./ExerciseResult";
 import type { GapSentenceView } from "./GapSentenceView";
 import type { RuleKey } from "./RuleKey";
 
-export type ExerciseView = { position: number, mistake_id: number, step: number, rule_key: RuleKey | null, question: string, said: string | null, sentence: GapSentenceView | null, result: ExerciseResult | null, };
+export type ExerciseView = { position: number, mistake_id: number, step: number, rule_key: RuleKey | null, question: string, said: string, options: Array<string>, sentence: GapSentenceView | null, result: ExerciseResult | null, };
