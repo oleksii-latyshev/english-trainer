@@ -16,6 +16,7 @@ import {
   retryOpenAtom,
   submitAnswerAtom,
 } from '../../model/atoms';
+import { ChooseAnswer } from '../choose-answer';
 import { FixAnswer } from '../fix-answer';
 import { GapAnswer } from '../gap-answer';
 import { ResultNote } from '../result-note';
@@ -36,6 +37,9 @@ function AnswerInput(props: Props) {
   function send(answer: string) {
     submit({ runId, position: exercise.position, answer, input: 'typed' });
   }
+  if (exercise.step === 0) {
+    return <ChooseAnswer isSaving={isSaving} onSubmit={send} options={exercise.options} />;
+  }
   if (exercise.step === 1 && exercise.sentence) {
     return (
       <GapAnswer
@@ -49,9 +53,7 @@ function AnswerInput(props: Props) {
     );
   }
   if (exercise.step === 2) {
-    return (
-      <FixAnswer draftKey={key} isSaving={isSaving} onSubmit={send} said={exercise.said ?? ''} />
-    );
+    return <FixAnswer draftKey={key} isSaving={isSaving} onSubmit={send} said={exercise.said} />;
   }
   return (
     <SpokenAnswer
@@ -141,6 +143,11 @@ export function ExerciseStage(props: Props) {
       <p className="text-muted m-0" data-word-lookup>
         {askedLabel(exercise.step)}: {exercise.question}
       </p>
+      {exercise.step !== 0 && exercise.step !== 2 && (
+        <p className="m-0" data-word-lookup>
+          In the conversation you said: “{exercise.said}”
+        </p>
+      )}
       <p className="text-faint m-0 text-xs">
         {showsInput && isRetryOpen
           ? 'Practice only. It does not change your schedule.'

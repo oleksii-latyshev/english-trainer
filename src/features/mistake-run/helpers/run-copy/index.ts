@@ -8,14 +8,17 @@ export type Tally = {
   readonly open: number;
 };
 
+const CHOOSE_INSTRUCTION = 'Pick the version to keep.';
+
 const INSTRUCTIONS = [
   'Type the missing words.',
   'Rewrite your sentence so it is correct.',
-  'Hear the question, then say the version you want to keep.',
+  'Say your sentence again, the way you want to keep it.',
   'A new question. Answer aloud in your own words.',
 ] as const;
 
 export function instruction(step: number): string {
+  if (step === 0) return CHOOSE_INSTRUCTION;
   return INSTRUCTIONS[Math.min(Math.max(step, 1), INSTRUCTIONS.length) - 1];
 }
 

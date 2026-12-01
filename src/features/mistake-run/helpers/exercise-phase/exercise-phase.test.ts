@@ -21,7 +21,8 @@ function exercise(result: Partial<ExerciseResult> | null): ExerciseView {
     step: 2,
     rule_key: null,
     question: '',
-    said: null,
+    said: 'I work in office.',
+    options: [],
     sentence: null,
     result: result === null ? null : { ...RESULT, ...result },
   };

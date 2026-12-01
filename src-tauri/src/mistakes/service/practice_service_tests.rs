@@ -1,7 +1,7 @@
 use super::PracticeService;
 use crate::conversation::SessionStore;
 use crate::mistakes::domain::check_prompt::{CheckRequest, Verdict};
-use crate::mistakes::domain::ladder::DAY_MS;
+use crate::mistakes::domain::ladder::{CHOOSE_STEP, DAY_MS};
 use crate::mistakes::domain::lesson::WordRange;
 use crate::mistakes::domain::practice::{AttemptOutcome, InputKind, RunKind, RunView};
 use crate::mistakes::domain::rules::RuleKey;
@@ -269,22 +269,37 @@ fn a_finished_run_lets_a_new_one_start() {
 }
 
 #[test]
-fn a_mistake_without_lesson_data_gets_the_say_it_step() {
+fn a_mistake_without_lesson_data_gets_choose_and_a_pass_keeps_its_step() {
     let mut f = fixture();
     let id = f.mistake("I work there", "I worked there", None);
     let view = f.one(id);
-    assert_eq!(view.items[0].step, 3);
+    assert_eq!(view.items[0].step, CHOOSE_STEP);
     assert_eq!(view.items[0].question, "Where were you?");
-    let run = view.run_id;
-    let answered = f
-        .service
-        .answer(run, 0, "yes I worked there for a year", InputKind::Spoken)
-        .unwrap();
+    assert_eq!(view.items[0].said, "I work there");
+    assert_eq!(view.items[0].options.len(), 2);
+    let answered = f.answer(view.run_id, 0, "I worked there").unwrap();
     assert_eq!(
         answered.exercise.result.unwrap().outcome,
         AttemptOutcome::Pass
     );
-    assert_eq!(f.column(id, "ladder_step"), 2);
+    assert_eq!(f.column(id, "ladder_step"), 1);
+    assert_eq!(
+        f.column(id, "next_review_at"),
+        crate::mistakes::domain::ladder::next_local_day_start(NOW_LATER, f.offset())
+    );
+}
+
+#[test]
+fn a_run_left_open_for_seven_days_is_planned_afresh() {
+    let mut f = fixture();
+    let id = f.mistake("I work there", "I worked there", Some(RuleKey::Articles));
+    let first = f.one(id);
+    f.clock
+        .0
+        .store(NOW_LATER + 7 * DAY_MS, std::sync::atomic::Ordering::SeqCst);
+    let second = f.one(id);
+    assert_ne!(first.run_id, second.run_id);
+    assert!(f.service.run(first.run_id).unwrap().finished);
 }
 
 #[test]
@@ -372,7 +387,7 @@ fn fix_it_accepts_the_corrected_sentence_and_prepared_rewrites_locally() {
     f.set(id, "ladder_step = 2");
     let view = f.one(id);
     assert_eq!(view.items[0].step, 2);
-    assert_eq!(view.items[0].said.as_deref(), Some("I work there"));
+    assert_eq!(view.items[0].said, "I work there");
     let answered = f.answer(view.run_id, 0, "i did work there!").unwrap();
     assert_eq!(
         answered.exercise.result.unwrap().outcome,

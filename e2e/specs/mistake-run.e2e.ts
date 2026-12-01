@@ -127,7 +127,7 @@ test('Say it records the answer and compares the local transcript', async ({
   await mistakeRun.answerAloud();
 
   await expect(mistakeRun.notQuite).toBeVisible();
-  await expect(app.text(`You said: “${SPOKEN_WRONG}”`)).toBeVisible();
+  await expect(mistakeRun.position(`You said: “${SPOKEN_WRONG}”`)).toBeVisible();
   expect(await tauri.calls('answer_mistake_step')).toEqual([
     expect.objectContaining({
       args: { runId: 7, position: 0, answer: SPOKEN_WRONG, input: 'spoken' },

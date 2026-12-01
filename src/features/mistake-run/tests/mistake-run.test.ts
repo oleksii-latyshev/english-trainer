@@ -20,7 +20,8 @@ function exercise(position: number, answered: boolean) {
     step: 3,
     rule_key: 'articles',
     question: 'Where do you work?',
-    said: null,
+    said: 'I work in office.',
+    options: [],
     sentence: null,
     result: answered
       ? {

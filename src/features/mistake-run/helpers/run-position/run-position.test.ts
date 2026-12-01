@@ -9,7 +9,8 @@ function item(position: number, answered: boolean): ExerciseView {
     step: 3,
     rule_key: null,
     question: 'Where do you work?',
-    said: null,
+    said: 'I work in office.',
+    options: [],
     sentence: null,
     result: answered
       ? {

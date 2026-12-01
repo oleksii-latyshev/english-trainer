@@ -22,7 +22,7 @@ sequenceDiagram
     Route->>Start: target, onStarted
     Start->>Service: startRun
     Service->>Rust: kind, id or rule_key
-    alt an open run exists
+    alt an open run younger than 7 days exists
         Rust-->>Service: the open run, answers intact
     else new run
         Rust-->>Service: up to six exercises

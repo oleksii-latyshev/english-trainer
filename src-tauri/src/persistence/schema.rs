@@ -685,8 +685,45 @@ pub(super) fn migrate(connection: &Connection) -> rusqlite::Result<()> {
         if !has_column(&transaction, "sessions", "interview_plan")? {
             transaction.execute_batch("ALTER TABLE sessions ADD COLUMN interview_plan TEXT;")?;
         }
+        transaction.pragma_update(None, "user_version", 31)?;
+        transaction.commit()?;
+        version = 31;
+    }
+    if version < 32 {
+        connection.pragma_update(None, "foreign_keys", "OFF")?;
+        let transaction = connection.unchecked_transaction()?;
+        transaction.execute_batch(
+            "CREATE TABLE mistake_attempts_next (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                mistake_id INTEGER NOT NULL REFERENCES mistakes(id) ON DELETE CASCADE,
+                run_id INTEGER NOT NULL REFERENCES mistake_runs(id) ON DELETE CASCADE,
+                step INTEGER NOT NULL CHECK(step BETWEEN 0 AND 4),
+                input TEXT NOT NULL CHECK(input IN ('typed', 'spoken')),
+                answer TEXT NOT NULL,
+                outcome TEXT NOT NULL CHECK(outcome IN ('pass', 'miss', 'checking', 'retry')),
+                checked_by TEXT NOT NULL CHECK(checked_by IN ('local', 'ai')),
+                note TEXT NOT NULL DEFAULT '',
+                created_at INTEGER NOT NULL
+            );
+            INSERT INTO mistake_attempts_next SELECT id, mistake_id, run_id, step, input, answer,
+                outcome, checked_by, note, created_at FROM mistake_attempts;
+            DROP TABLE mistake_attempts;
+            ALTER TABLE mistake_attempts_next RENAME TO mistake_attempts;
+            CREATE INDEX idx_mistake_attempts_run ON mistake_attempts(run_id);
+            CREATE INDEX idx_mistake_attempts_mistake ON mistake_attempts(mistake_id, step);
+            CREATE UNIQUE INDEX idx_mistake_attempts_one_answer
+                ON mistake_attempts(run_id, mistake_id) WHERE outcome != 'retry';
+            CREATE UNIQUE INDEX idx_mistake_attempts_one_retry
+                ON mistake_attempts(run_id, mistake_id) WHERE outcome = 'retry';
+            UPDATE mistakes SET status = 'archived'
+             WHERE status != 'archived'
+               AND last_seen_at < CAST(strftime('%s', 'now') AS INTEGER) * 1000 - 14 * 86400000;
+             UPDATE mistake_runs SET finished_at = CAST(strftime('%s', 'now') AS INTEGER) * 1000
+             WHERE finished_at IS NULL;",
+        )?;
         transaction.pragma_update(None, "user_version", SCHEMA_VERSION)?;
         transaction.commit()?;
+        connection.pragma_update(None, "foreign_keys", "ON")?;
     }
     Ok(())
 }

@@ -9,7 +9,8 @@ function exercise(outcome: ExerciseResult['outcome'] | null, checkFailed = false
     step: 1,
     rule_key: 'articles',
     question: '',
-    said: null,
+    said: 'I work in office.',
+    options: [],
     sentence: null,
     result:
       outcome === null
