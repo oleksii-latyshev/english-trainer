@@ -189,9 +189,22 @@ Seeing a correction once does not stop a mistake. Lock it in drills the main mis
 conversation right after its Debrief, while the answers are fresh. The exercises go from
 recognising the version to keep to saying it aloud.
 
-- **Where:** while the conversation has open mistakes, the Debrief summary shows **Lock it in** as
-  its primary action, with "5 mistakes · about 5 minutes". It works the same from an earlier
-  conversation. **Skip** leaves the mistakes in the Mistakes queue. Nothing waits for it.
+- **Where:** while the conversation has open mistakes, the Debrief summary opens with "Now make it
+  stick." and a three-step path: 1 Lock in N mistakes (about one minute each), 2 Rehearse 3
+  answers (§7.2), 3 Eva brings it back tomorrow. One card, **Lock in today's mistakes**, previews
+  every chosen mistake (the rule, what was said struck through, the version to keep with the
+  changed words marked) and offers one primary action, **Lock it in**, and a quiet **Not now**.
+  Beside it, "Look at these first. They make the rounds easy." is a cheat sheet with one entry per
+  rule of the chosen mistakes (its title, its one-line summary and each chosen version with its
+  changed words marked and "— not" what was said), then "Words to remember" with the words taken
+  so far, each with its meaning, its example and Hear it. While Lock it in is offered, the summary
+  has no **Practise this rule** button. **Not now** only folds the card; the mistakes stay in the
+  Mistakes queue and nothing waits for it. With no open mistakes the summary stays as it is. It
+  works the same from an earlier conversation. The offer is read again while background coaching
+  lands, so a mistake found late joins it until the lock-in is started.
+- **Progress:** once started, the button reads **Continue** and the path shows the round. When all
+  four rounds are done the card says "Locked in. They come back tomorrow." and the path moves to
+  step 2.
 - **Which mistakes:** up to five from this conversation, chosen in Rust in this order:
   1. a rule broken more than once in the conversation;
   2. a rule that came back from an earlier conversation;
@@ -204,7 +217,7 @@ recognising the version to keep to saying it aloud.
 
 | Round | Exercise | Checked by |
 | :--- | :--- | :--- |
-| 1 | **Choose**: two versions of the sentence, what was said and the version to keep, in random order; pick the one to keep | this Mac |
+| 1 | **Choose**: two versions of the sentence, what was said and the version to keep, in a fixed order for each mistake; pick the one to keep | this Mac |
 | 2 | **Fill the gap**: the version to keep with the changed words hidden; type them | this Mac, exact after normalising case, punctuation and contractions |
 | 3 | **Write it**: what was said; type the whole version to keep | this Mac against the version to keep and the lesson's accepted variants, after the same normalising |
 | 4 | **Say it**: what was said; say the version to keep aloud | local transcript, the corrected wording in order |
@@ -221,7 +234,15 @@ recognising the version to keep to saying it aloud.
   down. It is due the next day and then follows the ladder.
 - **Finish later** keeps the progress. Opening the conversation or its Debrief resumes the lock-in
   intact. Everything is checked on this Mac, with no AI call.
-- After the last round the summary offers **Rehearse answers** (§7.2) and **Done**.
+- **The run** is a full page: a header with the round bar (Choose · Fill the gap · Write it · Say
+  it) and Finish later, then one card per exercise. After an answer the card says "Right." or "Not
+  quite — here is the version to keep." with the version to keep, Hear it, the lesson's one-line
+  reason and **Next**. A miss adds "This one comes back once more at the end of the round." and the
+  second try says "Once more. Practice only, it does not change your schedule."
+- **End summary:** "Locked in. They come back tomorrow." lists each mistake (what was said, the version
+  to keep), four dots for the rounds passed on the first try and "Moves to step N of 4 in Mistakes ·
+  back tomorrow". **Done** returns to the Debrief. Until Rehearse (§7.2) is built the summary offers
+  only Done.
 
 ### 7.2 Rehearse
 
@@ -349,10 +370,12 @@ Each mistake climbs a ladder; one exercise per mistake per session:
 - The Start screen card "Your usual mistakes" shows the rules that come back most often and opens
   Mistakes.
 - The wrap-up review stays as it is; each reviewed answer links to its mistake card.
-- The Debrief summary shows a **Rule to practise** block when the conversation broke a grammar rule
-  that has a lesson: the rule broken most, its one-line summary, "N times in this conversation · M open", a "Came
-  back" chip when an earlier conversation broke it too, and **Practise this rule**, which starts a
-  Mistakes run for that rule and opens it.
+- The Debrief summary shows **Lock it in** (§7.1) while the conversation has open mistakes. Only
+  when it has none and the conversation broke a grammar rule that has a lesson does it show a
+  **Rule to practise** block: the rule broken most, its one-line summary, "N times in this
+  conversation · M open", a "Came back" chip when an earlier conversation broke it too, and
+  **Practise this rule**, which starts a Mistakes run for that rule and opens it. The two are never
+  shown together.
 - Progress shows the rule that eased as a **Before / After** pair with dates: the earliest mistake of
   that rule next to a later answer of the learner's own where it was used correctly. That is an
   answer Eva steered toward the rule and coaching found no mistake of that rule in, else a correct

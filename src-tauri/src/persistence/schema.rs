@@ -721,9 +721,35 @@ pub(super) fn migrate(connection: &Connection) -> rusqlite::Result<()> {
              UPDATE mistake_runs SET finished_at = CAST(strftime('%s', 'now') AS INTEGER) * 1000
              WHERE finished_at IS NULL;",
         )?;
-        transaction.pragma_update(None, "user_version", SCHEMA_VERSION)?;
+        transaction.pragma_update(None, "user_version", 32)?;
         transaction.commit()?;
         connection.pragma_update(None, "foreign_keys", "ON")?;
+    }
+    if version < 33 {
+        let transaction = connection.unchecked_transaction()?;
+        transaction.execute_batch(
+            "CREATE TABLE IF NOT EXISTS lock_ins (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                session_id INTEGER NOT NULL UNIQUE REFERENCES sessions(id) ON DELETE CASCADE,
+                items_json TEXT NOT NULL,
+                created_at INTEGER NOT NULL,
+                finished_at INTEGER
+            );
+            CREATE TABLE IF NOT EXISTS lock_in_attempts (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                lock_in_id INTEGER NOT NULL REFERENCES lock_ins(id) ON DELETE CASCADE,
+                round INTEGER NOT NULL CHECK(round BETWEEN 1 AND 4),
+                mistake_id INTEGER NOT NULL REFERENCES mistakes(id) ON DELETE CASCADE,
+                try_number INTEGER NOT NULL CHECK(try_number IN (1, 2)),
+                input TEXT NOT NULL CHECK(input IN ('typed', 'spoken')),
+                answer TEXT NOT NULL,
+                passed INTEGER NOT NULL CHECK(passed IN (0, 1)),
+                created_at INTEGER NOT NULL,
+                UNIQUE(lock_in_id, round, mistake_id, try_number)
+            );",
+        )?;
+        transaction.pragma_update(None, "user_version", SCHEMA_VERSION)?;
+        transaction.commit()?;
     }
     Ok(())
 }

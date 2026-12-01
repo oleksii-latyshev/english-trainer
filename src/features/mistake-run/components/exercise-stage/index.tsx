@@ -14,6 +14,7 @@ import {
   heardAtom,
   retryCheckAtom,
   retryOpenAtom,
+  saveAnswer,
   submitAnswerAtom,
 } from '../../model/atoms';
 import { ChooseAnswer } from '../choose-answer';
@@ -31,6 +32,7 @@ type Props = {
 
 function AnswerInput(props: Props) {
   const { runId, exercise } = props;
+  const registry = useContext(RegistryContext);
   const key = exerciseKey(runId, exercise.position);
   const [submitted, submit] = useAtom(submitAnswerAtom);
   const isSaving = AsyncResult.isWaiting(submitted);
@@ -59,9 +61,17 @@ function AnswerInput(props: Props) {
     <SpokenAnswer
       blockedReason={props.micBlockedReason}
       isSaving={isSaving}
-      position={exercise.position}
       question={exercise.question}
-      runId={runId}
+      target={{
+        key,
+        onTranscript: (transcript) =>
+          saveAnswer(registry, {
+            runId,
+            position: exercise.position,
+            answer: transcript,
+            input: 'spoken',
+          }),
+      }}
     />
   );
 }

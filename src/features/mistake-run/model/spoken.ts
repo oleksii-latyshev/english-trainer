@@ -10,9 +10,8 @@ import {
   transcribeAgain,
 } from '@/core/answer-capture';
 import { mistakesRuntime } from '@/core/mistakes';
-import { exerciseKey } from '../helpers/exercise-key';
 import type { SpokenTarget, SpokenView } from '../types';
-import { cursorAtom, heardAtom, saveAnswer } from './atoms';
+import { heardAtom } from './atoms';
 
 const spokenTargetAtom = Atom.keepAlive(Atom.make<SpokenTarget | null>(null));
 
@@ -20,7 +19,6 @@ const transcriptAtom = Atom.make((get): string => capturedTranscript(get(capture
 
 export function startSpoken(registry: AtomRegistry.AtomRegistry, target: SpokenTarget) {
   registry.set(spokenTargetAtom, target);
-  registry.set(cursorAtom(target.runId), target.position);
   resetCapture(registry);
   startListening(registry, { mode: 'manual', discardPreRoll: false });
 }
@@ -43,13 +41,8 @@ export const spokenEffectsAtom = mistakesRuntime.atom((get) => {
   const transcript = get(transcriptAtom);
   if (target === null || transcript === '') return Effect.void;
   return Effect.gen(function* () {
-    get.registry.set(heardAtom(exerciseKey(target.runId, target.position)), transcript);
-    yield* saveAnswer(get.registry, {
-      runId: target.runId,
-      position: target.position,
-      answer: transcript,
-      input: 'spoken',
-    });
+    get.registry.set(heardAtom(target.key), transcript);
+    yield* target.onTranscript(transcript);
   }).pipe(Effect.ignore, Effect.ensuring(Effect.sync(() => cancelSpoken(get.registry))));
 });
 
@@ -62,7 +55,7 @@ export const spokenViewAtom = Atom.family((key: string) =>
   Atom.make((get): SpokenView => {
     const target = get(spokenTargetAtom);
     if (target === null) return { tag: 'idle' };
-    if (exerciseKey(target.runId, target.position) !== key) return { tag: 'busy' };
+    if (target.key !== key) return { tag: 'busy' };
     return captureView(get(captureStateAtom));
   }),
 );

@@ -16,6 +16,9 @@ export class WrapupPage {
   readonly leaveButton: Locator;
   readonly undoButton: Locator;
   readonly practiseRule: Locator;
+  readonly lockItIn: Locator;
+  readonly continueLockIn: Locator;
+  readonly notNow: Locator;
 
   constructor(private readonly page: Page) {
     this.heading = page.getByRole('heading', { name: 'Nice session. Here’s what to keep.' });
@@ -28,6 +31,9 @@ export class WrapupPage {
     this.progress = this.debrief.getByRole('status').filter({ hasText: /^\d+ \/ \d+$/ });
     this.summary = this.debrief.getByRole('region', { name: 'Debrief summary' });
     this.practiseRule = this.summary.getByRole('button', { name: 'Practise this rule' });
+    this.lockItIn = this.summary.getByRole('button', { name: 'Lock it in', exact: true });
+    this.continueLockIn = this.summary.getByRole('button', { name: 'Continue', exact: true });
+    this.notNow = this.summary.getByRole('button', { name: 'Not now', exact: true });
     this.reopenedHeading = page.getByRole('heading', { name: 'Your conversation' });
     this.leaveButton = page.locator('header').getByRole('button', { name: 'Back' });
     this.undoButton = page.getByRole('button', { name: 'Undo' });

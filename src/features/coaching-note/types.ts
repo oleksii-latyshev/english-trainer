@@ -6,6 +6,7 @@ import type {
   TurnCoachingSchema,
   TurnFeedbackSchema,
 } from '@/core/ipc';
+import type { LockInOffer as MistakesLockInOffer } from '@/core/mistakes';
 
 export type TurnCoaching = typeof TurnCoachingSchema.Type;
 
@@ -44,3 +45,5 @@ export type SayAgainView =
       readonly message: string;
       readonly canRetryTranscription: boolean;
     };
+
+export type LockInOffer = MistakesLockInOffer;

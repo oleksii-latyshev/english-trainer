@@ -566,7 +566,7 @@ SQLite at `<app data>/english-trainer.sqlite3`. Tables:
 | Group | Tables |
 | :--- | :--- |
 | Sessions | `sessions`, `turns`, `turn_input_sources`, `answer_help_uses`, `turn_feedback`, `attempt_comparisons`, `session_cue_exposures`, `session_phrase_recalls`, `mistake_practice_questions`, `coaching_failures`, `turn_steering` |
-| Mistakes | `mistake_lessons`, `rule_cards`, `mistake_attempts`, `mistake_runs`, `rule_relapses` (§9.4) |
+| Mistakes | `mistake_lessons`, `rule_cards`, `mistake_attempts`, `mistake_runs`, `rule_relapses`, `lock_ins`, `lock_in_attempts` (§9.4) |
 | Memory | `mistakes`, `mistake_occurrences`, `phrase_cards`, `review_events`, `memory_review_runs`, `memory_review_items` (with `is_cued`), `review_material_preparations` |
 | Usage evidence | `turn_usage_assessments`, `learning_usage_events`, `learning_usage_counter_baselines` |
 | Settings | `ai_settings`; `speech_settings` (`model_file`, empty until chosen; `keep_raw_audio`, default off; `live_transcript`, default on); `glossary_terms` (ordered, seeded once with 27 words); `personal_profile`; `translation_settings`; `translation_cache` (`text`, `native_language`, `translation`, `created_at_ms`) |
@@ -718,6 +718,8 @@ title and a one-line summary: `past_simple_vs_present_perfect`, `past_perfect`, 
 | `mistake_attempts` | `id`, `mistake_id`, `run_id`, `step` (0 = Choose, 1–4 = ladder), `input` `typed · spoken`, `answer`, `outcome` `pass · miss · checking · retry`, `checked_by` `local · ai`, `created_at` |
 | `mistake_runs` | practice runs: `id`, `kind` `due · one · rule`, `rule_key`, items snapshot, `finished_at`; an open run resumes intact; one opened 7 days or more after it was created is closed and planned afresh |
 | `rule_relapses` | `rule_key`, `session_id`, `sequence`, `created_at` |
+| `lock_ins` | one per conversation: `id`, `session_id` UNIQUE, `items_json` (snapshot of up to five items: `mistake_id`, `rule_key`, `question`, `said`, `corrected`, `gaps`, `accepted`, `lesson_line`), `created_at`, `finished_at` |
+| `lock_in_attempts` | `id`, `lock_in_id`, `round` 1–4, `mistake_id`, `try_number` 1 or 2, `input` `typed · spoken`, `answer`, `passed`, `created_at`; UNIQUE per `(lock_in_id, round, mistake_id, try_number)` |
 
 Existing `mistakes.times_seen` and the dedupe by `normalized_key` stay; the Memory eligibility rule
 (`times_seen >= 2`, §9.1) no longer applies to Mistakes, which lists every non-archived mistake.
@@ -767,6 +769,28 @@ mistake of that rule returns to step 1, due now; fixed ones stay fixed. Idempote
 `answer_mistake_step(run_id, position, answer, input)`, `retry_mistake_check(attempt_id)`,
 `finish_mistake_run(run_id)`, `archive_mistake(id)`, `retry_mistake_lesson(id)`. Rust emits
 `mistakes-updated` after a lesson batch or a background check.
+
+**Lock it in** (PRODUCT_SPEC §7.1) lives in the same context (`domain/lock_in`, `lock_in_view`,
+`service/lock_in_service`, `infra/lock_in_store`) and keeps its own tables; `mistake_attempts` stays
+the Mistakes run's. Commands: `get_lock_in(session_id)` returns the offer (`null` without open
+mistakes) with the previews, the cheat sheet per rule, the phase `not_started · in_progress · done`,
+the round and the minutes; `start_lock_in(session_id)` creates or resumes the one lock-in of that
+conversation and returns the card to answer; `answer_lock_in(lock_in_id, answer, input)` returns the
+result of that answer and the next card, or the summary after the last one.
+
+- *Selection:* mistakes with an occurrence in the conversation, not archived and not fixed, at most
+  five, ordered by a rule with more than one mistake in the conversation, then a rule with a
+  `rule_relapses` row for it, then the `RULES` order, then the answer order. The items are
+  snapshotted at start; before that the offer is recomputed on every read.
+- *Gaps:* the changed words of `words::changed_word_indexes(said, corrected)`; for a pure deletion
+  the corrected word where the two sentences first differ.
+- *Cards:* round r takes every item once in order, then a second try for each item whose first
+  try missed; the order is computed from the attempts, so resume needs no cursor. Checks reuse
+  `domain::answer` (Choose and Fill by sentence or gap words, Write by sentence or accepted
+  variant, Say by `said_in_order`); no AI.
+- *Finishing,* in the transaction that saves the last attempt: each unfixed item's `ladder_step`
+  becomes `max(current, 1 + consecutive first-try passes of rounds 2, 3, 4)` capped at 4 and
+  `next_review_at` the next local day start; fixed mistakes are untouched.
 
 ### 9.5 Progress
 

@@ -235,6 +235,39 @@ fn apply(
     Ok(())
 }
 
+pub(super) fn read_progress(
+    connection: &Connection,
+    mistake_id: u64,
+) -> rusqlite::Result<Option<Progress>> {
+    connection
+        .query_row(
+            "SELECT ladder_step, step4_pass_days, fixed_at,
+                    (SELECT MAX(created_at) FROM mistake_attempts
+                      WHERE mistake_id = ?1 AND step = 4 AND outcome = 'pass')
+             FROM mistakes WHERE id = ?1 AND status != 'archived'",
+            [sql_id(mistake_id)],
+            |row| {
+                Ok(Progress {
+                    ladder_step: u8::try_from(row.get::<_, i64>(0)?).unwrap_or(1),
+                    step4_pass_days: u8::try_from(row.get::<_, i64>(1)?).unwrap_or(0),
+                    fixed_at: row.get(2)?,
+                    last_step4_pass_ms: row.get(3)?,
+                })
+            },
+        )
+        .optional()
+}
+
+pub(super) fn local_offset_ms(connection: &Connection, at_ms: i64) -> rusqlite::Result<i64> {
+    let seconds = at_ms.div_euclid(1000);
+    let local: i64 = connection.query_row(
+        "SELECT CAST(strftime('%s', ?1, 'unixepoch', 'localtime') AS INTEGER)",
+        [seconds],
+        |row| row.get(0),
+    )?;
+    Ok((local - seconds) * 1000)
+}
+
 impl PracticeStore for SessionMistakeStore {
     fn start_run(
         &self,
@@ -252,26 +285,7 @@ impl PracticeStore for SessionMistakeStore {
     }
 
     fn progress(&self, mistake_id: u64) -> Result<Option<Progress>, MistakesError> {
-        self.run("read", |connection| {
-            let row = connection
-                .query_row(
-                    "SELECT ladder_step, step4_pass_days, fixed_at,
-                            (SELECT MAX(created_at) FROM mistake_attempts
-                              WHERE mistake_id = ?1 AND step = 4 AND outcome = 'pass')
-                     FROM mistakes WHERE id = ?1 AND status != 'archived'",
-                    [sql_id(mistake_id)],
-                    |row| {
-                        Ok(Progress {
-                            ladder_step: u8::try_from(row.get::<_, i64>(0)?).unwrap_or(1),
-                            step4_pass_days: u8::try_from(row.get::<_, i64>(1)?).unwrap_or(0),
-                            fixed_at: row.get(2)?,
-                            last_step4_pass_ms: row.get(3)?,
-                        })
-                    },
-                )
-                .optional()?;
-            Ok(row)
-        })
+        self.run("read", |connection| read_progress(connection, mistake_id))
     }
 
     fn record(
@@ -374,14 +388,6 @@ impl PracticeStore for SessionMistakeStore {
     }
 
     fn utc_offset_ms(&self, at_ms: i64) -> Result<i64, MistakesError> {
-        self.run("read", |connection| {
-            let seconds = at_ms.div_euclid(1000);
-            let local: i64 = connection.query_row(
-                "SELECT CAST(strftime('%s', ?1, 'unixepoch', 'localtime') AS INTEGER)",
-                [seconds],
-                |row| row.get(0),
-            )?;
-            Ok((local - seconds) * 1000)
-        })
+        self.run("read", |connection| local_offset_ms(connection, at_ms))
     }
 }

@@ -1,5 +1,6 @@
 import { useNavigate } from '@tanstack/react-router';
 import { WrapUpScreen } from '@/screens/wrap-up';
+import { lockInLocation } from './lock-in-location';
 import { usePractiseRule } from './use-practise-rule';
 
 export function WrapUpRoute() {
@@ -9,6 +10,7 @@ export function WrapUpRoute() {
     <WrapUpScreen
       isStartingRun={practise.isStartingRun}
       onLeave={() => void navigate({ to: '/' })}
+      onLockIn={(sessionId) => void navigate(lockInLocation(sessionId))}
       onPractiseRule={practise.onPractiseRule}
     />
   );

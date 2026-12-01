@@ -94,6 +94,9 @@ export {
 export {
   ExerciseViewSchema,
   InputKindSchema,
+  LockInAnsweredSchema,
+  LockInOfferSchema,
+  LockInViewSchema,
   MISTAKES_UPDATED_EVENT,
   MistakeDetailSchema,
   MistakeGroupsSchema,

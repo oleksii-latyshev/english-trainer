@@ -114,7 +114,7 @@ The page after Finish. Screen: [`screens/wrap-up`](src/screens/wrap-up/flow.md).
 | Feature | ID | What it does | Flow |
 | :--- | :---: | :--- | :--- |
 | Session summary | F9 | Numbers, the still-checking line and Take for the words of the Debrief, with undo | [wrap-up](src/features/wrap-up/flow.md) |
-| Debrief | F5 | One card per answer: the better version with changed words marked, why, Fix / Better / Missing word, up to five words to take per session, Hear it and Say it again | [coaching-note](src/features/coaching-note/flow.md) |
+| Debrief | F5 | One card per answer: the better version with changed words marked, why, Fix / Better / Missing word, up to five words to take per session, Hear it and Say it again; the summary offers Lock it in | [coaching-note](src/features/coaching-note/flow.md) |
 
 ## Mistakes
 
@@ -126,6 +126,7 @@ Recurring mistakes grouped by rule, with lessons and practice. Screens:
 | :--- | :---: | :--- | :--- |
 | Mistake library | M1 | Rule groups, the mistake card with its lesson, and the rule card | [mistake-library](src/features/mistake-library/flow.md) |
 | Practice run | M1 | Up to six exercises, one per mistake, planned and checked in Rust | [mistake-run](src/features/mistake-run/flow.md) |
+| Lock it in | F5 | After the Debrief, four rounds (Choose, Fill the gap, Write it, Say it) on the conversation's main mistakes, with a cheat sheet and a summary; screen [`screens/lock-in`](src/screens/lock-in/flow.md) | [mistake-run](src/features/mistake-run/flow.md) |
 | Say it better | — | Earlier answers said again from memory, then compared with the version to keep | [say-better](src/features/say-better/flow.md) |
 
 ## Progress

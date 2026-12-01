@@ -1,0 +1,282 @@
+use super::LockInService;
+use crate::conversation::SessionStore;
+use crate::mistakes::domain::ladder::next_local_day_start;
+use crate::mistakes::domain::lock_in_view::{LockInAnswered, LockInPhase, LockInView};
+use crate::mistakes::domain::practice::InputKind;
+use crate::mistakes::domain::rules::RuleKey;
+use crate::mistakes::error::MistakesError;
+use crate::mistakes::infra::SessionMistakeStore;
+use crate::mistakes::ports::{LessonOutcome, LessonStore, LockInStore};
+use crate::mistakes::test_support::*;
+use std::sync::Arc;
+
+struct Fixture {
+    sessions: SessionStore,
+    store: SessionMistakeStore,
+    notifier: Arc<CountingNotifier>,
+    service: LockInService,
+    seeded: Seeded,
+}
+
+fn fixture() -> Fixture {
+    let sessions = SessionStore::default();
+    let store = SessionMistakeStore::new(sessions.clone());
+    let notifier = Arc::new(CountingNotifier::default());
+    let service = LockInService::new(
+        Arc::new(store.clone()),
+        notifier.clone(),
+        Arc::new(FixedClock::at(NOW + 10_000)),
+    );
+    let seeded = seed_session(&sessions, "Where were you?");
+    Fixture {
+        sessions,
+        store,
+        notifier,
+        service,
+        seeded,
+    }
+}
+
+impl Fixture {
+    fn session(&self) -> u64 {
+        u64::try_from(self.seeded.session_id).unwrap()
+    }
+
+    fn mistake(&mut self, said: &str, corrected: &str, rule: Option<RuleKey>) -> u64 {
+        let id = add_mistake(
+            &self.sessions,
+            &mut self.seeded,
+            said,
+            corrected,
+            "Where were you?",
+        );
+        if let Some(rule) = rule {
+            let outcome = LessonOutcome {
+                lessons: vec![(id, ready_lesson(rule))],
+                ..LessonOutcome::default()
+            };
+            self.store.save(&outcome, NOW).unwrap();
+        }
+        id
+    }
+
+    fn set(&self, id: u64, sql: &str) {
+        self.sessions
+            .with_connection(|connection| {
+                connection.execute(
+                    &format!("UPDATE mistakes SET {sql} WHERE id = ?1"),
+                    [i64::try_from(id).unwrap()],
+                )
+            })
+            .unwrap();
+    }
+
+    fn ladder(&self, id: u64) -> i64 {
+        single(
+            &self.sessions,
+            "SELECT ladder_step FROM mistakes WHERE id = ?1",
+            id,
+        )
+    }
+
+    fn next_review(&self, id: u64) -> i64 {
+        single(
+            &self.sessions,
+            "SELECT next_review_at FROM mistakes WHERE id = ?1",
+            id,
+        )
+    }
+
+    fn answer(&self, view: &LockInView, text: &str) -> Result<LockInAnswered, MistakesError> {
+        self.service.answer(view.lock_in_id, text, InputKind::Typed)
+    }
+}
+
+const WRONG: &str = "completely different words";
+
+fn card_of(view: &LockInView) -> (u8, u64, bool) {
+    let card = view.card.as_ref().unwrap();
+    (card.round, card.mistake_id, card.is_retry)
+}
+
+#[test]
+fn the_offer_lists_the_open_mistakes_of_this_conversation_only() {
+    let mut f = fixture();
+    assert_eq!(f.service.offer(f.session()).unwrap(), None);
+    let open = f.mistake(
+        "I go there",
+        "I went there",
+        Some(RuleKey::PastSimpleVsPresentPerfect),
+    );
+    let fixed = f.mistake("a b", "a c", None);
+    f.set(fixed, "fixed_at = 5");
+    let archived = f.mistake("c d", "c e", None);
+    f.set(archived, "status = 'archived'");
+    let other = seed_session(&f.sessions, "Other?");
+    let mut other_seed = Seeded {
+        session_id: other.session_id,
+        next_sequence: 1,
+    };
+    add_mistake(&f.sessions, &mut other_seed, "x y", "x z", "Other?");
+
+    let offer = f.service.offer(f.session()).unwrap().unwrap();
+    assert_eq!(offer.phase, LockInPhase::NotStarted);
+    assert_eq!(offer.mistakes.len(), 1);
+    assert_eq!(offer.mistakes[0].mistake_id, open);
+    assert_eq!(offer.minutes, 1);
+    assert_eq!(offer.sheets.len(), 1);
+}
+
+#[test]
+fn starting_creates_one_lock_in_and_reopening_resumes_it() {
+    let mut f = fixture();
+    f.mistake("I go there", "I went there", None);
+    let first = f.service.start(f.session()).unwrap();
+    assert_eq!(
+        card_of(&first),
+        (1, first.card.as_ref().unwrap().mistake_id, false)
+    );
+    assert!(!first.finished);
+    f.mistake("she go home", "she goes home", None);
+    let again = f.service.start(f.session()).unwrap();
+    assert_eq!(again.lock_in_id, first.lock_in_id);
+    let record = f.store.lock_in(first.lock_in_id).unwrap().unwrap();
+    assert_eq!(record.items.len(), 1);
+    assert_eq!(f.notifier.0.lock().unwrap().len(), 1);
+}
+
+#[test]
+fn starting_without_open_mistakes_is_refused() {
+    let f = fixture();
+    assert!(matches!(
+        f.service.start(f.session()),
+        Err(MistakesError::NothingToPractice)
+    ));
+}
+
+#[test]
+fn a_miss_comes_back_once_at_the_end_of_its_round_and_resuming_keeps_the_progress() {
+    let mut f = fixture();
+    let first = f.mistake("I go there", "I went there", None);
+    let second = f.mistake("she go home", "she goes home", None);
+    let view = f.service.start(f.session()).unwrap();
+    let a = f.answer(&view, "I went there").unwrap();
+    assert!(a.result.passed && !a.result.retry_queued);
+    assert_eq!(a.result.note, "Right.");
+    assert_eq!(card_of(&a.view), (1, second, false));
+    let b = f.answer(&a.view, WRONG).unwrap();
+    assert!(!b.result.passed && b.result.retry_queued);
+    assert_eq!(b.result.keep, "she goes home");
+    assert_eq!(card_of(&b.view), (1, second, true));
+    assert_eq!((b.view.position, b.view.round_total), (3, 3));
+
+    let offer = f.service.offer(f.session()).unwrap().unwrap();
+    assert_eq!(
+        (offer.phase, offer.round),
+        (LockInPhase::InProgress, Some(1))
+    );
+    let resumed = f.service.start(f.session()).unwrap();
+    assert_eq!(card_of(&resumed), (1, second, true));
+
+    let retry = f.answer(&resumed, "she goes home").unwrap();
+    assert!(retry.result.passed && retry.result.is_retry);
+    assert_eq!(retry.result.note, "That matches the version to keep.");
+    assert_eq!(card_of(&retry.view), (2, first, false));
+    assert_eq!(f.ladder(second), 1);
+}
+
+#[test]
+fn an_empty_answer_is_rejected_and_nothing_is_saved() {
+    let mut f = fixture();
+    f.mistake("I go there", "I went there", None);
+    let view = f.service.start(f.session()).unwrap();
+    assert!(matches!(
+        f.answer(&view, "   "),
+        Err(MistakesError::Rejected(_))
+    ));
+    assert_eq!(card_of(&f.service.start(f.session()).unwrap()).0, 1);
+}
+
+fn run_to_the_end(
+    f: &Fixture,
+    mut view: LockInView,
+    right: impl Fn(u8, u64) -> bool,
+) -> LockInView {
+    let mut guard = 0;
+    while let Some(card) = view.card.clone() {
+        let record = f.store.lock_in(view.lock_in_id).unwrap().unwrap();
+        let item = record
+            .items
+            .iter()
+            .find(|item| item.mistake_id == card.mistake_id)
+            .unwrap();
+        let text = if right(card.round, card.mistake_id) && !card.is_retry {
+            item.corrected.clone()
+        } else {
+            WRONG.to_string()
+        };
+        view = f.answer(&view, &text).unwrap().view;
+        guard += 1;
+        assert!(guard < 60);
+    }
+    view
+}
+
+#[test]
+fn finishing_moves_each_mistake_up_by_its_first_try_passes_and_makes_it_due_tomorrow() {
+    let mut f = fixture();
+    let perfect = f.mistake("I go there", "I went there", None);
+    let early = f.mistake("she go home", "she goes home", None);
+    let high = f.mistake("he do it", "he does it", None);
+    let fixed = f.mistake("they is here", "they are here", None);
+    f.set(high, "ladder_step = 3");
+    f.set(fixed, "fixed_at = 7");
+    f.set(fixed, "next_review_at = 99");
+    let view = f.service.start(f.session()).unwrap();
+    let summary = run_to_the_end(&f, view, |round, id| {
+        id == perfect || (id == early && round <= 2)
+    });
+    assert!(summary.finished);
+    assert!(summary.card.is_none());
+    let items = summary.summary.unwrap();
+    let step_of = |id: u64| items.iter().find(|item| item.mistake_id == id).unwrap();
+    assert_eq!(step_of(perfect).first_try, [true; 4]);
+    assert_eq!(step_of(early).first_try, [true, true, false, false]);
+    assert_eq!(f.ladder(perfect), 4);
+    assert_eq!(f.ladder(early), 2);
+    assert_eq!(f.ladder(high), 3);
+    assert_eq!(f.ladder(fixed), 1);
+    let offset = f.store.local_offset_ms(NOW + 10_000).unwrap();
+    let tomorrow = next_local_day_start(NOW + 10_000, offset);
+    for id in [perfect, early, high] {
+        assert_eq!(f.next_review(id), tomorrow);
+    }
+    assert_eq!(f.next_review(fixed), 99);
+    assert_eq!(step_of(perfect).step, 4);
+    assert!(f.notifier.0.lock().unwrap().len() >= 2);
+}
+
+#[test]
+fn a_finished_lock_in_is_done_in_the_offer_and_takes_no_more_answers() {
+    let mut f = fixture();
+    f.mistake("I go there", "I went there", None);
+    let view = f.service.start(f.session()).unwrap();
+    let summary = run_to_the_end(&f, view, |_, _| true);
+    let offer = f.service.offer(f.session()).unwrap().unwrap();
+    assert_eq!(offer.phase, LockInPhase::Done);
+    assert!(matches!(
+        f.answer(&summary, "I went there"),
+        Err(MistakesError::LockInFinished)
+    ));
+    let reopened = f.service.start(f.session()).unwrap();
+    assert!(reopened.finished && reopened.summary.is_some());
+}
+
+#[test]
+fn an_unknown_lock_in_is_not_found() {
+    let f = fixture();
+    assert!(matches!(
+        f.service.answer(99, "x", InputKind::Typed),
+        Err(MistakesError::LockInNotFound(99))
+    ));
+}

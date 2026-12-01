@@ -82,6 +82,7 @@ export function AppShell() {
   const isFocusedPage =
     currentPath === '/summary' ||
     currentPath.startsWith('/conversations/') ||
+    currentPath.startsWith('/lock-in/') ||
     currentPath === FIRST_RUN_PATH;
 
   return (

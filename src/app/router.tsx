@@ -7,6 +7,7 @@ import {
 import { ConversationRoute, ConversationsRoute } from '@/app/routes/conversations';
 import { FirstRunRoute } from '@/app/routes/first-run';
 import { GrowthRoute } from '@/app/routes/growth';
+import { LockInRoute } from '@/app/routes/lock-in';
 import { MemoryRoute } from '@/app/routes/memory';
 import { MemoryReviewRoute } from '@/app/routes/memory/review';
 import {
@@ -59,6 +60,12 @@ const mistakeRunRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/mistakes/practice/$runId',
   component: MistakeRunRoute,
+});
+
+const lockInRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/lock-in/$sessionId',
+  component: LockInRoute,
 });
 
 const sayBetterRoute = createRoute({
@@ -139,6 +146,7 @@ const routeTree = rootRoute.addChildren([
   mistakesRoute,
   mistakeCardRoute,
   mistakeRunRoute,
+  lockInRoute,
   sayBetterRoute,
   memoryRoute,
   memoryReviewRoute,
