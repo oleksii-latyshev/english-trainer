@@ -313,7 +313,7 @@ Seeing a better version once does not make it stick; saying it again from memory
 - The wording is calm: "You said it. This one comes back in 3 days.", "Not all of it yet. This one
   comes back tomorrow.", "You said it twice. This one is yours now."
 
-### 9.5 Retell 4/3/2
+### 9.6 Retell 4/3/2
 
 A fluency drill, not a conversation. The Start screen has a **Retell 4/3/2** card; it opens its own
 screen. Eva gives one prompt and says the rule in one line: the same story, in 4, then 3, then 2

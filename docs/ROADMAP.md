@@ -51,13 +51,11 @@ The learner chose to batch the physical-Mac checks for F3–F13 and V1 into one 
 
 ## In progress
 
-- **Migration and redesign, one pass** — each screen is rebuilt in the target architecture and the
-  glass design together; plan, order and issues: [engineering/MIGRATION.md](engineering/MIGRATION.md)
-  §3. Work items live in GitHub issues (milestones *MVP*, *Architecture migration*, *After MVP*).
+Work items live in GitHub issues (milestones *MVP* and *After MVP*).
 
 ## Designed, not built
 
-Approved in the glass design canvas ([DESIGN](DESIGN.md)); each has an issue in the migration plan.
+Approved in the glass design canvas ([DESIGN](DESIGN.md)); each has a GitHub issue.
 
 - **Talk details** (screen and turn loop, #74) — the canvas boards Main, TalkThinking, TalkError and
   TalkLight were not reachable while the screen was built, so it follows [DESIGN](DESIGN.md) and the
@@ -65,25 +63,28 @@ Approved in the glass design canvas ([DESIGN](DESIGN.md)); each has an issue in 
   switch in the flow strip under Eva), the chat fading over Eva's lower half, and the exact spacing
   of the stage.
 
+## Built after the MVP
+
+- **Interview packs** — a Mock interview card on the Start screen (HR, behavioural or technical). Rust builds a plan of six questions from a local bank (varied by day, role and stack filled in from the profile) and saves it with the session. Eva acts as the interviewer: one acknowledgement, at most one follow-up when an answer is thin, then the next planned question; Talk shows "Question 3 of 6"; after the last answer Eva closes and the usual wrap-up follows. Behavioural answers get a STAR check (missing Situation, Task, Action or Result) in the Debrief. Open: more questions per bank and packs for other roles.
+- **Progress view** — a Progress entry in the sidebar with the last eight weeks from local data: mistakes per 100 words with the rule that eased and the one that keeps coming back (each with a real wording), saved words used on the learner's own, everyday-word rates, minutes spoken and answer length. Weeks without a conversation are gaps. The rule that eased shows a Before / After pair of the learner's own answers when a later correct one exists (a coached answer Eva steered toward the rule, else a spoken practice attempt), else the earliest wording with its more natural form. Open: nothing.
+- **Windows build** — an unsigned NSIS installer from the `windows-installer` workflow (Gemini,
+  Claude Code native install, whisper on Vulkan with CPU fallback, natural voice as a download). Open: code signing.
+- **4/3/2 retelling drill** — a Retell 4/3/2 card on the Start screen opens `/retell`; three hands-free rounds of 4, 3 and 2 minutes on a local prompt (Another prompt or your own), a local result card (words per minute, long pauses per minute, fillers per 100 words, round 1 content kept in round 3) and an optional Review round 3 that opens its Debrief. Pauses come from the microphone level, since local Whisper returns no word timestamps. Prompts come from the learner's own data (short answers of the last 14 days, then the profile, then the fixed list) and show their source. Open: an Eva prompt from the conversation provider.
+
 ## After the MVP
 
 Ordered by expected value; start only with real usage data.
 
 1. **Avatar** — 2D Eva animated by real audio, later 3D with lip-sync driven by the natural voice's
    PCM; experimental own character (Rive/Lottie, ten states, fallback to Eva) in Settings › Eva.
-2. **Interview packs** — built: a Mock interview card on the Start screen (HR, behavioural or technical). Rust builds a plan of six questions from a local bank (varied by day, role and stack filled in from the profile) and saves it with the session. Eva acts as the interviewer: one acknowledgement, at most one follow-up when an answer is thin, then the next planned question; Talk shows "Question 3 of 6"; after the last answer Eva closes and the usual wrap-up follows. Behavioural answers get a STAR check (missing Situation, Task, Action or Result) in the Debrief. Open: more questions per bank and packs for other roles.
-3. **Progress view** — built: a Progress entry in the sidebar with the last eight weeks from local data: mistakes per 100 words with the rule that eased and the one that keeps coming back (each with a real wording), saved words used on the learner's own, everyday-word rates, minutes spoken and answer length. Weeks without a conversation are gaps. The rule that eased shows a Before / After pair of the learner's own answers when a later correct one exists (a coached answer Eva steered toward the rule, else a spoken practice attempt), else the earliest wording with its more natural form. Open: nothing.
-4. **Eva check-ins, menu-bar quick practice and widgets** — opt-in floating panel with one
+2. **Eva check-ins, menu-bar quick practice and widgets** — opt-in floating panel with one
    spontaneous question (30–90 s answer), frequency and quiet hours, never over full-screen apps or
    Focus, no guilt mechanics.
-5. **Eva grows further** — a **garden** where a plant in full bloom moves and Eva starts a new
+3. **Eva grows further** — a **garden** where a plant in full bloom moves and Eva starts a new
    seed, **unlockable** leaf and bloom colours, leaves that **light up** at the moment of sunshine,
    and drops from quick questions asked in the menu bar.
-6. **Windows build** — built: an unsigned NSIS installer from the `windows-installer` workflow (Gemini,
-   Claude Code native install, whisper on Vulkan with CPU fallback, natural voice as a download). Open: code signing.
-7. **4/3/2 retelling drill** — built: a Retell 4/3/2 card on the Start screen opens `/retell`; three hands-free rounds of 4, 3 and 2 minutes on a local prompt (Another prompt or your own), a local result card (words per minute, long pauses per minute, fillers per 100 words, round 1 content kept in round 3) and an optional Review round 3 that opens its Debrief. Pauses come from the microphone level, since local Whisper returns no word timestamps. Prompts come from the learner's own data (short answers of the last 14 days, then the profile, then the fixed list) and show their source. Open: an Eva prompt from the conversation provider.
-8. **Pronunciation** — shadowing feedback, later phoneme-level scoring as a separate pipeline.
-9. **"Rephrased" evidence** — a Memory tag for when the learner avoided the target wording on
+4. **Pronunciation** — shadowing feedback, later phoneme-level scoring as a separate pipeline.
+5. **"Rephrased" evidence** — a Memory tag for when the learner avoided the target wording on
    purpose. It needs a new outcome from the usage review, so it follows the With help tag.
 
 ## Decisions
@@ -92,7 +93,7 @@ Ordered by expected value; start only with real usage data.
 | :--- | :--- |
 | Practice language | English only. One exception: on-demand translation of a selected word or short phrase into the native language (F13), on device. |
 | Conversation provider | Gemini API (default, free tier) and Apple Foundation Models (on-device fallback), both streaming behind one trait. Default chosen by measured time to first spoken word. |
-| Background AI | Coaching (batches of ≤ 5 answers), wrap-up, review material and rescue run through `agy` pinned to Gemini Flash models; the Gemini API free quota is reserved for conversation and the F6 planner. `agy` never runs on the real-time path. |
+| Background AI | Coaching (batches of ≤ 5 answers), wrap-up, review material and rescue run through the Claude Code CLI (`claude`) on Sonnet; legacy `agy` only when Claude Code is missing. The Gemini API free quota is reserved for conversation and the F6 planner. Background AI never runs on the real-time path. |
 | Speech | Local Whisper (`small.en` when installed). Local natural voice (Supertonic 3) with macOS system voices as fallback; it came before the avatar at the learner's request. |
 | Gemini key | Pasted in Settings, encrypted file bound to this Mac (no Keychain prompt); `ENG_TRAINER_GEMINI_API_KEY` for development. Free-tier data use is stated next to the field. |
 | Usage-review / mastery streak | Frozen: kept working, not extended. Exception (owner, 2026-11-27): it runs after the session on answers 1, 2 and those after a steered question (TR §9.2). |

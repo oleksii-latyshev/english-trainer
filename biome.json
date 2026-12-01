@@ -210,10 +210,6 @@
                     "message": "shared/ is the bottom layer and imports nothing above it."
                   },
                   {
-                    "group": ["@/lib/**", "@/components/**", "@/routes/**", "@/context/**"],
-                    "message": "New layers never import legacy folders; migrate the code first (docs/engineering/MIGRATION.md)."
-                  },
-                  {
                     "group": ["@tauri-apps/api/core"],
                     "message": "Only core/ipc calls invoke(); use the Ipc service (EFFECT.md §2)."
                   }
@@ -243,10 +239,6 @@
                       "@/features"
                     ],
                     "message": "core/ never imports app/, screens/ or features/."
-                  },
-                  {
-                    "group": ["@/lib/**", "@/components/**", "@/routes/**", "@/context/**"],
-                    "message": "New layers never import legacy folders; migrate the code first (docs/engineering/MIGRATION.md)."
                   },
                   {
                     "group": ["@tauri-apps/api/core"],
@@ -284,10 +276,6 @@
                     "message": "core/ never imports app/, screens/ or features/."
                   },
                   {
-                    "group": ["@/lib/**", "@/components/**", "@/routes/**", "@/context/**"],
-                    "message": "New layers never import legacy folders; migrate the code first (docs/engineering/MIGRATION.md)."
-                  },
-                  {
                     "group": ["@/shared/*/*/**"],
                     "message": "Import the public API (`@/features/x`, `@/core/x`, `@/shared/ui/x`), not a deep path."
                   }
@@ -319,10 +307,6 @@
                     "message": "A feature imports only core/ and shared/ (its own files relatively); screens compose features."
                   },
                   {
-                    "group": ["@/lib/**", "@/components/**", "@/routes/**", "@/context/**"],
-                    "message": "New layers never import legacy folders; migrate the code first (docs/engineering/MIGRATION.md)."
-                  },
-                  {
                     "group": ["@tauri-apps/api/core"],
                     "message": "Only core/ipc calls invoke(); use the Ipc service (EFFECT.md §2)."
                   },
@@ -349,10 +333,6 @@
                   {
                     "group": ["@/app/**", "@/screens/**", "@/app", "@/screens"],
                     "message": "A screen never imports app/ or another screen."
-                  },
-                  {
-                    "group": ["@/lib/**", "@/components/**", "@/routes/**", "@/context/**"],
-                    "message": "New layers never import legacy folders; migrate the code first (docs/engineering/MIGRATION.md)."
                   },
                   {
                     "group": ["@tauri-apps/api/core"],

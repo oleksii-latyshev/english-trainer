@@ -7,7 +7,7 @@ app icon, components. It supersedes the earlier violet canvas and the HTML proto
 
 Every element of the canvas is either built or listed in [ROADMAP](ROADMAP.md); none is dropped
 silently. Light boards exist for Talk and Start; the other screens follow their tokens. Not yet designed: the
-"Your own character" card. Which boards each migration step builds: [MIGRATION.md](engineering/MIGRATION.md) §3.
+"Your own character" card.
 
 ## Principles
 

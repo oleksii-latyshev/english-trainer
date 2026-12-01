@@ -9,10 +9,8 @@ This file is the short normative form; the reasoning and examples are in `docs/e
 - [`EFFECT.md`](docs/engineering/EFFECT.md) — services, errors, schemas, atoms, streams, tests
 - [`BACKEND.md`](docs/engineering/BACKEND.md) — Rust contexts, layers, errors, ts-rs
 - [`TESTING.md`](docs/engineering/TESTING.md) — unit, behaviour, property and E2E (POM + fixtures) patterns
-- [`MIGRATION.md`](docs/engineering/MIGRATION.md) — how legacy code moves to the target shape
 
-The bar: a reviewer signs off without a follow-up conversation. Legacy folders (listed in
-`biome.json`) are being migrated; new code follows this file.
+The bar: a reviewer signs off without a follow-up conversation.
 
 ## Principles
 

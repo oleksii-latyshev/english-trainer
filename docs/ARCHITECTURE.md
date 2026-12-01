@@ -40,8 +40,7 @@ How the running system is shaped. Numbers, limits and error codes live in
 - React/TypeScript owns UI, audio capture and playback controls. Rust owns sessions, providers,
   persistence, metrics and learning decisions. IPC is typed (TR §10).
 - Routes: `/` (home), `/conversation` (the one Talk screen), `/memory`, `/settings`, `/summary`.
-- Frontend layers, state and migration rules: [engineering/FRONTEND.md](engineering/FRONTEND.md) and
-  [engineering/MIGRATION.md](engineering/MIGRATION.md). Backend conventions:
+- Frontend layers and state: [engineering/FRONTEND.md](engineering/FRONTEND.md). Backend conventions:
   [engineering/BACKEND.md](engineering/BACKEND.md).
 - UI lifecycle states (capture, practice) are discriminated unions.
 

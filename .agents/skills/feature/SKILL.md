@@ -1,6 +1,6 @@
 ---
 name: feature
-description: Create a new frontend feature slice or migrate a legacy slice into features/, core/, shared/ or screens/ in English Trainer. Use before adding a folder under src/features, moving legacy code, or adding a new Tauri command with its UI.
+description: Create a new frontend feature slice in features/, core/, shared/ or screens/ in English Trainer. Use before adding a folder under src/features or adding a new Tauri command with its UI.
 ---
 
 # Feature slice
@@ -34,12 +34,6 @@ Open it first and mirror its shape; read `docs/engineering/FRONTEND.md` §2 only
    (FRONTEND.md §2). Write it before the code when the flow is new; it is the plan.
 
 No comments anywhere: when a line needs explaining, extract a named function or constant.
-
-## Migrating a legacy slice
-
-Follow `docs/engineering/MIGRATION.md` §2: move, delete the old files, switch consumers to the public
-API, remove the paths from the legacy list in `biome.json`. No behaviour, copy or style changes in the
-same commit.
 
 ## Check
 

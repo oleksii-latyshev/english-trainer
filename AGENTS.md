@@ -1,15 +1,29 @@
 # English Trainer agent guide
 
-## Read first
+This file is the only agent instruction file: Claude Code, Codex and other agents load it directly.
+There is deliberately no `CLAUDE.md`; while one exists, Claude Code reads it instead of this file.
+Global workflow (architect and implementer, sessions, tokens) lives in the owner's `~/.claude`.
 
-- `docs/PRODUCT_SPEC.md` — learning behaviour; `docs/ROADMAP.md` — current priority;
-  `docs/ARCHITECTURE.md` — runtime boundaries; `docs/TECHNICAL_REQUIREMENTS.md` — contracts.
-- `CODE_REQUIREMENTS.md` — how code is written (normative). Before writing frontend code read
-  `docs/engineering/FRONTEND.md` and `docs/engineering/EFFECT.md`; before Rust code,
-  `docs/engineering/BACKEND.md`; before moving legacy code, `docs/engineering/MIGRATION.md`.
-- The reference implementation of every pattern is the pilot slice: `src/features/gemini-key`,
-  `src/core/ipc`, `src/core/runtime`, `src-tauri/src/gemini_key`, `src-tauri/src/core`. Copy its
-  shape rather than the legacy code next to it.
+## Where to look
+
+The docs are large (~34k words). Open the section that answers the question — list headings with
+`grep -n '^#' <file>`, then read that range — and start from the matching skill in `.agents/skills/`.
+Never read a doc end to end "for context".
+
+| Question | Source |
+| --- | --- |
+| How should the learner experience behave? | `docs/PRODUCT_SPEC.md` |
+| What is the current priority? | `docs/ROADMAP.md` |
+| Runtime boundaries, processes, providers | `docs/ARCHITECTURE.md` |
+| Contracts: IPC, storage, latency budgets | `docs/TECHNICAL_REQUIREMENTS.md` |
+| How code is written (normative) | `CODE_REQUIREMENTS.md` |
+| Frontend / Effect / Rust / tests | `docs/engineering/FRONTEND.md`, `EFFECT.md`, `BACKEND.md`, `TESTING.md` |
+| How it looks | `docs/DESIGN.md` |
+| What is built and how one feature flows | `FEATURES.md` → the feature's `flow.md` |
+
+The reference implementation of every pattern is the pilot slice: `src/features/gemini-key`,
+`src/core/ipc`, `src/core/runtime`, `src-tauri/src/gemini_key`, `src-tauri/src/core`. Copy its
+shape.
 
 ## Product invariants
 
@@ -28,9 +42,6 @@
 
 ## Working in the code
 
-- The codebase is mid-migration. Legacy folders are listed in `biome.json`; new code never goes
-  there and never imports them. When a task touches a legacy slice, either work within it or
-  migrate the whole slice per `MIGRATION.md` §2 — never half-move it.
 - Everything is English. Code is self-describing with no comments; SOLID, KISS, DRY of knowledge
   (CODE_REQUIREMENTS › Principles). Every feature has a `flow.md` sequence diagram.
 - Basic UI controls come from our kit in `src/shared/ui/`; if one is missing, create it there on Base UI
@@ -48,14 +59,44 @@
 - Task recipes live in `.agents/skills/` (`task`, `feature`, `ui-component`, `effect`, `e2e`, `writing`, `dod`); use the one
   that matches the task.
 
+## Rules and what enforces them
+
+Rules a tool enforces need no rereading: run the tool and follow its error message. Judgment is
+needed only for the rows marked *review*, which the `dod` skill checks. When the owner corrects the
+same mistake twice, move it up this table with `/correct` (global skill) and add or update its row.
+
+| Rule | Enforced by |
+| --- | --- |
+| Layers go down; features never import each other; public `index.ts` only; only `core/ipc` calls `invoke()` | Biome `noRestrictedImports` (`bun run check`) |
+| No import cycles, no `any`, no enums, no default exports, no non-null `!`, no floating promises, `type` over `interface`, `kebab-case` files, exhaustive `switch` | Biome (`bun run check`) |
+| No comments; every feature has a `flow.md` with a `sequenceDiagram`; no `.css` besides `src/app/styles.css`; no HeroUI | `bun run check:conventions` |
+| No unused files, exports or dependencies | `bun run check:knip` |
+| Effect APIs used correctly | `bun run check:effect` |
+| IPC bindings regenerated and committed with the Rust type | `scripts/check-rust.sh` (stale-bindings check) |
+| No `unwrap`, `expect` or `panic` in Rust | Clippy `deny` in `src-tauri/Cargo.toml` |
+| All of the above before commit | Lefthook `pre-commit`, CI |
+| Errors typed end to end, no swallowed `Result`, no `throw` | *review* (`dod`) |
+| The conversation never waits for coaching, help or wrap-up | *review* (`dod`), e2e for flows |
+| No raw audio kept, no key or transcript in logs | *review* (`dod`) |
+| `flow.md` matches the changed flow; controls from `src/shared/ui` | *review* (`dod`) |
+
+## Claude Code
+
+- Project skills are in `.agents/skills`; `.claude/skills` links to it.
+- A PostToolUse hook runs `biome check --write` on every edited TS/JSON/CSS file; do not run a separate
+  format pass, and re-read a file only if a later edit fails to match.
+- Dev server for the browser pane: the `web` entry in `.claude/launch.json` (`:1420`, `bun run dev:web`),
+  started with `preview_start`, never through Bash. Tauri commands are unavailable there; e2e fakes
+  them. The real app (`bun run dev`) is for the owner's manual checks.
+
 ## Done
 
 - Work follows the issue → PR loop in `CONTRIBUTING.md` (`task` skill): one issue, one linked branch,
   one PR, squash merge after CI is green. Nothing is pushed to `main` directly.
 - A roadmap feature is not accepted because code exists; acceptance is checked in the built app on
   a physical Mac, and the PR says what was checked by hand.
-- Run the checks relevant to the change (`bun run verify` runs all of them). Report what was
-  verified automatically and what by hand.
+- While iterating run one targeted check (`bun test <path>`, `bunx biome check <path>`); run
+  `bun run verify` once at the end. Report what was verified automatically and what by hand.
 
 ## Codebase Memory
 
