@@ -1,7 +1,11 @@
-use crate::say_better::domain::schedule::{day_start_ms, local_day};
+use crate::say_better::domain::rehearsal::{
+    card_of as rehearsal_card_of, is_known_pass, pick_for_session, pick_recent, LAST_PASS,
+    RECENT_DAYS,
+};
+use crate::say_better::domain::schedule::{day_start_ms, local_day, DAY_MS};
 use crate::say_better::domain::selection::{due_count, is_pass, pick, Candidate};
 use crate::say_better::domain::view::{
-    SayBetterCard, SayBetterOverview, SayBetterResult, SayBetterRun,
+    RehearsalResult, RehearsalRun, SayBetterCard, SayBetterOverview, SayBetterResult, SayBetterRun,
 };
 use crate::say_better::error::SayBetterError;
 use crate::say_better::ports::{Clock, ReviewStore};
@@ -80,6 +84,64 @@ impl SayBetterService {
             left_queue: review.is_done,
             comes_back_in_days: (!review.is_done)
                 .then(|| u32::try_from((review.due_day - today.day).max(1)).unwrap_or(u32::MAX)),
+            comparison,
+        })
+    }
+
+    pub fn start_rehearsal(&self, session_id: Option<u64>) -> Result<RehearsalRun, SayBetterError> {
+        let picked = match session_id {
+            Some(session_id) => pick_for_session(self.store.session_candidates(session_id)?),
+            None => {
+                let today = self.today()?;
+                let since_ms = today.starts_at_ms - RECENT_DAYS * DAY_MS;
+                pick_recent(self.store.candidates_since(since_ms)?, today.day)
+            }
+        };
+        Ok(RehearsalRun {
+            cards: picked.into_iter().map(rehearsal_card_of).collect(),
+        })
+    }
+
+    pub fn answer_rehearsal(
+        &self,
+        session_id: u64,
+        sequence: usize,
+        pass: u8,
+        transcript: &str,
+        peeked: bool,
+    ) -> Result<RehearsalResult, SayBetterError> {
+        if !is_known_pass(pass) {
+            return Err(SayBetterError::UnknownPass);
+        }
+        let transcript = transcript.trim();
+        if transcript.is_empty() || transcript.chars().count() > MAX_ANSWER_CHARS {
+            return Err(SayBetterError::InvalidAnswer);
+        }
+        let candidate = self
+            .store
+            .any_candidate(session_id, sequence)?
+            .filter(Candidate::is_checkable)
+            .ok_or(SayBetterError::NotRehearsable)?;
+        let comparison = candidate.compare(transcript);
+        let passed = is_pass(&comparison);
+        let counts_as_recall = pass == LAST_PASS && !peeked && passed;
+        let comes_back_in_days = if counts_as_recall {
+            let today = self.today()?;
+            let review = if candidate.is_due(today.day) {
+                let advanced = candidate.review(today.day).after(true, today.day);
+                self.store.save(session_id, sequence, &advanced)?;
+                advanced
+            } else {
+                candidate.review(today.day)
+            };
+            (!review.is_done)
+                .then(|| u32::try_from((review.due_day - today.day).max(1)).unwrap_or(u32::MAX))
+        } else {
+            None
+        };
+        Ok(RehearsalResult {
+            passed,
+            comes_back_in_days,
             comparison,
         })
     }

@@ -11,6 +11,7 @@ export class LockInPage {
   readonly next: Locator;
   readonly hearIt: Locator;
   readonly done: Locator;
+  readonly rehearseAnswers: Locator;
   readonly summary: Locator;
   readonly right: Locator;
   readonly notQuite: Locator;
@@ -28,6 +29,7 @@ export class LockInPage {
     this.next = page.getByRole('button', { name: 'Next', exact: true });
     this.hearIt = page.getByRole('button', { name: 'Hear it' });
     this.done = page.getByRole('button', { name: 'Done', exact: true });
+    this.rehearseAnswers = page.getByRole('button', { name: 'Rehearse answers' });
     this.summary = page.getByRole('region', { name: 'Lock it in summary' });
     this.right = page.getByText('Right.', { exact: true });
     this.notQuite = page.getByText('Not quite — here is the version to keep.');

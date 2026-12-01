@@ -15,6 +15,10 @@ pub enum SayBetterError {
     NotDue,
     #[error("the answer is empty or too long")]
     InvalidAnswer,
+    #[error("that answer cannot be rehearsed")]
+    NotRehearsable,
+    #[error("unknown rehearsal pass")]
+    UnknownPass,
 }
 
 impl SayBetterError {
@@ -45,6 +49,13 @@ impl From<SayBetterError> for IpcError {
             ),
             SayBetterError::InvalidAnswer => {
                 Self::new(IpcErrorCode::InvalidRequest, "Say your answer first.")
+            }
+            SayBetterError::NotRehearsable => Self::new(
+                IpcErrorCode::InvalidRequest,
+                "That answer cannot be rehearsed.",
+            ),
+            SayBetterError::UnknownPass => {
+                Self::new(IpcErrorCode::InvalidRequest, "That pass does not exist.")
             }
         }
     }

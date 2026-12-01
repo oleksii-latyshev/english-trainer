@@ -8,6 +8,7 @@ import { MemoryPage } from '../pages/memory-page';
 import { MistakeRunPage } from '../pages/mistake-run-page';
 import { MistakesPage } from '../pages/mistakes-page';
 import { ProgressPage } from '../pages/progress-page';
+import { RehearsePage } from '../pages/rehearse-page';
 import { RetellPage } from '../pages/retell-page';
 import { ReviewPage } from '../pages/review-page';
 import { SayBetterPage } from '../pages/say-better-page';
@@ -31,6 +32,7 @@ type Fixtures = {
   mistakeRun: MistakeRunPage;
   lockIn: LockInPage;
   retell: RetellPage;
+  rehearse: RehearsePage;
   sayBetter: SayBetterPage;
   review: ReviewPage;
   settings: SettingsPage;
@@ -76,6 +78,9 @@ export const test = base.extend<Fixtures>({
   },
   lockIn: async ({ page }, use) => {
     await use(new LockInPage(page));
+  },
+  rehearse: async ({ page }, use) => {
+    await use(new RehearsePage(page));
   },
   retell: async ({ page }, use) => {
     await use(new RetellPage(page));

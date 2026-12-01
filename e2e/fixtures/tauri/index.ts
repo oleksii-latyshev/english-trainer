@@ -16,6 +16,7 @@ import { PersonalProfileBackend } from './personal-profile';
 import { PlannerBackend } from './planner';
 import { PlatformBackend } from './platform';
 import { ProgressBackend } from './progress';
+import { RehearseBackend } from './rehearse';
 import { RescueBackend } from './rescue';
 import { RetellBackend } from './retell';
 import { ReviewBackend } from './review-backend';
@@ -37,6 +38,7 @@ export class FakeBackend {
   readonly mistakeRun: MistakeRunBackend;
   readonly lockIn: LockInBackend;
   readonly sayBetter: SayBetterBackend;
+  readonly rehearse: RehearseBackend;
   readonly activity: SpeakingActivityBackend;
   readonly growth: EvaGrowthBackend;
   readonly progress: ProgressBackend;
@@ -69,6 +71,7 @@ export class FakeBackend {
     this.mistakeRun = new MistakeRunBackend(page);
     this.lockIn = new LockInBackend(page);
     this.sayBetter = new SayBetterBackend(page);
+    this.rehearse = new RehearseBackend(page);
     this.activity = new SpeakingActivityBackend(page);
     this.growth = new EvaGrowthBackend(page);
     this.progress = new ProgressBackend(page);
@@ -125,6 +128,7 @@ export class FakeBackend {
     await this.wrapup.install();
     await this.coaching.install();
     await this.lockIn.install();
+    await this.rehearse.install();
     await this.spokenRecall.install();
     await this.streaming.install();
     await this.rescue.install();

@@ -1,6 +1,7 @@
 import { Navigate, useNavigate, useParams, useRouter } from '@tanstack/react-router';
 import { ConversationsScreen } from '@/screens/conversations';
 import { WrapUpScreen } from '@/screens/wrap-up';
+import { rehearseLocation } from '../rehearse';
 import { lockInLocation } from '../wrap-up/lock-in-location';
 import { usePractiseRule } from '../wrap-up/use-practise-rule';
 
@@ -30,6 +31,7 @@ export function ConversationRoute() {
       onLeave={() => router.history.back()}
       onLockIn={(lockInSessionId) => void navigate(lockInLocation(lockInSessionId))}
       onPractiseRule={practise.onPractiseRule}
+      onRehearse={(rehearseSessionId) => void navigate(rehearseLocation(rehearseSessionId))}
       sessionId={id}
     />
   );

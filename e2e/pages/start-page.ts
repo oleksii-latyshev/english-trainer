@@ -16,6 +16,7 @@ export class StartPage {
   readonly usualMistakes: Locator;
   readonly recentConversations: Locator;
   readonly mockInterview: Locator;
+  readonly rehearse: Locator;
   private readonly continueButton: Locator;
 
   constructor(private readonly page: Page) {
@@ -33,6 +34,7 @@ export class StartPage {
     this.usualMistakes = page.getByRole('region', { name: 'Your usual mistakes' });
     this.recentConversations = page.getByRole('region', { name: 'Recent conversations' });
     this.mockInterview = page.getByRole('region', { name: 'Mock interview' });
+    this.rehearse = page.getByRole('region', { name: 'Rehearse', exact: true });
     this.topicField = page.getByLabel('What would you like to talk about?');
     this.continueButton = page.getByRole('button', { name: 'Continue', exact: true });
   }

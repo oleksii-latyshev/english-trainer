@@ -17,6 +17,7 @@ import {
   SayBetterRoute,
 } from '@/app/routes/mistakes';
 import { ProgressRoute } from '@/app/routes/progress';
+import { RehearseRoute } from '@/app/routes/rehearse';
 import { RetellRoute } from '@/app/routes/retell';
 import { SettingsEvaRoute, SettingsRoute } from '@/app/routes/settings';
 import { TalkRoute } from '@/app/routes/talk';
@@ -25,6 +26,7 @@ import { WrapUpRoute } from '@/app/routes/wrap-up';
 import { FIRST_RUN_PATH } from '@/core/first-run';
 import { GROWTH_PATH } from '@/screens/growth';
 import { PROGRESS_PATH } from '@/screens/progress';
+import { REHEARSE_PATH } from '@/screens/rehearse';
 import { RETELL_PATH } from '@/screens/retell';
 import { AppShell } from './shell/app-shell';
 
@@ -66,6 +68,18 @@ const lockInRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/lock-in/$sessionId',
   component: LockInRoute,
+});
+
+const rehearseRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: REHEARSE_PATH,
+  component: RehearseRoute,
+});
+
+const rehearseSessionRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: `${REHEARSE_PATH}/$sessionId`,
+  component: RehearseRoute,
 });
 
 const sayBetterRoute = createRoute({
@@ -147,6 +161,8 @@ const routeTree = rootRoute.addChildren([
   mistakeCardRoute,
   mistakeRunRoute,
   lockInRoute,
+  rehearseRoute,
+  rehearseSessionRoute,
   sayBetterRoute,
   memoryRoute,
   memoryReviewRoute,

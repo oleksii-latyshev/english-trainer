@@ -350,6 +350,8 @@ pub fn run() {
             say_better::commands::get_say_better_overview,
             say_better::commands::start_say_better_run,
             say_better::commands::answer_say_better_card,
+            say_better::commands::start_rehearsal,
+            say_better::commands::answer_rehearsal,
             ai_settings::commands::save_ai_settings,
             ai_settings::commands::prewarm_conversation_provider,
             gemini_key::commands::get_gemini_key_status,

@@ -126,6 +126,8 @@ export {
   ReviewMaterialsSchema,
 } from './schemas/review';
 export {
+  RehearsalResultSchema,
+  RehearsalRunSchema,
   SayBetterOverviewSchema,
   SayBetterResultSchema,
   SayBetterRunSchema,

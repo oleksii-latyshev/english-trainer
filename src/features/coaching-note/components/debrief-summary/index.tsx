@@ -20,6 +20,7 @@ type Props = {
   isStartingRun: boolean;
   onPractiseRule: (ruleKey: RuleKey) => void;
   onLockIn: (sessionId: number) => void;
+  onRehearse: (sessionId: number) => void;
   isTaken: (word: DebriefWord) => boolean;
 };
 
@@ -95,6 +96,7 @@ export function DebriefSummary({
   isStartingRun,
   onPractiseRule,
   onLockIn,
+  onRehearse,
   isTaken,
 }: Props) {
   const taken = words.filter(isTaken);
@@ -107,7 +109,13 @@ export function DebriefSummary({
       className="border-line bg-surface flex flex-col gap-3 rounded-2xl border px-4.5 py-3.5"
     >
       {offer ? (
-        <LockInOffer offer={offer} onLockIn={onLockIn} taken={taken} words={words} />
+        <LockInOffer
+          offer={offer}
+          onLockIn={onLockIn}
+          onRehearse={onRehearse}
+          taken={taken}
+          words={words}
+        />
       ) : (
         <SummaryWords isRich={false} taken={taken} title="Words you took" words={words} />
       )}
