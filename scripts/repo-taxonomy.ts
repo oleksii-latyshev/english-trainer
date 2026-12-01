@@ -51,7 +51,10 @@ const MILESTONES: Milestone[] = [
     title: 'MVP',
     description: 'Built features waiting for the physical-Mac check, and fixes found in it',
   },
-  { title: 'Architecture migration', description: 'docs/engineering/MIGRATION.md steps' },
+  {
+    title: 'Architecture migration',
+    description: 'Rebuild in the target architecture and glass design',
+  },
   { title: 'After MVP', description: 'ROADMAP: After the MVP' },
 ];
 

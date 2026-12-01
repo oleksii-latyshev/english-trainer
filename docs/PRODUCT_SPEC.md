@@ -13,14 +13,14 @@ few remembered phrases.
 
 ## 2. User and problem
 
-- Reads and listens to English daily without difficulty; written English is stronger than speech.
+- A non-native speaker who reads and listens to English without difficulty; written English is
+  stronger than speech.
 - Speaking is barely trained. The learner knows *what* to say but struggles to connect ideas into
   a structured spoken answer in real time.
-- Typical blockers: long pause before answering, translating from Russian, a missing word in the
-  middle of a sentence, weak connectors, repeating the same sentence patterns, technical vocabulary
-  that is known passively but not produced.
-- Work context is software development; work and technical topics matter, and job interviews are a
-  later specialisation.
+- Typical blockers: long pause before answering, translating from the native language, a missing
+  word in the middle of a sentence, weak connectors, repeating the same sentence patterns, technical
+  vocabulary that is known passively but not produced.
+- Works in software; work and technical topics matter, and job interviews are a specialisation.
 
 The level is treated as a trend (roughly B1 → B2), never as a certified CEFR result.
 
@@ -86,7 +86,7 @@ mistakes continue into the existing spoken Memory review.
 ### 4.2 Translate a word
 
 On demand, the learner can select one English word in Talk, the wrap-up review or Memory
-and request its translation into the native language chosen in Settings (Russian by default).
+and request its translation into the native language chosen in Settings (ROADMAP › Decisions has the default).
 The original text stays in English. A keyboard word field offers the same lookup. Translation
 runs through macOS Translation; a short English explanation uses local Apple Intelligence.
 If the explanation is unavailable, the translation remains visible with a recovery message.
@@ -313,7 +313,7 @@ Seeing a better version once does not make it stick; saying it again from memory
 - The wording is calm: "You said it. This one comes back in 3 days.", "Not all of it yet. This one
   comes back tomorrow.", "You said it twice. This one is yours now."
 
-### 9.5 Retell 4/3/2
+### 9.6 Retell 4/3/2
 
 A fluency drill, not a conversation. The Start screen has a **Retell 4/3/2** card; it opens its own
 screen. Eva gives one prompt and says the rule in one line: the same story, in 4, then 3, then 2

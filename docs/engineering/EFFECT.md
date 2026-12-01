@@ -207,7 +207,7 @@ Rules:
 - Parametrised state uses `Atom.family((id) => …)`.
 - Atoms that must survive unmounting (the active practice session) use `Atom.keepAlive`; everything
   else is released when no component reads it.
-- Preferences that are also read by code outside React (the legacy Talk and microphone modules) are
+- Preferences that are also read by code outside React (the Talk turn loop and microphone capture) are
   read from the shared registry: `main.tsx` provides `appRegistry` from `@/core/runtime` through
   `RegistryContext`, and the slice exports a reader (`readConversationFlow()`) that mounts and reads
   the same atom. Never keep a second copy of a preference.
@@ -232,9 +232,9 @@ const replyDeltas = (sessionId: number) =>
 ```
 
 A `Stream` can back an atom directly (`runtime.atom(stream)`); React re-renders on each element.
-This replaces the `let isCurrent = true` / `useRef` cancellation flags in the legacy hooks.
+It replaces `let isCurrent = true` / `useRef` cancellation flags.
 
-A session that legacy code drives imperatively (`append`, `finish`, `cancel`) is a `runtime.fn`
+A session that code drives imperatively (`append`, `finish`, `cancel`) is a `runtime.fn`
 whose Effect owns the whole session: callers write their input into a plain atom (a log with a
 stream id), the Effect reads it with `get.stream(atom)`, and `Atom.Interrupt` or starting the next
 session closes the Effect's scope, which stops audio and drops late results

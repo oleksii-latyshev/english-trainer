@@ -177,13 +177,6 @@ export function findRustComments(source: string): CommentHit[] {
   return hits;
 }
 
-export function listLegacyFeatures(biomeConfig: string): string[] {
-  const names = [...biomeConfig.matchAll(/"!src\/features\/([^/*"]+)\/\*\*"/g)].map(
-    (match) => match[1] ?? '',
-  );
-  return [...new Set(names)];
-}
-
 export function hasSequenceDiagram(markdown: string): boolean {
   const blocks = [...markdown.matchAll(/```mermaid\n([\s\S]*?)```/g)];
   return blocks.some((block) => /^\s*sequenceDiagram\b/m.test(block[1] ?? ''));
@@ -205,14 +198,11 @@ function directoriesIn(directory: string): string[] {
     .map((entry) => entry.name);
 }
 
-function newStructureFeatures(root: string): string[] {
-  const legacy = listLegacyFeatures(readFileSync(join(root, 'biome.json'), 'utf8'));
-  return directoriesIn(join(root, 'src', 'features')).filter((name) => !legacy.includes(name));
-}
-
 function newStructureFiles(root: string, extensions: readonly string[]): string[] {
   const layerDirs = LAYER_DIRS.map((name) => join(root, 'src', name));
-  const featureDirs = newStructureFeatures(root).map((name) => join(root, 'src', 'features', name));
+  const featureDirs = directoriesIn(join(root, 'src', 'features')).map((name) =>
+    join(root, 'src', 'features', name),
+  );
   return [...layerDirs, ...featureDirs, join(root, 'e2e')]
     .flatMap((directory) => filesUnder(directory, extensions))
     .filter((file) => !relative(root, file).startsWith(GENERATED_BINDINGS_DIR));
@@ -237,7 +227,7 @@ function commentViolations(root: string, files: string[], find: (file: string) =
 }
 
 function flowViolations(root: string): Violation[] {
-  return newStructureFeatures(root).flatMap((name) => {
+  return directoriesIn(join(root, 'src', 'features')).flatMap((name) => {
     const flowFile = join(root, 'src', 'features', name, 'flow.md');
     const location = relative(root, flowFile);
     if (!existsSync(flowFile)) return [{ location, message: 'feature has no flow.md' }];

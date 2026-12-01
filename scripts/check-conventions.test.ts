@@ -10,7 +10,6 @@ import {
   hasSequenceDiagram,
   importsLegacyUiLibrary,
   isGlobalStylesheet,
-  listLegacyFeatures,
 } from './check-conventions';
 
 it('finds line, block and JSDoc comments in TypeScript', () => {
@@ -71,12 +70,6 @@ it('ignores comment markers inside Rust strings, raw strings and chars', () => {
   ].join('\n');
   const hits = findRustComments(source);
   expect(hits.map((hit) => hit.line)).toEqual([5]);
-});
-
-it('reads legacy feature names from negated biome patterns', () => {
-  const config =
-    '{"includes":["src/features/**","!src/features/coach/**","!src/features/coach/**"]}';
-  expect(listLegacyFeatures(config)).toEqual(['coach']);
 });
 
 it('requires a mermaid block containing sequenceDiagram', () => {
@@ -142,7 +135,7 @@ it('reports stray .css files and HeroUI imports in the new structure', () => {
   );
 });
 
-it('rejects HeroUI imports anywhere in src, including legacy features and stylesheets', () => {
+it('rejects HeroUI imports anywhere in src, including stylesheets', () => {
   withProject(
     {
       'src/features/old/View.tsx': "import { Button } from '@heroui/react';",

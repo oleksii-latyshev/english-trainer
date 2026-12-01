@@ -11,7 +11,7 @@ open or merge a PR).
 1. Reuse the current issue and its branch. Otherwise write the four sections (Goal, Acceptance
    criteria, Constraints touched, Out of scope) to a file and run
    `gh issue create --title "<type(scope): subject>" --body-file <file> --label "type:…,area:…,priority:…,size:…" --milestone "<milestone>"`.
-2. `gh issue develop <N> --base main --checkout` (in a git worktree when the owner has work on `main`).
+2. `gh issue develop <N> --base main --checkout` (in a git worktree when `main` has uncommitted work).
 3. Implement; run the narrowest useful checks while editing.
 4. Push and open a draft PR early: `gh pr create --base main --draft --title "<issue title>" --body-file <file>`
    with `Closes #N`, What, Why, Verification.

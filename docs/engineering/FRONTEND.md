@@ -1,8 +1,7 @@
 # Frontend architecture
 
 How `src/` is organised. The normative short form is in
-[`CODE_REQUIREMENTS.md`](../../CODE_REQUIREMENTS.md); Effect patterns are in [`EFFECT.md`](EFFECT.md);
-how legacy code moves into this shape is in [`MIGRATION.md`](MIGRATION.md).
+[`CODE_REQUIREMENTS.md`](../../CODE_REQUIREMENTS.md); Effect patterns are in [`EFFECT.md`](EFFECT.md).
 
 ## 1. Layers
 

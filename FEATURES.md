@@ -20,6 +20,7 @@ mindmap
       Say it again today
       Your usual mistakes
       Speaking activity
+      Recent conversations
       Continue
     Talk
       Streaming conversation
@@ -33,6 +34,12 @@ mindmap
     Wrap-up
       Session summary
       Debrief
+    Mistakes
+      Lessons by rule
+      Practice run
+      Say it better
+    Progress
+      Eight weeks
     Memory
       Practice cards
       Spoken review
@@ -81,6 +88,7 @@ Screen: [`screens/talk-start`](src/screens/talk-start/flow.md).
 | Retell 4/3/2 | — | One story told in 4, 3 and 2 minutes, with a local result card of pace, pauses, fillers and kept content | [retell-drill](src/features/retell-drill/flow.md) |
 | Mock interview | — | HR, behavioural or technical interview of six planned questions with at most one follow-up each, "Question N of 6", a closing line, and a STAR check on behavioural answers | [mock-interview](src/features/mock-interview/flow.md) |
 | Speaking activity | — | A 26-week grid and "This week" minutes, from local sessions only | [speaking-activity](src/features/speaking-activity/flow.md) |
+| Recent conversations | F9 | The last five finished conversations and a list of all of them; a row reopens its wrap-up and Debrief ([`screens/conversations`](src/screens/conversations/flow.md)) | [conversation-history](src/features/conversation-history/flow.md) |
 | Continue | — | Resumes a conversation that is still open, also after a restart | [session-resume](src/features/session-resume/flow.md) |
 
 ## Talk
@@ -107,6 +115,27 @@ The page after Finish. Screen: [`screens/wrap-up`](src/screens/wrap-up/flow.md).
 | :--- | :---: | :--- | :--- |
 | Session summary | F9 | Numbers, the still-checking line and Take for the words of the Debrief, with undo | [wrap-up](src/features/wrap-up/flow.md) |
 | Debrief | F5 | One card per answer: the better version with changed words marked, why, Fix / Better / Missing word, up to five words to take per session, Hear it and Say it again | [coaching-note](src/features/coaching-note/flow.md) |
+
+## Mistakes
+
+Recurring mistakes grouped by rule, with lessons and practice. Screens:
+[`screens/mistakes`](src/screens/mistakes/flow.md), [`screens/mistake-run`](src/screens/mistake-run/flow.md),
+[`screens/say-better`](src/screens/say-better/flow.md).
+
+| Feature | ID | What it does | Flow |
+| :--- | :---: | :--- | :--- |
+| Mistake library | M1 | Rule groups, the mistake card with its lesson, and the rule card | [mistake-library](src/features/mistake-library/flow.md) |
+| Practice run | M1 | Up to six exercises, one per mistake, planned and checked in Rust | [mistake-run](src/features/mistake-run/flow.md) |
+| Say it better | — | Earlier answers said again from memory, then compared with the version to keep | [say-better](src/features/say-better/flow.md) |
+
+## Progress
+
+The last eight weeks compared, counted in Rust from local sessions. Screen:
+[`screens/progress`](src/screens/progress/flow.md).
+
+| Feature | ID | What it does | Flow |
+| :--- | :---: | :--- | :--- |
+| Progress | — | Mistakes per 100 words, the rule that eased and the one that keeps coming back, saved words used, minutes spoken | [progress](src/features/progress/flow.md) |
 
 ## Memory
 
@@ -148,7 +177,7 @@ Screen: [`screens/settings`](src/screens/settings/flow.md).
 | Translation | F13 | Native language and preparing the language pair | [translation-settings](src/features/translation-settings/flow.md) · [core](src/core/translation-settings/flow.md) |
 | Appearance | — | System, Light or Dark | [appearance](src/features/appearance/flow.md) |
 | Privacy | — | What stays on the Mac, keeping raw audio, deleting recordings | [privacy](src/features/privacy/flow.md) |
-| Setup details | — | What the app found for Whisper, `agy` and the database; run setup again | [setup-details](src/features/setup-details/flow.md) |
+| Setup details | — | What the app found for Whisper, `claude` and the database; run setup again | [setup-details](src/features/setup-details/flow.md) |
 
 ## First run
 
