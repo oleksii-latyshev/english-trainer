@@ -24,6 +24,7 @@ type Props = {
   renderTake: (word: DebriefWord) => ReactNode;
   isStartingRun: boolean;
   onPractiseRule: (ruleKey: RuleKey) => void;
+  onLockIn: (sessionId: number) => void;
 };
 
 const CONVERSATION_FAILED_MESSAGE = 'Could not load your conversation.';
@@ -35,6 +36,7 @@ function Walk({
   renderTake,
   isStartingRun,
   onPractiseRule,
+  onLockIn,
 }: Props & { conversation: ReviewedConversation }) {
   const [step, setStep] = useAtom(debriefStepAtom(sessionId));
   const cards = debriefCards(conversation);
@@ -74,7 +76,9 @@ function Walk({
           habits={conversation.habits}
           isStartingRun={isStartingRun}
           isTaken={isTaken}
+          onLockIn={onLockIn}
           onPractiseRule={onPractiseRule}
+          sessionId={sessionId}
           wins={conversation.debrief_wins}
           words={conversation.debrief_words}
         />

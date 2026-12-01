@@ -4,7 +4,6 @@ import { useContext } from 'react';
 import { createPlayback } from '@/core/speech';
 import { Button } from '@/shared/ui/button';
 import { Notice } from '@/shared/ui/notice';
-import { exerciseKey } from '../../helpers/exercise-key';
 import {
   cancelSpoken,
   retrySpokenTranscription,
@@ -12,11 +11,10 @@ import {
   startSpoken,
   stopSpoken,
 } from '../../model/spoken';
-import type { SpokenView } from '../../types';
+import type { SpokenTarget, SpokenView } from '../../types';
 
 type Props = {
-  runId: number;
-  position: number;
+  target: SpokenTarget;
   question: string;
   blockedReason: string | null;
   isSaving: boolean;
@@ -51,9 +49,9 @@ function Status({ view }: { view: SpokenView }) {
   ) : null;
 }
 
-export function SpokenAnswer({ runId, position, question, blockedReason, isSaving }: Props) {
+export function SpokenAnswer({ target, question, blockedReason, isSaving }: Props) {
   const registry = useContext(RegistryContext);
-  const view = useAtomValue(spokenViewAtom(exerciseKey(runId, position)));
+  const view = useAtomValue(spokenViewAtom(target.key));
   const isRecording = view.tag === 'requesting' || view.tag === 'recording';
   const isWorking = isRecording || view.tag === 'transcribing' || view.tag === 'saving';
 
@@ -76,7 +74,7 @@ export function SpokenAnswer({ runId, position, question, blockedReason, isSavin
         ) : (
           <Button
             disabled={blockedReason !== null || view.tag === 'busy' || isWorking || isSaving}
-            onClick={() => startSpoken(registry, { runId, position })}
+            onClick={() => startSpoken(registry, target)}
             tone="primary"
           >
             <Mic aria-hidden="true" />

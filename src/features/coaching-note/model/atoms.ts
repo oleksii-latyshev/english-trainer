@@ -11,6 +11,8 @@ import { runtime } from './runtime';
 
 const COMPARE_FAILED = 'Could not compare this attempt. Please retry.';
 
+export const lockInDismissedAtom = Atom.family((_sessionId: number) => Atom.make(false));
+
 export const conversationAtom = Atom.family((sessionId: number) =>
   runtime
     .atom(Effect.flatMap(CoachingNoteService, (service) => service.readConversation(sessionId)))

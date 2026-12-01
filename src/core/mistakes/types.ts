@@ -3,6 +3,9 @@ import type {
   InputKindSchema,
   IpcDecodeError,
   IpcError,
+  LockInAnsweredSchema,
+  LockInOfferSchema,
+  LockInViewSchema,
   MistakeDetailSchema,
   MistakeGroupsSchema,
   RuleCardViewSchema,
@@ -28,6 +31,18 @@ export type RunView = typeof RunViewSchema.Type;
 export type ExerciseView = typeof ExerciseViewSchema.Type;
 
 export type ExerciseResult = NonNullable<ExerciseView['result']>;
+
+export type LockInOffer = typeof LockInOfferSchema.Type;
+
+export type LockInView = typeof LockInViewSchema.Type;
+
+export type LockInCard = NonNullable<LockInView['card']>;
+
+export type LockInSummaryItem = NonNullable<LockInView['summary']>[number];
+
+export type LockInAnswered = typeof LockInAnsweredSchema.Type;
+
+export type LockInResult = LockInAnswered['result'];
 
 export type InputKind = typeof InputKindSchema.Type;
 

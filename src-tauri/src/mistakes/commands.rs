@@ -1,7 +1,8 @@
+use super::domain::lock_in_view::{LockInAnswered, LockInOffer, LockInView};
 use super::domain::practice::{ExerciseView, InputKind, RunKind, RunView};
 use super::domain::rules::RuleKey;
 use super::domain::view::{MistakeDetail, MistakeGroups, RuleCardView};
-use super::{MistakesService, PracticeService};
+use super::{LockInService, MistakesService, PracticeService};
 use crate::core::IpcError;
 
 #[tauri::command]
@@ -169,5 +170,43 @@ pub async fn finish_mistake_run(
     tauri::async_runtime::spawn_blocking(move || service.finish(run_id))
         .await
         .map_err(IpcError::task_failed("Could not finish the practice."))?
+        .map_err(IpcError::from)
+}
+
+#[tauri::command]
+pub async fn get_lock_in(
+    service: tauri::State<'_, LockInService>,
+    session_id: u64,
+) -> Result<Option<LockInOffer>, IpcError> {
+    let service = service.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || service.offer(session_id))
+        .await
+        .map_err(IpcError::task_failed("Could not read the lock-in."))?
+        .map_err(IpcError::from)
+}
+
+#[tauri::command]
+pub async fn start_lock_in(
+    service: tauri::State<'_, LockInService>,
+    session_id: u64,
+) -> Result<LockInView, IpcError> {
+    let service = service.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || service.start(session_id))
+        .await
+        .map_err(IpcError::task_failed("Could not start the lock-in."))?
+        .map_err(IpcError::from)
+}
+
+#[tauri::command]
+pub async fn answer_lock_in(
+    service: tauri::State<'_, LockInService>,
+    lock_in_id: u64,
+    answer: String,
+    input: InputKind,
+) -> Result<LockInAnswered, IpcError> {
+    let service = service.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || service.answer(lock_in_id, &answer, input))
+        .await
+        .map_err(IpcError::task_failed("Could not save your answer."))?
         .map_err(IpcError::from)
 }

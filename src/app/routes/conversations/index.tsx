@@ -1,6 +1,7 @@
 import { Navigate, useNavigate, useParams, useRouter } from '@tanstack/react-router';
 import { ConversationsScreen } from '@/screens/conversations';
 import { WrapUpScreen } from '@/screens/wrap-up';
+import { lockInLocation } from '../wrap-up/lock-in-location';
 import { usePractiseRule } from '../wrap-up/use-practise-rule';
 
 export function ConversationsRoute() {
@@ -18,6 +19,7 @@ export function ConversationsRoute() {
 
 export function ConversationRoute() {
   const router = useRouter();
+  const navigate = useNavigate();
   const { sessionId } = useParams({ from: '/conversations/$sessionId' });
   const practise = usePractiseRule();
   const id = Number(sessionId);
@@ -26,6 +28,7 @@ export function ConversationRoute() {
     <WrapUpScreen
       isStartingRun={practise.isStartingRun}
       onLeave={() => router.history.back()}
+      onLockIn={(lockInSessionId) => void navigate(lockInLocation(lockInSessionId))}
       onPractiseRule={practise.onPractiseRule}
       sessionId={id}
     />

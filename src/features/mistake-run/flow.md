@@ -122,3 +122,52 @@ sequenceDiagram
     Run-->>UI: summary
     UI->>Rust: finish_mistake_run (finishEffectAtom, once)
 ```
+
+## Lock it in
+
+The same feature runs Lock it in (PRODUCT_SPEC §7.1) for one conversation: four rounds on its main
+mistakes, planned and checked in Rust (`get_lock_in`, `start_lock_in`, `answer_lock_in`). The
+screen `screens/lock-in` mounts `LockInRun` for `/lock-in/:sessionId`. Opening it calls
+`start_lock_in`, which creates the lock-in or resumes it at the next card, so Finish later and
+Continue need no client state. `lockInRunAtom` holds the current view and, after an answer, the
+card with its result until Next. The inputs are the ones of the Mistakes run (`ChooseAnswer`,
+`GapAnswer`, `FixAnswer`, `SpokenAnswer`); `SpokenAnswer` hands the local transcript back through
+`onTranscript`, so both runs share the recording path of `core/answer-capture`. The offer in the
+Debrief (`features/coaching-note`) reads the same data through `lockInOfferAtom`; leaving the run
+refreshes it so the Debrief shows Continue or the done line at once.
+
+```mermaid
+sequenceDiagram
+    actor Learner
+    participant Run as LockInRun
+    participant Load as lockInLoadAtom
+    participant State as lockInRunAtom
+    participant Service as MistakesService
+    participant Rust as lock-in commands
+    participant Offer as lockInOfferAtom
+
+    Learner->>Run: Lock it in or Continue on the Debrief
+    Run->>Load: mount
+    Load->>Service: startLockIn(sessionId)
+    Service->>Rust: start_lock_in
+    Rust-->>State: card of the next round, or the summary
+    Run-->>Learner: header with the round bar, card
+    Learner->>Run: pick, type, write or say the answer
+    Run->>Service: answerLockIn(lockInId, answer, input)
+    Service->>Rust: answer_lock_in, checked locally
+    Rust-->>State: result and the next card
+    Run-->>Learner: Right. or Not quite, version to keep, Hear it, reason
+    alt first try missed
+        Run-->>Learner: comes back once more at the end of the round
+    end
+    Learner->>Run: Next
+    alt a card is left
+        Run-->>Learner: next card
+    else last answer saved
+        Rust-->>Run: summary, ladder steps already moved
+        Run-->>Learner: Locked in, dots, Done
+    end
+    Learner->>Run: Finish later or Done
+    Run->>Offer: refresh
+    Run->>Learner: back to the Debrief
+```

@@ -16,9 +16,10 @@ words taken. A taken word the usage review saw the learner use on their own in t
 "✓ Used on your own: <phrase>" under the answer, and the summary lists those words too
 (`debrief_wins`, read from Rust; With help never appears). Below them "Your habits" lists the
 plain words Rust counted across recent conversations (`habits`, at most three) as
-"very 3.4 → 1.2 per 100 words"; the block is absent while Rust sends none. Last, "Rule to practise" shows the rule Rust picked
+"very 3.4 → 1.2 per 100 words"; the block is absent while Rust sends none. Last, when the conversation has no open mistake to lock in, "Rule to practise" shows the rule Rust picked
 (`focus_rule`: title, one-line summary, "3 times in this conversation · 5 open", a "Came back" chip) with Practise this
-rule, which calls `onPractiseRule(rule_key)` from the wrap-up screen; the block is absent when Rust sends none. A pending, paused or failed answer shows the same status line and retry as
+rule, which calls `onPractiseRule(rule_key)` from the wrap-up screen; the block is absent when Rust sends none.
+With open mistakes the summary opens with the Lock it in offer instead (below) and has no Practise this rule. A pending, paused or failed answer shows the same status line and retry as
 `AnswerReview`.
 
 ```mermaid
@@ -187,3 +188,41 @@ and every button is disabled while another capture (a Talk answer, a retelling r
 microphone.
 `sayAgainActiveAtom` lets the route lock the turn composer while the write-then-speak review stage
 is open. A comparison lasts for the life of the screen; Rust also saves it (`attempt_comparisons`).
+
+## Lock it in offer on the summary
+
+`DebriefSummary` reads `lockInOfferAtom(sessionId)` (`get_lock_in`, in `core/mistakes`). When Rust
+returns an offer it shows "Now make it stick.", the three-step path, the card "Lock in today's
+mistakes" with a preview per chosen mistake, **Lock it in** (**Continue** once started) and **Not
+now**, and beside it the cheat sheet per rule and "Words to remember" with the taken words, their
+example and Hear it. **Lock it in** calls `onLockIn(sessionId)` from the wrap-up screen, which opens
+`/lock-in/:sessionId`; **Not now** only folds the card for this visit. When the lock-in is done the
+card is a done line and the path moves to step 2. While the offer is loading the Rule to practise
+block waits; with no offer, or a failed read, the summary is the one described above.
+
+```mermaid
+sequenceDiagram
+    actor Learner
+    participant Summary as DebriefSummary
+    participant Offer as lockInOfferAtom
+    participant Rust as get_lock_in
+    participant Screen as wrap-up screen
+
+    Summary->>Offer: read for the session
+    Offer->>Rust: get_lock_in(sessionId)
+    alt open mistakes
+        Rust-->>Summary: previews, cheat sheet, phase, round, minutes
+        Summary-->>Learner: path, card, cheat sheet, words to remember
+        alt Lock it in or Continue
+            Learner->>Summary: press
+            Summary->>Screen: onLockIn(sessionId)
+        else Not now
+            Learner->>Summary: press
+            Summary-->>Learner: the mistakes stay in the Mistakes queue
+        end
+    else none
+        Rust-->>Summary: null
+        Summary-->>Learner: words taken, Rule to practise
+    end
+    Note over Offer: mistakes-updated refreshes it while coaching lands
+```

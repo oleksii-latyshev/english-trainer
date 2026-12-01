@@ -874,3 +874,27 @@ fn version_thirty_two_archives_mistakes_older_than_two_weeks_and_closes_open_run
     drop(db);
     let _ = std::fs::remove_file(path);
 }
+
+#[test]
+fn version_thirty_three_adds_the_lock_in_tables_to_a_version_thirty_two_database() {
+    let path = test_database_path();
+    let db = SessionDatabase::open(&path).unwrap();
+    db.connection
+        .execute_batch(
+            "DROP TABLE lock_in_attempts; DROP TABLE lock_ins; PRAGMA user_version = 32;",
+        )
+        .unwrap();
+    drop(db);
+    let db = SessionDatabase::open(&path).unwrap();
+    let tables: i64 = db
+        .connection
+        .query_row(
+            "SELECT COUNT(*) FROM sqlite_master WHERE name IN ('lock_ins', 'lock_in_attempts')",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(tables, 2);
+    drop(db);
+    let _ = std::fs::remove_file(path);
+}

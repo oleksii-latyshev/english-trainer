@@ -1,10 +1,13 @@
-import { Context, Effect, Layer, Stream } from 'effect';
+import { Context, Effect, Layer, Schema, Stream } from 'effect';
 import {
   ExerciseViewSchema,
   Ipc,
   IpcEvents,
   invokeCommand,
   invokeUnitCommand,
+  LockInAnsweredSchema,
+  LockInOfferSchema,
+  LockInViewSchema,
   MISTAKES_UPDATED_EVENT,
   MistakeDetailSchema,
   MistakeGroupsSchema,
@@ -15,6 +18,9 @@ import {
 import type {
   ExerciseView,
   InputKind,
+  LockInAnswered,
+  LockInOffer,
+  LockInView,
   MistakeDetail,
   MistakeGroups,
   MistakesFailure,
@@ -52,6 +58,13 @@ type MistakesServiceShape = {
   readonly check: (runId: number, position: number) => Effect.Effect<ExerciseView, MistakesFailure>;
   readonly retryCheck: (attemptId: number) => Effect.Effect<void, MistakesFailure>;
   readonly finish: (runId: number) => Effect.Effect<RunView, MistakesFailure>;
+  readonly lockIn: (sessionId: number) => Effect.Effect<LockInOffer | null, MistakesFailure>;
+  readonly startLockIn: (sessionId: number) => Effect.Effect<LockInView, MistakesFailure>;
+  readonly answerLockIn: (
+    lockInId: number,
+    answer: string,
+    input: InputKind,
+  ) => Effect.Effect<LockInAnswered, MistakesFailure>;
   readonly updates: Stream.Stream<void>;
 };
 
@@ -83,6 +96,12 @@ export class MistakesService extends Context.Service<MistakesService, MistakesSe
           invokeCommand(ipc, 'check_mistake_answer', ExerciseViewSchema, { runId, position }),
         retryCheck: (attemptId) => invokeUnitCommand(ipc, 'retry_mistake_check', { attemptId }),
         finish: (runId) => invokeCommand(ipc, 'finish_mistake_run', RunViewSchema, { runId }),
+        lockIn: (sessionId) =>
+          invokeCommand(ipc, 'get_lock_in', Schema.NullOr(LockInOfferSchema), { sessionId }),
+        startLockIn: (sessionId) =>
+          invokeCommand(ipc, 'start_lock_in', LockInViewSchema, { sessionId }),
+        answerLockIn: (lockInId, answer, input) =>
+          invokeCommand(ipc, 'answer_lock_in', LockInAnsweredSchema, { lockInId, answer, input }),
         updates: events
           .listen(MISTAKES_UPDATED_EVENT, MistakesUpdatedSchema)
           .pipe(Stream.map(() => undefined)),

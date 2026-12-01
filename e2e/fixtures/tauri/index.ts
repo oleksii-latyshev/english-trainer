@@ -7,6 +7,7 @@ import type { IpcCall } from './harness';
 import { HistoryBackend } from './history';
 import { InterviewBackend } from './interview';
 import { LiveReviewBackend } from './live-review';
+import { LockInBackend } from './lock-in';
 import { MemoryBackend } from './memory';
 import { MistakeRunBackend } from './mistake-run';
 import { MistakesBackend } from './mistakes';
@@ -34,6 +35,7 @@ export class FakeBackend {
   readonly memory: MemoryBackend;
   readonly mistakes: MistakesBackend;
   readonly mistakeRun: MistakeRunBackend;
+  readonly lockIn: LockInBackend;
   readonly sayBetter: SayBetterBackend;
   readonly activity: SpeakingActivityBackend;
   readonly growth: EvaGrowthBackend;
@@ -65,6 +67,7 @@ export class FakeBackend {
     this.memory = new MemoryBackend(page);
     this.mistakes = new MistakesBackend(page);
     this.mistakeRun = new MistakeRunBackend(page);
+    this.lockIn = new LockInBackend(page);
     this.sayBetter = new SayBetterBackend(page);
     this.activity = new SpeakingActivityBackend(page);
     this.growth = new EvaGrowthBackend(page);
@@ -121,6 +124,7 @@ export class FakeBackend {
     await this.history.install();
     await this.wrapup.install();
     await this.coaching.install();
+    await this.lockIn.install();
     await this.spokenRecall.install();
     await this.streaming.install();
     await this.rescue.install();

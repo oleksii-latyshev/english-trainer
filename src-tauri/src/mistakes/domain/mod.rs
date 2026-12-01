@@ -2,6 +2,8 @@ pub mod answer;
 pub mod check_prompt;
 pub mod ladder;
 pub mod lesson;
+pub mod lock_in;
+pub mod lock_in_view;
 pub mod practice;
 pub mod prompt;
 pub mod rules;

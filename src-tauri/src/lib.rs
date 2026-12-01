@@ -147,6 +147,11 @@ pub fn run() {
                 std::sync::Arc::new(mistakes::TauriMistakesNotifier::new(app.handle().clone())),
                 std::sync::Arc::new(mistakes::SystemClock),
             ));
+            app.manage(mistakes::LockInService::new(
+                lesson_store.clone(),
+                std::sync::Arc::new(mistakes::TauriMistakesNotifier::new(app.handle().clone())),
+                std::sync::Arc::new(mistakes::SystemClock),
+            ));
             app.manage(mistakes::MistakesService::new(
                 lesson_store,
                 lessons.kicker(),
@@ -339,6 +344,9 @@ pub fn run() {
             mistakes::commands::check_mistake_answer,
             mistakes::commands::retry_mistake_check,
             mistakes::commands::finish_mistake_run,
+            mistakes::commands::get_lock_in,
+            mistakes::commands::start_lock_in,
+            mistakes::commands::answer_lock_in,
             say_better::commands::get_say_better_overview,
             say_better::commands::start_say_better_run,
             say_better::commands::answer_say_better_card,

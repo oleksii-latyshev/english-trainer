@@ -9,6 +9,16 @@ import type { InputKind } from '../bindings/InputKind';
 import type { LessonState } from '../bindings/LessonState';
 import type { LessonView } from '../bindings/LessonView';
 import type { LessonWord } from '../bindings/LessonWord';
+import type { LockInAnswered } from '../bindings/LockInAnswered';
+import type { LockInCardView } from '../bindings/LockInCardView';
+import type { LockInOffer } from '../bindings/LockInOffer';
+import type { LockInPhase } from '../bindings/LockInPhase';
+import type { LockInPreview } from '../bindings/LockInPreview';
+import type { LockInResult } from '../bindings/LockInResult';
+import type { LockInSheet } from '../bindings/LockInSheet';
+import type { LockInSheetLine } from '../bindings/LockInSheetLine';
+import type { LockInSummaryItem } from '../bindings/LockInSummaryItem';
+import type { LockInView } from '../bindings/LockInView';
 import type { MistakeDetail } from '../bindings/MistakeDetail';
 import type { MistakeGroup } from '../bindings/MistakeGroup';
 import type { MistakeGroups } from '../bindings/MistakeGroups';
@@ -195,4 +205,91 @@ export const RunViewSchema = bindingSchema<RunView>()(
     finished: Schema.Boolean,
     items: Schema.Array(ExerciseViewSchema),
   }),
+);
+
+const LockInPhaseSchema = bindingSchema<LockInPhase>()(
+  Schema.Literals(['not_started', 'in_progress', 'done']),
+);
+
+const LockInPreviewSchema = bindingSchema<LockInPreview>()(
+  Schema.Struct({
+    mistake_id: Schema.Int,
+    rule_title: Schema.NullOr(Schema.String),
+    said: Schema.String,
+    corrected: Schema.String,
+  }),
+);
+
+const LockInSheetLineSchema = bindingSchema<LockInSheetLine>()(
+  Schema.Struct({ said: Schema.String, corrected: Schema.String }),
+);
+
+const LockInSheetSchema = bindingSchema<LockInSheet>()(
+  Schema.Struct({
+    rule_key: RuleKeySchema,
+    title: Schema.String,
+    summary: Schema.String,
+    lines: Schema.Array(LockInSheetLineSchema),
+  }),
+);
+
+export const LockInOfferSchema = bindingSchema<LockInOffer>()(
+  Schema.Struct({
+    session_id: Schema.Int,
+    phase: LockInPhaseSchema,
+    round: Schema.NullOr(Count),
+    minutes: Count,
+    mistakes: Schema.Array(LockInPreviewSchema),
+    sheets: Schema.Array(LockInSheetSchema),
+  }),
+);
+
+const LockInCardViewSchema = bindingSchema<LockInCardView>()(
+  Schema.Struct({
+    mistake_id: Schema.Int,
+    round: Count,
+    is_retry: Schema.Boolean,
+    question: Schema.String,
+    said: Schema.String,
+    options: Schema.Array(Schema.String),
+    sentence: Schema.NullOr(GapSentenceViewSchema),
+  }),
+);
+
+const LockInSummaryItemSchema = bindingSchema<LockInSummaryItem>()(
+  Schema.Struct({
+    mistake_id: Schema.Int,
+    said: Schema.String,
+    corrected: Schema.String,
+    first_try: Schema.Array(Schema.Boolean),
+    step: Count,
+  }),
+);
+
+export const LockInViewSchema = bindingSchema<LockInView>()(
+  Schema.Struct({
+    lock_in_id: Schema.Int,
+    session_id: Schema.Int,
+    finished: Schema.Boolean,
+    round: Count,
+    position: Count,
+    round_total: Count,
+    card: Schema.NullOr(LockInCardViewSchema),
+    summary: Schema.NullOr(Schema.Array(LockInSummaryItemSchema)),
+  }),
+);
+
+const LockInResultSchema = bindingSchema<LockInResult>()(
+  Schema.Struct({
+    passed: Schema.Boolean,
+    is_retry: Schema.Boolean,
+    note: Schema.String,
+    keep: Schema.String,
+    lesson: Schema.String,
+    retry_queued: Schema.Boolean,
+  }),
+);
+
+export const LockInAnsweredSchema = bindingSchema<LockInAnswered>()(
+  Schema.Struct({ result: LockInResultSchema, view: LockInViewSchema }),
 );

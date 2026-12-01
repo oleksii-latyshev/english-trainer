@@ -21,6 +21,12 @@ export const ruleCardAtom = Atom.family((ruleKey: RuleKey) =>
   runtime.atom(Effect.flatMap(MistakesService, (service) => service.ruleCard(ruleKey))),
 );
 
+export const lockInOfferAtom = Atom.family((sessionId: number) =>
+  runtime
+    .atom(Effect.flatMap(MistakesService, (service) => service.lockIn(sessionId)))
+    .pipe(Atom.runtime.withReactivity(MISTAKES)),
+);
+
 export const mistakesUpdatesAtom = runtime.atom(
   Effect.flatMap(MistakesService, (service) =>
     Stream.runForEach(service.updates, () => Reactivity.invalidate(MISTAKES)),

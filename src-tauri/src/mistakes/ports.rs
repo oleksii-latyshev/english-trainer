@@ -3,6 +3,7 @@ use super::domain::ladder::{Progress, ScheduleUpdate};
 use super::domain::lesson::{
     Lesson, LessonBatchRequest, LessonRequest, RawLessonBatch, RuleCardContent,
 };
+use super::domain::lock_in::{LadderMove, LockInCandidate, LockInItem, LockInRecord};
 use super::domain::practice::{
     AttemptOutcome, AttemptRecord, Candidate, CheckedBy, InputKind, RunItem, RunKind, RunRecord,
 };
@@ -110,6 +111,49 @@ pub trait PracticeStore: Send + Sync {
     ) -> Result<bool, MistakesError>;
     fn finish_run(&self, run_id: u64, now_ms: i64) -> Result<bool, MistakesError>;
     fn utc_offset_ms(&self, at_ms: i64) -> Result<i64, MistakesError>;
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LockInCandidates {
+    pub candidates: Vec<LockInCandidate>,
+    pub relapsed: Vec<RuleKey>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NewLockInAttempt {
+    pub lock_in_id: u64,
+    pub round: u8,
+    pub mistake_id: u64,
+    pub try_number: u8,
+    pub input: InputKind,
+    pub answer: String,
+    pub passed: bool,
+    pub created_at: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LockInFinish {
+    pub finished_at: i64,
+    pub moves: Vec<LadderMove>,
+}
+
+pub trait LockInStore: Send + Sync {
+    fn candidates(&self, session_id: u64) -> Result<LockInCandidates, MistakesError>;
+    fn lock_in_of(&self, session_id: u64) -> Result<Option<LockInRecord>, MistakesError>;
+    fn lock_in(&self, lock_in_id: u64) -> Result<Option<LockInRecord>, MistakesError>;
+    fn create_lock_in(
+        &self,
+        session_id: u64,
+        items: &[LockInItem],
+        now_ms: i64,
+    ) -> Result<LockInRecord, MistakesError>;
+    fn record_attempt(
+        &self,
+        attempt: &NewLockInAttempt,
+        finish: Option<&LockInFinish>,
+    ) -> Result<(), MistakesError>;
+    fn ladder_progress(&self, mistake_id: u64) -> Result<Option<Progress>, MistakesError>;
+    fn local_offset_ms(&self, at_ms: i64) -> Result<i64, MistakesError>;
 }
 
 pub trait AnswerChecker: Send + Sync {

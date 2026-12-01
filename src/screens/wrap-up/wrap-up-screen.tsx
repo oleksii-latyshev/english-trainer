@@ -42,7 +42,14 @@ function Actions({ isReopened, onLeave }: Pick<ContentProps, 'isReopened' | 'onL
   );
 }
 
-function Content({ initial, isReopened, isStartingRun, onLeave, onPractiseRule }: ContentProps) {
+function Content({
+  initial,
+  isReopened,
+  isStartingRun,
+  onLeave,
+  onPractiseRule,
+  onLockIn,
+}: ContentProps) {
   const registry = useContext(RegistryContext);
   const summary = useLiveWrapup(initial);
   const isTaken = useIsTaken(summary.session_id);
@@ -76,6 +83,7 @@ function Content({ initial, isReopened, isStartingRun, onLeave, onPractiseRule }
           <Debrief
             isStartingRun={isStartingRun}
             isTaken={isTaken}
+            onLockIn={onLockIn}
             onPractiseRule={onPractiseRule}
             renderTake={(word) => <TakeWord sessionId={summary.session_id} word={word} />}
             sessionId={summary.session_id}

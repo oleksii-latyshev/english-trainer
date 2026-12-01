@@ -2,6 +2,7 @@ export { STEP_LABELS, stepLabel } from './helpers/step-label';
 export { repeatedRules } from './helpers/usual-rules';
 export {
   dueMistakeCountAtom,
+  lockInOfferAtom,
   MISTAKES,
   mistakeDetailAtom,
   mistakeGroupsAtom,
@@ -16,6 +17,11 @@ export type {
   ExerciseResult,
   ExerciseView,
   InputKind,
+  LockInCard,
+  LockInOffer,
+  LockInResult,
+  LockInSummaryItem,
+  LockInView,
   MistakeDetail,
   MistakeGroup,
   MistakeGroups,

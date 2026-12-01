@@ -28,6 +28,10 @@ pub enum MistakesError {
     CheckUnavailable(u64),
     #[error("the background check failed")]
     CheckFailed,
+    #[error("lock it in {0} does not exist")]
+    LockInNotFound(u64),
+    #[error("lock it in is finished")]
+    LockInFinished,
 }
 
 impl MistakesError {
@@ -79,6 +83,13 @@ impl From<MistakesError> for IpcError {
                 IpcErrorCode::InvalidRequest,
                 "That answer cannot be checked.",
             ),
+            MistakesError::LockInNotFound(_) => Self::new(
+                IpcErrorCode::InvalidRequest,
+                "That lock-in is no longer available.",
+            ),
+            MistakesError::LockInFinished => {
+                Self::new(IpcErrorCode::InvalidRequest, "This lock-in is finished.")
+            }
             MistakesError::CheckFailed => Self::new(
                 IpcErrorCode::Unavailable,
                 "Could not check that answer right now. Please retry.",

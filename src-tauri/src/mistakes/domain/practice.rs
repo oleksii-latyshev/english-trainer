@@ -151,7 +151,7 @@ fn exercise_for(candidate: &Candidate) -> (u8, Option<String>) {
     }
 }
 
-fn rule_position(rule: Option<RuleKey>) -> usize {
+pub(super) fn rule_position(rule: Option<RuleKey>) -> usize {
     rule.and_then(|rule| RULES.iter().position(|info| info.key == rule))
         .unwrap_or(RULES.len())
 }
@@ -220,9 +220,12 @@ pub enum Decision {
 }
 
 pub fn gap_words(item: &RunItem) -> Vec<String> {
-    let words: Vec<&str> = item.corrected.split_whitespace().collect();
-    item.gaps
-        .iter()
+    gap_words_of(&item.corrected, &item.gaps)
+}
+
+pub(super) fn gap_words_of(corrected: &str, gaps: &[WordRange]) -> Vec<String> {
+    let words: Vec<&str> = corrected.split_whitespace().collect();
+    gaps.iter()
         .flat_map(|gap| {
             words
                 .get(gap.start..gap.end.min(words.len()))
@@ -347,8 +350,12 @@ fn choose_options(item: &RunItem) -> Vec<String> {
     if item.step != CHOOSE_STEP {
         return Vec::new();
     }
-    let pair = [item.said.clone(), item.corrected.clone()];
-    if item.mistake_id.is_multiple_of(2) {
+    choose_pair(item.mistake_id, &item.said, &item.corrected)
+}
+
+pub(super) fn choose_pair(mistake_id: u64, said: &str, corrected: &str) -> Vec<String> {
+    let pair = [said.to_string(), corrected.to_string()];
+    if mistake_id.is_multiple_of(2) {
         pair.into_iter().rev().collect()
     } else {
         pair.into()
@@ -356,20 +363,18 @@ fn choose_options(item: &RunItem) -> Vec<String> {
 }
 
 fn sentence_view(item: &RunItem) -> GapSentenceView {
-    let hidden = |index: usize| {
-        item.gaps
-            .iter()
-            .any(|gap| gap.start <= index && index < gap.end)
-    };
+    sentence_view_of(&item.corrected, &item.gaps)
+}
+
+pub(super) fn sentence_view_of(corrected: &str, gaps: &[WordRange]) -> GapSentenceView {
+    let hidden = |index: usize| gaps.iter().any(|gap| gap.start <= index && index < gap.end);
     GapSentenceView {
-        words: item
-            .corrected
+        words: corrected
             .split_whitespace()
             .enumerate()
             .map(|(index, word)| (!hidden(index)).then(|| word.to_string()))
             .collect(),
-        gaps: item
-            .gaps
+        gaps: gaps
             .iter()
             .map(|gap| GapView {
                 start: u32::try_from(gap.start).unwrap_or(u32::MAX),
