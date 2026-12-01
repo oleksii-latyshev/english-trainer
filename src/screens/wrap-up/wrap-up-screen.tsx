@@ -49,6 +49,7 @@ function Content({
   onLeave,
   onPractiseRule,
   onLockIn,
+  onRehearse,
 }: ContentProps) {
   const registry = useContext(RegistryContext);
   const summary = useLiveWrapup(initial);
@@ -84,6 +85,7 @@ function Content({
             isStartingRun={isStartingRun}
             isTaken={isTaken}
             onLockIn={onLockIn}
+            onRehearse={onRehearse}
             onPractiseRule={onPractiseRule}
             renderTake={(word) => <TakeWord sessionId={summary.session_id} word={word} />}
             sessionId={summary.session_id}

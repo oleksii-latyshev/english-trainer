@@ -1,6 +1,8 @@
 import type {
   IpcDecodeError,
   IpcError,
+  RehearsalResultSchema,
+  RehearsalRunSchema,
   SayBetterOverviewSchema,
   SayBetterResultSchema,
   SayBetterRunSchema,
@@ -19,4 +21,18 @@ export type SayBetterResult = typeof SayBetterResultSchema.Type;
 export type AnswerTarget = {
   readonly sessionId: number;
   readonly sequence: number;
+};
+
+export type RehearsalRun = typeof RehearsalRunSchema.Type;
+
+export type RehearsalCard = RehearsalRun['cards'][number];
+
+export type RehearsalResult = typeof RehearsalResultSchema.Type;
+
+export type RehearsalAnswer = {
+  readonly sessionId: number;
+  readonly sequence: number;
+  readonly pass: number;
+  readonly transcript: string;
+  readonly peeked: boolean;
 };

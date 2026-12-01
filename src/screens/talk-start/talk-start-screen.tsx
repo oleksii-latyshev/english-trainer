@@ -15,6 +15,7 @@ import {
 } from '@/features/practice-setup';
 import { RetellCard } from '@/features/retell-drill';
 import { canOfferWarmup, startsWithWarmup, WarmupCard } from '@/features/review-warmup';
+import { RehearseCard } from '@/features/say-better';
 import { ResumeCard } from '@/features/session-resume';
 import { ActivityCard, WeekCard } from '@/features/speaking-activity';
 import { UsualMistakesCard } from '@/features/usual-mistakes';
@@ -33,6 +34,7 @@ export function TalkStartScreen({
   onOpenMemory,
   onOpenMistakes,
   onOpenRetell,
+  onOpenRehearse,
   onOpenConversation,
   onSeeAllConversations,
 }: TalkStartScreenProps) {
@@ -110,6 +112,7 @@ export function TalkStartScreen({
           />
         )}
         {!openSession && <RetellCard onOpen={onOpenRetell} />}
+        {!openSession && <RehearseCard onOpen={onOpenRehearse} />}
         {!openSession && <MockInterviewCard isDisabled={!isIdle} onStart={onStartInterview} />}
         <UsualMistakesCard onOpen={onOpenMistakes} />
         <WeekCard />

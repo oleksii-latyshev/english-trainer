@@ -16,6 +16,7 @@ TalkStartScreen
                 StartError            when starting failed
   right column  WarmupCard            when review data is ready
                 RetellCard            when no conversation is open; opens /retell
+                RehearseCard          when no conversation is open and an answer can be rehearsed; opens /rehearse
                 UsualMistakesCard     when a rule has mistakes; opens Mistakes
                 WeekCard              minutes spoken this week
 ```

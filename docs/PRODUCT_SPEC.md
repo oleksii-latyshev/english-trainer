@@ -241,31 +241,53 @@ recognising the version to keep to saying it aloud.
   second try says "Once more. Practice only, it does not change your schedule."
 - **End summary:** "Locked in. They come back tomorrow." lists each mistake (what was said, the version
   to keep), four dots for the rounds passed on the first try and "Moves to step N of 4 in Mistakes ·
-  back tomorrow". **Done** returns to the Debrief. Until Rehearse (§7.2) is built the summary offers
-  only Done.
+  back tomorrow". **Rehearse answers** (primary, §7.2) opens Rehearse on the same conversation;
+  **Done** returns to the Debrief.
 
 ### 7.2 Rehearse
 
 The learner learns how to answer typical questions by rehearsing their own better versions with
 fading cues, until they can say them from memory.
 
-- **Where:** after Lock it in, on the same conversation, as **Rehearse answers** with **Skip**.
-  Also a **Rehearse** card on the Start screen, to use before a free conversation, on answers from
-  the conversations of the last 14 days.
-- **Which answers:** up to three with a better version. After Lock it in, the answers with the most
-  Fix and Better findings come first. From the Start card, answers due in Say it better (§9.5) come
-  first.
-- **Three passes per answer.** Eva asks the question aloud each time.
-  1. **Read it:** the whole better version with the changed words marked; read it aloud.
-  2. **With gaps:** the changed words and about half of the other words of four letters or more
-     are blanks; say it whole.
-  3. **From memory:** only the question; say the answer. **Peek** shows the first letter of each
-     word and marks the pass as cued.
-- After each pass the card shows which marked words were said, using the comparison Say it again
-  uses (§7). **Again** repeats the pass; **Next** moves on.
-- A third pass said without Peek that has every changed word counts as a Say it better pass for
-  that answer (§9.5). Nothing else changes Memory, Mistakes or evidence.
-- No AI call and no score. Speech is transcribed locally and no raw audio is kept.
+- **Where:** after Lock it in, on the same conversation: the Lock it in summary offers **Rehearse
+  answers** beside **Done**, and once the lock-in is done the Debrief's card offers **Rehearse
+  answers** (path step 2 becomes the current step). Also a **Rehearse** card on the Start screen,
+  to use before a free conversation, on answers from the conversations of the last 14 days; the card
+  is hidden while no answer can be rehearsed.
+- **Which answers:** up to three answers that have what was said, a better version and at least one
+  word to take or corrected fragment (the same rule as Say it better, §9.5). After Lock it in, the
+  answers of that conversation with the most Fix and Better findings come first. From the Start
+  card, answers due in Say it better come first, then the others by most findings.
+- **The page** is focused, with no sidebar, like Lock it in: a header with "Rehearse", "Answer 1 of
+  3 · Read it", a three-segment pass bar (Read it · With gaps · From memory) and **Finish later**;
+  Eva big and centred, Eva's question under her in a glass bubble with **Hear the question again**;
+  then a card with the pass name, its instruction, the answer text and the microphone with a hint.
+  Eva also says the question aloud when each pass opens.
+- **Three passes per answer,** over the better version.
+  1. **Read it:** "Read your better answer aloud." The whole text, the changed words marked as in
+     the Debrief.
+  2. **With gaps:** "Say it whole. Fill the blanks from memory." The changed words and about every
+     second other word of four letters or more are underlined blanks.
+  3. **From memory:** "Say your answer from memory." Every word is a blank. **Peek at first
+     letters** shows each word's first letter and "…" and adds "Peeked · this pass counts as
+     practice with help".
+- **After each recording** a note says "You said every marked word." (green) or "Almost. Some marked
+  words are missing." (amber, never red), with a chip for each checked phrase (✓ said, · missed),
+  "You said: “…”" and the buttons **Again** (repeat the pass, Peek off) and **Next pass**, **Next
+  answer** or **Finish**. The check is the comparison Say it again uses (§7), made on this Mac.
+- **Summary:** "You can say them now.", one card per answer with its question, its better version
+  and a chip:
+  - third pass said without Peek with every phrase said: "From memory · back in N days", N from the
+    Say it better schedule ("From memory" alone when that answer has left the queue);
+  - otherwise "With Peek · practice only" or "Not all yet · practice only".
+
+  **Done** leaves. **Finish later** leaves at once; no state is stored, because Rehearse is practice
+  only.
+- **Schedule:** only a third pass said without Peek with every phrase said advances the Say it
+  better schedule of that answer (§9.5), once per day and only while the answer is due. Passes 1 and
+  2, a Peek and a miss never touch it. Nothing else changes Memory, Mistakes or evidence.
+- No AI call and no score. Speech is transcribed locally and no raw audio is kept. The conversation
+  never waits for Rehearse.
 
 ## 8. Learning Memory
 

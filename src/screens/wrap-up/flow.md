@@ -5,7 +5,7 @@
 into the second as a slot, because features never import each other.
 `app/routes/wrap-up` mounts it, navigates, and starts the Mistakes run behind "Practise this rule"
 (`startMistakeRunAtom` with kind `rule`, then dismisses the summary and opens `/mistakes/practice/$runId`),
-passing `onPractiseRule` and `isStartingRun` down to the Debrief because features never import each other. It also passes `onLockIn`, which navigates to `/lock-in/$sessionId` (`screens/lock-in`) without dismissing the summary, so Done and Finish later come back to the same Debrief; the screen reads `practiceStateAtom` and renders nothing
+passing `onPractiseRule` and `isStartingRun` down to the Debrief because features never import each other. It also passes `onLockIn`, which navigates to `/lock-in/$sessionId` (`screens/lock-in`) without dismissing the summary, so Done and Finish later come back to the same Debrief. It also passes `onRehearse`, which navigates to `/rehearse/$sessionId` (`screens/rehearse`); the screen reads `practiceStateAtom` and renders nothing
 unless the session is completed.
 
 With a `sessionId` the same screen opens an earlier conversation (`/conversations/$sessionId`): it reads

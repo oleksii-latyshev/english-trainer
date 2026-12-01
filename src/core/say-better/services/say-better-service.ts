@@ -2,12 +2,17 @@ import { Context, Effect, Layer } from 'effect';
 import {
   Ipc,
   invokeCommand,
+  RehearsalResultSchema,
+  RehearsalRunSchema,
   SayBetterOverviewSchema,
   SayBetterResultSchema,
   SayBetterRunSchema,
 } from '@/core/ipc';
 import type {
   AnswerTarget,
+  RehearsalAnswer,
+  RehearsalResult,
+  RehearsalRun,
   SayBetterFailure,
   SayBetterOverview,
   SayBetterResult,
@@ -21,6 +26,12 @@ type SayBetterServiceShape = {
     target: AnswerTarget,
     transcript: string,
   ) => Effect.Effect<SayBetterResult, SayBetterFailure>;
+  readonly startRehearsal: (
+    sessionId: number | null,
+  ) => Effect.Effect<RehearsalRun, SayBetterFailure>;
+  readonly answerRehearsal: (
+    answer: RehearsalAnswer,
+  ) => Effect.Effect<RehearsalResult, SayBetterFailure>;
 };
 
 export class SayBetterService extends Context.Service<SayBetterService, SayBetterServiceShape>()(
@@ -39,6 +50,10 @@ export class SayBetterService extends Context.Service<SayBetterService, SayBette
             sequence: target.sequence,
             transcript,
           }),
+        startRehearsal: (sessionId) =>
+          invokeCommand(ipc, 'start_rehearsal', RehearsalRunSchema, { sessionId }),
+        answerRehearsal: (answer) =>
+          invokeCommand(ipc, 'answer_rehearsal', RehearsalResultSchema, { ...answer }),
       };
     }),
   );

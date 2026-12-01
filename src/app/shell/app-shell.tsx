@@ -16,6 +16,7 @@ import {
 import { dueSayBetterCountAtom } from '@/core/say-better';
 import { isTranslatablePath, TranslationLayer } from '@/features/text-translation';
 import { GROWTH_PATH } from '@/screens/growth';
+import { REHEARSE_PATH } from '@/screens/rehearse';
 import {
   activeSettingsSection,
   EVA_SETTINGS_PATH,
@@ -83,6 +84,8 @@ export function AppShell() {
     currentPath === '/summary' ||
     currentPath.startsWith('/conversations/') ||
     currentPath.startsWith('/lock-in/') ||
+    currentPath === REHEARSE_PATH ||
+    currentPath.startsWith(`${REHEARSE_PATH}/`) ||
     currentPath === FIRST_RUN_PATH;
 
   return (

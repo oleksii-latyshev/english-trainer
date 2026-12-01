@@ -4,7 +4,11 @@ import { GlassPanel } from '@/shared/ui/glass-panel';
 import { MarkedRewrite } from '@/shared/ui/marked-rewrite';
 import { ROUND_NAMES, stepLine } from '../../helpers/lock-in-copy';
 
-type Props = { items: readonly LockInSummaryItem[]; onLeave: () => void };
+type Props = {
+  items: readonly LockInSummaryItem[];
+  onLeave: () => void;
+  onRehearse: () => void;
+};
 
 function Dots({ firstTry }: { firstTry: readonly boolean[] }) {
   return (
@@ -21,7 +25,7 @@ function Dots({ firstTry }: { firstTry: readonly boolean[] }) {
   );
 }
 
-export function LockInSummary({ items, onLeave }: Props) {
+export function LockInSummary({ items, onLeave, onRehearse }: Props) {
   return (
     <GlassPanel
       aria-label="Lock it in summary"
@@ -46,9 +50,14 @@ export function LockInSummary({ items, onLeave }: Props) {
           </li>
         ))}
       </ul>
-      <Button onClick={onLeave} tone="primary">
-        Done
-      </Button>
+      <div className="flex flex-wrap justify-center gap-2">
+        <Button onClick={onRehearse} tone="primary">
+          Rehearse answers
+        </Button>
+        <Button onClick={onLeave} tone="secondary">
+          Done
+        </Button>
+      </div>
     </GlassPanel>
   );
 }

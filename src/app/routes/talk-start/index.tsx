@@ -2,6 +2,7 @@ import { RegistryContext, useAtomValue } from '@effect/atom-react';
 import { Navigate, useNavigate } from '@tanstack/react-router';
 import { useContext, useEffect, useRef, useState } from 'react';
 import { useFirstRunDecision } from '@/app/routes/first-run/use-first-run-gate';
+import { rehearseLocation } from '@/app/routes/rehearse';
 import { FIRST_RUN_PATH } from '@/core/first-run';
 import { dueMemory, learningMemoryAtom } from '@/core/learning-memory';
 import {
@@ -94,6 +95,7 @@ export function TalkStartRoute() {
         void navigate({ to: '/conversations/$sessionId', params: { sessionId: String(sessionId) } })
       }
       onOpenMistakes={() => void navigate({ to: '/mistakes' })}
+      onOpenRehearse={() => void navigate(rehearseLocation())}
       onOpenRetell={() => void navigate({ to: RETELL_PATH })}
       onSeeAllConversations={() => void navigate({ to: '/conversations' })}
       onStart={startPractice}

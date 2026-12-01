@@ -12,6 +12,7 @@ type Props = {
   words: readonly DebriefWord[];
   taken: readonly DebriefWord[];
   onLockIn: (sessionId: number) => void;
+  onRehearse: (sessionId: number) => void;
 };
 
 const DONE_LINE = 'Locked in. They come back tomorrow.';
@@ -62,13 +63,20 @@ function Previews({ offer }: { offer: Offer }) {
   );
 }
 
-function Card({ offer, onLockIn }: Pick<Props, 'offer' | 'onLockIn'>) {
+function Card({ offer, onLockIn, onRehearse }: Pick<Props, 'offer' | 'onLockIn' | 'onRehearse'>) {
   const [isDismissed, setDismissed] = useAtom(lockInDismissedAtom(offer.session_id));
   if (offer.phase === 'done') {
     return (
-      <p className="text-body text-ok m-0 font-semibold" role="status">
-        {DONE_LINE}
-      </p>
+      <div className="flex flex-col gap-3">
+        <p className="text-body text-ok m-0 font-semibold" role="status">
+          {DONE_LINE}
+        </p>
+        <div>
+          <Button onClick={() => onRehearse(offer.session_id)} tone="primary">
+            Rehearse answers
+          </Button>
+        </div>
+      </div>
     );
   }
   if (isDismissed) {
@@ -122,13 +130,13 @@ function CheatSheet({ offer }: { offer: Offer }) {
   );
 }
 
-export function LockInOffer({ offer, words, taken, onLockIn }: Props) {
+export function LockInOffer({ offer, words, taken, onLockIn, onRehearse }: Props) {
   return (
     <div className="flex flex-col gap-4">
       <h3 className="m-0 text-xl font-semibold">Now make it stick.</h3>
       <Path offer={offer} />
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-        <Card offer={offer} onLockIn={onLockIn} />
+        <Card offer={offer} onLockIn={onLockIn} onRehearse={onRehearse} />
         <aside aria-label="Look at these first" className="flex flex-col gap-4">
           {offer.phase !== 'done' && (
             <>

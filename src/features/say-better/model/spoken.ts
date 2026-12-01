@@ -33,6 +33,7 @@ export function retrySpokenTranscription(registry: AtomRegistry.AtomRegistry) {
 }
 
 export function cancelSpoken(registry: AtomRegistry.AtomRegistry) {
+  if (registry.get(spokenTargetAtom) === null) return;
   registry.set(spokenTargetAtom, null);
   resetCapture(registry);
 }

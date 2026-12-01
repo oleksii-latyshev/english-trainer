@@ -11,12 +11,15 @@ const CANDIDATES: &str = "SELECT t.session_id, t.sequence, t.user_transcript, f.
         r.passes, r.interval_days, r.due_day, r.last_pass_day,
         EXISTS(SELECT 1 FROM learning_usage_events e
                WHERE e.session_id = t.session_id AND e.sequence = t.sequence
-                 AND e.item_type = 'phrase' AND e.outcome = 'correct')
+                 AND e.item_type = 'phrase' AND e.outcome = 'correct'),
+        COALESCE(r.is_done, 0)
      FROM turn_feedback f
      JOIN turns t ON t.session_id = f.session_id AND t.sequence = f.sequence
      JOIN sessions s ON s.id = t.session_id
      LEFT JOIN say_better_reviews r ON r.session_id = t.session_id AND r.sequence = t.sequence
-     WHERE s.started_at < ?1 AND COALESCE(r.is_done, 0) = 0";
+     WHERE";
+
+const UNFINISHED: &str = "s.started_at < ?1 AND COALESCE(r.is_done, 0) = 0";
 
 #[derive(Clone)]
 pub struct SessionReviewStore {
@@ -52,7 +55,7 @@ fn candidate_of(connection: &Connection, row: &Row<'_>) -> rusqlite::Result<Opti
             interval_days: u32::try_from(row.get::<_, i64>(5)?).unwrap_or(1),
             due_day: row.get(6)?,
             last_pass_day: row.get(7)?,
-            is_done: false,
+            is_done: row.get(9)?,
         }),
         None => None,
     };
@@ -67,18 +70,69 @@ fn candidate_of(connection: &Connection, row: &Row<'_>) -> rusqlite::Result<Opti
     }))
 }
 
+fn read_candidates(
+    connection: &Connection,
+    sql: &str,
+    parameters: impl rusqlite::Params,
+) -> rusqlite::Result<Vec<Candidate>> {
+    let mut statement = connection.prepare(sql)?;
+    let mut rows = statement.query(parameters)?;
+    let mut found = Vec::new();
+    while let Some(row) = rows.next()? {
+        if let Some(candidate) = candidate_of(connection, row)? {
+            found.push(candidate);
+        }
+    }
+    Ok(found)
+}
+
 impl ReviewStore for SessionReviewStore {
     fn candidates(&self, before_ms: i64) -> Result<Vec<Candidate>, SayBetterError> {
         self.run("read", |connection| {
-            let mut statement = connection.prepare(CANDIDATES)?;
-            let mut rows = statement.query([before_ms])?;
-            let mut found = Vec::new();
-            while let Some(row) = rows.next()? {
-                if let Some(candidate) = candidate_of(connection, row)? {
-                    found.push(candidate);
-                }
+            read_candidates(
+                connection,
+                &format!("{CANDIDATES} {UNFINISHED}"),
+                params![before_ms],
+            )
+        })
+    }
+
+    fn session_candidates(&self, session_id: u64) -> Result<Vec<Candidate>, SayBetterError> {
+        self.run("read", |connection| {
+            read_candidates(
+                connection,
+                &format!("{CANDIDATES} t.session_id = ?1"),
+                params![i64::try_from(session_id).unwrap_or(i64::MAX)],
+            )
+        })
+    }
+
+    fn candidates_since(&self, since_ms: i64) -> Result<Vec<Candidate>, SayBetterError> {
+        self.run("read", |connection| {
+            read_candidates(
+                connection,
+                &format!("{CANDIDATES} s.started_at >= ?1"),
+                params![since_ms],
+            )
+        })
+    }
+
+    fn any_candidate(
+        &self,
+        session_id: u64,
+        sequence: usize,
+    ) -> Result<Option<Candidate>, SayBetterError> {
+        self.run("read", |connection| {
+            let sql = format!("{CANDIDATES} t.session_id = ?1 AND t.sequence = ?2");
+            let mut statement = connection.prepare(&sql)?;
+            let mut rows = statement.query(params![
+                i64::try_from(session_id).unwrap_or(i64::MAX),
+                i64::try_from(sequence).unwrap_or(i64::MAX),
+            ])?;
+            match rows.next()? {
+                Some(row) => candidate_of(connection, row),
+                None => Ok(None),
             }
-            Ok(found)
         })
     }
 
@@ -89,7 +143,8 @@ impl ReviewStore for SessionReviewStore {
         before_ms: i64,
     ) -> Result<Option<Candidate>, SayBetterError> {
         self.run("read", |connection| {
-            let sql = format!("{CANDIDATES} AND t.session_id = ?2 AND t.sequence = ?3");
+            let sql =
+                format!("{CANDIDATES} {UNFINISHED} AND t.session_id = ?2 AND t.sequence = ?3");
             let mut statement = connection.prepare(&sql)?;
             let mut rows = statement.query(params![
                 before_ms,

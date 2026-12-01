@@ -792,6 +792,25 @@ result of that answer and the next card, or the summary after the last one.
   becomes `max(current, 1 + consecutive first-try passes of rounds 2, 3, 4)` capped at 4 and
   `next_review_at` the next local day start; fixed mistakes are untouched.
 
+**Rehearse** (PRODUCT_SPEC §7.2) lives in the `say_better` context and reuses its comparison
+(`Candidate::compare`, `is_pass`) and its schedule (`Review::after`, table `say_better_reviews`). It
+keeps no table of its own and calls no AI. Commands, both thin, returning `IpcError` only:
+
+- `start_rehearsal(session_id: Option<u64>)` returns up to three cards (`session_id`, `sequence`,
+  `question`, `said`, `better`, `phrases`), empty when nothing qualifies. Only checkable answers
+  qualify (said, `b2_rewrite` and at least one phrase). With a session: that conversation's answers,
+  most findings (`focus_feedback` plus `upgrades`) first. Without: answers from sessions started in
+  the last 14 local days, today included, answers due in Say it better first, then most findings,
+  then the most recent. A review that already left the queue still qualifies.
+- `answer_rehearsal(session_id, sequence, pass 1..=3, transcript, peeked)` returns `passed`, the
+  `comparison` (which phrases were said) and `comes_back_in_days`. Only when `pass == 3`, `!peeked`
+  and `passed` does it touch the schedule: while the answer is due, `review.after(true, today)` is
+  saved (so once per day); `comes_back_in_days` is then the days to the next due day, or `null` once
+  the answer has left the queue. Passes 1 and 2, a Peek and a miss save nothing and return `null`.
+
+The store reads one session or a date window through its own queries; `candidates(before_ms)` (Say it
+better) stays as it is.
+
 ### 9.5 Progress
 
 `get_progress` reads the saved sessions and mistakes; nothing is stored apart from them, there is no AI

@@ -28,7 +28,21 @@ impl Candidate {
         compare_attempts(self.sequence, &self.said, retry, &self.feedback)
     }
 
-    fn is_checkable(&self) -> bool {
+    pub fn findings(&self) -> usize {
+        self.feedback.focus_feedback.len() + self.feedback.upgrades.len()
+    }
+
+    pub fn phrases_to_check(&self) -> Vec<String> {
+        let comparison = self.compare("");
+        comparison
+            .words_to_take
+            .into_iter()
+            .chain(comparison.corrections)
+            .map(|check| check.phrase)
+            .collect()
+    }
+
+    pub fn is_checkable(&self) -> bool {
         !self.said.trim().is_empty()
             && !self.feedback.b2_rewrite.trim().is_empty()
             && !phrases(&self.compare("")).is_empty()

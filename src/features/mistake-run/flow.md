@@ -167,7 +167,13 @@ sequenceDiagram
         Rust-->>Run: summary, ladder steps already moved
         Run-->>Learner: Locked in, dots, Done
     end
-    Learner->>Run: Finish later or Done
-    Run->>Offer: refresh
-    Run->>Learner: back to the Debrief
+    alt Finish later or Done
+        Learner->>Run: press
+        Run->>Offer: refresh
+        Run->>Learner: back to the Debrief
+    else Rehearse answers (end summary)
+        Learner->>Run: press
+        Run->>Offer: refresh
+        Run->>Learner: onRehearse(sessionId), /rehearse/sessionId replaces the page
+    end
 ```

@@ -31,3 +31,28 @@ pub struct SayBetterResult {
     pub comes_back_in_days: Option<u32>,
     pub comparison: AttemptComparison,
 }
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct RehearsalCard {
+    pub session_id: u64,
+    pub sequence: u32,
+    pub question: String,
+    pub said: String,
+    pub better: String,
+    pub phrases: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct RehearsalRun {
+    pub cards: Vec<RehearsalCard>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct RehearsalResult {
+    pub passed: bool,
+    pub comes_back_in_days: Option<u32>,
+    pub comparison: AttemptComparison,
+}
