@@ -32,6 +32,25 @@ test('Memory translates a selected word only after an explicit action', async ({
   expect(await tauri.speech.counts()).toEqual(noAudio);
 });
 
+test('a new selection translates at once while a translation is open', async ({
+  app,
+  mistakes,
+  tauri,
+}) => {
+  await openMistakeCard(app, mistakes, tauri);
+  const { translation } = app;
+  await translation.select(mistakes.question, 'university');
+  await translation.translateSelected('university');
+  await expect(translation.text('Перевод: university')).toBeVisible();
+
+  await translation.selectWithPointer(mistakes.question, 'studying');
+  await expect(translation.text('Перевод: studying')).toBeVisible();
+  await expect(translation.text('Перевод: university')).toBeHidden();
+  const requests = await tauri.calls('translate_text');
+  expect(requests).toHaveLength(2);
+  expect(requests[1]?.args.request).toMatchObject({ text: 'studying' });
+});
+
 test('a selected phrase is translated whole and unmarked text offers nothing', async ({
   app,
   mistakes,

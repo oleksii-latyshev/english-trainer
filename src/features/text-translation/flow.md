@@ -27,7 +27,10 @@ sequenceDiagram
     participant Panel as TranslationPanel
 
     Learner->>Session: selects text (selectionchange, mouseup, keyup)
-    Session->>Session: readTextSelection, normalizePhrase
+    Session->>Session: readTextSelection, normalizePhrase, selectText
+    opt the panel is open and the selection is finished (mouseup, keyup) and new
+        Session->>Commands: translateSelection, replacing the open lookup
+    end
     alt not marked, editable, longer than 8 words or 120 characters
         Session-->>Trigger: no selection, no trigger
     else valid

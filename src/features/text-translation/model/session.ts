@@ -1,7 +1,7 @@
 import { Effect, Stream } from 'effect';
 import { readTextSelection } from '../helpers/selection-reader';
-import { lookupCommandAtom, panelOpenAtom, selectionAtom } from './atoms';
-import { resetTranslation } from './commands';
+import { lookupCommandAtom } from './atoms';
+import { resetTranslation, selectText } from './commands';
 import { runtime } from './runtime';
 
 const SELECTION_EVENTS = ['selectionchange', 'mouseup', 'keyup'] as const;
@@ -13,10 +13,10 @@ export const translationSessionAtom = runtime.atom((get) => {
   return Effect.gen(function* () {
     const changes = SELECTION_EVENTS.map((name) => Stream.fromEventListener<Event>(document, name));
     yield* Stream.mergeAll(changes, { concurrency: 'unbounded' }).pipe(
-      Stream.runForEach(() =>
-        Effect.sync(() => {
-          if (!registry.get(panelOpenAtom)) registry.set(selectionAtom, readTextSelection());
-        }),
+      Stream.runForEach((event) =>
+        Effect.sync(() =>
+          selectText(registry, readTextSelection(), event.type !== 'selectionchange'),
+        ),
       ),
     );
   });
