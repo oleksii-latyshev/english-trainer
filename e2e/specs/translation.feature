@@ -6,6 +6,8 @@ Feature: On-demand local word lookup
     Then selecting alone makes no translation request
     When the learner explicitly chooses Translate
     Then the word's native-language translation and short English explanation appear
+    When the learner selects another word while the translation is open
+    Then that word is translated at once and replaces the open translation
     And no answer is submitted and no speech or microphone action is started
 
   Scenario: Missing language models

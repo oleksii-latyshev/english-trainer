@@ -3,6 +3,7 @@ import { IpcError } from '@/core/ipc';
 import { prepareTranslationLanguagesAtom } from '@/core/translation-settings';
 import { INVALID_TEXT } from '../helpers/lookup-copy';
 import { normalizePhrase } from '../helpers/phrase';
+import type { TextSelection } from '../types';
 import {
   draftAtom,
   draftContextAtom,
@@ -70,6 +71,20 @@ export function translateSelection(registry: Registry) {
   registry.set(draftAtom, selection.text);
   registry.set(draftContextAtom, { text: selection.text, context: selection.context });
   submitDraft(registry);
+}
+
+export function selectText(
+  registry: Registry,
+  selection: TextSelection | undefined,
+  isFinished: boolean,
+) {
+  if (!registry.get(panelOpenAtom)) {
+    registry.set(selectionAtom, selection);
+    return;
+  }
+  if (!isFinished || selection === undefined || selection.text === registry.get(draftAtom)) return;
+  registry.set(selectionAtom, selection);
+  translateSelection(registry);
 }
 
 export function retryExplanation(registry: Registry) {

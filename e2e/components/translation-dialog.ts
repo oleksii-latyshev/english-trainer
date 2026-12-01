@@ -65,6 +65,11 @@ export class TranslationDialog {
     await this.offerFor(text).click();
   }
 
+  async selectWithPointer(scope: Locator, text: string): Promise<void> {
+    await this.select(scope, text);
+    await scope.evaluate(() => document.dispatchEvent(new MouseEvent('mouseup')));
+  }
+
   async select(scope: Locator, text: string): Promise<void> {
     await scope.evaluate((element, selectedText) => {
       const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
