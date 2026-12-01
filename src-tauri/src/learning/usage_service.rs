@@ -47,11 +47,8 @@ impl Drop for ReviewGuard {
     }
 }
 
-/// How many answers one provider call reviews; a longer session is reviewed in several calls.
 pub const MAX_BATCH_ANSWERS: usize = 12;
 
-/// What one run over a finished session settled: the assessment of every answer now saved. A
-/// `failed` answer is still unreviewed and a later run reviews it.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct SessionReviewReport {
     pub assessments: Vec<TurnUsageAssessment>,
@@ -103,15 +100,10 @@ impl UsageReviewService {
             .finalize(&request, turn_time, &response, (session_id, sequence))
     }
 
-    /// Sessions that ended since `ended_since` (ms) and still have a reviewable answer without an
-    /// assessment.
     pub fn unreviewed_sessions(&self, ended_since: i64) -> Result<Vec<u64>, LearningError> {
         self.store.unreviewed_sessions(ended_since)
     }
 
-    /// Reviews every answer of the session the usage review covers (answers 1 and 2, and each
-    /// answer that followed a steered question) with one provider call per `MAX_BATCH_ANSWERS`.
-    /// An answer assessed before is not asked again, so a repeated run costs nothing.
     pub fn review_session<F>(
         &self,
         session_id: u64,

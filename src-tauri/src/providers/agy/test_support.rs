@@ -1,6 +1,3 @@
-//! A fake `agy` executable for tests: a shell script that records its arguments and prints a
-//! canned reply, so the real command line and parsing run without calling Antigravity.
-
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -31,9 +28,6 @@ impl Drop for TestDirectory {
     }
 }
 
-/// A fake CLI that appends each call to `calls.log` in the test directory, then runs `body`.
-/// Arguments end with the ASCII unit separator and a call with the record separator, because a
-/// prompt argument contains newlines.
 #[cfg(unix)]
 pub(crate) fn recording_cli(dir: &TestDirectory, body: &str) -> PathBuf {
     use std::os::unix::fs::PermissionsExt;
@@ -50,7 +44,6 @@ pub(crate) fn recording_cli(dir: &TestDirectory, body: &str) -> PathBuf {
     path
 }
 
-/// The recorded calls, each as its list of arguments.
 #[cfg(unix)]
 pub(crate) fn recorded_calls(dir: &TestDirectory) -> Vec<Vec<String>> {
     fs::read_to_string(dir.path().join("calls.log"))

@@ -63,14 +63,9 @@ pub struct PracticeDialogue {
     pub answer_durations_ms: Vec<Option<u64>>,
     pub help_used: Vec<bool>,
     pub coaching: Vec<TurnCoaching>,
-    /// The words the learner may take from the Debrief, at most five across the session.
     pub debrief_words: Vec<DebriefWord>,
-    /// Taken words used on their own in this session, once the usage review has landed.
     pub debrief_wins: Vec<DebriefWin>,
-    /// The learner's plain words that keep coming back, with their trend; empty until two
-    /// conversations of enough words have been saved.
     pub habits: Vec<Habit>,
-    /// The grammar rule broken most in this session, offered for practice in Mistakes.
     pub focus_rule: Option<FocusRule>,
 }
 
@@ -132,7 +127,6 @@ pub struct ActiveSession {
     pub(crate) written_turn_count: usize,
     pub(crate) is_mistake_practice: bool,
     pub(crate) mistake_questions: Vec<MistakePracticeQuestion>,
-    /// Learning targets Eva already steered toward this session; each is used at most once.
     pub(crate) steered_targets: Vec<crate::persistence::TargetKey>,
     pub(crate) interview: Option<InterviewPlan>,
 }

@@ -1,6 +1,3 @@
-//! The background analysis provider: one Claude Code CLI call per job, pinned to Sonnet.
-//! Real-time conversation never goes through here.
-
 pub(crate) mod coaching;
 pub(crate) mod mistake_practice;
 pub(crate) mod rescue;

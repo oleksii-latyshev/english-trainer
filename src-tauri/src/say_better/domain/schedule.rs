@@ -1,5 +1,3 @@
-//! When an earlier answer comes back: a day-based ladder, two passes on different days to leave.
-
 pub const LADDER_DAYS: [u32; 4] = [1, 3, 7, 14];
 pub const PASSES_TO_LEAVE: u8 = 2;
 pub const DAY_MS: i64 = 86_400_000;

@@ -1,5 +1,3 @@
-//! Which earlier answers are worth saying again today, and when a second try counts as a pass.
-
 use super::schedule::Review;
 use crate::conversation::compare_attempts;
 use crate::providers::{AttemptComparison, TurnFeedback};
@@ -46,7 +44,6 @@ fn phrases(comparison: &AttemptComparison) -> Vec<bool> {
         .collect()
 }
 
-/// A pass needs every word to take and every correction said, and at least one of them to exist.
 pub fn is_pass(comparison: &AttemptComparison) -> bool {
     let said = phrases(comparison);
     !said.is_empty() && said.into_iter().all(|said| said)
@@ -59,8 +56,6 @@ pub fn due_count(candidates: &[Candidate], today: i64) -> usize {
         .count()
 }
 
-/// Up to five due answers, the ones waiting longest first. Answers whose words the usage review
-/// already saw on the learner's own come last: those words are already being used.
 pub fn pick(candidates: Vec<Candidate>, today: i64) -> Vec<Candidate> {
     let mut due: Vec<Candidate> = candidates
         .into_iter()

@@ -2,12 +2,4 @@
 import type { AnsweredBy } from "./AnsweredBy";
 import type { InterviewProgress } from "./InterviewProgress";
 
-export type ConversationTurn = { spoken_reply: string, question: string | null, session_phase: string, is_complete: boolean, provider_latency_ms?: number, first_token_ms?: number, 
-/**
- * The model that wrote this reply; absent only for replies stored before it was recorded.
- */
-answered_by?: AnsweredBy, 
-/**
- * Where the mock interview stands after this reply; absent outside a mock interview.
- */
-interview?: InterviewProgress, };
+export type ConversationTurn = { spoken_reply: string, question: string | null, session_phase: string, is_complete: boolean, provider_latency_ms?: number, first_token_ms?: number, answered_by?: AnsweredBy, interview?: InterviewProgress, };

@@ -2,8 +2,6 @@ use super::*;
 use crate::conversation::DebriefWin;
 
 impl SessionDatabase {
-    /// Taken phrases the usage review saw the learner use without help in this session.
-    /// With help, slipped and uncertain outcomes never count.
     pub fn session_wins(&self, session_id: u64) -> rusqlite::Result<Vec<DebriefWin>> {
         let mut statement = self.connection.prepare(
             "SELECT e.sequence, p.phrase FROM learning_usage_events e

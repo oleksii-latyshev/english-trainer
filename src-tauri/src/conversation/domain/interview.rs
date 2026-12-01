@@ -111,7 +111,6 @@ fn filled(template: &str, profile: &PersonalProfile) -> String {
 }
 
 impl InterviewPlan {
-    /// The first question of a kind is fixed; the other five rotate with the day.
     pub fn build(kind: InterviewKind, profile: &PersonalProfile, now_ms: i64) -> Self {
         let bank = kind.bank();
         let rest = &bank[1..];
@@ -163,7 +162,6 @@ impl InterviewPlan {
         }
     }
 
-    /// Replays the saved answers, so a restart or a joined answer needs no stored progress.
     pub fn position<'a>(&self, answers: impl IntoIterator<Item = &'a str>) -> InterviewPosition {
         answers
             .into_iter()

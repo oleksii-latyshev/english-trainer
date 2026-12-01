@@ -388,7 +388,6 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
         .run(|app, event| {
-            // The model server is a child process; it must not outlive the app.
             if let tauri::RunEvent::Exit = event {
                 if let Some(sessions) = app.try_state::<conversation::SessionStore>() {
                     if let Err(error) = sessions.checkpoint_on_exit() {

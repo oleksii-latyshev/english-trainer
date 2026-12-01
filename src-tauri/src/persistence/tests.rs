@@ -98,7 +98,6 @@ fn migrates_existing_version_two_database_to_current_version() {
     assert_eq!(comparisons.len(), 1);
     assert_eq!(comparisons[0].retry_transcript, "Retry");
 
-    // Verify new v3 memory tables work
     let card = db
         .save_phrase_card("I work there", "Work note", Some(1), Some(1))
         .unwrap();
@@ -126,7 +125,6 @@ fn migrates_version_eight_database_keeping_old_turns_without_an_origin() {
         },
     )
     .unwrap();
-    // Rewind to the version 8 shape: a turns table without the origin columns.
     db.connection
         .execute_batch(
             "ALTER TABLE turns DROP COLUMN answered_by_provider;
@@ -231,7 +229,6 @@ fn saving_phrase_card_deduplicates_by_normalized_text() {
         .unwrap();
     assert_eq!(card1.id, 1);
 
-    // Saving identical or normalized-equivalent phrase returns existing card
     let card2 = db
         .save_phrase_card("the main trade-off was", "Note 2", None, None)
         .unwrap();

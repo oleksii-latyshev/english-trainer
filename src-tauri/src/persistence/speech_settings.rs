@@ -43,7 +43,6 @@ impl SessionDatabase {
         rows.collect()
     }
 
-    /// Replaces the whole list in one transaction, keeping the given order.
     pub fn replace_glossary_terms(&self, terms: &[String]) -> rusqlite::Result<()> {
         let transaction = self.connection.unchecked_transaction()?;
         transaction.execute("DELETE FROM glossary_terms", [])?;

@@ -1,6 +1,3 @@
-//! Turns free-form model text into a spoken reply plus one question.
-//! Imperfect output is trimmed, never rejected; only empty output is an error.
-
 use super::{ConversationTurn, ProviderError, ProviderErrorCode};
 
 const MAX_REPLY_CHARS: usize = 520;
@@ -102,7 +99,6 @@ fn split_question(text: &str) -> (String, Option<String>) {
         .map(|(_, part)| *part)
         .collect();
     if spoken.is_empty() {
-        // An empty reply would read as an unanswered turn elsewhere.
         return (text.to_string(), None);
     }
     (spoken.join(" "), Some(parts[position].to_string()))

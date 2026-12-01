@@ -235,7 +235,6 @@ pub(super) fn migrate(connection: &Connection) -> rusqlite::Result<()> {
     }
     if version < 9 {
         let transaction = connection.unchecked_transaction()?;
-        // Nullable: turns stored before the origin was recorded keep NULL and show no origin.
         for (column, kind) in [
             ("answered_by_provider", "TEXT"),
             ("answered_by_model", "TEXT"),
@@ -252,7 +251,6 @@ pub(super) fn migrate(connection: &Connection) -> rusqlite::Result<()> {
     }
     if version < 10 {
         let transaction = connection.unchecked_transaction()?;
-        // Nullable: turns stored before these details were recorded keep NULL and show none.
         for column in ["reply_ms", "answer_duration_ms"] {
             if !has_column(&transaction, "turns", column)? {
                 transaction.execute_batch(&format!(
@@ -260,7 +258,6 @@ pub(super) fn migrate(connection: &Connection) -> rusqlite::Result<()> {
                 ))?;
             }
         }
-        // Keyed by the answer's sequence, not by a turn row: help is opened before the answer exists.
         transaction.execute_batch(
             "CREATE TABLE IF NOT EXISTS answer_help_uses (
             session_id INTEGER NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
@@ -274,8 +271,6 @@ pub(super) fn migrate(connection: &Connection) -> rusqlite::Result<()> {
     }
     if version < 11 {
         let transaction = connection.unchecked_transaction()?;
-        // How often background coaching failed for an answer. An answer with feedback needs no row;
-        // an answer without feedback and under the attempt limit is still waiting in the queue.
         transaction.execute_batch(
             "CREATE TABLE IF NOT EXISTS coaching_failures (
             session_id INTEGER NOT NULL,
@@ -291,8 +286,6 @@ pub(super) fn migrate(connection: &Connection) -> rusqlite::Result<()> {
     }
     if version < 12 {
         let transaction = connection.unchecked_transaction()?;
-        // Requests are counted per Pacific day, source and model; only the last limit error per
-        // source is kept. Neither Gemini nor Antigravity can report its remaining quota.
         transaction.execute_batch(
             "CREATE TABLE IF NOT EXISTS api_usage_days (
             day TEXT NOT NULL,
@@ -315,7 +308,6 @@ pub(super) fn migrate(connection: &Connection) -> rusqlite::Result<()> {
     }
     if version < 13 {
         let transaction = connection.unchecked_transaction()?;
-        // The glossary is seeded here, once: a learner who empties it later keeps it empty.
         let is_new: bool = transaction.query_row(
             "SELECT COUNT(*) = 0 FROM sqlite_master WHERE name = 'glossary_terms'",
             [],
@@ -348,8 +340,6 @@ pub(super) fn migrate(connection: &Connection) -> rusqlite::Result<()> {
     }
     if version < 14 {
         let transaction = connection.unchecked_transaction()?;
-        // An empty model_file means "no choice": the app picks the best installed model. Until
-        // now base.en was the stored default, so a stored base.en is not a deliberate choice.
         let has_live_transcript: bool = transaction.query_row(
             "SELECT COUNT(*) > 0 FROM pragma_table_info('speech_settings') WHERE name = 'live_transcript'",
             [],
@@ -395,8 +385,6 @@ pub(super) fn migrate(connection: &Connection) -> rusqlite::Result<()> {
             INSERT OR IGNORE INTO personal_profile (id, role, stack, interests, goals)
             VALUES (1, '', '', '', '');",
         )?;
-        // Earlier versions measured finished sessions as wall time. Preserve that historical
-        // duration once, while all open legacy sessions resume paused at zero active time.
         transaction.execute(
             "UPDATE sessions SET active_duration_ms = MAX(0, ended_at - started_at)
              WHERE ended_at IS NOT NULL AND active_duration_ms = 0",
@@ -598,8 +586,6 @@ pub(super) fn migrate(connection: &Connection) -> rusqlite::Result<()> {
     }
     if version < 25 {
         let transaction = connection.unchecked_transaction()?;
-        // The saved item Eva steered toward in a turn's question. The answer that follows is the
-        // one the usage review checks for it.
         transaction.execute_batch(
             "CREATE TABLE IF NOT EXISTS turn_steering (
                 session_id INTEGER NOT NULL,
@@ -662,8 +648,6 @@ pub(super) fn migrate(connection: &Connection) -> rusqlite::Result<()> {
     }
     if version < 29 {
         let transaction = connection.unchecked_transaction()?;
-        // When an earlier answer is due to be said better again. A row exists once the learner has
-        // tried the answer; answers without a row are new and due at once.
         transaction.execute_batch(
             "CREATE TABLE IF NOT EXISTS say_better_reviews (
                 session_id INTEGER NOT NULL,

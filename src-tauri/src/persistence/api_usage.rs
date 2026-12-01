@@ -5,7 +5,6 @@ use crate::api_usage::{
 };
 use rusqlite::{params, OptionalExtension};
 
-/// Counts older than this many days are dropped; only today's are ever shown.
 const KEEP_DAYS: i64 = 14;
 const DAY_MS: i64 = 86_400_000;
 
@@ -46,7 +45,6 @@ impl SessionDatabase {
         Ok(())
     }
 
-    /// Today's counts (Pacific date of `now_ms`) and the last limit errors.
     pub fn api_usage_overview(&self, now_ms: i64) -> rusqlite::Result<ApiUsageOverview> {
         let day = pacific_day(now_ms);
         let mut statement = self.connection.prepare(
@@ -114,8 +112,7 @@ impl SessionDatabase {
 mod tests {
     use super::*;
 
-    // 2027-01-15 20:00 UTC is 12:00 PST on the 15th.
-    const NOON_PST: i64 = 1_800_043_200_000;
+    const NOON_PST_2027_01_15: i64 = 1_800_043_200_000;
     const HOUR_MS: i64 = 3_600_000;
 
     fn request(source: UsageSource, model: &str, at_ms: i64) -> UsageEvent {
@@ -144,24 +141,28 @@ mod tests {
     #[test]
     fn requests_are_counted_per_model_and_start_over_at_pacific_midnight() {
         let db = SessionDatabase::open_in_memory().unwrap();
-        assert_eq!(pacific_day(NOON_PST), "2027-01-15");
+        assert_eq!(pacific_day(NOON_PST_2027_01_15), "2027-01-15");
         for _ in 0..3 {
             db.record_api_usage(&request(
                 UsageSource::Gemini,
                 "gemini-3.5-flash-lite",
-                NOON_PST,
+                NOON_PST_2027_01_15,
             ))
             .unwrap();
         }
-        db.record_api_usage(&request(UsageSource::Gemini, "gemini-3.5-flash", NOON_PST))
-            .unwrap();
+        db.record_api_usage(&request(
+            UsageSource::Gemini,
+            "gemini-3.5-flash",
+            NOON_PST_2027_01_15,
+        ))
+        .unwrap();
         db.record_api_usage(&request(
             UsageSource::Antigravity,
             "gemini-3.8-flash-medium",
-            NOON_PST,
+            NOON_PST_2027_01_15,
         ))
         .unwrap();
-        let today = db.api_usage_overview(NOON_PST).unwrap();
+        let today = db.api_usage_overview(NOON_PST_2027_01_15).unwrap();
         assert_eq!(today.day, "2027-01-15");
         assert_eq!(
             today.gemini.models,
@@ -178,9 +179,8 @@ mod tests {
         );
         assert_eq!(today.antigravity.requests_today, 1);
 
-        // One minute before Pacific midnight the count still stands; one minute after it is empty.
         let midnight = today.gemini.resets_at_ms;
-        assert_eq!(midnight - NOON_PST, 12 * HOUR_MS);
+        assert_eq!(midnight - NOON_PST_2027_01_15, 12 * HOUR_MS);
         let before = db.api_usage_overview(midnight - 60_000).unwrap();
         assert_eq!(before.gemini.models.len(), 2);
         let after = db.api_usage_overview(midnight + 60_000).unwrap();
@@ -188,7 +188,6 @@ mod tests {
         assert!(after.gemini.models.is_empty());
         assert_eq!(after.antigravity.requests_today, 0);
 
-        // A request sent just after midnight counts for the new day only.
         db.record_api_usage(&request(
             UsageSource::Gemini,
             "gemini-3.5-flash-lite",
@@ -204,7 +203,11 @@ mod tests {
             1
         );
         assert_eq!(
-            db.api_usage_overview(NOON_PST).unwrap().gemini.models[0].requests,
+            db.api_usage_overview(NOON_PST_2027_01_15)
+                .unwrap()
+                .gemini
+                .models[0]
+                .requests,
             3
         );
     }
@@ -213,7 +216,7 @@ mod tests {
     fn a_gemini_limit_error_shows_only_on_the_day_it_happened() {
         let db = SessionDatabase::open_in_memory().unwrap();
         assert!(db
-            .api_usage_overview(NOON_PST)
+            .api_usage_overview(NOON_PST_2027_01_15)
             .unwrap()
             .gemini
             .last_limit
@@ -221,39 +224,46 @@ mod tests {
         db.record_api_usage(&limited(
             UsageSource::Gemini,
             "first",
-            NOON_PST - HOUR_MS,
+            NOON_PST_2027_01_15 - HOUR_MS,
             None,
         ))
         .unwrap();
-        db.record_api_usage(&limited(UsageSource::Gemini, "second", NOON_PST, None))
-            .unwrap();
+        db.record_api_usage(&limited(
+            UsageSource::Gemini,
+            "second",
+            NOON_PST_2027_01_15,
+            None,
+        ))
+        .unwrap();
         let note = db
-            .api_usage_overview(NOON_PST)
+            .api_usage_overview(NOON_PST_2027_01_15)
             .unwrap()
             .gemini
             .last_limit
             .unwrap();
         assert_eq!(
             (note.message.as_str(), note.occurred_at_ms),
-            ("second", NOON_PST)
+            ("second", NOON_PST_2027_01_15)
         );
-        let tomorrow = db.api_usage_overview(NOON_PST + 24 * HOUR_MS).unwrap();
+        let tomorrow = db
+            .api_usage_overview(NOON_PST_2027_01_15 + 24 * HOUR_MS)
+            .unwrap();
         assert!(tomorrow.gemini.last_limit.is_none());
     }
 
     #[test]
     fn the_last_antigravity_quota_error_keeps_its_reset_time() {
         let db = SessionDatabase::open_in_memory().unwrap();
-        let resets_at = NOON_PST + 17_093_000;
+        let resets_at = NOON_PST_2027_01_15 + 17_093_000;
         db.record_api_usage(&limited(
             UsageSource::Antigravity,
             "429 RESOURCE_EXHAUSTED",
-            NOON_PST,
+            NOON_PST_2027_01_15,
             Some(resets_at),
         ))
         .unwrap();
         let note = db
-            .api_usage_overview(NOON_PST + HOUR_MS)
+            .api_usage_overview(NOON_PST_2027_01_15 + HOUR_MS)
             .unwrap()
             .antigravity
             .last_quota_error
@@ -267,9 +277,13 @@ mod tests {
         let directory = crate::providers::agy::runner::ScratchDirectory::new().unwrap();
         let path = directory.path().join("usage.sqlite3");
         let db = SessionDatabase::open(&path).unwrap();
-        db.record_api_usage(&request(UsageSource::Gemini, "a", NOON_PST - 30 * DAY_MS))
-            .unwrap();
-        db.record_api_usage(&request(UsageSource::Gemini, "a", NOON_PST))
+        db.record_api_usage(&request(
+            UsageSource::Gemini,
+            "a",
+            NOON_PST_2027_01_15 - 30 * DAY_MS,
+        ))
+        .unwrap();
+        db.record_api_usage(&request(UsageSource::Gemini, "a", NOON_PST_2027_01_15))
             .unwrap();
         let old_rows: i64 = db
             .connection
@@ -279,7 +293,11 @@ mod tests {
         drop(db);
         let db = SessionDatabase::open(&path).unwrap();
         assert_eq!(
-            db.api_usage_overview(NOON_PST).unwrap().gemini.models[0].requests,
+            db.api_usage_overview(NOON_PST_2027_01_15)
+                .unwrap()
+                .gemini
+                .models[0]
+                .requests,
             1
         );
     }
@@ -294,10 +312,14 @@ mod tests {
             .unwrap();
         drop(db);
         let db = SessionDatabase::open(&path).unwrap();
-        db.record_api_usage(&request(UsageSource::Gemini, "a", NOON_PST))
+        db.record_api_usage(&request(UsageSource::Gemini, "a", NOON_PST_2027_01_15))
             .unwrap();
         assert_eq!(
-            db.api_usage_overview(NOON_PST).unwrap().gemini.models.len(),
+            db.api_usage_overview(NOON_PST_2027_01_15)
+                .unwrap()
+                .gemini
+                .models
+                .len(),
             1
         );
     }

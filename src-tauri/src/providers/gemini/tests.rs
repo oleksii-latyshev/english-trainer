@@ -34,7 +34,6 @@ fn sse(text: &str) -> String {
     )
 }
 
-/// Serves one canned HTTP response per connection and reports each request head.
 fn fake_server(responses: Vec<(u16, String)>) -> (String, mpsc::Receiver<String>) {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let base_url = format!("http://{}", listener.local_addr().unwrap());
@@ -255,7 +254,6 @@ fn live_gemini_streams_a_reply() {
     assert!(!turn.spoken_reply.is_empty());
 }
 
-/// Accepts one request, sends the response head, then stalls before the first text.
 fn stalling_server(stall: std::time::Duration) -> String {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let base_url = format!("http://{}", listener.local_addr().unwrap());

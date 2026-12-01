@@ -147,7 +147,6 @@ fn rejects_missing_or_unknown_candidate_identities() {
         }],
     };
 
-    // Unknown ID 999
     let envelope_json = r#"{
         "status": "SUCCESS",
         "structured_output": {

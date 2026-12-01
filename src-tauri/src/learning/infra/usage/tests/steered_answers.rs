@@ -73,7 +73,6 @@ fn session_with_four_taken_phrases() -> Session {
     }
 }
 
-/// Eva steers toward "keep going" in question 1 and toward "take care" in question 4.
 fn six_answers(session: &mut Session) {
     let sid = session.sid;
     let ids = session.phrase_ids.clone();

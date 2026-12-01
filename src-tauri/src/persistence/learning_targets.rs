@@ -4,8 +4,6 @@ use crate::providers::LearningPromptTarget;
 
 const MAX_TARGET_CHARS: usize = 160;
 
-/// What Eva steers toward on a turn. A rule is not a saved learning item: the usage review never
-/// assesses it, so it has its own kind instead of a `LearningItemType`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SteeringKind {
     Phrase,
@@ -23,8 +21,6 @@ impl SteeringKind {
     }
 }
 
-/// An item Eva may steer toward, identified so a session never picks it twice. For a rule the id
-/// is the latest open mistake of that rule.
 pub type TargetKey = (SteeringKind, u64);
 
 const RULE_LOOKBACK_SESSIONS: i64 = 5;
@@ -40,11 +36,6 @@ fn bounded(value: String) -> String {
 }
 
 impl SessionDatabase {
-    /// Choose the one item Eva steers toward on this turn: the focus rule of the latest earlier
-    /// session when `prefer_rule` is set, else the oldest due taken phrase from an earlier
-    /// session, else the oldest due recurring mistake, skipping what was already used. A session
-    /// steers toward one rule at most; a rule also fills in when nothing else is due.
-    /// These are conversation cues, not evidence that the learner has mastered them.
     pub fn next_learning_target(
         &self,
         current_session_id: u64,
@@ -64,8 +55,6 @@ impl SessionDatabase {
         self.rule_target(current_session_id)
     }
 
-    /// The Debrief's focus rule of the most recent earlier session that had one whose rule still
-    /// has open mistakes.
     fn rule_target(&self, current_session_id: u64) -> rusqlite::Result<Option<DueLearningTarget>> {
         let mut sessions = self.connection.prepare(
             "SELECT DISTINCT session_id FROM mistake_occurrences WHERE session_id < ?1

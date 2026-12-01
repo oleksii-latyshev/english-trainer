@@ -4,9 +4,6 @@ use crate::mistakes::RuleKey;
 use rusqlite::params;
 
 impl SessionDatabase {
-    /// Per rule, the mistakes recorded in the session, the open ones of that rule overall and
-    /// whether the rule was also broken in an earlier session. A mistake whose lesson is not
-    /// ready has no rule yet and is left out.
     pub(crate) fn session_rule_counts(&self, session_id: u64) -> rusqlite::Result<Vec<RuleCount>> {
         let mut statement = self.connection.prepare(
             "SELECT m.rule_key, COUNT(*),

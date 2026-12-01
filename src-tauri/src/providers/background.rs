@@ -1,6 +1,3 @@
-//! Background analysis runs on the Claude Code CLI. `agy` is the legacy adapter and answers only
-//! when Claude is not installed but `agy` is.
-
 use super::{
     agy, claude, CoachedAnswer, CoachingAnswer, ProviderError, RescueRequest, RescueResponse,
     ReviewMaterialRequest, ReviewMaterialResult, UsageBatchAnswer, UsageBatchResult,
@@ -28,7 +25,6 @@ pub fn run_background_json(prompt: &str, schema: &str) -> Result<Value, Provider
     claude::structured::run_background_json(prompt, schema)
 }
 
-/// Checks up to five answers with one background call; see `claude::coaching`.
 pub fn coach_answers(answers: &[CoachingAnswer]) -> Result<Vec<CoachedAnswer>, ProviderError> {
     if legacy_only() {
         return agy::coaching::coach_answers(answers);
@@ -36,8 +32,6 @@ pub fn coach_answers(answers: &[CoachingAnswer]) -> Result<Vec<CoachedAnswer>, P
     claude::coaching::coach_answers(answers)
 }
 
-/// Reviews every eligible answer of a session with one background call; see `claude::usage`.
-/// The legacy adapter reviews them one by one.
 pub fn review_usage_batch(
     answers: &[UsageBatchAnswer],
 ) -> Result<Vec<UsageBatchResult>, ProviderError> {

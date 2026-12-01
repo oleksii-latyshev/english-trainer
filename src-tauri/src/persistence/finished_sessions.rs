@@ -1,5 +1,3 @@
-//! The list of finished sessions the learner can reopen.
-
 use super::{to_u64_id, SessionDatabase};
 use rusqlite::params;
 
@@ -14,7 +12,6 @@ pub(crate) struct FinishedSessionRow {
 }
 
 impl SessionDatabase {
-    /// Finished sessions that have at least one answer, newest first.
     pub(crate) fn finished_sessions_page(
         &self,
         limit: usize,

@@ -1,6 +1,3 @@
-//! One background Antigravity call that must answer with JSON in a given schema. The caller owns
-//! the prompt and the validation; this only runs the pinned Gemini model and reads the envelope.
-
 use super::super::{ProviderError, ProviderErrorCode};
 use super::runner::{
     self, mentions_quota, quota_error, run_cli, CliOptions, ScratchDirectory, AGY_DEFAULT_MODEL,

@@ -6,7 +6,6 @@ export type CommentHit = { readonly line: number; readonly text: string };
 export type Violation = { readonly location: string; readonly message: string };
 
 const TOOL_DIRECTIVE = /^(biome-ignore\b.*:\s*\S|@ts-expect-error\s+\S)/;
-const STRICT_LINT_MARKER = 'deny(clippy::unwrap_used';
 const GENERATED_BINDINGS_DIR = join('src', 'core', 'ipc', 'bindings');
 const LAYER_DIRS = ['app', 'screens', 'core', 'shared'];
 const IDENTIFIER_CHARACTER = /[A-Za-z0-9_]/;
@@ -208,15 +207,6 @@ function newStructureFiles(root: string, extensions: readonly string[]): string[
     .filter((file) => !relative(root, file).startsWith(GENERATED_BINDINGS_DIR));
 }
 
-function migratedRustContexts(root: string): string[] {
-  const sourceRoot = join(root, 'src-tauri', 'src');
-  const migrated = directoriesIn(sourceRoot).filter((name) => {
-    const modFile = join(sourceRoot, name, 'mod.rs');
-    return existsSync(modFile) && readFileSync(modFile, 'utf8').includes(STRICT_LINT_MARKER);
-  });
-  return [...new Set([...migrated, 'core'])].map((name) => join(sourceRoot, name));
-}
-
 function commentViolations(root: string, files: string[], find: (file: string) => CommentHit[]) {
   return files.flatMap((file) =>
     find(file).map((hit) => ({
@@ -240,9 +230,7 @@ export function collectViolations(root: string): Violation[] {
   const typeScript = commentViolations(root, newStructureFiles(root, ['.ts', '.tsx']), (file) =>
     findTypeScriptComments(readFileSync(file, 'utf8'), file),
   );
-  const rustFiles = migratedRustContexts(root).flatMap((directory) =>
-    filesUnder(directory, ['.rs']),
-  );
+  const rustFiles = filesUnder(join(root, 'src-tauri', 'src'), ['.rs']);
   const rust = commentViolations(root, rustFiles, (file) =>
     findRustComments(readFileSync(file, 'utf8')),
   );

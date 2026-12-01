@@ -1,17 +1,13 @@
-//! Reads that feed the session wrap-up.
-
 use super::{now_ms, to_sql_id, SessionDatabase};
 use crate::learning::session_stats::AnswerSample;
 use crate::providers::TurnFeedback;
 use rusqlite::params;
 
-/// One answer whose feedback was reviewed, with the learner's words.
 pub(crate) struct ReviewedAnswer {
     pub(crate) sequence: usize,
     pub(crate) feedback: TurnFeedback,
 }
 
-/// A mistake that was observed in several answers of one session.
 pub(crate) struct RepeatedMistake {
     pub(crate) original: String,
     pub(crate) improved: String,
@@ -20,7 +16,6 @@ pub(crate) struct RepeatedMistake {
 }
 
 impl SessionDatabase {
-    /// Every answer of the session in order, as the wrap-up statistics read it.
     pub(crate) fn answer_samples(&self, session_id: u64) -> rusqlite::Result<Vec<AnswerSample>> {
         let mut statement = self.connection.prepare(
             "SELECT t.user_transcript, t.answer_duration_ms, COALESCE(s.input_source, 'voice')
@@ -40,7 +35,6 @@ impl SessionDatabase {
         rows.collect()
     }
 
-    /// Finished sessions before this one, newest first.
     pub(crate) fn earlier_finished_session_ids(
         &self,
         session_id: u64,
@@ -59,7 +53,6 @@ impl SessionDatabase {
         rows.map(|row| super::to_u64_id(row?)).collect()
     }
 
-    /// Accumulated active time; older rows without a stored clock retain their wall-time fallback.
     pub(crate) fn session_elapsed_ms(&self, session_id: u64) -> rusqlite::Result<u64> {
         let (started_at, ended_at, active_duration_ms): (i64, Option<i64>, Option<i64>) =
             self.connection.query_row(
@@ -74,7 +67,6 @@ impl SessionDatabase {
         Ok(u64::try_from(ended_at.unwrap_or_else(now_ms) - started_at).unwrap_or(0))
     }
 
-    /// Answers of the session whose coaching feedback was saved, in order.
     pub(crate) fn reviewed_answers(
         &self,
         session_id: u64,
@@ -104,8 +96,6 @@ impl SessionDatabase {
         rows.collect()
     }
 
-    /// Mistakes observed in at least two answers of the session, most frequent first, using the
-    /// wording of the latest answer where it was observed.
     pub(crate) fn repeated_mistakes(
         &self,
         session_id: u64,

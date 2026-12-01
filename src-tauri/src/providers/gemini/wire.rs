@@ -1,5 +1,3 @@
-//! Pure Gemini wire format: request body, SSE lines, and HTTP error mapping.
-
 use super::super::{plain_prompt, ConversationContext, ProviderError, ProviderErrorCode};
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -59,7 +57,6 @@ struct Part {
     thought: bool,
 }
 
-/// Text carried by one SSE line; `None` for lines that carry none (comments, blanks, metadata).
 pub(super) fn text_from_sse_line(line: &str) -> Result<Option<String>, ProviderError> {
     let Some(data) = line.trim_end().strip_prefix("data:") else {
         return Ok(None);
@@ -91,12 +88,10 @@ pub(super) fn text_from_sse_line(line: &str) -> Result<Option<String>, ProviderE
     Ok((!text.is_empty()).then_some(text))
 }
 
-/// Statuses where the larger fallback model may still succeed.
 pub(super) fn is_retryable(status: u16) -> bool {
     matches!(status, 429 | 500 | 503)
 }
 
-/// Never copies the response body: it can echo request details.
 pub(super) fn error_for_status(status: u16, body: &str) -> ProviderError {
     match status {
         401 | 403 => unauthorized(),

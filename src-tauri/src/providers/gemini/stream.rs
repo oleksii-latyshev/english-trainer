@@ -1,6 +1,4 @@
-//! One Gemini streaming request, run as a leg of the reply race.
-
-use super::{client, network_error, wire};
+use super::{network_error, shared_client, wire};
 use crate::api_usage::{self, UsageSource};
 use crate::providers::race::{Event, Leg};
 use std::io::{BufRead, BufReader};
@@ -25,8 +23,7 @@ fn stream(request: &Request, emit: &dyn Fn(Event) -> bool) -> Result<(), Event> 
         error,
         is_retryable: false,
     };
-    let client = client().map_err(failed)?;
-    // Counted when sent, so a request that then fails still shows in the day's count.
+    let client = shared_client().map_err(failed)?;
     api_usage::record_request(UsageSource::Gemini, request.model);
     let response = client
         .post(format!(

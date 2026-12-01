@@ -3,8 +3,6 @@ use super::domain::selection::Candidate;
 use super::error::SayBetterError;
 
 pub trait ReviewStore: Send + Sync {
-    /// Answers with a better version from sessions that started before `before_ms`, still in the
-    /// queue.
     fn candidates(&self, before_ms: i64) -> Result<Vec<Candidate>, SayBetterError>;
     fn candidate(
         &self,

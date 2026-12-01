@@ -10,8 +10,6 @@ use rusqlite::{params, OptionalExtension};
 const MAX_CANDIDATES: usize = 3;
 const FIRST_ANSWERS: usize = 2;
 
-/// The saved item Eva steered toward in the question this answer replied to. A steered rule is
-/// not a saved item the usage review can assess, so it counts as no target.
 pub(crate) fn steered_target_on(
     connection: &rusqlite::Connection,
     session_id: u64,
@@ -51,9 +49,6 @@ pub(crate) fn is_reviewable_answer_on(
     Ok(sequence <= FIRST_ANSWERS || steered_target_on(connection, session_id, sequence)?.is_some())
 }
 
-/// Every answer of a finished conversation the usage review may assess: answers 1 and 2, and each
-/// answer that came right after a steered question. Spoken first-pass answers of plain voice
-/// conversation sessions only.
 pub(crate) fn reviewable_sequences_on(
     connection: &rusqlite::Connection,
     session_id: u64,

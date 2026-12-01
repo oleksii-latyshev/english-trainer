@@ -8,7 +8,6 @@ pub struct SayBetterOverview {
     pub due_count: u32,
 }
 
-/// What a card shows before the learner speaks: the better version is not sent yet.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct SayBetterCard {
@@ -24,7 +23,6 @@ pub struct SayBetterRun {
     pub cards: Vec<SayBetterCard>,
 }
 
-/// The reveal after the learner spoke: the better version and which phrases were said.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct SayBetterResult {

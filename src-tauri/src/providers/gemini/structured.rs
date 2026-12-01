@@ -1,6 +1,3 @@
-//! One-shot Gemini call that answers with JSON in a given schema, on a model the caller picks.
-//! It shares the conversation adapter's client, key, error mapping and usage recording.
-
 use super::{resolve_key, wire::error_for_status, BASE_URL};
 use crate::{
     api_usage::{self, UsageSource},
@@ -33,7 +30,7 @@ fn generate_from(
     api_key: &str,
     request: &StructuredRequest<'_>,
 ) -> Result<Value, ProviderError> {
-    let client = super::client()?;
+    let client = super::shared_client()?;
     api_usage::record_request(UsageSource::Gemini, request.model);
     let response = client
         .post(format!(
