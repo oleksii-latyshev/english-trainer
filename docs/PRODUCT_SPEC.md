@@ -30,7 +30,8 @@ The level is treated as a trend (roughly B1 → B2), never as a certified CEFR r
 AI asks → plan (optional help) → speak → AI replies quickly
         → speak again, the conversation moves on without notes
         → after the conversation: a review of every answer, with a way to say it again
-        → keep useful phrases → they return in later sessions
+        → lock in its main mistakes → rehearse the better answers (optional)
+        → keep useful phrases → mistakes and phrases return in later sessions
 ```
 
 Principles:
@@ -87,7 +88,8 @@ mistakes continue into the existing spoken Memory review.
 
 On demand, the learner can select one English word in Talk, the wrap-up review or Memory
 and request its translation into the native language chosen in Settings (ROADMAP › Decisions has the default).
-The original text stays in English. A keyboard word field offers the same lookup. Translation
+The original text stays in English. Selecting another word while a translation is open
+translates the new word at once and replaces the open one. A keyboard word field offers the same lookup. Translation
 runs through macOS Translation; a short English explanation uses local Apple Intelligence.
 If the explanation is unavailable, the translation remains visible with a recovery message.
 Looking up a word never pauses speech or waits in the conversation reply queue. Missing language
@@ -181,6 +183,69 @@ At the end of a session:
   as taken. Conversations without answers are not listed;
 - no fluency or level claims.
 
+### 7.1 Lock it in
+
+Seeing a correction once does not stop a mistake. Lock it in drills the main mistakes of a
+conversation right after its Debrief, while the answers are fresh. The exercises go from
+recognising the version to keep to saying it aloud.
+
+- **Where:** while the conversation has open mistakes, the Debrief summary shows **Lock it in** as
+  its primary action, with "5 mistakes · about 5 minutes". It works the same from an earlier
+  conversation. **Skip** leaves the mistakes in the Mistakes queue. Nothing waits for it.
+- **Which mistakes:** up to five from this conversation, chosen in Rust in this order:
+  1. a rule broken more than once in the conversation;
+  2. a rule that came back from an earlier conversation;
+  3. grammar before word choice and collocation;
+  4. the order of the answers.
+
+  Fixed and archived mistakes are skipped.
+- **Four rounds, easy to hard.** Each round takes every chosen mistake once, so one sentence never
+  comes four times in a row:
+
+| Round | Exercise | Checked by |
+| :--- | :--- | :--- |
+| 1 | **Choose**: two versions of the sentence, what was said and the version to keep, in random order; pick the one to keep | this Mac |
+| 2 | **Fill the gap**: the version to keep with the changed words hidden; type them | this Mac, exact after normalising case, punctuation and contractions |
+| 3 | **Write it**: what was said; type the whole version to keep | this Mac against the version to keep and the lesson's accepted variants, after the same normalising |
+| 4 | **Say it**: what was said; say the version to keep aloud | local transcript, the corrected wording in order |
+
+- The hidden words are the changed words the Debrief marks, so no exercise waits for the lesson.
+- **Every card** shows Eva's question and the sentence the learner said. In Choose, that sentence
+  is one of the options. The mistake is never practised without its situation. After an answer the
+  card shows the version to keep with the changed words marked, and the lesson's one-line reason
+  once it is ready. A miss says "Not quite — here is the version to keep".
+- **A miss** puts the card once more at the end of the same round. That second try is practice.
+- **Result:** the summary lists each mistake with the rounds passed on the first try. Rounds 2–4
+  stand for steps 1–3 of the Mistakes ladder (§9.3). A mistake moves past each of those steps it
+  passed on the first try, counting from step 1 and stopping at the first miss. Its step never goes
+  down. It is due the next day and then follows the ladder.
+- **Finish later** keeps the progress. Opening the conversation or its Debrief resumes the lock-in
+  intact. Everything is checked on this Mac, with no AI call.
+- After the last round the summary offers **Rehearse answers** (§7.2) and **Done**.
+
+### 7.2 Rehearse
+
+The learner learns how to answer typical questions by rehearsing their own better versions with
+fading cues, until they can say them from memory.
+
+- **Where:** after Lock it in, on the same conversation, as **Rehearse answers** with **Skip**.
+  Also a **Rehearse** card on the Start screen, to use before a free conversation, on answers from
+  the conversations of the last 14 days.
+- **Which answers:** up to three with a better version. After Lock it in, the answers with the most
+  Fix and Better findings come first. From the Start card, answers due in Say it better (§9.5) come
+  first.
+- **Three passes per answer.** Eva asks the question aloud each time.
+  1. **Read it:** the whole better version with the changed words marked; read it aloud.
+  2. **With gaps:** the changed words and about half of the other words of four letters or more
+     are blanks; say it whole.
+  3. **From memory:** only the question; say the answer. **Peek** shows the first letter of each
+     word and marks the pass as cued.
+- After each pass the card shows which marked words were said, using the comparison Say it again
+  uses (§7). **Again** repeats the pass; **Next** moves on.
+- A third pass said without Peek that has every changed word counts as a Say it better pass for
+  that answer (§9.5). Nothing else changes Memory, Mistakes or evidence.
+- No AI call and no score. Speech is transcribed locally and no raw audio is kept.
+
 ## 8. Learning Memory
 
 - **Phrases** are stored locally with their source answer. Memory is the learner's reference
@@ -260,9 +325,14 @@ Each mistake climbs a ladder; one exercise per mistake per session:
 | :--- | :--- | :--- |
 | 1 | **Fill the gaps**: the corrected sentence with the changed words hidden; type them | this Mac, exact after normalising case, punctuation and contractions |
 | 2 | **Fix it**: the learner's original sentence; rewrite it correctly | this Mac against the corrected version and prepared accepted variants; otherwise "Check it" asks the AI in the background |
-| 3 | **Say it**: hear the situation, say the corrected sentence aloud | local transcript, the corrected wording in order |
+| 3 | **Say it**: see what was said, say the corrected sentence aloud | local transcript, the corrected wording in order |
 | 4 | **Use it**: a new question that needs the same rule; answer aloud in your own words | the AI in the background; the result appears when ready |
 
+- Every exercise shows Eva's question and what the learner said. A mistake is never practised
+  without its situation.
+- A mistake without a ready lesson gets **Choose** (§7.1) in place of its step. A pass does not
+  move the step.
+- A run left unfinished for 7 days is planned afresh when it is opened.
 - A pass moves the mistake one step up and schedules it later; a miss keeps the step, shows the
   correct answer with the lesson, and brings it back the next day.
 - After a miss the learner can try once more at once; the retry is practice and does not move the
