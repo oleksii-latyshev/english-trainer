@@ -8,7 +8,13 @@ export const recordButton = tv({
         'border-control-line bg-surface-3 text-foreground shadow-control enabled:hover:bg-surface-3',
       live: 'bg-accent text-on-accent shadow-glow ring-accent-soft border-transparent ring-6',
       busy: 'border-control-line bg-surface-2 text-muted',
+      invite:
+        "bg-accent text-on-accent shadow-primary enabled:hover:bg-accent-hover before:bg-accent isolate border-transparent before:absolute before:inset-0 before:-z-10 before:animate-ping before:rounded-full before:opacity-45 before:content-[''] disabled:before:hidden motion-reduce:before:hidden motion-reduce:before:animate-none",
+    },
+    size: {
+      md: '',
+      hero: 'svg:size-9 size-24',
     },
   },
-  defaultVariants: { state: 'ready' },
+  defaultVariants: { state: 'ready', size: 'md' },
 });

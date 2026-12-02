@@ -1,8 +1,8 @@
 # Mock interview flow
 
-The "Mock interview" card on the Talk start screen: the learner picks HR, behavioural or technical
+The "Mock interview" tile under Other practice on the Talk start screen: the learner picks HR, behavioural or technical
 and a voice session starts with that interview topic plus an interview plan. The feature holds only
-the card; the plan, the follow-up decision and the "Question 3 of 6" state live in Rust (context
+the tile; the plan, the follow-up decision and the "Question 3 of 6" state live in Rust (context
 `conversation`, `domain/interview.rs`), and the session itself is an ordinary Talk session, so
 turns, coaching, Debrief, Mistakes and Progress work unchanged.
 
@@ -11,7 +11,7 @@ turns, coaching, Debrief, Mistakes and Progress work unchanged.
 ```mermaid
 sequenceDiagram
     actor Learner
-    participant Card as MockInterviewCard
+    participant Card as MockInterviewCard (tile)
     participant App as TalkStartRoute (app layer)
     participant Rust as start_practice_session
 

@@ -74,7 +74,7 @@ and can be finished at any moment. Closing the app keeps the session resumable.
 
 ### 4.1 Write, then speak
 
-The start screen also offers Text chat and Write, then speak on the same topics. Text chat is
+The Start screen also offers Text chat and Write, then speak on the same topics (under Change, §4.3). Text chat is
 standalone social practice. Writing does not open the microphone or automatically play Eva's replies.
 
 Write, then speak has four saved stages: write a conversation, review and repeat the written
@@ -94,6 +94,46 @@ runs through macOS Translation; a short English explanation uses local Apple Int
 If the explanation is unavailable, the translation remains visible with a recovery message.
 Looking up a word never pauses speech or waits in the conversation reply queue. Missing language
 models are prepared only after an explicit action and macOS download consent.
+
+### 4.3 The Start screen
+
+One obvious action. Eva sits big and centred on top with the greeting ("Good afternoon, Anna") and
+"Eva is ready when you are." Under her, a round accent mic button labelled **Talk to Eva** starts a
+conversation at once with the remembered choice. Its ring pulses softly and stops under reduced
+motion. A single line sums the choice up ("Speak · Work & technology · 10 min") next to a text
+button **Change**; Change opens a panel with three labelled rows of chips (How: Speak, Text chat,
+Write, then speak; Topic, with the free-topic field; Length) and **Random topic**, and reads **Done**
+while open. The choice is kept between visits. For Text chat and Write, then speak the button's label
+becomes Chat with Eva and Write to Eva.
+
+Quiet extras sit under the summary and never compete with the button:
+
+- **Warm-up:** when a phrase is due and the mode is Speak, one switch line ("Warm up with 2 due
+  phrases first") puts the spoken review before the conversation (§8);
+- **Lock it in:** when the latest finished conversation still has open mistakes, one pill says "3
+  mistakes from yesterday are not locked in yet · 3 min" and opens Lock it in (§7.1). There is no
+  streak and no copy about what was missed.
+
+**Other practice · not a conversation** is a row of tiles, each with an icon, one line and Open →:
+Retell 4/3/2 (§9.6), Rehearse (only while an answer can be rehearsed, §7.2) and Mock interview (HR,
+Behavioural or Technical buttons start it). Last, one line names the latest conversation ("Last:
+today · Daily life · Open its Debrief") with **See all**.
+
+While a conversation is open, the Continue card replaces the mic button, the summary and Change, and
+the Other practice tiles are hidden. Progress is not on this screen: the sidebar block below shows
+it everywhere, and the speaking-activity grid is on the Progress screen.
+
+**The sidebar's "Last 30 days" block** sits above the microphone status on every screen, under Eva's
+growth card, with **Progress →** that opens Progress. It holds a 10 × 3 grid of days (darker = more
+minutes spoken, no labels) and three lines: "Spoken this week · 42 min", "Mistakes per 100 words ·
+6.1 → 4.3" (the earliest and the latest week of Progress, green when it fell) and "Words used on
+your own · 7" (saved words said in the last four weeks). It has no streak counter and no guilt copy.
+It hides in a short window (under 760 px high) and in the narrow icon rail.
+
+Starting never waits for the screen: the start column fades and moves down (about 350 ms) while the
+session is requested, Eva keeps her place, and on Talk the session line, Eva's first message, the
+help chips and the composer drop in one after another (about one second). Reduced motion gets a plain
+fade.
 
 ## 5. Help with structuring an answer
 
@@ -176,9 +216,9 @@ At the end of a session:
 - an answer still being checked says so and its card fills in when coaching lands; one that could
   not be checked offers a retry. The conversation never waits for the Debrief;
 - mistakes go to the Mistakes section (§9) as before;
-- **Earlier conversations:** the Talk start screen lists the last five finished conversations
-  (day, topic or first question, number of answers, the rule to practise); **See all** lists every
-  one, newest first. Opening one shows the same wrap-up and Debrief, with Take, Say it again and
+- **Earlier conversations:** the Talk Start screen names the latest finished conversation
+  ("Last: today · topic · Open its Debrief"); **See all** lists every one, newest first, with day,
+  topic or first question, number of answers and the rule to practise. Opening one shows the same wrap-up and Debrief, with Take, Say it again and
   Practise this rule working as after the conversation; a word already saved from that answer shows
   as taken. Conversations without answers are not listed;
 - no fluency or level claims.
@@ -251,8 +291,8 @@ fading cues, until they can say them from memory.
 
 - **Where:** after Lock it in, on the same conversation: the Lock it in summary offers **Rehearse
   answers** beside **Done**, and once the lock-in is done the Debrief's card offers **Rehearse
-  answers** (path step 2 becomes the current step). Also a **Rehearse** card on the Start screen,
-  to use before a free conversation, on answers from the conversations of the last 14 days; the card
+  answers** (path step 2 becomes the current step). Also a **Rehearse** tile on the Start screen,
+  to use before a free conversation, on answers from the conversations of the last 14 days; the tile
   is hidden while no answer can be rehearsed.
 - **Which answers:** up to three answers that have what was said, a better version and at least one
   word to take or corrected fragment (the same rule as Say it better, §9.5). After Lock it in, the
@@ -389,8 +429,8 @@ Each mistake climbs a ladder; one exercise per mistake per session:
 
 ### 9.4 Elsewhere in the app
 
-- The Start screen card "Your usual mistakes" shows the rules that come back most often and opens
-  Mistakes.
+- The Start screen has no mistakes card: the sidebar badge on Mistakes shows what is due, and the
+  Lock it in pill (§4.3) covers the latest conversation.
 - The wrap-up review stays as it is; each reviewed answer links to its mistake card.
 - The Debrief summary shows **Lock it in** (§7.1) while the conversation has open mistakes. Only
   when it has none and the conversation broke a grammar rule that has a lesson does it show a
@@ -430,7 +470,7 @@ Seeing a better version once does not make it stick; saying it again from memory
 
 ### 9.6 Retell 4/3/2
 
-A fluency drill, not a conversation. The Start screen has a **Retell 4/3/2** card; it opens its own
+A fluency drill, not a conversation. The Start screen has a **Retell 4/3/2** tile under Other practice; it opens its own
 screen. Eva gives one prompt and says the rule in one line: the same story, in 4, then 3, then 2
 minutes. **Another prompt** moves to the next one, and a field takes the learner's own.
 
@@ -450,8 +490,8 @@ minutes. **Another prompt** moves to the next one, and a field takes the learner
   timings, each as three points with one calm reading: words per minute, pauses longer than a second
   per minute, fillers per 100 words (the plain words of the habits list), and how much of round 1's
   content words came back in round 3.
-- The run is saved as a session of its own kind: its minutes count in Progress and the speaking
-  activity grid, but it has no answers, so coaching, Mistakes, the usage review and habits leave it
+- The run is saved as a session of its own kind: its minutes count in Progress, the speaking
+  activity grid and the sidebar block, but it has no answers, so coaching, Mistakes, the usage review and habits leave it
   alone.
 - **Review round 3** is optional: it adds only the last round as one answer to the session, queues
   the usual background coaching for it and opens its Debrief. That review does not create Mistakes.

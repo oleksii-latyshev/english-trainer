@@ -3,14 +3,12 @@ import type { Locator, Page } from '@playwright/test';
 export class Sidebar {
   readonly growthCard: Locator;
   readonly mistakesBadge: Locator;
+  readonly progressBlock: Locator;
 
   constructor(private readonly page: Page) {
+    this.progressBlock = page.getByRole('region', { name: 'Last 30 days' });
     this.mistakesBadge = page.getByRole('button', { name: 'Mistakes, 3 due' });
     this.growthCard = page.getByRole('button', { name: /^Eva's growth/ });
-  }
-
-  async openSpeak(): Promise<void> {
-    await this.page.getByRole('button', { name: /^Speak/ }).click();
   }
 
   async openTalk(): Promise<void> {
@@ -31,6 +29,10 @@ export class Sidebar {
 
   async openProgress(): Promise<void> {
     await this.page.getByRole('button', { name: 'Progress', exact: true }).click();
+  }
+
+  async openProgressFromBlock(): Promise<void> {
+    await this.progressBlock.getByRole('button', { name: /^Progress/ }).click();
   }
 
   async openSettings(): Promise<void> {

@@ -1,2 +1,3 @@
 export { ConversationList } from './components/conversation-list';
-export { RecentConversations } from './components/recent-conversations';
+export { LastConversation } from './components/last-conversation';
+export { LockInPill } from './components/lock-in-pill';

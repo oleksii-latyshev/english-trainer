@@ -1,6 +1,4 @@
-import { Keyboard, Mic, PenLine } from 'lucide-react';
-import type { ReactNode } from 'react';
-import { OptionCard } from '@/shared/ui/option-card';
+import { ChoiceChip } from '@/shared/ui/choice-chip';
 import { MODE_CHOICES } from '../../constants';
 import type { PracticeMode } from '../../types';
 
@@ -10,27 +8,20 @@ type Props = {
   disabled: boolean;
 };
 
-const MODE_ICONS: Record<PracticeMode, ReactNode> = {
-  voice: <Mic size={18} strokeWidth={1.7} />,
-  text_chat: <Keyboard size={18} strokeWidth={1.7} />,
-  write_then_speak: <PenLine size={18} strokeWidth={1.7} />,
-};
-
 export function ModeChoice({ value, onChange, disabled }: Props) {
   return (
-    <fieldset className="flex min-w-0 flex-col gap-3" disabled={disabled}>
-      <legend className="text-caption text-faint mb-3 font-semibold">How</legend>
-      <div className="max-rail:grid-cols-1 grid grid-cols-3 gap-3">
+    <fieldset className="flex min-w-0 flex-col gap-2" disabled={disabled}>
+      <legend className="text-caption text-faint mb-2 font-semibold">How</legend>
+      <div className="flex flex-wrap gap-2">
         {MODE_CHOICES.map((mode) => (
-          <OptionCard
-            description={mode.description}
+          <ChoiceChip
             disabled={disabled}
-            icon={MODE_ICONS[mode.id]}
             isSelected={value === mode.id}
             key={mode.id}
             onSelect={() => onChange(mode.id)}
-            title={mode.title}
-          />
+          >
+            {mode.label}
+          </ChoiceChip>
         ))}
       </div>
     </fieldset>

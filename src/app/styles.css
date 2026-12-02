@@ -5,6 +5,7 @@
 @custom-variant eva-full (:root[data-eva-motion="full"] &);
 @custom-variant eva-live (:root:not([data-eva-motion="still"]) &);
 @custom-variant short (@media (max-height: 1000px));
+@custom-variant squat (@media (max-height: 760px));
 
 @utility mask-fade-top {
   mask-image: linear-gradient(to bottom, transparent 6rem, #000 11rem);
@@ -116,6 +117,7 @@
   --animate-eva-breathe: eva-breathe 3.4s ease-in-out infinite;
   --animate-eva-sway: eva-sway 3.4s ease-in-out infinite;
   --animate-eva-blink: eva-blink 5.2s ease-in-out infinite;
+  --animate-drop-in: drop-in 400ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 
   @keyframes eva-breathe {
     0%,
@@ -134,6 +136,13 @@
     }
     50% {
       transform: rotate(7deg);
+    }
+  }
+
+  @keyframes drop-in {
+    from {
+      opacity: 0;
+      transform: translateY(var(--drop, -14px));
     }
   }
 

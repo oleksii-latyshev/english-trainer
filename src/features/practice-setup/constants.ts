@@ -18,16 +18,11 @@ export const DEFAULT_SELECTION: PracticeSelection = {
 
 export const MODE_CHOICES: readonly {
   readonly id: PracticeMode;
-  readonly title: string;
-  readonly description: string;
+  readonly label: string;
 }[] = [
-  { id: 'voice', title: 'Speak', description: 'Speak with Eva and hear her replies.' },
-  { id: 'text_chat', title: 'Text chat', description: 'Write a conversation with Eva.' },
-  {
-    id: 'write_then_speak',
-    title: 'Write, then speak',
-    description: 'Write first, review, then answer aloud.',
-  },
+  { id: 'voice', label: 'Speak' },
+  { id: 'text_chat', label: 'Text chat' },
+  { id: 'write_then_speak', label: 'Write, then speak' },
 ];
 
 export const TOPIC_CHOICES: readonly { readonly id: TopicChoiceId; readonly label: string }[] = [

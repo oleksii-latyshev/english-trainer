@@ -8,19 +8,16 @@ const CELL_PX = 18;
 const CELL_GAP_PX = 4;
 const DAYS_IN_WEEK = 7;
 const LEVEL_LIMITS = [0, 5, 10, 20] as const;
-const WEEKDAYS = [
-  { id: 'mon', letter: 'M', rowLabel: 'Mon' },
-  { id: 'tue', letter: 'T', rowLabel: '' },
-  { id: 'wed', letter: 'W', rowLabel: 'Wed' },
-  { id: 'thu', letter: 'T', rowLabel: '' },
-  { id: 'fri', letter: 'F', rowLabel: 'Fri' },
-  { id: 'sat', letter: 'S', rowLabel: '' },
-  { id: 'sun', letter: 'S', rowLabel: 'Sun' },
+export const WEEKDAY_ROWS = [
+  { id: 'mon', label: 'Mon' },
+  { id: 'tue', label: '' },
+  { id: 'wed', label: 'Wed' },
+  { id: 'thu', label: '' },
+  { id: 'fri', label: 'Fri' },
+  { id: 'sat', label: '' },
+  { id: 'sun', label: 'Sun' },
 ] as const;
-export const WEEKDAY_ROWS = WEEKDAYS.map(({ id, rowLabel }) => ({ id, label: rowLabel }));
-const MAX_BAR_PX = 54;
-const MIN_BAR_PX = 4;
-const BAR_SCALE_MINUTES = 20;
+const RECENT_DAYS = 30;
 
 export type HeatLevel = 0 | 1 | 2 | 3 | 4;
 
@@ -35,14 +32,6 @@ type GridCell = {
 
 type GridWeek = { readonly monthLabel: string; readonly cells: readonly GridCell[] };
 
-type WeekBar = {
-  readonly id: string;
-  readonly letter: string;
-  readonly minutes: number;
-  readonly heightPx: number;
-  readonly tone: 'empty' | 'soft' | 'strong';
-};
-
 export type ActivityGrid = {
   readonly weekCount: number;
   readonly weeks: readonly GridWeek[];
@@ -50,7 +39,6 @@ export type ActivityGrid = {
   readonly spokenDays: number;
   readonly thisWeekMinutes: number;
   readonly thisWeekSpokenDays: number;
-  readonly thisWeekBars: readonly WeekBar[];
 };
 
 function pad(value: number): string {
@@ -97,22 +85,6 @@ function buildCell(date: Date, today: Date, minutesByDate: ReadonlyMap<string, n
   };
 }
 
-function barTone(cell: GridCell): WeekBar['tone'] {
-  if (cell.minutes === 0) return 'empty';
-  return cell.isToday ? 'strong' : 'soft';
-}
-
-function weekBars(cells: readonly GridCell[]): readonly WeekBar[] {
-  const scale = Math.max(BAR_SCALE_MINUTES, ...cells.map((cell) => cell.minutes));
-  return cells.map((cell, index) => ({
-    id: WEEKDAYS[index]?.id ?? cell.date,
-    letter: WEEKDAYS[index]?.letter ?? '',
-    minutes: cell.minutes,
-    heightPx: Math.max(MIN_BAR_PX, Math.round((cell.minutes / scale) * MAX_BAR_PX)),
-    tone: barTone(cell),
-  }));
-}
-
 function sum(values: readonly number[]): number {
   return values.reduce((total, value) => total + value, 0);
 }
@@ -152,7 +124,6 @@ export function buildActivityGrid(
     spokenDays: allCells.filter((cell) => cell.minutes > 0).length,
     thisWeekMinutes: sum(currentWeek.map((cell) => cell.minutes)),
     thisWeekSpokenDays: currentWeek.filter((cell) => cell.minutes > 0).length,
-    thisWeekBars: weekBars(currentWeek),
   };
 }
 
@@ -162,4 +133,26 @@ export function activitySummary(grid: ActivityGrid): string {
   }
   const days = grid.spokenDays === 1 ? 'day' : 'days';
   return `${grid.totalMinutes} min in the last ${grid.weekCount} weeks · ${grid.spokenDays} ${days} you spoke`;
+}
+
+export type RecentDay = {
+  readonly date: string;
+  readonly minutes: number;
+  readonly level: HeatLevel;
+};
+
+export type RecentActivity = {
+  readonly days: readonly RecentDay[];
+  readonly thisWeekMinutes: number;
+};
+
+export function recentActivity(days: readonly SpeakingDay[], now: Date): RecentActivity {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const minutesByDate = new Map(days.map((day) => [day.date, day.minutes]));
+  const recent = Array.from({ length: RECENT_DAYS }, (_, index) => {
+    const date = dateKey(addDays(today, index + 1 - RECENT_DAYS));
+    const minutes = minutesByDate.get(date) ?? 0;
+    return { date, minutes, level: heatLevel(minutes) };
+  });
+  return { days: recent, thisWeekMinutes: buildActivityGrid(days, now, 1).thisWeekMinutes };
 }

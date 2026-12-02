@@ -1,5 +1,6 @@
+import { Briefcase } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
-import { GlassPanel } from '@/shared/ui/glass-panel';
+import { PracticeTile } from '@/shared/ui/practice-tile';
 import { INTERVIEW_KINDS } from '../../constants';
 import type { InterviewKind } from '../../types';
 
@@ -10,25 +11,22 @@ type Props = {
 
 export function MockInterviewCard({ isDisabled, onStart }: Props) {
   return (
-    <GlassPanel aria-label="Mock interview" className="flex flex-col gap-3 p-5">
-      <h2 className="text-caption text-faint font-semibold">Mock interview</h2>
-      <p className="text-control text-muted m-0">
-        Six questions from a real interviewer. Eva asks one follow-up when an answer is short, and
-        you see how it went when it ends.
-      </p>
-      <div className="flex flex-wrap gap-2">
-        {INTERVIEW_KINDS.map((kind) => (
-          <Button
-            className="flex-1"
-            disabled={isDisabled}
-            key={kind.id}
-            onClick={() => onStart(kind.id)}
-            tone="secondary"
-          >
-            {kind.label}
-          </Button>
-        ))}
-      </div>
-    </GlassPanel>
+    <PracticeTile
+      description="Six interview questions with a follow-up. Pick a kind to start."
+      icon={<Briefcase size={18} strokeWidth={1.8} />}
+      title="Mock interview"
+    >
+      {INTERVIEW_KINDS.map((kind) => (
+        <Button
+          disabled={isDisabled}
+          key={kind.id}
+          onClick={() => onStart(kind.id)}
+          size="sm"
+          tone="secondary"
+        >
+          {kind.label}
+        </Button>
+      ))}
+    </PracticeTile>
   );
 }

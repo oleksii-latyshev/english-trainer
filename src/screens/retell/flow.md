@@ -1,6 +1,6 @@
 # Retell screen flow
 
-`/retell` is opened from the Retell 4/3/2 card on the Start screen. It is not a sidebar entry; the
+`/retell` is opened from the Retell 4/3/2 tile under Other practice on the Start screen. It is not a sidebar entry; the
 Talk entry stays highlighted. The screen puts Eva on top, centred, and composes the `retell-drill`
 feature below her. The app route passes in why the microphone is unavailable (an open conversation
 or busy audio) and where to go afterwards.

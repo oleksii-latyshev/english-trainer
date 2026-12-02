@@ -1,5 +1,11 @@
 import { expect, it } from 'bun:test';
-import { activitySummary, buildActivityGrid, heatLevel, weeksThatFit } from './index';
+import {
+  activitySummary,
+  buildActivityGrid,
+  heatLevel,
+  recentActivity,
+  weeksThatFit,
+} from './index';
 
 const SATURDAY = new Date(2026, 9, 10, 15, 30);
 
@@ -73,14 +79,6 @@ it('ignores recorded days outside the grid and after today', () => {
   expect(grid.totalMinutes).toBe(0);
 });
 
-it('draws one bar per weekday and highlights today', () => {
-  const bars = buildActivityGrid([{ date: '2026-10-10', minutes: 10 }], SATURDAY).thisWeekBars;
-  expect(bars.map((bar) => bar.letter).join('')).toBe('MTWTFSS');
-  expect(bars[5]?.tone).toBe('strong');
-  expect(bars[0]?.tone).toBe('empty');
-  expect(bars[0]?.heightPx).toBe(4);
-});
-
 it('groups minutes into five levels', () => {
   expect([0, 1, 5, 6, 10, 11, 20, 21].map(heatLevel)).toEqual([0, 1, 1, 2, 2, 3, 3, 4]);
 });
@@ -135,4 +133,31 @@ it('shows the last N weeks ending with the current one and counts only those', (
   expect(grid.totalMinutes).toBe(42);
   expect(grid.spokenDays).toBe(2);
   expect(activitySummary(grid)).toBe('42 min in the last 10 weeks · 2 days you spoke');
+});
+
+it('buckets the last 30 days, oldest first, ending today', () => {
+  const recent = recentActivity(
+    [
+      { date: '2026-10-10', minutes: 12 },
+      { date: '2026-09-11', minutes: 4 },
+      { date: '2026-09-10', minutes: 30 },
+    ],
+    SATURDAY,
+  );
+  expect(recent.days).toHaveLength(30);
+  expect(recent.days[0]).toEqual({ date: '2026-09-11', minutes: 4, level: 1 });
+  expect(recent.days[29]).toEqual({ date: '2026-10-10', minutes: 12, level: 3 });
+  expect(recent.days.some((day) => day.date === '2026-09-10')).toBe(false);
+});
+
+it('leaves quiet days empty and counts the minutes of the current week', () => {
+  const recent = recentActivity(
+    [
+      { date: '2026-10-05', minutes: 9 },
+      { date: '2026-10-04', minutes: 20 },
+    ],
+    SATURDAY,
+  );
+  expect(recent.days.filter((day) => day.minutes === 0)).toHaveLength(28);
+  expect(recent.thisWeekMinutes).toBe(9);
 });

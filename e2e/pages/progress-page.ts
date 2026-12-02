@@ -6,12 +6,16 @@ export class ProgressPage {
   readonly ownSpeech: Locator;
   readonly speaking: Locator;
   readonly everydayWords: Locator;
+  readonly activity: Locator;
+  readonly thisWeek: Locator;
 
   constructor(page: Page) {
     this.heading = page.getByRole('heading', { name: 'Your progress' });
     this.mistakes = page.getByRole('region', { name: 'Mistakes', exact: true });
     this.ownSpeech = page.getByRole('region', { name: 'Words in your own speech' });
     this.speaking = page.getByRole('region', { name: 'Speaking', exact: true });
+    this.activity = page.getByRole('region', { name: 'Speaking activity' });
+    this.thisWeek = this.activity.getByText(/This week \d of 7 days/);
     this.everydayWords = page.getByRole('region', { name: 'Everyday words' });
   }
 

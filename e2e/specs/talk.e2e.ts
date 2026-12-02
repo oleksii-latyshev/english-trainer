@@ -8,7 +8,6 @@ test('free topic needs a subject and start saves the selected topic and length',
   tauri,
 }) => {
   await app.open();
-  await app.sidebar.openSpeak();
 
   await start.chooseFreeTopic();
   await expect(start.startButton).toBeDisabled();
@@ -33,7 +32,6 @@ test('a start error can be retried without leaving the start screen', async ({
 }) => {
   tauri.session.failingNextStart();
   await app.open();
-  await app.sidebar.openSpeak();
 
   await start.start();
   await expect(app.alert).toContainText('Could not start practice');
@@ -64,7 +62,6 @@ test('typed answers save as text and show the reply while coaching remains pendi
   tauri,
 }) => {
   await app.open();
-  await app.sidebar.openSpeak();
   await start.start();
   await expect(talk.finishButton).toBeVisible();
   await talk.composer.typeInsteadAndSend(writtenAnswer);
@@ -82,7 +79,6 @@ test('typed answers save as text and show the reply while coaching remains pendi
 test('a failed send keeps the draft available for retry', async ({ app, start, talk, tauri }) => {
   tauri.session.failingNextSend();
   await app.open();
-  await app.sidebar.openSpeak();
   await start.start();
   await talk.composer.typeInstead();
   await talk.composer.writeAndSend(writtenAnswer);
@@ -100,7 +96,6 @@ test('finishing shows the session topic and Talk more returns home', async ({
   wrapup,
 }) => {
   await app.open();
-  await app.sidebar.openSpeak();
   await start.start();
   await talk.finish();
 
@@ -129,7 +124,6 @@ test('write then speak waits for Ready before opening audio and retries a failed
 }) => {
   tauri.session.failingNextTransition();
   await app.open();
-  await app.sidebar.openSpeak();
   await start.chooseWriteThenSpeak();
   await start.startWriting();
   await expect(talk.writeHeading).toBeVisible();

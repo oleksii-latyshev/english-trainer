@@ -17,10 +17,10 @@ mindmap
     Start
       Practice setup
       Greeting by name
-      Say it again today
-      Your usual mistakes
-      Speaking activity
-      Recent conversations
+      Warm-up line
+      Lock it in pill
+      Other practice
+      Last conversation
       Continue
     Talk
       Streaming conversation
@@ -41,6 +41,8 @@ mindmap
       Rehearse
     Progress
       Eight weeks
+      Speaking activity
+      Last 30 days in the sidebar
     Memory
       Practice cards
       Spoken review
@@ -77,19 +79,17 @@ flowchart LR
 
 ## Start
 
-The first screen: how and what to talk about, and what is due today.
+The first screen: one Talk to Eva button with a remembered choice (Change opens how, topic and length), a quiet warm-up and Lock it in line, and the other practice below.
 Screen: [`screens/talk-start`](src/screens/talk-start/flow.md).
 
 | Feature | ID | What it does | Flow |
 | :--- | :---: | :--- | :--- |
-| Practice setup | F8 | Speak, Text chat or Write, then speak; a topic; a suggested length or No limit | [practice-setup](src/features/practice-setup/flow.md) |
+| Practice setup | F8 | The Talk to Eva button and, under Change, Speak, Text chat or Write, then speak; a topic; a suggested length or No limit; the choice is remembered | [practice-setup](src/features/practice-setup/flow.md) |
 | Greeting by name | F8 | "Good afternoon, Alex" from the saved profile | [personal-profile](src/features/personal-profile/flow.md) |
-| Say it again today | F10 | The next due phrase, with a spoken warm-up before the session or a skip | [review-warmup](src/features/review-warmup/flow.md) |
-| Your usual mistakes | F12 | Up to three repeated mistakes and a five-question practice | [usual-mistakes](src/features/usual-mistakes/flow.md) |
-| Retell 4/3/2 | — | One story told in 4, 3 and 2 minutes, with a local result card of pace, pauses, fillers and kept content | [retell-drill](src/features/retell-drill/flow.md) |
-| Mock interview | — | HR, behavioural or technical interview of six planned questions with at most one follow-up each, "Question N of 6", a closing line, and a STAR check on behavioural answers | [mock-interview](src/features/mock-interview/flow.md) |
-| Speaking activity | — | A 26-week grid and "This week" minutes, from local sessions only | [speaking-activity](src/features/speaking-activity/flow.md) |
-| Recent conversations | F9 | The last five finished conversations and a list of all of them; a row reopens its wrap-up and Debrief ([`screens/conversations`](src/screens/conversations/flow.md)) | [conversation-history](src/features/conversation-history/flow.md) |
+| Warm-up line | F10 | One switch line to start with a spoken warm-up on the due phrases, or skip it | [review-warmup](src/features/review-warmup/flow.md) |
+| Retell 4/3/2 (Other practice tile) | — | One story told in 4, 3 and 2 minutes, with a local result card of pace, pauses, fillers and kept content | [retell-drill](src/features/retell-drill/flow.md) |
+| Mock interview (Other practice tile) | — | HR, behavioural or technical interview of six planned questions with at most one follow-up each, "Question N of 6", a closing line, and a STAR check on behavioural answers | [mock-interview](src/features/mock-interview/flow.md) |
+| Last conversation and Lock it in pill | F9 | One line naming the latest finished conversation with Open its Debrief and See all (a list of all of them; a row reopens its wrap-up and Debrief, [`screens/conversations`](src/screens/conversations/flow.md)), and a pill when its mistakes are not locked in yet | [conversation-history](src/features/conversation-history/flow.md) |
 | Continue | — | Resumes a conversation that is still open, also after a restart | [session-resume](src/features/session-resume/flow.md) |
 
 ## Talk
@@ -139,6 +139,7 @@ The last eight weeks compared, counted in Rust from local sessions. Screen:
 | Feature | ID | What it does | Flow |
 | :--- | :---: | :--- | :--- |
 | Progress | — | Mistakes per 100 words, the rule that eased and the one that keeps coming back, saved words used, minutes spoken | [progress](src/features/progress/flow.md) |
+| Speaking activity | — | A 26-week grid of the days spoken on Progress, and the "Last 30 days" block in the sidebar (10 × 3 days, this week's minutes, mistake rate, own words), from local sessions only | [speaking-activity](src/features/speaking-activity/flow.md) |
 
 ## Memory
 

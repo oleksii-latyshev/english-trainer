@@ -1,25 +1,26 @@
-import { useState } from 'react';
-import { RecentConversations } from '@/features/conversation-history';
-import { MockInterviewCard } from '@/features/mock-interview';
+import { useAtom } from '@effect/atom-react';
+import { useEffect, useId, useState } from 'react';
+import { LastConversation, LockInPill } from '@/features/conversation-history';
+import { type InterviewKind, MockInterviewCard } from '@/features/mock-interview';
 import {
+  ChangePanel,
   canStart,
-  DEFAULT_SELECTION,
-  LengthChoice,
-  ModeChoice,
+  leavingClass,
   type PracticeSelection,
-  StartBar,
+  practiceSelectionAtom,
+  SelectionLine,
   StartError,
   StartGreeting,
-  TopicChoice,
+  TalkButton,
   toPracticeOptions,
 } from '@/features/practice-setup';
 import { RetellCard } from '@/features/retell-drill';
-import { canOfferWarmup, startsWithWarmup, WarmupCard } from '@/features/review-warmup';
+import { canOfferWarmup, startsWithWarmup, WarmupLine } from '@/features/review-warmup';
 import { RehearseCard } from '@/features/say-better';
 import { ResumeCard } from '@/features/session-resume';
-import { ActivityCard, WeekCard } from '@/features/speaking-activity';
-import { UsualMistakesCard } from '@/features/usual-mistakes';
 import type { TalkStartScreenProps } from './types';
+
+const OTHER_PRACTICE_ID = 'other-practice-heading';
 
 export function TalkStartScreen({
   learnerName,
@@ -31,17 +32,25 @@ export function TalkStartScreen({
   onStartInterview,
   onStartWarmup,
   onContinue,
-  onOpenMemory,
-  onOpenMistakes,
+  onOpenLockIn,
   onOpenRetell,
   onOpenRehearse,
   onOpenConversation,
   onSeeAllConversations,
 }: TalkStartScreenProps) {
-  const [selection, setSelection] = useState<PracticeSelection>(DEFAULT_SELECTION);
+  const panelId = useId();
+  const [selection, setSelection] = useAtom(practiceSelectionAtom);
+  const [isChanging, setIsChanging] = useState(false);
   const [warmupFirst, setWarmupFirst] = useState(false);
+  const [isRequested, setIsRequested] = useState(false);
   const isIdle = status === 'ready';
   const nextPhrase = review?.nextPhrase;
+  const isLeaving = isRequested && error === '';
+  const isStartable = canStart(selection);
+
+  useEffect(() => {
+    if (error !== '') setIsRequested(false);
+  }, [error]);
 
   function change(patch: Partial<PracticeSelection>) {
     setSelection((current) => ({ ...current, ...patch }));
@@ -49,15 +58,25 @@ export function TalkStartScreen({
 
   function start(pick: 'chosen' | 'random' = 'chosen') {
     const options = toPracticeOptions(selection, pick);
-    const warmsUp = startsWithWarmup({ mode: selection.mode, nextPhrase, warmupFirst });
-    if (warmsUp) onStartWarmup(options);
-    else onStart(options);
+    if (startsWithWarmup({ mode: selection.mode, nextPhrase, warmupFirst })) {
+      onStartWarmup(options);
+      return;
+    }
+    setIsRequested(true);
+    onStart(options);
   }
 
+  function startInterview(kind: InterviewKind) {
+    setIsRequested(true);
+    onStartInterview(kind);
+  }
+
+  const isWarmupOffered = !openSession && canOfferWarmup({ mode: selection.mode, nextPhrase });
+
   return (
-    <div className="max-narrow:flex-col mx-auto flex max-w-6xl gap-3">
-      <section className="flex max-w-190 min-w-0 flex-1 flex-col gap-5">
-        <StartGreeting name={learnerName} />
+    <div className="mx-auto flex w-full max-w-190 flex-col items-center gap-6 pb-4">
+      <StartGreeting isLeaving={isLeaving} name={learnerName} />
+      <div className={`flex w-full flex-col items-center gap-5 ${leavingClass(isLeaving)}`}>
         {openSession ? (
           <ResumeCard
             isDisabled={status === 'restoring'}
@@ -66,32 +85,43 @@ export function TalkStartScreen({
           />
         ) : (
           <>
-            <ModeChoice
-              disabled={!isIdle}
-              onChange={(mode) => change({ mode })}
-              value={selection.mode}
-            />
-            <TopicChoice disabled={!isIdle} onChange={change} selection={selection} />
-          </>
-        )}
-        <ActivityCard />
-        <RecentConversations onOpen={onOpenConversation} onSeeAll={onSeeAllConversations} />
-        {!openSession && (
-          <div className="mt-auto flex flex-wrap items-end gap-4">
-            <LengthChoice
-              disabled={!isIdle}
-              onChange={(duration) => change({ duration })}
-              value={selection.duration}
-            />
-            <StartBar
-              canStart={canStart(selection)}
+            <TalkButton
+              canStart={isStartable}
               mode={selection.mode}
-              onRandom={() => start('random')}
               onStart={() => start()}
               status={status}
             />
-          </div>
+            {!isStartable && (
+              <p className="text-caption text-muted m-0" role="status">
+                Add a subject under Change to start.
+              </p>
+            )}
+            <SelectionLine
+              isOpen={isChanging}
+              onToggle={() => setIsChanging((open) => !open)}
+              panelId={panelId}
+              selection={selection}
+            />
+            {isChanging && (
+              <ChangePanel
+                disabled={!isIdle}
+                id={panelId}
+                onChange={change}
+                onRandom={() => start('random')}
+                selection={selection}
+              />
+            )}
+          </>
         )}
+        {isWarmupOffered && review && (
+          <WarmupLine
+            disabled={!isIdle}
+            dueCount={review.dueCount}
+            onWarmupFirstChange={setWarmupFirst}
+            warmupFirst={warmupFirst}
+          />
+        )}
+        <LockInPill onOpen={onOpenLockIn} />
         {error && (
           <StartError
             isRetryDisabled={!isIdle}
@@ -99,24 +129,20 @@ export function TalkStartScreen({
             onRetry={openSession ? undefined : () => start()}
           />
         )}
-      </section>
-      <aside className="max-narrow:w-full flex w-85 flex-none flex-col gap-3">
-        {review && (
-          <WarmupCard
-            dueCount={review.dueCount}
-            isWarmupOffered={!openSession && canOfferWarmup({ mode: selection.mode, nextPhrase })}
-            nextPhrase={nextPhrase}
-            onReview={onOpenMemory}
-            onWarmupFirstChange={setWarmupFirst}
-            warmupFirst={warmupFirst}
-          />
+        {!openSession && (
+          <section aria-labelledby={OTHER_PRACTICE_ID} className="flex w-full flex-col gap-3">
+            <h2 className="text-caption text-faint m-0 font-semibold" id={OTHER_PRACTICE_ID}>
+              Other practice · not a conversation
+            </h2>
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] gap-3 text-left">
+              <RetellCard onOpen={onOpenRetell} />
+              <RehearseCard onOpen={onOpenRehearse} />
+              <MockInterviewCard isDisabled={!isIdle} onStart={startInterview} />
+            </div>
+          </section>
         )}
-        {!openSession && <RetellCard onOpen={onOpenRetell} />}
-        {!openSession && <RehearseCard onOpen={onOpenRehearse} />}
-        {!openSession && <MockInterviewCard isDisabled={!isIdle} onStart={onStartInterview} />}
-        <UsualMistakesCard onOpen={onOpenMistakes} />
-        <WeekCard />
-      </aside>
+        <LastConversation onOpen={onOpenConversation} onSeeAll={onSeeAllConversations} />
+      </div>
     </div>
   );
 }

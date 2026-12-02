@@ -56,7 +56,7 @@ Rust owns the selection, the comparison and the one schedule effect (`src-tauri/
 `start_rehearsal`, `answer_rehearsal`). The frontend owns the pass state (`rehearseStateAtom`: answer,
 pass, Peek, the note of the last recording and the third-pass outcome per answer), the blanks
 (`helpers/rehearse-blanks`, pure and tested) and the copy (`helpers/rehearse-copy`). Entry points are
-composed by routes: the Lock it in summary, the Debrief's Lock it in card and `RehearseCard` on the
+composed by routes: the Lock it in summary, the Debrief's Lock it in card and `RehearseCard` (a tile under Other practice) on the
 Start screen, which shows only while `start_rehearsal` without a session returns cards.
 
 ```mermaid

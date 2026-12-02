@@ -12,7 +12,6 @@ test('write, review, speak and review run end to end and finish with both stages
   tauri.rescue.available();
   tauri.streaming.withWarmMicrophone();
   await app.open();
-  await app.sidebar.openSpeak();
   await start.chooseWriteThenSpeak();
   await start.startWriting();
   await expect(talk.writeHeading).toBeVisible();

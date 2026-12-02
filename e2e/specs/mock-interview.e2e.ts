@@ -24,7 +24,7 @@ test('starting a mock interview opens a voice session at question one of six', a
   tauri,
 }) => {
   await app.open();
-  await start.mockInterview.getByRole('button', { name: 'Behavioural' }).click();
+  await start.startInterview('Behavioural');
 
   await expect(app.text(interviewQuestions[0])).toBeVisible();
   await expect(talk.questionProgress(1, QUESTIONS)).toBeVisible();
@@ -44,7 +44,7 @@ test('each answer moves the counter and the last one ends in the wrap-up', async
   tauri,
 }) => {
   await app.open();
-  await start.mockInterview.getByRole('button', { name: 'Behavioural' }).click();
+  await start.startInterview('Behavioural');
 
   await talk.composer.typeInstead();
   for (let answered = 0; answered < QUESTIONS; answered += 1) {

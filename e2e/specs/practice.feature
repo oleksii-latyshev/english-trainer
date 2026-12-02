@@ -3,7 +3,7 @@ Feature: Practice sessions
 
   Scenario: Start with a free topic
     Given the learner selects Free topic without entering a subject
-    Then Start talking is disabled
+    Then the Talk to Eva button is disabled
     When the learner enters a subject and chooses a suggested length
     Then Talk opens with those options saved to the session
 
