@@ -171,7 +171,7 @@ sequenceDiagram
         Learner->>Run: press
         Run->>Offer: refresh
         Run->>Learner: back to the Debrief
-    else Rehearse answers (end summary)
+    else Rehearse phrases (end summary)
         Learner->>Run: press
         Run->>Offer: refresh
         Run->>Learner: onRehearse(sessionId), /rehearse/sessionId replaces the page

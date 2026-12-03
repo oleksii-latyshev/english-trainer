@@ -52,7 +52,7 @@ export function LockInSummary({ items, onLeave, onRehearse }: Props) {
       </ul>
       <div className="flex flex-wrap justify-center gap-2">
         <Button onClick={onRehearse} tone="primary">
-          Rehearse answers
+          Rehearse phrases
         </Button>
         <Button onClick={onLeave} tone="secondary">
           Done

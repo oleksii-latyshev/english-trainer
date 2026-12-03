@@ -97,45 +97,6 @@ impl ReviewStore for SessionReviewStore {
         })
     }
 
-    fn session_candidates(&self, session_id: u64) -> Result<Vec<Candidate>, SayBetterError> {
-        self.run("read", |connection| {
-            read_candidates(
-                connection,
-                &format!("{CANDIDATES} t.session_id = ?1"),
-                params![i64::try_from(session_id).unwrap_or(i64::MAX)],
-            )
-        })
-    }
-
-    fn candidates_since(&self, since_ms: i64) -> Result<Vec<Candidate>, SayBetterError> {
-        self.run("read", |connection| {
-            read_candidates(
-                connection,
-                &format!("{CANDIDATES} s.started_at >= ?1"),
-                params![since_ms],
-            )
-        })
-    }
-
-    fn any_candidate(
-        &self,
-        session_id: u64,
-        sequence: usize,
-    ) -> Result<Option<Candidate>, SayBetterError> {
-        self.run("read", |connection| {
-            let sql = format!("{CANDIDATES} t.session_id = ?1 AND t.sequence = ?2");
-            let mut statement = connection.prepare(&sql)?;
-            let mut rows = statement.query(params![
-                i64::try_from(session_id).unwrap_or(i64::MAX),
-                i64::try_from(sequence).unwrap_or(i64::MAX),
-            ])?;
-            match rows.next()? {
-                Some(row) => candidate_of(connection, row),
-                None => Ok(None),
-            }
-        })
-    }
-
     fn candidate(
         &self,
         session_id: u64,

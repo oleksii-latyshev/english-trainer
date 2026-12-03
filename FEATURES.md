@@ -129,7 +129,7 @@ Recurring mistakes grouped by rule, with lessons and practice. Screens:
 | Practice run | M1 | Up to six exercises, one per mistake, planned and checked in Rust | [mistake-run](src/features/mistake-run/flow.md) |
 | Lock it in | F5 | After the Debrief, four rounds (Choose, Fill the gap, Write it, Say it) on the conversation's main mistakes, with a cheat sheet and a summary; screen [`screens/lock-in`](src/screens/lock-in/flow.md) | [mistake-run](src/features/mistake-run/flow.md) |
 | Say it better | — | Earlier answers said again from memory, then compared with the version to keep | [say-better](src/features/say-better/flow.md) |
-| Rehearse | F5 | Up to three better answers said in three passes with fading cues (Read it, With gaps, From memory with Peek), after Lock it in or from the Start screen; screen [`screens/rehearse`](src/screens/rehearse/flow.md) | [say-better](src/features/say-better/flow.md) |
+| Rehearse | F5 | Phrases from the Debrief drilled one at a time in new contexts: Learn it, Fill it in, Say it; a miss comes back once at the end; after Lock it in or from the Start screen; screen [`screens/rehearse`](src/screens/rehearse/flow.md) | [phrase-drill](src/features/phrase-drill/flow.md) |
 
 ## Progress
 

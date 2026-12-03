@@ -748,6 +748,36 @@ pub(super) fn migrate(connection: &Connection) -> rusqlite::Result<()> {
                 UNIQUE(lock_in_id, round, mistake_id, try_number)
             );",
         )?;
+        transaction.pragma_update(None, "user_version", 33)?;
+        transaction.commit()?;
+    }
+    if version < 34 {
+        let transaction = connection.unchecked_transaction()?;
+        transaction.execute_batch(
+            "CREATE TABLE IF NOT EXISTS phrase_drills (
+                session_id INTEGER NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+                phrase_key TEXT NOT NULL,
+                position INTEGER NOT NULL,
+                phrase TEXT NOT NULL,
+                said TEXT,
+                status TEXT NOT NULL CHECK(status IN ('pending', 'ready', 'failed')),
+                content_json TEXT,
+                updated_at INTEGER NOT NULL,
+                PRIMARY KEY(session_id, phrase_key)
+            );
+            CREATE TABLE IF NOT EXISTS phrase_drill_attempts (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                session_id INTEGER NOT NULL,
+                phrase_key TEXT NOT NULL,
+                step TEXT NOT NULL CHECK(step IN ('learn', 'fill', 'say')),
+                try_number INTEGER NOT NULL CHECK(try_number IN (1, 2)),
+                passed INTEGER NOT NULL CHECK(passed IN (0, 1)),
+                created_at INTEGER NOT NULL,
+                UNIQUE(session_id, phrase_key, step, try_number),
+                FOREIGN KEY(session_id, phrase_key)
+                    REFERENCES phrase_drills(session_id, phrase_key) ON DELETE CASCADE
+            );",
+        )?;
         transaction.pragma_update(None, "user_version", SCHEMA_VERSION)?;
         transaction.commit()?;
     }
