@@ -105,13 +105,14 @@ function Outcome({ view, shown }: { view: LockInView; shown: LockInShown }) {
         />
       )}
       <div className={NOTE} role="status">
+        <b>{result.note}</b>
         {result.typed && (
           <>
             <span className="text-muted">You wrote:</span>
             <MarkedTyped words={result.typed} />
+            <span className="text-muted">Keep:</span>
           </>
         )}
-        <b>{result.note}</b>
         <MarkedRewrite rewrite={result.keep} transcript={card.said} />
         {heard && <span className="text-muted">You said: “{heard}”</span>}
         {result.explanation && (

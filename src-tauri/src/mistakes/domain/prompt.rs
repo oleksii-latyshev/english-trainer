@@ -40,7 +40,7 @@ const TASK: &str = concat!(
     "For each mistake return one lesson: ",
     "rule_key = the one key from the rules list that the mistake breaks (use other only when none fits); ",
     "explanation = two to four short sentences in plain everyday words, at most 400 characters, that name the pattern, say when it is used and when it is not, and say why the learner's version does not work, not only what is right ",
-    "(for example \"After spend time English uses the -ing form: spend time doing something. To plus a verb sounds wrong there because the word to would make time the thing you aim at, not the activity.\"); ",
+    "(for example \"Spend time is a fixed pattern: spend time doing something. English does not put to plus a verb after it. The same -ing pattern follows waste time, have trouble and have fun.\"); ",
     "contrast = exactly two objects {label, sentence} for the two sides of the rule, the first with the label Use and the correct sentence, the second with the label Not and the matching wrong sentence, each of at most 120 characters; ",
     "examples = exactly two new sentences of at most 120 characters that use the corrected form; ",
     "word = only for a word choice or collocation mistake, {word, meaning} with a short plain English meaning, otherwise leave it out; ",
