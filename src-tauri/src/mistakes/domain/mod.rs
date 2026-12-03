@@ -1,4 +1,5 @@
 pub mod answer;
+pub mod answer_context;
 pub mod check_prompt;
 pub mod ladder;
 pub mod lesson;
@@ -7,5 +8,6 @@ pub mod lock_in_view;
 pub mod practice;
 pub mod prompt;
 pub mod rules;
+pub mod typed_diff;
 pub mod view;
 pub mod words;

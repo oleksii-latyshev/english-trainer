@@ -88,6 +88,9 @@ test('the Debrief summary offers Lock it in with the previews and the cheat shee
   await expect(wrapup.summary).toContainText('Look at these first. They make the rounds easy.');
   await expect(wrapup.summary).toContainText(first.rule_summary);
   await expect(wrapup.summary).toContainText(`— not “${first.said}”`);
+  await expect(wrapup.summary).toContainText(first.explanation);
+  await expect(wrapup.summary).toContainText(first.contrast[1].sentence);
+  await expect(wrapup.summary).toContainText(third.explanation);
   await expect(wrapup.summary).toContainText('Words to remember');
   await expect(wrapup.summary).toContainText('1 of 5 taken');
   await expect(wrapup.summary).toContainText(forTwoYears.meaning);
@@ -127,11 +130,16 @@ test('a miss comes back at the end of its round and Finish later resumes with Co
   await expect(lockIn.position('Choose · round 1 of 4 · 1 of 3')).toBeVisible();
   await expect(lockIn.card('Choose')).toContainText(`Eva asked: ${first.question}`);
   await expect(lockIn.card('Choose')).not.toContainText('In the conversation you said');
+  await expect(lockIn.card('Choose')).toContainText(first.context.before);
+  await expect(lockIn.card('Choose')).toContainText(first.context.after);
+  await expect(lockIn.blank).toBeVisible();
 
   await lockIn.choose(first.corrected);
   await expect(lockIn.right).toBeVisible();
   await expect(lockIn.hearIt).toBeVisible();
-  await expect(lockIn.card('Choose')).toContainText(first.lesson);
+  await expect(lockIn.card('Choose')).toContainText(first.explanation);
+  await expect(lockIn.card('Choose')).toContainText(first.contrast[0].sentence);
+  await expect(lockIn.card('Choose')).toContainText(first.contrast[1].sentence);
   await lockIn.next.click();
 
   await lockIn.choose(second.said);
@@ -202,4 +210,30 @@ test('four rounds end in a summary and Done returns to the Debrief with the lock
   await expect(wrapup.lockItIn).toHaveCount(0);
   await expect(wrapup.continueLockIn).toHaveCount(0);
   await expect(wrapup.practiseRule).toHaveCount(0);
+});
+
+test('a missed Write it shows your own words with the wrong and missing ones marked', async ({
+  app,
+  start,
+  talk,
+  wrapup,
+  lockIn,
+  tauri,
+}) => {
+  await openSummary({ app, start, talk, wrapup, tauri });
+  await wrapup.lockItIn.click();
+  await roundOneAllRight(lockIn);
+  await playRound(lockIn, 2);
+  await expect(lockIn.position('Write it · round 3 of 4 · 1 of 3')).toBeVisible();
+
+  await lockIn.write(first.said);
+
+  const card = lockIn.card('Write it');
+  await expect(lockIn.notQuite).toBeVisible();
+  await expect(card).toContainText('You wrote:');
+  const typed = card.getByText('He go goes home after work.');
+  await expect(typed.locator('s')).toHaveText('go');
+  await expect(typed.locator('mark')).toHaveText('goes');
+  await expect(card).toContainText(first.explanation);
+  await expect(card).toContainText(first.contrast[1].sentence);
 });

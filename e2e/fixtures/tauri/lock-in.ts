@@ -102,6 +102,7 @@ export class LockInBackend {
                 is_retry: card.tryNumber === 2,
                 question: card.item.question,
                 said: card.item.said,
+                context: card.item.context,
                 options:
                   card.round === 1
                     ? card.item.mistake_id % 2 === 0
@@ -140,7 +141,12 @@ export class LockInBackend {
           const found = sheets.find((sheet) => sheet.rule_key === item.rule_key) as
             | { lines: unknown[] }
             | undefined;
-          const line = { said: item.said, corrected: item.corrected };
+          const line = {
+            said: item.said,
+            corrected: item.corrected,
+            explanation: item.explanation,
+            contrast: item.contrast,
+          };
           if (found) found.lines.push(line);
           else {
             sheets.push({
@@ -166,6 +172,42 @@ export class LockInBackend {
           sheets,
         };
       }
+      function lengthsOf(before: string[], after: string[]): number[][] {
+        const lengths = Array.from({ length: before.length + 1 }, () =>
+          new Array<number>(after.length + 1).fill(0),
+        );
+        for (let i = before.length - 1; i >= 0; i -= 1) {
+          for (let j = after.length - 1; j >= 0; j -= 1) {
+            lengths[i][j] = same(before[i], after[j])
+              ? lengths[i + 1][j + 1] + 1
+              : Math.max(lengths[i + 1][j], lengths[i][j + 1]);
+          }
+        }
+        return lengths;
+      }
+      function markAt(before: string[], after: string[], at: number[], lengths: number[][]) {
+        const [i, j] = at;
+        if (i < before.length && j < after.length && same(before[i], after[j])) return 'kept';
+        if (j === after.length) return 'wrong';
+        if (i === before.length) return 'missing';
+        return lengths[i + 1][j] >= lengths[i][j + 1] ? 'wrong' : 'missing';
+      }
+      const STEPS = { kept: [1, 1], wrong: [1, 0], missing: [0, 1] } as const;
+      function diff(typed: string, keep: string) {
+        const before = typed.split(/\s+/).filter(Boolean);
+        const after = keep.split(/\s+/).filter(Boolean);
+        const lengths = lengthsOf(before, after);
+        const words: { text: string; mark: 'kept' | 'wrong' | 'missing' }[] = [];
+        let i = 0;
+        let j = 0;
+        while (i < before.length || j < after.length) {
+          const mark = markAt(before, after, [i, j], lengths);
+          words.push({ text: mark === 'missing' ? after[j] : before[i], mark });
+          i += STEPS[mark][0];
+          j += STEPS[mark][1];
+        }
+        return words;
+      }
       function answer(text: string) {
         const card = nextCard();
         if (!card) throw { code: 'invalid_request', message: 'This lock-in is finished.' };
@@ -188,7 +230,9 @@ export class LockInBackend {
             is_retry: card.tryNumber === 2,
             note,
             keep: card.item.corrected,
-            lesson: card.item.lesson,
+            typed: card.round === 3 && !passed ? diff(text, card.item.corrected) : null,
+            explanation: card.item.explanation,
+            contrast: card.item.contrast,
             retry_queued: card.tryNumber === 1 && !passed,
           },
           view: view(),

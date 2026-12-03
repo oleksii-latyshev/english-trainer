@@ -1,8 +1,9 @@
 use super::answer::{said_in_order, same_sentence};
+use super::answer_context::{context_of, AnswerContext};
 use super::ladder::{next_local_day_start, Progress, TOP_STEP};
-use super::lesson::WordRange;
+use super::lesson::{ContrastLine, WordRange};
 use super::practice::{
-    gap_words_of, one_line, rule_position, CandidateLesson, RETRY_MATCH_NOTE, RETRY_MISS_NOTE,
+    gap_words_of, rule_position, CandidateLesson, RETRY_MATCH_NOTE, RETRY_MISS_NOTE,
 };
 use super::rules::RuleKey;
 use super::words::{changed_word_indexes, sentence_words};
@@ -23,7 +24,12 @@ pub struct LockInItem {
     pub corrected: String,
     pub gaps: Vec<WordRange>,
     pub accepted: Vec<String>,
-    pub lesson_line: String,
+    #[serde(alias = "lesson_line")]
+    pub explanation: String,
+    #[serde(default)]
+    pub contrast: Vec<ContrastLine>,
+    #[serde(default)]
+    pub context: Option<AnswerContext>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -34,8 +40,10 @@ pub struct LockInCandidate {
     pub question: String,
     pub said: String,
     pub corrected: String,
+    pub answer: String,
     pub review_explanation: String,
     pub lesson: Option<CandidateLesson>,
+    pub contrast: Vec<ContrastLine>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -118,19 +126,26 @@ fn item_of(candidate: LockInCandidate) -> LockInItem {
         .as_ref()
         .map(|lesson| lesson.explanation.clone())
         .filter(|text| !text.trim().is_empty());
+    let lesson_ready = lesson_explanation.is_some();
     let explanation = lesson_explanation.unwrap_or(candidate.review_explanation);
     LockInItem {
         mistake_id: candidate.mistake_id,
         rule_key: candidate.rule_key,
         question: candidate.question,
         gaps: gaps_for(&candidate.said, &candidate.corrected),
+        context: context_of(&candidate.answer, &candidate.said),
+        contrast: if lesson_ready {
+            candidate.contrast
+        } else {
+            Vec::new()
+        },
         said: candidate.said,
         corrected: candidate.corrected,
         accepted: candidate
             .lesson
             .map(|lesson| lesson.accepted)
             .unwrap_or_default(),
-        lesson_line: one_line(&explanation),
+        explanation: explanation.split_whitespace().collect::<Vec<_>>().join(" "),
     }
 }
 
@@ -293,6 +308,7 @@ pub fn finishing_moves(
 mod tests {
     use super::*;
     use crate::mistakes::domain::ladder::DAY_MS;
+    use crate::mistakes::domain::lesson::ContrastLine;
 
     fn candidate(id: u64, rule: Option<RuleKey>, sequence: i64) -> LockInCandidate {
         LockInCandidate {
@@ -302,8 +318,10 @@ mod tests {
             question: "Where were you?".into(),
             said: "I was there since May".into(),
             corrected: "I have been there since May".into(),
+            answer: "Well, I was there since May, really. Ok.".into(),
             review_explanation: "Use the perfect. Then more.".into(),
             lesson: None,
+            contrast: Vec::new(),
         }
     }
 
@@ -371,19 +389,45 @@ mod tests {
     }
 
     #[test]
-    fn the_lesson_line_and_accepted_variants_come_from_a_ready_lesson() {
+    fn the_whole_explanation_contrast_and_accepted_variants_come_from_a_ready_lesson() {
         let mut ready = candidate(1, Some(RuleKey::Articles), 1);
+        ready.contrast = vec![ContrastLine {
+            label: "Use".into(),
+            sentence: "I have been there".into(),
+        }];
         ready.lesson = Some(CandidateLesson {
-            explanation: "Since needs the perfect.".into(),
+            explanation: "Since needs the perfect.  It links\nthen and now.".into(),
             gaps: vec![],
             accepted: vec!["I've been there since May".into()],
             situations: vec![],
         });
-        let items = select_items(vec![ready, candidate(2, None, 2)], &[]);
-        assert_eq!(items[0].lesson_line, "Since needs the perfect.");
+        let mut waiting = candidate(2, None, 2);
+        waiting.contrast = ready.contrast.clone();
+        let items = select_items(vec![ready, waiting], &[]);
+        assert_eq!(
+            items[0].explanation,
+            "Since needs the perfect. It links then and now."
+        );
+        assert_eq!(items[0].contrast.len(), 1);
         assert_eq!(items[0].accepted, ["I've been there since May"]);
-        assert_eq!(items[1].lesson_line, "Use the perfect.");
+        assert_eq!(items[1].explanation, "Use the perfect. Then more.");
+        assert!(items[1].contrast.is_empty());
         assert!(items[1].accepted.is_empty());
+    }
+
+    #[test]
+    fn an_item_keeps_the_sentence_around_what_the_learner_said() {
+        let context = item(1).context.unwrap();
+        assert_eq!(context.before, "Well,");
+        assert_eq!(context.after, ", really.");
+    }
+
+    #[test]
+    fn items_stored_before_explanations_were_kept_still_load() {
+        let stored = r#"{"mistake_id":1,"rule_key":null,"question":"q","said":"a","corrected":"b","gaps":[],"accepted":[],"lesson_line":"Old line."}"#;
+        let item: LockInItem = serde_json::from_str(stored).unwrap();
+        assert_eq!(item.explanation, "Old line.");
+        assert!(item.contrast.is_empty() && item.context.is_none());
     }
 
     #[test]

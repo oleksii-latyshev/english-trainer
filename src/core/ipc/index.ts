@@ -91,12 +91,10 @@ export {
   MemoryUsageEvidenceSchema,
   PhraseCardRecordSchema,
 } from './schemas/learning';
+export { LockInAnsweredSchema, LockInOfferSchema, LockInViewSchema } from './schemas/lock-in';
 export {
   ExerciseViewSchema,
   InputKindSchema,
-  LockInAnsweredSchema,
-  LockInOfferSchema,
-  LockInViewSchema,
   MISTAKES_UPDATED_EVENT,
   MistakeDetailSchema,
   MistakeGroupsSchema,

@@ -1,5 +1,6 @@
 import { useAtom } from '@effect/atom-react';
 import { Button } from '@/shared/ui/button';
+import { ContrastPair } from '@/shared/ui/contrast-pair';
 import { GlassPanel } from '@/shared/ui/glass-panel';
 import { MarkedRewrite } from '@/shared/ui/marked-rewrite';
 import { lockInButtonLabel, pathSteps } from '../../helpers/lock-in-path';
@@ -118,9 +119,15 @@ function CheatSheet({ offer }: { offer: Offer }) {
           <p className="text-caption text-muted leading-copy m-0">{sheet.summary}</p>
           <ul className="m-0 flex list-none flex-col gap-1 p-0">
             {sheet.lines.map((line) => (
-              <li className="flex flex-wrap items-baseline gap-x-2" key={line.corrected}>
-                <MarkedRewrite rewrite={line.corrected} transcript={line.said} />
-                <span className="text-caption text-faint">— not “{line.said}”</span>
+              <li className="flex flex-col gap-1" key={line.corrected}>
+                <span className="flex flex-wrap items-baseline gap-x-2">
+                  <MarkedRewrite rewrite={line.corrected} transcript={line.said} />
+                  <span className="text-caption text-faint">— not “{line.said}”</span>
+                </span>
+                <p className="text-caption text-muted leading-copy m-0" data-word-lookup>
+                  {line.explanation}
+                </p>
+                <ContrastPair lines={line.contrast} />
               </li>
             ))}
           </ul>

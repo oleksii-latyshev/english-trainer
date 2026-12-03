@@ -19,6 +19,7 @@ export class LockInPage {
   readonly onceMore: Locator;
   readonly recordAnswer: Locator;
   readonly stopRecording: Locator;
+  readonly blank: Locator;
 
   constructor(private readonly page: Page) {
     this.heading = page.getByRole('heading', { name: 'Lock it in', exact: true });
@@ -37,6 +38,7 @@ export class LockInPage {
     this.onceMore = page.getByText('Once more. Practice only, it does not change your schedule.');
     this.recordAnswer = page.getByRole('button', { name: 'Record answer' });
     this.stopRecording = page.getByRole('button', { name: 'Stop recording' });
+    this.blank = page.getByRole('img', { name: 'blank' });
   }
 
   position(text: string): Locator {

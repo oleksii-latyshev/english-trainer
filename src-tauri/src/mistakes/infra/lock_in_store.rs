@@ -13,7 +13,9 @@ use rusqlite::{params, Connection, OptionalExtension};
 
 const CANDIDATES: &str = "SELECT m.id, m.rule_key, o.sequence, m.original_example,
         m.corrected_example, m.explanation,
-        l.state, l.explanation, l.gaps_json, l.accepted_json, l.situations_json
+        l.state, l.explanation, l.gaps_json, l.accepted_json, l.situations_json,
+        l.contrast_json, (SELECT t.user_transcript FROM turns t
+                          WHERE t.session_id = o.session_id AND t.sequence = o.sequence)
      FROM mistake_occurrences o
      JOIN mistakes m ON m.id = o.mistake_id
      LEFT JOIN mistake_lessons l ON l.mistake_id = m.id
@@ -27,6 +29,8 @@ type CandidateRow = (
     String,
     String,
     String,
+    Option<String>,
+    Option<String>,
     Option<String>,
     Option<String>,
     Option<String>,
@@ -50,6 +54,8 @@ fn read_candidates(connection: &Connection, session_id: i64) -> rusqlite::Result
                 row.get(8)?,
                 row.get(9)?,
                 row.get(10)?,
+                row.get(11)?,
+                row.get(12)?,
             ))
         })?
         .collect::<Result<_, _>>()?;
@@ -67,6 +73,8 @@ fn read_candidates(connection: &Connection, session_id: i64) -> rusqlite::Result
             gaps,
             accepted,
             situations,
+            contrast,
+            answer,
         ) = row;
         let question = question_for(
             connection,
@@ -88,8 +96,10 @@ fn read_candidates(connection: &Connection, session_id: i64) -> rusqlite::Result
             question,
             said,
             corrected,
+            answer: answer.unwrap_or_default(),
             review_explanation: review,
             lesson,
+            contrast: from_json(&contrast.unwrap_or_default()),
         });
     }
     let mut statement =

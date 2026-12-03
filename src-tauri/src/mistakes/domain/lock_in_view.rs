@@ -1,9 +1,12 @@
+use super::answer_context::AnswerContext;
+use super::lesson::ContrastLine;
 use super::lock_in::retry_note;
 use super::lock_in::{
     first_try_passes, next_card, round_position, Card, LockInItem, LockInRecord, ROUNDS,
 };
 use super::practice::{choose_pair, sentence_view_of, GapSentenceView, MISS_NOTE, PASS_NOTE};
 use super::rules::RuleKey;
+use super::typed_diff::{typed_diff, DiffWord};
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -30,6 +33,8 @@ pub struct LockInPreview {
 pub struct LockInSheetLine {
     pub said: String,
     pub corrected: String,
+    pub explanation: String,
+    pub contrast: Vec<ContrastLine>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
@@ -60,6 +65,7 @@ pub struct LockInCardView {
     pub is_retry: bool,
     pub question: String,
     pub said: String,
+    pub context: Option<AnswerContext>,
     pub options: Vec<String>,
     pub sentence: Option<GapSentenceView>,
 }
@@ -94,7 +100,9 @@ pub struct LockInResult {
     pub is_retry: bool,
     pub note: String,
     pub keep: String,
-    pub lesson: String,
+    pub typed: Option<Vec<DiffWord>>,
+    pub explanation: String,
+    pub contrast: Vec<ContrastLine>,
     pub retry_queued: bool,
 }
 
@@ -105,7 +113,9 @@ pub struct LockInAnswered {
     pub view: LockInView,
 }
 
-pub fn result_of(item: &LockInItem, card: Card, passed: bool) -> LockInResult {
+const WRITE_ROUND: u8 = 3;
+
+pub fn result_of(item: &LockInItem, card: Card, passed: bool, answer: &str) -> LockInResult {
     let is_retry = card.try_number == 2;
     let note = match (is_retry, passed) {
         (true, _) => retry_note(passed),
@@ -117,7 +127,9 @@ pub fn result_of(item: &LockInItem, card: Card, passed: bool) -> LockInResult {
         is_retry,
         note: note.to_string(),
         keep: item.corrected.clone(),
-        lesson: item.lesson_line.clone(),
+        typed: (card.round == WRITE_ROUND && !passed).then(|| typed_diff(answer, &item.corrected)),
+        explanation: item.explanation.clone(),
+        contrast: item.contrast.clone(),
         retry_queued: !is_retry && !passed,
     }
 }
@@ -139,6 +151,8 @@ fn sheets_of(items: &[LockInItem]) -> Vec<LockInSheet> {
         let line = LockInSheetLine {
             said: item.said.clone(),
             corrected: item.corrected.clone(),
+            explanation: item.explanation.clone(),
+            contrast: item.contrast.clone(),
         };
         match sheets.iter_mut().find(|sheet| sheet.rule_key == rule) {
             Some(sheet) => sheet.lines.push(line),
@@ -191,6 +205,7 @@ fn card_view(item: &LockInItem, card: Card) -> LockInCardView {
         is_retry: card.try_number == 2,
         question: item.question.clone(),
         said: item.said.clone(),
+        context: item.context.clone(),
         options: if card.round == 1 {
             choose_pair(item.mistake_id, &item.said, &item.corrected)
         } else {
@@ -250,8 +265,10 @@ mod tests {
             question: "Where were you?".into(),
             said: "it looks like nice".into(),
             corrected: "it looks nice".into(),
+            answer: "Honestly it looks like nice today. Ok.".into(),
             review_explanation: "Looks takes an adjective.".into(),
             lesson: None,
+            contrast: Vec::new(),
         }
     }
 
@@ -336,6 +353,46 @@ mod tests {
             [Some("it".into()), Some("looks".into()), None]
         );
         assert_eq!((second.position, second.round_total), (1, 3));
+    }
+
+    #[test]
+    fn a_card_carries_the_sentence_the_mistake_came_from() {
+        let card = view_of(&record(vec![], None), &[]).card.unwrap();
+        let context = card.context.unwrap();
+        assert_eq!(context.before, "Honestly");
+        assert_eq!(context.after, "today.");
+    }
+
+    #[test]
+    fn only_a_missed_write_it_shows_the_typed_words_against_the_version_to_keep() {
+        let item = record(vec![], None).items.remove(0);
+        let card = |round| Card {
+            round,
+            index: 0,
+            try_number: 1,
+        };
+        let missed = result_of(&item, card(3), false, "it looks like");
+        let typed = missed.typed.unwrap();
+        assert_eq!(typed.len(), 4);
+        assert_eq!(
+            typed[2].mark,
+            crate::mistakes::domain::typed_diff::DiffMark::Wrong
+        );
+        assert!(result_of(&item, card(3), true, "it looks nice")
+            .typed
+            .is_none());
+        assert!(result_of(&item, card(2), false, "x").typed.is_none());
+        assert_eq!(missed.explanation, "Looks takes an adjective.");
+    }
+
+    #[test]
+    fn the_cheat_sheet_lines_explain_the_rule() {
+        let items = record(vec![], None).items;
+        let offer = offer_of(9, &items, None);
+        assert_eq!(
+            offer.sheets[0].lines[0].explanation,
+            "Looks takes an adjective."
+        );
     }
 
     #[test]

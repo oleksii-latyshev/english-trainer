@@ -8,7 +8,9 @@ export type LockInItemSeed = {
   question: string;
   said: string;
   corrected: string;
-  lesson: string;
+  explanation: string;
+  contrast: { label: string; sentence: string }[];
+  context: { before: string; after: string };
   accepted: string[];
   gaps: { start: number; end: number }[];
 };
@@ -24,7 +26,13 @@ export const lockInItems: LockInItemSeed[] = [
     question: 'Where does he go after work?',
     said: 'He go home after work.',
     corrected: 'He goes home after work.',
-    lesson: 'He, she and it take -s in the present.',
+    explanation:
+      'In the present simple, he, she and it take a verb with -s: he goes. The bare verb go is only for I, you, we and they, so he go sounds wrong.',
+    contrast: [
+      { label: 'Use', sentence: 'He goes home after work.' },
+      { label: 'Not', sentence: 'He go home after work.' },
+    ],
+    context: { before: 'In my opinion,', after: 'because he is tired.' },
     accepted: [],
     gaps: [{ start: 1, end: 2 }],
   },
@@ -36,7 +44,13 @@ export const lockInItems: LockInItemSeed[] = [
     question: 'Does she drink coffee?',
     said: 'She do not like coffee.',
     corrected: 'She does not like coffee.',
-    lesson: 'She takes does, not do.',
+    explanation:
+      'With she, the helper verb is does, not do. Use do only with I, you, we and they, so she do not sounds wrong.',
+    contrast: [
+      { label: 'Use', sentence: 'She does not like coffee.' },
+      { label: 'Not', sentence: 'She do not like coffee.' },
+    ],
+    context: { before: 'Honestly,', after: 'because it is bitter.' },
     accepted: [],
     gaps: [{ start: 1, end: 2 }],
   },
@@ -48,7 +62,13 @@ export const lockInItems: LockInItemSeed[] = [
     question: 'When did you get to work?',
     said: 'I arrived to the office at nine.',
     corrected: 'I arrived at the office at nine.',
-    lesson: 'Arrive takes at for a place.',
+    explanation:
+      'Arrive takes at for a building or a small place and in for a city. Arrived to is a word-for-word copy of other languages, so it sounds wrong.',
+    contrast: [
+      { label: 'Use', sentence: 'I arrived at the office.' },
+      { label: 'Not', sentence: 'I arrived to the office.' },
+    ],
+    context: { before: 'Yesterday', after: 'because the bus was late.' },
     accepted: [],
     gaps: [{ start: 2, end: 3 }],
   },
