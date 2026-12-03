@@ -23,10 +23,8 @@ test('an earlier conversation reopens from the start screen with its Debrief and
   tauri.wrapup.finishingWith(wrapupSummary());
   await app.open();
 
-  await expect(start.recentConversations).toContainText('Word order in questions');
-  await expect(start.recentConversations).toContainText('3 answers');
-  await expect(start.recentConversations).toContainText('1 answer');
-  await start.openRecent(workConversation.title);
+  await expect(start.lastConversation).toContainText('Work & technology');
+  await start.openLastDebrief();
 
   await expect(wrapup.reopenedHeading).toBeVisible();
   await expect(wrapup.progress).toHaveText('1 / 3');
@@ -41,7 +39,7 @@ test('an earlier conversation reopens from the start screen with its Debrief and
   ]);
 
   await wrapup.leaveButton.click();
-  await expect(start.recentConversations).toBeVisible();
+  await expect(start.lastConversation).toBeVisible();
 });
 
 test('a word already saved from that conversation shows as taken and is not saved twice', async ({
@@ -56,7 +54,7 @@ test('a word already saved from that conversation shows as taken and is not save
   tauri.history.with([workConversation], reopened, dialogue);
   tauri.wrapup.finishingWith(wrapupSummary());
   await app.open();
-  await start.openRecent(workConversation.title);
+  await start.openLastDebrief();
 
   await expect(wrapup.taken(forTwoYears.phrase)).toBeDisabled();
   await expect(wrapup.take(getPaid.phrase)).toBeEnabled();
@@ -81,7 +79,7 @@ test('See all lists every finished conversation, newest first, and Back returns 
   tauri.wrapup.finishingWith(wrapupSummary());
   await app.open();
 
-  await expect(start.recentConversations.getByRole('listitem')).toHaveCount(5);
+  await expect(start.lastConversation).toContainText('Work & technology');
   await start.seeAllConversations();
 
   await expect(conversations.heading).toBeVisible();

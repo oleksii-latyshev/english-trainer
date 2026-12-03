@@ -31,11 +31,13 @@ import { OriginalQuestion } from '@/features/write-speak';
 import { DialogueExtras } from './components/dialogue-extras';
 import { ReviewStage } from './components/review-stage';
 import { TalkNotices } from './components/talk-notices';
+import { entranceClass } from './helpers/entrance';
 import { useComposerSlots } from './model/use-composer-slots';
+import { useEntrance } from './model/use-entrance';
 import { type TalkGuards, useTalkGuards } from './model/use-talk-guards';
 import type { TalkScreenProps } from './types';
 
-type ContentProps = TalkScreenProps & { guards: TalkGuards };
+type ContentProps = TalkScreenProps & { guards: TalkGuards; isEntering: boolean };
 
 type WorkspaceProps = ContentProps & {
   session: SessionDetails;
@@ -46,7 +48,7 @@ function isSpokenReplay(session: SessionDetails): boolean {
   return session.practiceMode === 'write_then_speak' && session.practicePhase === 'speaking';
 }
 
-function Workspace({ session, isFinishing, guards, ...props }: WorkspaceProps) {
+function Workspace({ session, isFinishing, guards, isEntering, ...props }: WorkspaceProps) {
   const slots = useComposerSlots(session, guards);
   const isReplay = isSpokenReplay(session);
   const isWriting = practiceStageIsWriting(session);
@@ -57,15 +59,17 @@ function Workspace({ session, isFinishing, guards, ...props }: WorkspaceProps) {
       aria-label="Talk workspace"
       className="mx-auto flex h-full min-h-0 w-full max-w-6xl flex-col gap-3 overflow-y-auto"
     >
-      <SessionHeader
-        isFinishBlocked={guards.isRecalling}
-        isFinishing={isFinishing}
-        leading={isEvaFolded && <FoldedEva />}
-        session={session}
-      >
-        {!isWriting && !isEvaFolded && <FoldEvaButton />}
-        <FlowMenu />
-      </SessionHeader>
+      <div className={entranceClass(isEntering, 'session')}>
+        <SessionHeader
+          isFinishBlocked={guards.isRecalling}
+          isFinishing={isFinishing}
+          leading={isEvaFolded && <FoldedEva />}
+          session={session}
+        >
+          {!isWriting && !isEvaFolded && <FoldEvaButton />}
+          <FlowMenu />
+        </SessionHeader>
+      </div>
       {isReplay && (
         <OriginalQuestion
           isComplete={isReplayComplete}
@@ -74,9 +78,11 @@ function Workspace({ session, isFinishing, guards, ...props }: WorkspaceProps) {
           writtenTurnCount={session.writtenTurnCount}
         />
       )}
-      <TurnStage isWriting={isWriting} mood={{ isHelpOpen: guards.isHelpOpen }} />
+      <div className={`pointer-events-none relative z-10 ${entranceClass(isEntering, 'eva')}`}>
+        <TurnStage isWriting={isWriting} mood={{ isHelpOpen: guards.isHelpOpen }} />
+      </div>
       <div
-        className={`flex min-h-56 w-full flex-1 flex-col ${isWriting || isEvaFolded ? '' : '-mt-24'}`}
+        className={`flex min-h-56 w-full flex-1 flex-col ${isWriting || isEvaFolded ? '' : '-mt-24'} ${entranceClass(isEntering, 'message')}`}
       >
         <Dialogue
           canReplay={practiceStageUsesAudio(session)}
@@ -88,13 +94,19 @@ function Workspace({ session, isFinishing, guards, ...props }: WorkspaceProps) {
           <DialogueExtras guards={guards} session={session} />
         </Dialogue>
       </div>
-      <Composer
-        helpSlot={slots.helpBar}
-        lockedReason={guards.lockedReason}
-        onChooseMicrophone={props.onChooseMicrophone}
-        onOpenSettings={props.onOpenSettings}
-        rescueSlot={slots.rescueControl}
-      />
+      <div className={`shrink-0 ${entranceClass(isEntering, 'composer')}`}>
+        <Composer
+          helpSlot={
+            slots.helpBar && (
+              <div className={entranceClass(isEntering, 'help')}>{slots.helpBar}</div>
+            )
+          }
+          lockedReason={guards.lockedReason}
+          onChooseMicrophone={props.onChooseMicrophone}
+          onOpenSettings={props.onOpenSettings}
+          rescueSlot={slots.rescueControl}
+        />
+      </div>
     </section>
   );
 }
@@ -118,9 +130,10 @@ export function TalkScreen(props: TalkScreenProps) {
   useComposerEffects();
   useAnswerHelpEffects();
   const guards = useTalkGuards();
+  const isEntering = useEntrance();
   return (
     <div className="h-full min-h-0">
-      <Content {...props} guards={guards} />
+      <Content {...props} guards={guards} isEntering={isEntering} />
     </div>
   );
 }

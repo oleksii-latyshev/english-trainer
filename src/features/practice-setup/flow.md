@@ -1,9 +1,11 @@
 # Practice setup flow
 
-The choices on the Talk start screen: how to practise, the topic, the suggested length, and the
-buttons that start a conversation. The selection is ephemeral screen state owned by
-`TalkStartScreen`; the feature supplies the controls and the rules that turn a selection into the
-options Rust receives.
+The choices on the Talk start screen: the **Talk to Eva** button, the one-line summary of the choice,
+and **Change**, which opens how to practise, the topic and the suggested length. The selection is a
+remembered preference, `practiceSelectionAtom` (`Atom.kvs` over `localStorage`, key
+`english_trainer_practice_selection`, decoded with `PracticeSelectionSchema`: each field falls back
+to its default when unusable). `TalkStartScreen` reads and sets it; the feature supplies the
+controls and the rules that turn a selection into the options Rust receives.
 
 ## Choose and start
 
@@ -11,18 +13,21 @@ options Rust receives.
 sequenceDiagram
     actor Learner
     participant Screen as TalkStartScreen
-    participant Setup as ModeChoice / TopicChoice / LengthChoice / StartBar
+    participant Setup as SelectionLine / ChangePanel / TalkButton
+    participant Atom as practiceSelectionAtom
     participant Helper as toPracticeOptions
     participant App as startPractice (app layer)
     participant Rust as start_practice_session
 
-    Learner->>Setup: picks a mode, topic and length (5, 10, 15 min or No limit)
+    Screen-->>Learner: "Speak · Work & technology · 10 min" and Change
+    Learner->>Setup: Change, then picks how, a topic and a length (5, 10, 15 min or No limit)
     Setup->>Screen: onChange(patch)
-    Learner->>Setup: Start talking
+    Screen->>Atom: set, kept for the next visit
+    Learner->>Setup: Talk to Eva (Chat with Eva, Write to Eva)
     Setup->>Screen: onStart
     Screen->>Helper: selection
     Helper-->>Screen: PracticeOptions (duration_goal_seconds is null for No limit)
-    Screen->>App: onStart(options)
+    Screen->>App: onStart(options), in the same click that starts the exit animation
     App->>Rust: start_practice_session
     alt cannot start
         Rust-->>App: error text
@@ -38,7 +43,7 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     actor Learner
-    participant Topic as TopicChoice
+    participant Topic as TopicChoice (inside Change)
     participant Helper as canStart / toPracticeOptions
     participant Screen as TalkStartScreen
 
@@ -49,7 +54,7 @@ sequenceDiagram
     else valid
         Helper-->>Screen: topic_custom is the trimmed subject
     end
-    Learner->>Screen: Random topic
+    Learner->>Screen: Random topic (inside Change)
     Screen->>Helper: toPracticeOptions(selection, "random")
     Helper-->>Screen: topic_id "random", no custom subject
 ```

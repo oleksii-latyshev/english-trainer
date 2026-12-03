@@ -50,7 +50,6 @@ test('Text chat stays text-only through review and carries its mode and counts i
   tauri,
 }) => {
   await app.open();
-  await app.sidebar.openSpeak();
   await start.chooseTextChat();
   await start.startTextChat();
   await expect(talk.writeHeading).toBeVisible();

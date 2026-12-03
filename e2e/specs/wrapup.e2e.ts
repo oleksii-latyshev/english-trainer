@@ -7,7 +7,6 @@ import type { WrapupPage } from '../pages/wrapup-page';
 
 async function finishSession(app: App, start: StartPage, talk: TalkPage, wrapup: WrapupPage) {
   await app.open();
-  await app.sidebar.openSpeak();
   await start.start();
   await talk.finish();
   await expect(wrapup.heading).toBeVisible();

@@ -90,11 +90,12 @@ export function TalkStartRoute() {
       onContinue={() =>
         startOrResumePractice(registry, () => void navigate({ to: '/conversation' }))
       }
-      onOpenMemory={() => void navigate({ to: '/memory' })}
+      onOpenLockIn={(sessionId) =>
+        void navigate({ to: '/lock-in/$sessionId', params: { sessionId: String(sessionId) } })
+      }
       onOpenConversation={(sessionId) =>
         void navigate({ to: '/conversations/$sessionId', params: { sessionId: String(sessionId) } })
       }
-      onOpenMistakes={() => void navigate({ to: '/mistakes' })}
       onOpenRehearse={() => void navigate(rehearseLocation())}
       onOpenRetell={() => void navigate({ to: RETELL_PATH })}
       onSeeAllConversations={() => void navigate({ to: '/conversations' })}

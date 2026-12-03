@@ -6,7 +6,7 @@ translate), Wrap-up, Review, Write-then-speak, Mistake practice, Memory, Setting
 app icon, components. It supersedes the earlier violet canvas and the HTML prototypes (in git history).
 
 Every element of the canvas is either built or listed in [ROADMAP](ROADMAP.md); none is dropped
-silently. Light boards exist for Talk and Start; the other screens follow their tokens. Not yet designed: the
+silently. Light boards exist for Talk and Start; the other screens follow their tokens. The Start board "Start — simple" is built: Eva on top, one accent mic button (the `invite` state and `hero` size of `RecordButton`; the ready mic colour of the recording screens is unchanged), a summary line with Change, Other practice tiles and the sidebar's "Last 30 days" block. Not yet designed: the
 "Your own character" card.
 
 ## Principles

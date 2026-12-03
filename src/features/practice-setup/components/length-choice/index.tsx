@@ -1,8 +1,6 @@
-import { SegmentedControl } from '@/shared/ui/segmented-control';
+import { ChoiceChip } from '@/shared/ui/choice-chip';
 import { LENGTH_CHOICES } from '../../constants';
 import type { DurationGoalSeconds } from '../../types';
-
-const NO_LIMIT = 'no-limit' as const;
 
 type Props = {
   value: DurationGoalSeconds;
@@ -10,23 +8,22 @@ type Props = {
   disabled: boolean;
 };
 
-const OPTIONS = LENGTH_CHOICES.map((choice) => ({
-  value: choice.value ?? NO_LIMIT,
-  label: choice.label,
-}));
-
 export function LengthChoice({ value, onChange, disabled }: Props) {
   return (
-    <div className="flex flex-col gap-3">
-      <span className="text-caption text-faint font-semibold">Length</span>
-      <SegmentedControl
-        disabled={disabled}
-        label="Suggested session length"
-        onChange={(picked) => onChange(picked === NO_LIMIT ? null : picked)}
-        options={OPTIONS}
-        size="md"
-        value={value ?? NO_LIMIT}
-      />
-    </div>
+    <fieldset className="flex min-w-0 flex-col gap-2" disabled={disabled}>
+      <legend className="text-caption text-faint mb-2 font-semibold">Length</legend>
+      <div className="flex flex-wrap gap-2">
+        {LENGTH_CHOICES.map((choice) => (
+          <ChoiceChip
+            disabled={disabled}
+            isSelected={value === choice.value}
+            key={choice.label}
+            onSelect={() => onChange(choice.value)}
+          >
+            {choice.label}
+          </ChoiceChip>
+        ))}
+      </div>
+    </fieldset>
   );
 }

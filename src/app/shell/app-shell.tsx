@@ -16,6 +16,7 @@ import {
 import { dueSayBetterCountAtom } from '@/core/say-better';
 import { isTranslatablePath, TranslationLayer } from '@/features/text-translation';
 import { GROWTH_PATH } from '@/screens/growth';
+import { PROGRESS_PATH } from '@/screens/progress';
 import { REHEARSE_PATH } from '@/screens/rehearse';
 import {
   activeSettingsSection,
@@ -57,6 +58,11 @@ function useShellNavigation(navigationLocked: boolean) {
     void navigate({ to: GROWTH_PATH });
   }
 
+  function handleOpenProgress() {
+    if (navigationLocked) return;
+    void navigate({ to: PROGRESS_PATH });
+  }
+
   function handleSettingsSection(id: SettingsSectionId) {
     if (navigationLocked) return;
     if (id === 'eva') {
@@ -66,7 +72,7 @@ function useShellNavigation(navigationLocked: boolean) {
     void navigate({ to: '/settings', hash: id });
   }
 
-  return { handleNavigate, handleOpenGrowth, handleSettingsSection };
+  return { handleNavigate, handleOpenGrowth, handleOpenProgress, handleSettingsSection };
 }
 
 export function AppShell() {
@@ -78,7 +84,7 @@ export function AppShell() {
   const navigationLocked = useNavigationLocked();
   const currentPath = useRouterState({ select: (state) => state.location.pathname });
   const currentHash = useRouterState({ select: (state) => state.location.hash });
-  const { handleNavigate, handleOpenGrowth, handleSettingsSection } =
+  const { handleNavigate, handleOpenGrowth, handleOpenProgress, handleSettingsSection } =
     useShellNavigation(navigationLocked);
   const isFocusedPage =
     currentPath === '/summary' ||
@@ -99,6 +105,7 @@ export function AppShell() {
           navigationLocked={navigationLocked}
           onNavigate={handleNavigate}
           onOpenGrowth={handleOpenGrowth}
+          onOpenProgress={handleOpenProgress}
           onSettingsSection={handleSettingsSection}
         />
       )}

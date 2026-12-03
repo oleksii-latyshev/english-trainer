@@ -170,7 +170,7 @@ test('the Start screen opens Rehearse without a session', async ({
   tauri.rehearse.withCards().hearing(SAID_FIRST);
   await app.open();
   await expect(start.rehearse).toBeVisible();
-  await start.rehearse.getByRole('button', { name: 'Rehearse answers' }).click();
+  await start.openRehearse();
 
   await expect(rehearse.heading).toBeVisible();
   await expect(rehearse.position('Answer 1 of 3 · Read it')).toBeVisible();

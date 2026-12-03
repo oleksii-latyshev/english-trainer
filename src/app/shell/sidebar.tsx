@@ -11,6 +11,7 @@ import {
   type NavEntry,
   navLabel,
 } from './navigation';
+import { ProgressBlock } from './progress-block';
 import { SettingsSections } from './settings-sections';
 
 type SidebarProps = {
@@ -21,6 +22,7 @@ type SidebarProps = {
   microphoneStatus: MicrophoneStatus;
   onNavigate: (item: NavEntry) => void;
   onOpenGrowth: () => void;
+  onOpenProgress: () => void;
   onSettingsSection: (id: SettingsSectionId) => void;
 };
 
@@ -62,6 +64,7 @@ export function Sidebar({
   microphoneStatus,
   onNavigate,
   onOpenGrowth,
+  onOpenProgress,
   onSettingsSection,
 }: SidebarProps) {
   return (
@@ -90,7 +93,14 @@ export function Sidebar({
         />
       )}
       <GrowthCard disabled={navigationLocked} onOpen={onOpenGrowth} />
-      <MicStatus status={microphoneStatus} />
+      <div className="mt-auto flex flex-col gap-1.5">
+        <ProgressBlock
+          currentPath={currentPath}
+          disabled={navigationLocked}
+          onOpen={onOpenProgress}
+        />
+        <MicStatus status={microphoneStatus} />
+      </div>
     </nav>
   );
 }

@@ -1,71 +1,97 @@
-import { daysAgo, spokenToday } from '../data/activity';
 import { initialSession } from '../data/sessions';
 import { expect, test } from '../fixtures';
 
-test('the speaking activity grid shows what was spoken, read from local data', async ({
+test('Start offers one Talk to Eva button with the remembered choice and starts a Speak session', async ({
   app,
   start,
+  talk,
   tauri,
 }) => {
-  tauri.activity.with([spokenToday, daysAgo(40, 9)]);
-  await app.open();
-
-  await expect(start.activity).toContainText(/21 min in the last \d+ weeks · 2 days you spoke/);
-  await expect(start.activity.getByTitle(/ · 12 min$/)).toHaveCount(1);
-  await expect(start.activity.getByTitle(/ · 9 min$/)).toHaveCount(1);
-  await expect(start.thisWeek).toContainText('12');
-  expect(await tauri.calls('get_speaking_activity')).toHaveLength(1);
-});
-
-test('before the first conversation the activity stays calm instead of showing zeros', async ({
-  app,
-  start,
-}) => {
-  await app.open();
-
-  await expect(start.activity).toContainText(
-    'Your speaking days will appear here after your first conversation.',
-  );
-  await expect(start.activity).not.toContainText('0 min');
-  await expect(start.thisWeek).toContainText('0');
-});
-
-test('a due phrase is offered as a warm-up and Review now opens Memory', async ({
-  app,
-  memory,
-  start,
-  tauri,
-}) => {
-  tauri.review.withDuePhrase();
-  await app.open();
-
-  await expect(start.warmupCard).toContainText('find a compromise');
-  await expect(start.warmupCard).toContainText('1 due');
-  await start.warmupCard.getByRole('button', { name: 'Review now' }).click();
-  await expect(memory.mistakePracticeHeading).toBeVisible();
-});
-
-test('usual mistakes list the rules that come back and open Mistakes', async ({
-  app,
-  mistakes,
-  start,
-  tauri,
-}) => {
-  tauri.mistakes.withGroups();
-  await app.open();
-
-  await expect(start.usualMistakes).toContainText('Past Simple vs Present Perfect');
-  await expect(start.usualMistakes).toContainText('Subject-verb agreement');
-  await start.openMistakes();
-
-  await expect(mistakes.heading).toBeVisible();
-});
-
-test('without a mistake the usual-mistakes card is not shown', async ({ app, start }) => {
   await app.open();
 
   await expect(start.heading).toBeVisible();
-  await expect(start.usualMistakes).toHaveCount(0);
+  await expect(start.summary).toHaveText('Speak · Work & technology · 10 min');
+  await expect(start.changeButton).toHaveAttribute('aria-expanded', 'false');
+  await expect(start.changePanel).toHaveCount(0);
+  await start.start();
+
+  await expect(talk.openingQuestion).toBeVisible();
+  expect(await tauri.session.lastOptions()).toMatchObject({
+    topic_id: 'work_technology',
+    duration_goal_seconds: 600,
+    practice_mode: 'voice',
+  });
+});
+
+test('Change opens the choices, picking Text chat and a topic starts that chat', async ({
+  app,
+  start,
+  talk,
+  tauri,
+}) => {
+  await app.open();
+  await start.openChange();
+
+  await expect(start.changeButton).toHaveText('Done');
+  await expect(start.changeButton).toHaveAttribute('aria-expanded', 'true');
+  await expect(start.changePanel).toContainText('How');
+  await expect(start.changePanel).toContainText('Topic');
+  await expect(start.changePanel).toContainText('Length');
+  await start.chooseTextChat();
+  await start.chooseTopic('Daily life');
+  await start.chooseLength(15);
+  await start.changeButton.click();
+  await expect(start.changePanel).toHaveCount(0);
+  await expect(start.summary).toHaveText('Text chat · Daily life · 15 min');
+  await start.startTextChat();
+
+  await expect(talk.openingQuestion).toBeVisible();
+  expect(await tauri.session.lastOptions()).toMatchObject({
+    topic_id: 'daily_life',
+    duration_goal_seconds: 900,
+    practice_mode: 'text_chat',
+  });
+});
+
+test('the choice is remembered on the next visit', async ({ app, start }) => {
+  await app.open();
+  await start.chooseTextChat();
+  await start.chooseTopic('Plans & stories');
+  await start.chooseNoLimit();
+
+  await app.reload();
+
+  await expect(start.summary).toHaveText('Text chat · Plans & stories · No limit');
+  await expect(start.startButton).toHaveCount(0);
+  await expect(start.chatButton).toBeVisible();
+});
+
+test('Random topic inside Change starts with a random topic', async ({
+  app,
+  start,
+  talk,
+  tauri,
+}) => {
+  await app.open();
+  await start.randomTopic();
+
+  await expect(talk.openingQuestion).toBeVisible();
+  expect(await tauri.session.lastOptions()).toMatchObject({ topic_id: 'random' });
+});
+
+test('an open conversation replaces the Talk to Eva button, the summary and Change', async ({
+  app,
+  start,
+  tauri,
+}) => {
+  tauri.session.withOpenSession({ ...initialSession, active_duration_ms: 7 * 60_000 });
+  await app.open();
+
+  await expect(start.openConversation).toBeVisible();
+  await expect(start.startButton).toHaveCount(0);
+  await expect(start.changeButton).toHaveCount(0);
+  await expect(start.summary).toHaveCount(0);
+  await expect(start.otherPractice).toHaveCount(0);
 });
 
 test('a saved name appears in the greeting and a blank name leaves it unchanged', async ({
@@ -117,7 +143,6 @@ test('a session without a time limit starts, and Talk shows the time without a g
   tauri,
 }) => {
   await app.open();
-  await app.sidebar.openSpeak();
 
   await start.chooseNoLimit();
   await start.start();
@@ -135,7 +160,6 @@ test('a session with a goal still shows the goal and the bar in Talk', async ({
   talk,
 }) => {
   await app.open();
-  await app.sidebar.openSpeak();
 
   await start.chooseLength(5);
   await start.start();
@@ -166,29 +190,3 @@ test('a session with a goal resumes with the minutes left', async ({ app, start,
 
   await expect(start.openConversation).toContainText('3 min left');
 });
-
-for (const width of [900, 1600]) {
-  test(`the speaking activity ends with this week inside the card at ${width}px, without scrolling`, async ({
-    app,
-    page,
-    start,
-    tauri,
-  }) => {
-    await page.setViewportSize({ width, height: 900 });
-    tauri.activity.with([spokenToday]);
-    await app.open();
-
-    const today = start.activity.getByTitle(/ · 12 min$/);
-    await expect(today).toBeVisible();
-    const card = await start.activity.boundingBox();
-    const cell = await start.activity.locator('span[title]').last().boundingBox();
-    expect(cell && card && cell.x + cell.width <= card.x + card.width).toBe(true);
-    const scrolls = await start.activity.evaluate((element) =>
-      [element, ...element.querySelectorAll('*')].some(
-        (node) =>
-          node.scrollWidth > node.clientWidth && getComputedStyle(node).overflowX !== 'visible',
-      ),
-    );
-    expect(scrolls).toBe(false);
-  });
-}

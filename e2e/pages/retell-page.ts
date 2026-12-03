@@ -13,7 +13,7 @@ export class RetellPage {
   constructor(readonly page: Page) {
     this.openFromStart = page
       .getByRole('region', { name: 'Retell 4/3/2' })
-      .getByRole('button', { name: 'Start retelling' });
+      .getByRole('button', { name: 'Open Retell 4/3/2' });
     this.heading = page.getByRole('heading', { name: 'Retell 4/3/2', level: 1 });
     this.beginRound = page.getByRole('button', { name: 'Begin round 1' });
     this.anotherPrompt = page.getByRole('button', { name: 'Another prompt' });

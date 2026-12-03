@@ -6,7 +6,7 @@ export function MicStatus({ status }: { status: MicrophoneStatus }) {
   return (
     <section
       aria-label="Microphone status"
-      className="border-line-soft bg-quiet max-rail:hidden mt-auto flex flex-col gap-1.5 rounded-2xl border p-3"
+      className="border-line-soft bg-quiet max-rail:hidden flex flex-col gap-1.5 rounded-2xl border p-3"
       role="status"
     >
       <div className="text-caption text-quiet-foreground flex items-center gap-2 font-semibold">

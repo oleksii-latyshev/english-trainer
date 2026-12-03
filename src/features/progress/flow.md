@@ -3,7 +3,7 @@
 The Progress screen (`/progress`, sidebar entry) shows how the last eight calendar weeks (Monday
 first, the current one included) compare. Everything is counted in Rust from the sessions saved on
 this Mac (`get_progress`, context `progress`); there is no AI call and nothing leaves the device. The
-feature only words the numbers. Copy is calm: no levels, no scores, no streaks, no "you missed" text.
+feature only words the numbers; `progressHighlights` gives the sidebar's "Last 30 days" block its two lines. Copy is calm: no levels, no scores, no streaks, no "you missed" text.
 
 | Block | Source |
 | :--- | :--- |

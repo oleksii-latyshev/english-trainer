@@ -1,27 +1,28 @@
 # Talk start screen
 
-Composes the start-of-practice features for the `/` route. It owns layout and the two pieces of
-ephemeral state that connect features (the practice selection and the warm-up choice); everything
-that touches Rust, the open session or the router is passed in by the app layer
-(`src/app/routes/talk-start`), which keeps the legacy Talk and Memory state out of the screen.
+Composes the start-of-practice features for the `/` route as one centred column with a single
+obvious action. It owns layout and the pieces of ephemeral state that connect features (whether
+Change is open, the warm-up choice and whether a start was requested); the practice selection is a
+remembered preference (`practiceSelectionAtom`, see `practice-setup`). Everything that touches Rust,
+the open session or the router is passed in by the app layer (`src/app/routes/talk-start`).
 
 ```text
 TalkStartScreen
-  left column   StartGreeting (Eva + greeting with the learner's name)
-                ResumeCard            when a conversation is open
-                ModeChoice, TopicChoice   otherwise
-                ActivityCard          26-week grid, from local data
-                RecentConversations   last 5 finished conversations, See all; opens their Debrief
-                LengthChoice + StartBar   otherwise
-                StartError            when starting failed
-  right column  WarmupCard            when review data is ready
-                RetellCard            when no conversation is open; opens /retell
-                RehearseCard          when no conversation is open and an answer can be rehearsed; opens /rehearse
-                UsualMistakesCard     when a rule has mistakes; opens Mistakes
-                WeekCard              minutes spoken this week
+  StartGreeting         Eva on top, "Good afternoon, <name>", "Eva is ready when you are."
+  start block           ResumeCard when a conversation is open, which replaces the three below
+                        TalkButton        round accent mic button, label "Talk to Eva"
+                        SelectionLine     "Speak · Work & technology · 10 min" and Change / Done
+                        ChangePanel       How, Topic, Length chips and Random topic, when open
+  quiet lines           WarmupLine        a switch, when a phrase is due and the mode is Speak
+                        LockInPill        when the latest finished conversation has open mistakes
+                        StartError        when starting failed
+  Other practice        RetellCard, RehearseCard (only when something can be rehearsed) and
+                        MockInterviewCard as tiles; hidden while a conversation is open
+  LastConversation      "Last: today · topic · Open its Debrief" and See all
 ```
 
-Below the `narrow` breakpoint the right column stacks under the left one.
+The progress of the last 30 days is not here: it is the sidebar block of the app shell
+(`src/app/shell/progress-block.tsx`), and the speaking-activity grid is on the Progress screen.
 
 ## Start a conversation
 
@@ -34,29 +35,38 @@ sequenceDiagram
     participant Route as TalkStartRoute
     participant Talk as core/practice-session
 
-    Learner->>Setup: chooses mode, topic, length
-    Setup->>Screen: onChange(patch)
-    Learner->>Warmup: Before session or Skip today
+    Learner->>Screen: Change
+    Screen-->>Learner: ChangePanel, button reads Done
+    Learner->>Setup: picks how, topic, length
+    Setup->>Screen: onChange(patch), remembered in practiceSelectionAtom
+    Learner->>Warmup: switches the warm-up on or off
     Warmup->>Screen: onWarmupFirstChange
-    Learner->>Screen: Start talking or Random topic
+    Learner->>Screen: Talk to Eva (or Random topic)
     Screen->>Setup: toPracticeOptions(selection)
     Screen->>Warmup: startsWithWarmup(mode, next phrase, choice)
     alt warm-up first
         Screen->>Route: onStartWarmup(options)
         Route-->>Learner: spoken review, then the conversation
     else straight in
-        Screen->>Route: onStart(options)
+        Screen->>Screen: isRequested, the column fades and moves down (350 ms), Eva lifts
+        Screen->>Route: onStart(options) in the same click
         Route->>Talk: startPractice(options)
-        Talk-->>Learner: opens /conversation, or sets the error shown in StartError
+        Talk-->>Learner: opens /conversation, where the elements drop in one by one
+        Talk-->>Screen: or sets the error: the column returns and StartError shows
     end
 ```
 
-## What each card launches
+The exit animation is a CSS transition that runs while the request is in flight. It never delays the
+request and it is cut short when Talk opens. Under reduced motion it is a plain fade.
+
+## What each control launches
 
 | Control | Goes to |
 | :--- | :--- |
+| Talk to Eva / Chat with Eva / Write to Eva | `startPractice` with the remembered selection, then `/conversation` |
 | Continue | `startOrResumePractice` in the open conversation |
-| Review now | `/memory` |
-| Practice 5 questions | `startMistakePractice` (F12), then `/conversation` |
-| Start retelling | `/retell` (the retell-drill feature) |
-| Mock interview | `startPractice` with the chosen interview topic and `mock_interview`, then `/conversation` (mock-interview feature) |
+| The Lock it in pill | `/lock-in/$sessionId` of the latest finished conversation |
+| Open Retell 4/3/2 | `/retell` (the retell-drill feature) |
+| Open Rehearse | `/rehearse` (the say-better feature) |
+| HR, Behavioural, Technical | `startPractice` with the interview topic and `mock_interview`, then `/conversation` (mock-interview feature) |
+| Open its Debrief, See all | `/conversations/$sessionId`, `/conversations` |

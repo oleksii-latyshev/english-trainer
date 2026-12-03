@@ -64,7 +64,7 @@ test('changing from warmup-first to Text chat starts without review or microphon
   await app.open();
   await start.chooseWarmupFirst();
   await start.chooseTextChat();
-  await expect(start.warmupToggle).toHaveCount(0);
+  await expect(start.warmupSwitch).toHaveCount(0);
   await start.startTextChat();
   await expect(talk.openingQuestion).toBeVisible();
   expect(await tauri.review.calls()).toEqual([]);
@@ -110,7 +110,6 @@ test('warmup snapshots selected talk options and starts that conversation once o
 }) => {
   tauri.review.withDuePhrase();
   await app.open();
-  await app.sidebar.openSpeak();
   await start.chooseWarmupFirst();
   await start.chooseFreeTopic();
   await start.describeTopic('A difficult team decision');
@@ -138,7 +137,6 @@ test('a resumed scored warmup waits for its finish write before starting talk', 
 }) => {
   tauri.review.withCompletedRunAndDuePhrase().holdingInitialFinish();
   await app.open();
-  await app.sidebar.openSpeak();
   await start.chooseWarmupFirst();
   await start.chooseFreeTopic();
   await start.describeTopic('A difficult team decision');
@@ -177,7 +175,6 @@ test('empty warmup can be skipped into the saved conversation options', async ({
 }) => {
   tauri.review.withEmptyWarmup();
   await app.open();
-  await app.sidebar.openSpeak();
   await start.chooseWarmupFirst();
   await start.start();
   await expect(start.emptyWarmupHeading).toBeVisible();

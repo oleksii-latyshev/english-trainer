@@ -14,8 +14,8 @@ type Props = {
 
 export function TopicChoice({ selection, onChange, disabled }: Props) {
   return (
-    <fieldset className="flex min-w-0 flex-col gap-3" disabled={disabled}>
-      <legend className="text-caption text-faint mb-3 font-semibold">Topic</legend>
+    <fieldset className="flex min-w-0 flex-col gap-2" disabled={disabled}>
+      <legend className="text-caption text-faint mb-2 font-semibold">Topic</legend>
       <div className="flex flex-wrap gap-2">
         {TOPIC_CHOICES.map((topic) => (
           <ChoiceChip

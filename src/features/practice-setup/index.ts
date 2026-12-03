@@ -1,11 +1,11 @@
-export { LengthChoice } from './components/length-choice';
-export { ModeChoice } from './components/mode-choice';
-export { StartBar } from './components/start-bar';
+export { ChangePanel } from './components/change-panel';
+export { SelectionLine } from './components/selection-line';
 export { StartError } from './components/start-error';
 export { StartGreeting } from './components/start-greeting';
-export { TopicChoice } from './components/topic-choice';
-export { DEFAULT_SELECTION } from './constants';
+export { TalkButton } from './components/talk-button';
+export { leavingClass } from './helpers/leaving-class';
 export { canStart, toPracticeOptions } from './helpers/practice-options';
+export { practiceSelectionAtom } from './model/atoms';
 export type {
   PracticeOptions,
   PracticeSelection,
