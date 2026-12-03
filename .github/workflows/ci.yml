@@ -18,7 +18,7 @@ concurrency:
 jobs:
   frontend:
     name: Frontend (Biome, Typecheck, Test)
-    runs-on: macos-26
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -94,7 +94,7 @@ jobs:
 
   e2e:
     name: Browser flows (Playwright)
-    runs-on: macos-26
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -107,7 +107,7 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: Install Chromium
-        run: bunx playwright install chromium
+        run: bunx playwright install --with-deps chromium
 
       - name: Typecheck browser tests
         run: bun run typecheck:e2e
