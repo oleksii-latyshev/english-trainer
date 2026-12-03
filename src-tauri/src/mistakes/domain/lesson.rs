@@ -5,7 +5,7 @@ use serde_json::Value;
 use std::collections::BTreeSet;
 use ts_rs::TS;
 
-pub const MAX_EXPLANATION_CHARS: usize = 300;
+pub const MAX_EXPLANATION_CHARS: usize = 400;
 pub const MAX_LINE_CHARS: usize = 120;
 pub const MAX_LABEL_CHARS: usize = 40;
 pub const MAX_QUESTION_CHARS: usize = 300;

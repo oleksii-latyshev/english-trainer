@@ -194,7 +194,7 @@ is open. A comparison lasts for the life of the screen; Rust also saves it (`att
 `DebriefSummary` reads `lockInOfferAtom(sessionId)` (`get_lock_in`, in `core/mistakes`). When Rust
 returns an offer it shows "Now make it stick.", the three-step path, the card "Lock in today's
 mistakes" with a preview per chosen mistake, **Lock it in** (**Continue** once started) and **Not
-now**, and beside it the cheat sheet per rule and "Words to remember" with the taken words, their
+now**, and beside it the cheat sheet per rule (each line with its explanation and Use / Not pair) and "Words to remember" with the taken words, their
 example and Hear it. **Lock it in** calls `onLockIn(sessionId)` from the wrap-up screen, which opens
 `/lock-in/:sessionId`; **Not now** only folds the card for this visit. When the lock-in is done the
 card is the done line with **Rehearse answers**, which calls `onRehearse(sessionId)` and opens
@@ -213,7 +213,7 @@ sequenceDiagram
     Offer->>Rust: get_lock_in(sessionId)
     alt open mistakes
         Rust-->>Summary: previews, cheat sheet, phase, round, minutes
-        Summary-->>Learner: path, card, cheat sheet, words to remember
+        Summary-->>Learner: path, card, cheat sheet with explanations and Use / Not pairs, words to remember
         alt Lock it in or Continue
             Learner->>Summary: press
             Summary->>Screen: onLockIn(sessionId)

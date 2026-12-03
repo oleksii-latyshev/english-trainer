@@ -78,7 +78,7 @@ fn each_broken_field_rejects_only_its_own_lesson() {
         ("an empty explanation", changed("explanation", json!("  "))),
         (
             "a long explanation",
-            changed("explanation", json!("x".repeat(301))),
+            changed("explanation", json!("x".repeat(401))),
         ),
         (
             "one contrast line",

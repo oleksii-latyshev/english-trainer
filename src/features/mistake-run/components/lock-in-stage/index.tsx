@@ -5,8 +5,10 @@ import { useContext } from 'react';
 import type { LockInCard, LockInView } from '@/core/mistakes';
 import { createPlayback } from '@/core/speech';
 import { Button } from '@/shared/ui/button';
+import { ContrastPair } from '@/shared/ui/contrast-pair';
 import { GlassPanel } from '@/shared/ui/glass-panel';
 import { MarkedRewrite } from '@/shared/ui/marked-rewrite';
+import { MarkedTyped } from '@/shared/ui/marked-typed';
 import { cardKey, instruction, RETRY_QUEUED_NOTE, roundName } from '../../helpers/lock-in-copy';
 import { heardAtom } from '../../model/atoms';
 import {
@@ -47,7 +49,14 @@ function AnswerInput({
     submit({ ...base, answer, input: 'typed' });
   }
   if (card.round === 1) {
-    return <ChooseAnswer isSaving={isSaving} onSubmit={send} options={card.options} />;
+    return (
+      <ChooseAnswer
+        context={card.context}
+        isSaving={isSaving}
+        onSubmit={send}
+        options={card.options}
+      />
+    );
   }
   if (card.round === 2 && card.sentence) {
     return (
@@ -96,14 +105,21 @@ function Outcome({ view, shown }: { view: LockInView; shown: LockInShown }) {
         />
       )}
       <div className={NOTE} role="status">
+        {result.typed && (
+          <>
+            <span className="text-muted">You wrote:</span>
+            <MarkedTyped words={result.typed} />
+          </>
+        )}
         <b>{result.note}</b>
         <MarkedRewrite rewrite={result.keep} transcript={card.said} />
         {heard && <span className="text-muted">You said: “{heard}”</span>}
-        {result.lesson && (
-          <span className="text-muted" data-word-lookup>
-            {result.lesson}
-          </span>
+        {result.explanation && (
+          <p className="text-muted leading-copy m-0" data-word-lookup>
+            {result.explanation}
+          </p>
         )}
+        <ContrastPair lines={result.contrast} />
         {result.retry_queued && <span className="text-muted">{RETRY_QUEUED_NOTE}</span>}
         <div>
           <Button

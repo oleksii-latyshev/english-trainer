@@ -156,7 +156,7 @@ sequenceDiagram
     Run->>Service: answerLockIn(lockInId, answer, input)
     Service->>Rust: answer_lock_in, checked locally
     Rust-->>State: result and the next card
-    Run-->>Learner: Right. or Not quite, version to keep, Hear it, reason
+    Run-->>Learner: Right. or Not quite, your typed words marked on a Write it miss, version to keep, Hear it, explanation and Use / Not pair
     alt first try missed
         Run-->>Learner: comes back once more at the end of the round
     end

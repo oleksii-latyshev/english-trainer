@@ -236,7 +236,8 @@ recognising the version to keep to saying it aloud.
   changed words marked) and offers one primary action, **Lock it in**, and a quiet **Not now**.
   Beside it, "Look at these first. They make the rounds easy." is a cheat sheet with one entry per
   rule of the chosen mistakes (its title, its one-line summary and each chosen version with its
-  changed words marked and "— not" what was said), then "Words to remember" with the words taken
+  changed words marked and "— not" what was said, with that mistake's explanation and its Use / Not
+  pair underneath), then "Words to remember" with the words taken
   so far, each with its meaning, its example and Hear it. While Lock it in is offered, the summary
   has no **Practise this rule** button. **Not now** only folds the card; the mistakes stay in the
   Mistakes queue and nothing waits for it. With no open mistakes the summary stays as it is. It
@@ -263,10 +264,16 @@ recognising the version to keep to saying it aloud.
 | 4 | **Say it**: what was said; say the version to keep aloud | local transcript, the corrected wording in order |
 
 - The hidden words are the changed words the Debrief marks, so no exercise waits for the lesson.
-- **Every card** shows Eva's question and the sentence the learner said. In Choose, that sentence
-  is one of the options. The mistake is never practised without its situation. After an answer the
-  card shows the version to keep with the changed words marked, and the lesson's one-line reason
-  once it is ready. A miss says "Not quite — here is the version to keep".
+- **Every card** shows Eva's question and the sentence the learner said. In Choose, the card shows
+  the learner's own sentence from the conversation with a blank where the mistake was, and the two
+  versions, centred under it, fill the blank; when the sentence cannot be found it shows the two
+  bare versions. The mistake is never practised without its situation. After an answer the card
+  shows the version to keep with the changed words marked, and the whole explanation and the Use /
+  Not pair once the lesson is ready (until then, the Debrief's explanation). The lesson explains why,
+  not only what: it names the pattern, says when it is used and when it is not, and says why the
+  learner's version does not work. A miss says "Not quite — here is the version to keep". A missed
+  Write it first shows "You wrote:" with the wrong and extra words struck and the missing words
+  marked.
 - **A miss** puts the card once more at the end of the same round. That second try is practice.
 - **Result:** the summary lists each mistake with the rounds passed on the first try. Rounds 2–4
   stand for steps 1–3 of the Mistakes ladder (§9.3). A mistake moves past each of those steps it
@@ -276,8 +283,8 @@ recognising the version to keep to saying it aloud.
   intact. Everything is checked on this Mac, with no AI call.
 - **The run** is a full page: a header with the round bar (Choose · Fill the gap · Write it · Say
   it) and Finish later, then one card per exercise. After an answer the card says "Right." or "Not
-  quite — here is the version to keep." with the version to keep, Hear it, the lesson's one-line
-  reason and **Next**. A miss adds "This one comes back once more at the end of the round." and the
+  quite — here is the version to keep." with the version to keep, Hear it, the explanation with its
+  Use / Not pair and **Next**. A miss adds "This one comes back once more at the end of the round." and the
   second try says "Once more. Practice only, it does not change your schedule."
 - **End summary:** "Locked in. They come back tomorrow." lists each mistake (what was said, the version
   to keep), four dots for the rounds passed on the first try and "Moves to step N of 4 in Mistakes ·

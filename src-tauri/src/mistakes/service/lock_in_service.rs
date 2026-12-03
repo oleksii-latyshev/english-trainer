@@ -117,7 +117,7 @@ impl LockInService {
         if is_last {
             self.notifier.updated(0);
         }
-        let result = result_of(item, card, passed);
+        let result = result_of(item, card, passed, &attempt.answer);
         let view = self.view(&self.open_record(lock_in_id)?)?;
         Ok(LockInAnswered { result, view })
     }

@@ -782,6 +782,11 @@ result of that answer and the next card, or the summary after the last one.
   five, ordered by a rule with more than one mistake in the conversation, then a rule with a
   `rule_relapses` row for it, then the `RULES` order, then the answer order. The items are
   snapshotted at start; before that the offer is recomputed on every read.
+- *Explanation and context:* each item snapshots the whole lesson explanation and contrast (the
+  Debrief explanation and no contrast while the lesson is not ready) and the sentence of the
+  learner's answer around `said` (`answer_context::context_of`, read from `turns.user_transcript`;
+  `null` when not found). A missed Write it returns `typed_diff` of the typed words against the
+  version to keep.
 - *Gaps:* the changed words of `words::changed_word_indexes(said, corrected)`; for a pure deletion
   the corrected word where the two sentences first differ.
 - *Cards:* round r takes every item once in order, then a second try for each item whose first
