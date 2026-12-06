@@ -136,8 +136,8 @@ fn install_check_ins(
         check_in::infra::listen_for_nudge_clicks(move || {
             check_in::infra::panel::show_panel(&handle)
         });
-        check_in::infra::start_scheduler(service.clone())?;
     }
+    check_in::infra::start_scheduler(service.clone())?;
     app.manage(service);
     Ok(())
 }
