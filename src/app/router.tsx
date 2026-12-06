@@ -23,11 +23,13 @@ import { SettingsEvaRoute, SettingsRoute } from '@/app/routes/settings';
 import { TalkRoute } from '@/app/routes/talk';
 import { TalkStartRoute } from '@/app/routes/talk-start';
 import { WrapUpRoute } from '@/app/routes/wrap-up';
+import { WriteForWorkRoute } from '@/app/routes/write-for-work';
 import { FIRST_RUN_PATH } from '@/core/first-run';
 import { GROWTH_PATH } from '@/screens/growth';
 import { PROGRESS_PATH } from '@/screens/progress';
 import { REHEARSE_PATH } from '@/screens/rehearse';
 import { RETELL_PATH } from '@/screens/retell';
+import { WRITE_FOR_WORK_PATH } from '@/screens/write-for-work';
 import { AppShell } from './shell/app-shell';
 
 const rootRoute = createRootRoute({
@@ -130,6 +132,12 @@ const retellRoute = createRoute({
   component: RetellRoute,
 });
 
+const writeForWorkRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: WRITE_FOR_WORK_PATH,
+  component: WriteForWorkRoute,
+});
+
 const firstRunRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: FIRST_RUN_PATH,
@@ -171,6 +179,7 @@ const routeTree = rootRoute.addChildren([
   growthRoute,
   progressRoute,
   retellRoute,
+  writeForWorkRoute,
   firstRunRoute,
   summaryRoute,
   conversationsRoute,

@@ -18,6 +18,7 @@ import { RetellCard } from '@/features/retell-drill';
 import { canOfferWarmup, startsWithWarmup, WarmupLine } from '@/features/review-warmup';
 import { RehearseCard } from '@/features/say-better';
 import { ResumeCard } from '@/features/session-resume';
+import { WorkWritingCard } from '@/features/work-writing';
 import type { TalkStartScreenProps } from './types';
 
 const OTHER_PRACTICE_ID = 'other-practice-heading';
@@ -34,6 +35,7 @@ export function TalkStartScreen({
   onContinue,
   onOpenLockIn,
   onOpenRetell,
+  onOpenWriteForWork,
   onOpenRehearse,
   onOpenConversation,
   onSeeAllConversations,
@@ -137,6 +139,7 @@ export function TalkStartScreen({
             <div className="grid grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] gap-3 text-left">
               <RetellCard onOpen={onOpenRetell} />
               <RehearseCard onOpen={onOpenRehearse} />
+              <WorkWritingCard onOpen={onOpenWriteForWork} />
               <MockInterviewCard isDisabled={!isIdle} onStart={startInterview} />
             </div>
           </section>

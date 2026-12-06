@@ -29,6 +29,7 @@ import { SpokenRecallBackend } from './spoken-recall';
 import { StreamingBackend } from './streaming';
 import { TranslationBackend } from './translation';
 import { VoiceModelBackend } from './voice-model';
+import { WorkWritingBackend } from './work-writing';
 import { WrapupBackend } from './wrapup';
 
 export class FakeBackend {
@@ -55,6 +56,7 @@ export class FakeBackend {
   readonly streaming: StreamingBackend;
   readonly rescue: RescueBackend;
   readonly retell: RetellBackend;
+  readonly workWriting: WorkWritingBackend;
   readonly interview: InterviewBackend;
   readonly naturalVoice: NaturalVoiceBackend;
   readonly voiceModel: VoiceModelBackend;
@@ -88,6 +90,7 @@ export class FakeBackend {
     this.streaming = new StreamingBackend(page);
     this.rescue = new RescueBackend(page);
     this.retell = new RetellBackend(page);
+    this.workWriting = new WorkWritingBackend(page);
     this.interview = new InterviewBackend(page);
     this.naturalVoice = new NaturalVoiceBackend(page);
     this.voiceModel = new VoiceModelBackend(page);
@@ -133,6 +136,7 @@ export class FakeBackend {
     await this.streaming.install();
     await this.rescue.install();
     await this.retell.install();
+    await this.workWriting.install();
     await this.interview.install();
     await this.naturalVoice.install();
     await this.voiceModel.install();

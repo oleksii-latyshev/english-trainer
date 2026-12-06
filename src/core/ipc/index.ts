@@ -60,6 +60,7 @@ export type { TranslationStatus } from './bindings/TranslationStatus';
 export type { UsageEventRecord } from './bindings/UsageEventRecord';
 export type { VoiceModelOffer } from './bindings/VoiceModelOffer';
 export type { VoiceModelProgress } from './bindings/VoiceModelProgress';
+export type { WorkKind } from './bindings/WorkKind';
 
 export { IpcDecodeError, IpcError } from './errors';
 export { ipcFailureMessage } from './failure-message';
@@ -157,3 +158,8 @@ export {
   TranslationStatusSchema,
 } from './schemas/translation-settings';
 export { VoiceModelOfferSchema, VoiceModelProgressSchema } from './schemas/voice-model';
+export {
+  SpokenPartCheckSchema,
+  WorkFeedbackSchema,
+  WorkSituationSchema,
+} from './schemas/work-writing';
