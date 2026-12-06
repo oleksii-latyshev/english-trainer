@@ -477,6 +477,7 @@ fn practice_start_options_persist_and_active_reopen_starts_paused() {
             topic_custom: None,
             duration_goal_seconds: Some(Some(300)),
             mock_interview: false,
+            steer_to_rule: false,
         }))
         .unwrap();
     assert_eq!(session.topic_id, topics::TOPIC_PLANS_STORIES);
@@ -534,6 +535,7 @@ fn finishing_a_new_session_keeps_its_zero_active_duration() {
             topic_custom: None,
             duration_goal_seconds: Some(Some(600)),
             mock_interview: false,
+            steer_to_rule: false,
         }))
         .unwrap();
     let finished = store.finish(session.session_id).unwrap();
@@ -2035,4 +2037,54 @@ fn deleting_a_phrase_card_removes_it_and_tolerates_stale_or_invalid_ids() {
         .save_phrase("for two weeks".into(), String::new(), None, None)
         .unwrap();
     assert_ne!(again.id, card.id);
+}
+
+#[test]
+fn a_session_started_to_practise_the_rule_steers_toward_it_from_the_first_answer() {
+    let first_targets = |steer_to_rule: bool| {
+        let store = SessionStore::default();
+        let earlier = store.start().unwrap();
+        store
+            .send_turn(earlier.session_id, "Answer".into(), |_| {
+                Ok(turn("Okay.", "Next?"))
+            })
+            .unwrap();
+        store.with_database(|database, _| {
+            let id = database
+                .seed_ruled_mistake("I go yesterday", "I went yesterday", 2, 0, "articles")
+                .unwrap();
+            database
+                .connection_mut()
+                .execute(
+                    "INSERT INTO mistake_occurrences (mistake_id, session_id, sequence, created_at)
+                         VALUES (?1, ?2, 1, 1)",
+                    rusqlite::params![id as i64, earlier.session_id as i64],
+                )
+                .unwrap();
+            database
+                .save_phrase_card("Due phrase", "A due one", None, None)
+                .unwrap();
+            database
+                .connection_mut()
+                .execute("UPDATE phrase_cards SET next_review_at = 0", [])
+                .unwrap();
+        });
+        store.finish(earlier.session_id).unwrap();
+        let session = store
+            .start_practice_session(Some(StartPracticeOptions {
+                steer_to_rule,
+                ..StartPracticeOptions::default()
+            }))
+            .unwrap();
+        let mut kinds = Vec::new();
+        store
+            .send_turn(session.session_id, "First answer".into(), |context| {
+                kinds.extend(context.learning_targets.iter().map(|t| t.kind.clone()));
+                Ok(turn("Okay.", "Next?"))
+            })
+            .unwrap();
+        kinds
+    };
+    assert_eq!(first_targets(true), vec!["rule".to_string()]);
+    assert_eq!(first_targets(false), vec!["phrase".to_string()]);
 }

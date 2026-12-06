@@ -5,10 +5,10 @@ import {
   type PracticePhase,
   practiceErrorAtom,
   practiceStateAtom,
+  sessionClockAtom,
   transitionPhaseAtom,
 } from '@/core/practice-session';
 import { pauseMicrophone, resumeMicrophone } from '@/core/practice-turn';
-import { sessionClockAtom } from './clock';
 
 export function useSessionClock() {
   useAtomMount(sessionClockAtom);

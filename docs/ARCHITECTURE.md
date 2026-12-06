@@ -29,6 +29,7 @@ How the running system is shaped. Numbers, limits and error codes live in
 │ providers/     conversation engines, batch coaching, UsageReviewEngine    │
 │ translation/   on-device word and phrase lookup and bundled helper control           │
 │ setup/         diagnostics for local dependencies                         │
+│ check_in/      menu-bar panel, nudge scheduling, constructions            │
 └───────┬───────────────────────────┬──────────────────────────────────────┘
         │                           │
   Local helpers               Conversation / evaluation providers
@@ -43,6 +44,26 @@ How the running system is shaped. Numbers, limits and error codes live in
 - Frontend layers and state: [engineering/FRONTEND.md](engineering/FRONTEND.md). Backend conventions:
   [engineering/BACKEND.md](engineering/BACKEND.md).
 - UI lifecycle states (capture, practice) are discriminated unions.
+- Two windows: `main` and the menu-bar panel `check-in` (macOS only). The panel loads the same
+  bundle as `index.html?window=check-in` and renders its own root without the router or the app
+  shell, so it never navigates the main window. Both windows share the Rust state, including the
+  single active practice session. The panel opens pages in the main window through
+  `open_in_main_window`, which emits `check-in-open-in-app` to it. Closing the main window keeps the
+  app (and Eva in the menu bar) running; the window is recreated from the config when needed.
+
+### 3.1 Check-ins and nudges
+
+`check_in/` owns the menu-bar item, the panel window and the nudge schedule. A scheduler thread
+calls `CheckInService::tick` every minute; the pure `decide_nudge` holds a nudge when nudges are
+off, on a weekend with weekdays only, in quiet hours, while snoozed, before the interval since the
+last nudge or check-in, or while the front window fills a display (CoreGraphics window list; no
+window titles or content are read, so no Screen Recording permission). Focus has no public API for
+an ad-hoc signed app, so nudges are plain `UNUserNotificationCenter` notifications at the active
+interruption level, which macOS itself holds back during Focus; time-sensitive is never used. An
+unanswered nudge is removed after 20 minutes. Notifications need the app bundle, so `bun run dev`
+(an unbundled binary) shows the menu-bar dot but sends none. Settings and nudge times live in
+`check-ins.json` in the app data folder, not in SQLite. Check-in results go through the existing
+paths: a voice session, `save_phrase` and the spoken-review run.
 
 ## 4. Audio, speech recognition and speech output
 
@@ -178,6 +199,6 @@ storage.
 
 ## 10. Non-goals for the MVP
 
-Screen or active-app monitoring, cloud speech recognition, a native Swift rewrite, menu-bar and
-notification surfaces, WidgetKit, phoneme-level pronunciation scoring, multi-user features.
+Screen or active-app monitoring (beyond the full-screen check in §3.1), cloud speech recognition, a
+native Swift rewrite, WidgetKit, phoneme-level pronunciation scoring, multi-user features.
 

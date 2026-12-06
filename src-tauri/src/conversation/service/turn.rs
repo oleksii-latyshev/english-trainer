@@ -104,7 +104,7 @@ impl SessionStore {
             state.database.next_learning_target(
                 session_id,
                 &session.steered_targets,
-                session.turns.len() >= STEERING_INTERVAL,
+                session.steers_to_rule || session.turns.len() >= STEERING_INTERVAL,
             )?
         } else {
             None
