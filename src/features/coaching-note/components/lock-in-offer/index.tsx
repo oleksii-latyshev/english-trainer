@@ -24,10 +24,10 @@ const MARKER_TONES = {
   next: 'bg-quiet-line',
 } as const;
 
-function Path({ offer }: { offer: Offer }) {
+function Path({ offer, phraseCount }: { offer: Offer; phraseCount: number }) {
   return (
     <ol aria-label="What comes next" className="m-0 flex list-none flex-wrap gap-x-5 gap-y-2 p-0">
-      {pathSteps(offer).map((step) => (
+      {pathSteps(offer, phraseCount).map((step) => (
         <li
           aria-current={step.state === 'current' ? 'step' : undefined}
           className={`text-caption flex items-center gap-2 ${step.state === 'current' ? 'text-foreground font-semibold' : 'text-faint'}`}
@@ -74,7 +74,7 @@ function Card({ offer, onLockIn, onRehearse }: Pick<Props, 'offer' | 'onLockIn' 
         </p>
         <div>
           <Button onClick={() => onRehearse(offer.session_id)} tone="primary">
-            Rehearse answers
+            Rehearse phrases
           </Button>
         </div>
       </div>
@@ -141,7 +141,7 @@ export function LockInOffer({ offer, words, taken, onLockIn, onRehearse }: Props
   return (
     <div className="flex flex-col gap-4">
       <h3 className="m-0 text-xl font-semibold">Now make it stick.</h3>
-      <Path offer={offer} />
+      <Path offer={offer} phraseCount={words.length} />
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <Card offer={offer} onLockIn={onLockIn} onRehearse={onRehearse} />
         <aside aria-label="Look at these first" className="flex flex-col gap-4">

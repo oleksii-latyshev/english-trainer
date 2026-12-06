@@ -1,0 +1,297 @@
+use super::phrase::DrillPhrase;
+use crate::learning::normalize_phrase;
+use crate::mistakes::domain::answer::same_sentence;
+use crate::mistakes::domain::words::{contains_wording, tokens};
+use serde::{Deserialize, Serialize};
+
+pub const MAX_TEXT_CHARS: usize = 200;
+const MIN_EXAMPLES: usize = 2;
+const MAX_EXAMPLES: usize = 3;
+const MAX_FORM_WORDS: usize = 6;
+const MAX_FORMS: usize = 6;
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct RawGap {
+    pub before: String,
+    pub answer: String,
+    pub after: String,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct RawDrill {
+    pub phrase: String,
+    pub meaning: String,
+    pub when: String,
+    pub not_when: String,
+    pub examples: Vec<String>,
+    pub forms: Vec<String>,
+    pub gap: RawGap,
+    pub question: String,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct RawBatch {
+    pub drills: Vec<RawDrill>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GapSentence {
+    pub before: String,
+    pub answer: String,
+    pub after: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DrillContent {
+    pub meaning: String,
+    pub when: String,
+    pub not_when: String,
+    pub examples: Vec<String>,
+    pub forms: Vec<String>,
+    pub gap: GapSentence,
+    pub question: String,
+}
+
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Validated {
+    pub ready: Vec<(DrillPhrase, DrillContent)>,
+    pub rejected: Vec<DrillPhrase>,
+}
+
+fn text(value: &str) -> Option<String> {
+    let trimmed = value.trim();
+    (!trimmed.is_empty() && trimmed.chars().count() <= MAX_TEXT_CHARS).then(|| trimmed.to_string())
+}
+
+fn edge(value: &str) -> Option<String> {
+    let trimmed = value.trim();
+    (trimmed.chars().count() <= MAX_TEXT_CHARS).then(|| trimmed.to_string())
+}
+
+fn forms_of(phrase: &str, raw: &[String]) -> Option<Vec<String>> {
+    let mut forms = vec![phrase.trim().to_string()];
+    for form in raw {
+        let words = tokens(form).len();
+        if words == 0 || words > MAX_FORM_WORDS {
+            return None;
+        }
+        if !forms.iter().any(|known| tokens(known) == tokens(form)) {
+            forms.push(form.trim().to_string());
+        }
+    }
+    let base_words = tokens(phrase).len();
+    if base_words == 0 || base_words > MAX_FORM_WORDS {
+        return None;
+    }
+    forms.truncate(MAX_FORMS);
+    Some(forms)
+}
+
+fn examples_of(raw: &[String], forms: &[String]) -> Option<Vec<String>> {
+    if !(MIN_EXAMPLES..=MAX_EXAMPLES).contains(&raw.len()) {
+        return None;
+    }
+    let examples: Vec<String> = raw
+        .iter()
+        .map(|example| text(example))
+        .collect::<Option<_>>()?;
+    let repeated = examples.iter().enumerate().any(|(index, example)| {
+        examples[..index]
+            .iter()
+            .any(|earlier| tokens(earlier) == tokens(example))
+    });
+    let uses_phrase = examples
+        .iter()
+        .all(|example| forms.iter().any(|form| contains_wording(example, form)));
+    (!repeated && uses_phrase).then_some(examples)
+}
+
+fn gap_of(raw: &RawGap, forms: &[String], examples: &[String]) -> Option<GapSentence> {
+    let gap = GapSentence {
+        before: edge(&raw.before)?,
+        answer: text(&raw.answer)?,
+        after: edge(&raw.after)?,
+    };
+    if gap.before.is_empty() && gap.after.is_empty() {
+        return None;
+    }
+    if !forms.iter().any(|form| same_sentence(&gap.answer, form)) {
+        return None;
+    }
+    let filled = format!("{} {} {}", gap.before, gap.answer, gap.after);
+    if examples
+        .iter()
+        .any(|example| same_sentence(&filled, example))
+    {
+        return None;
+    }
+    Some(gap)
+}
+
+fn question_of(raw: &str, forms: &[String]) -> Option<String> {
+    let question = text(raw)?;
+    let hides_phrase =
+        !question.ends_with('?') || forms.iter().any(|form| contains_wording(&question, form));
+    (!hides_phrase).then_some(question)
+}
+
+pub fn validate(phrase: &str, raw: &RawDrill) -> Option<DrillContent> {
+    let forms = forms_of(phrase, &raw.forms)?;
+    let examples = examples_of(&raw.examples, &forms)?;
+    Some(DrillContent {
+        meaning: text(&raw.meaning)?,
+        when: text(&raw.when)?,
+        not_when: text(&raw.not_when)?,
+        gap: gap_of(&raw.gap, &forms, &examples)?,
+        question: question_of(&raw.question, &forms)?,
+        examples,
+        forms,
+    })
+}
+
+pub fn validate_batch(phrases: &[DrillPhrase], raw: &RawBatch) -> Validated {
+    let mut validated = Validated::default();
+    for phrase in phrases {
+        let content = raw
+            .drills
+            .iter()
+            .find(|drill| normalize_phrase(&drill.phrase) == phrase.key)
+            .and_then(|drill| validate(&phrase.phrase, drill));
+        match content {
+            Some(content) => validated.ready.push((phrase.clone(), content)),
+            None => validated.rejected.push(phrase.clone()),
+        }
+    }
+    validated
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::phrase_drill::test_support::{drill_phrase as phrase, good_drill as good};
+
+    fn strings(values: &[&str]) -> Vec<String> {
+        values.iter().map(ToString::to_string).collect()
+    }
+
+    #[test]
+    fn a_good_reply_is_accepted_with_the_base_phrase_first() {
+        let content = validate("stand out", &good()).expect("valid");
+        assert_eq!(content.forms[0], "stand out");
+        assert_eq!(content.examples.len(), 3);
+        assert_eq!(content.gap.answer, "stand out");
+    }
+
+    #[test]
+    fn the_base_phrase_is_added_to_the_forms_when_missing() {
+        let mut raw = good();
+        raw.forms = strings(&["stood out"]);
+        let content = validate("stand out", &raw).expect("valid");
+        assert_eq!(content.forms, ["stand out", "stood out"]);
+    }
+
+    #[test]
+    fn a_base_phrase_already_in_the_forms_is_not_repeated() {
+        let mut raw = good();
+        raw.forms = strings(&["Stand out.", "stood out"]);
+        let content = validate("stand out", &raw).expect("valid");
+        assert_eq!(content.forms, ["stand out", "stood out"]);
+    }
+
+    fn rejects(change: impl FnOnce(&mut RawDrill)) {
+        let mut raw = good();
+        change(&mut raw);
+        assert_eq!(validate("stand out", &raw), None);
+    }
+
+    #[test]
+    fn empty_or_overlong_text_is_rejected() {
+        rejects(|raw| raw.meaning = "  ".into());
+        rejects(|raw| raw.when = String::new());
+        rejects(|raw| raw.not_when = "x".repeat(201));
+        rejects(|raw| raw.examples[0] = format!("stood out {}", "x".repeat(200)));
+        rejects(|raw| raw.question = String::new());
+        rejects(|raw| raw.gap.answer = String::new());
+    }
+
+    #[test]
+    fn examples_must_be_two_or_three_distinct_and_use_a_form() {
+        rejects(|raw| raw.examples.truncate(1));
+        rejects(|raw| raw.examples.push("It stands out again.".into()));
+        rejects(|raw| raw.examples[1] = "her design really STOOD OUT at the meeting".into());
+        rejects(|raw| raw.examples[2] = "Bright colours work well on a dark page.".into());
+    }
+
+    #[test]
+    fn forms_must_be_short_and_not_empty() {
+        rejects(|raw| raw.forms.push("  ".into()));
+        rejects(|raw| raw.forms.push("one two three four five six seven".into()));
+    }
+
+    #[test]
+    fn the_gap_answer_must_be_a_form_with_a_sentence_around_it() {
+        rejects(|raw| raw.gap.answer = "get noticed".into());
+        rejects(|raw| {
+            raw.gap.before = String::new();
+            raw.gap.after = String::new();
+        });
+    }
+
+    #[test]
+    fn the_gap_answer_matches_a_form_ignoring_case_and_punctuation() {
+        let mut raw = good();
+        raw.gap.answer = "Stood out.".into();
+        assert!(validate("stand out", &raw).is_some());
+    }
+
+    #[test]
+    fn a_gap_sentence_that_repeats_an_example_is_rejected() {
+        rejects(|raw| {
+            raw.gap.before = "Small teams need people who".into();
+            raw.gap.after = ".".into();
+        });
+    }
+
+    #[test]
+    fn the_question_must_end_with_a_question_mark_and_hide_the_phrase() {
+        rejects(|raw| raw.question = "Tell me how to get noticed.".into());
+        rejects(|raw| raw.question = "How do you stand out at work?".into());
+        rejects(|raw| raw.question = "Who stood out in your team?".into());
+    }
+
+    #[test]
+    fn unknown_phrases_are_ignored_and_a_missing_phrase_is_rejected() {
+        let mut other = good();
+        other.phrase = "something else".into();
+        let batch = RawBatch {
+            drills: vec![other, good()],
+        };
+        let validated = validate_batch(&[phrase("Stand out"), phrase("get by")], &batch);
+        assert_eq!(validated.ready.len(), 1);
+        assert_eq!(validated.ready[0].0.key, "stand out");
+        assert_eq!(validated.rejected.len(), 1);
+        assert_eq!(validated.rejected[0].key, "get by");
+    }
+
+    #[test]
+    fn an_invalid_drill_rejects_only_its_phrase() {
+        let mut broken = good();
+        broken.question = "How do you stand out?".into();
+        let mut fine = good();
+        fine.phrase = "get noticed".into();
+        fine.forms = strings(&["gets noticed", "got noticed"]);
+        fine.examples = strings(&["Good work gets noticed.", "He got noticed fast."]);
+        fine.gap.answer = "get noticed".into();
+        fine.question = "Why do some people move up fast?".into();
+        let batch = RawBatch {
+            drills: vec![broken, fine],
+        };
+        let validated = validate_batch(&[phrase("stand out"), phrase("get noticed")], &batch);
+        assert_eq!(validated.ready.len(), 1);
+        assert_eq!(validated.ready[0].0.key, "get noticed");
+        assert_eq!(validated.rejected.len(), 1);
+    }
+}

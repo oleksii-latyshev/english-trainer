@@ -10,6 +10,7 @@ mod learning;
 mod mistakes;
 mod persistence;
 mod personal_profile;
+mod phrase_drill;
 mod platform;
 mod progress;
 mod providers;
@@ -163,6 +164,34 @@ pub fn run() {
             ));
             let lesson_kick = lessons.kicker();
             app.manage(lessons);
+            let drill_store =
+                std::sync::Arc::new(phrase_drill::SessionDrillStore::new(sessions.clone()));
+            let drills = phrase_drill::DrillQueue::start(
+                phrase_drill::DrillWorker::new(
+                    drill_store.clone(),
+                    std::sync::Arc::new(phrase_drill::BackgroundDrillProvider),
+                    std::sync::Arc::new(phrase_drill::TauriDrillNotifier::new(
+                        app.handle().clone(),
+                    )),
+                    std::sync::Arc::new(phrase_drill::SystemClock),
+                ),
+                mistakes::QUOTA_PAUSE,
+            )
+            .map_err(|error| {
+                diagnostics::log(
+                    "startup",
+                    format_args!("Could not start the phrase drill worker thread: {error}"),
+                );
+                std::io::Error::other("Could not start phrase drills. Restart the app.")
+            })?;
+            app.manage(phrase_drill::DrillService::new(
+                drill_store,
+                drills.kicker(),
+                std::sync::Arc::new(phrase_drill::TauriDrillNotifier::new(app.handle().clone())),
+                std::sync::Arc::new(phrase_drill::SystemClock),
+            ));
+            let drill_kick = drills.kicker();
+            app.manage(drills);
             let handle = app.handle().clone();
             let coaching_events = conversation::infra::events::coaching_notifier(handle);
             app.manage(
@@ -174,6 +203,7 @@ pub fn run() {
                     move |event| {
                         coaching_events(event);
                         lesson_kick.kick();
+                        drill_kick.kick();
                     },
                 )
                 .map_err(|error| {
@@ -350,8 +380,9 @@ pub fn run() {
             say_better::commands::get_say_better_overview,
             say_better::commands::start_say_better_run,
             say_better::commands::answer_say_better_card,
-            say_better::commands::start_rehearsal,
-            say_better::commands::answer_rehearsal,
+            phrase_drill::commands::start_phrase_drill,
+            phrase_drill::commands::answer_phrase_drill,
+            phrase_drill::commands::retry_phrase_drill,
             ai_settings::commands::save_ai_settings,
             ai_settings::commands::prewarm_conversation_provider,
             gemini_key::commands::get_gemini_key_status,

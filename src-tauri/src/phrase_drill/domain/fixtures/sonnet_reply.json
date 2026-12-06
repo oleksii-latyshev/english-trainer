@@ -1,0 +1,57 @@
+{
+  "drills": [
+    {
+      "phrase": "roll out a fix",
+      "meaning": "To release a correction to users, often step by step.",
+      "when": "Use it when a team sends a solution for a software or service problem to the people who use it.",
+      "not_when": "Not for repairing one object at home; say \"fix it\" or \"repair it\" instead.",
+      "examples": [
+        "We will roll out a fix for the login problem tonight.",
+        "The bank rolled out a fix after many customers complained."
+      ],
+      "forms": ["rolls out a fix", "rolled out a fix", "rolling out a fix"],
+      "gap": {
+        "before": "The company is ",
+        "answer": "rolling out a fix",
+        "after": " for the app crash this week."
+      },
+      "question": "What should your team do after it finds a serious bug that affects customers?"
+    },
+    {
+      "phrase": "stands out",
+      "meaning": "Is easy to notice because it is different or better.",
+      "when": "Use it when one person or thing gets your attention more than the others around it.",
+      "not_when": "Not for things that are only a little different and hard to notice; say \"is slightly different\" instead.",
+      "examples": [
+        "Her red coat really stands out in the crowd.",
+        "One idea from the meeting stands out to me.",
+        "His report stands out because it is so clear."
+      ],
+      "forms": ["stand out", "stood out", "standing out"],
+      "gap": {
+        "before": "Among all the job applications, this one really ",
+        "answer": "stands out",
+        "after": "."
+      },
+      "question": "What is one thing about your hometown that makes it easy to notice or remember?"
+    },
+    {
+      "phrase": "keep track of",
+      "meaning": "To follow something over time so you know what is happening with it.",
+      "when": "Use it when people check or record things like money, time, tasks or changes.",
+      "not_when": "Not for looking at something just once; say \"check\" or \"look at\" instead.",
+      "examples": [
+        "I use an app to keep track of my spending.",
+        "It's hard to keep track of all these emails.",
+        "She keeps track of the team's deadlines."
+      ],
+      "forms": ["keeps track of", "kept track of", "keeping track of"],
+      "gap": {
+        "before": "We wrote the scores on paper and ",
+        "answer": "kept track of",
+        "after": " who was winning."
+      },
+      "question": "How do you remember all your tasks and appointments during a busy week?"
+    }
+  ]
+}

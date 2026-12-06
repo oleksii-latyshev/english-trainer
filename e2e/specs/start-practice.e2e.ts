@@ -36,7 +36,7 @@ test('the Other practice tiles open Retell and Rehearse and start a mock intervi
   tauri,
 }) => {
   tauri.interview.available();
-  tauri.rehearse.withCards();
+  tauri.phraseDrill.withDrill();
   tauri.retell.withTranscripts(retellTranscripts);
   await app.open();
 
