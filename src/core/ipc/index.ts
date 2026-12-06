@@ -108,6 +108,12 @@ export {
   RunViewSchema,
 } from './schemas/mistakes';
 export { PersonalProfileSchema } from './schemas/personal-profile';
+export {
+  PHRASE_DRILLS_UPDATED_EVENT,
+  PhraseDrillAnsweredSchema,
+  PhraseDrillsUpdatedSchema,
+  PhraseDrillViewSchema,
+} from './schemas/phrase-drill';
 export { PlatformSchema } from './schemas/platform';
 export {
   AttemptComparisonSchema,
@@ -129,8 +135,6 @@ export {
   ReviewMaterialsSchema,
 } from './schemas/review';
 export {
-  RehearsalResultSchema,
-  RehearsalRunSchema,
   SayBetterOverviewSchema,
   SayBetterResultSchema,
   SayBetterRunSchema,

@@ -1,7 +1,7 @@
 use super::ports::Clock;
 use super::{SayBetterService, SessionReviewStore};
 use crate::conversation::SessionStore;
-use crate::providers::{TurnFeedback, Upgrade, WordToTake};
+use crate::providers::{TurnFeedback, WordToTake};
 use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::Arc;
 
@@ -42,17 +42,6 @@ impl Harness {
     }
 
     pub fn add_answer(&self, days_ago: i64, question: &str, said: &str, phrase: &str) -> u64 {
-        self.add_answer_with_findings(days_ago, question, said, phrase, 0)
-    }
-
-    pub fn add_answer_with_findings(
-        &self,
-        days_ago: i64,
-        question: &str,
-        said: &str,
-        phrase: &str,
-        findings: usize,
-    ) -> u64 {
         let started = NOON - days_ago * DAY;
         let session_id = self
             .sessions
@@ -66,26 +55,12 @@ impl Harness {
             })
             .expect("session seeds");
         let session_id = u64::try_from(session_id).expect("positive id");
-        self.add_turn(session_id, 1, said, phrase, findings);
+        self.add_turn(session_id, 1, said, phrase);
         session_id
     }
 
-    pub fn add_turn(
-        &self,
-        session_id: u64,
-        sequence: i64,
-        said: &str,
-        phrase: &str,
-        findings: usize,
-    ) {
+    pub fn add_turn(&self, session_id: u64, sequence: i64, said: &str, phrase: &str) {
         let feedback = TurnFeedback {
-            upgrades: (0..findings)
-                .map(|index| Upgrade {
-                    original: format!("original {index}"),
-                    improved: format!("improved {index}"),
-                    explanation: "explanation".into(),
-                })
-                .collect(),
             b2_rewrite: format!("I {phrase} on this."),
             words_to_take: vec![WordToTake {
                 phrase: phrase.into(),
