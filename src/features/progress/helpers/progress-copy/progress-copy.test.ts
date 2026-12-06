@@ -1,20 +1,7 @@
 import { expect, it } from 'bun:test';
-import {
-  formatRate,
-  hasAnyWeek,
-  latestValue,
-  plural,
-  rangeNote,
-  shortDate,
-  whichWeek,
-} from './index';
+import { formatRate, hasAnyWeek, latestValue, plural, rangeNote, whichWeek } from './index';
 
 const WEEKS = ['2026-09-14', '2026-09-21', '2026-09-28', '2026-10-05'];
-
-it('writes a date as day and month', () => {
-  expect(shortDate('2026-11-05')).toBe('5 Nov');
-  expect(shortDate('not-a-date')).toBe('not-a-date');
-});
 
 it('finds the latest week that has a value and skips gaps', () => {
   expect(latestValue([1, 2, null, null])).toEqual({ value: 2, weekIndex: 1 });

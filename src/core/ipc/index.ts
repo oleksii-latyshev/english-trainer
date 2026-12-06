@@ -76,6 +76,7 @@ export { AnswerPlanSchema } from './schemas/answer-plan';
 export { ApiUsageOverviewSchema } from './schemas/api-usage';
 
 export { ConversationTurnSchema } from './schemas/conversation-turn';
+export { CrutchCardSchema } from './schemas/crutch';
 export { DiagnosticEventSchema } from './schemas/diagnostic-event';
 export { EvaGrowthSchema } from './schemas/eva-growth';
 export {
@@ -85,7 +86,6 @@ export {
   TrendSchema,
 } from './schemas/finished-session';
 export { GeminiKeyStatusSchema } from './schemas/gemini-key-status';
-
 export {
   LearningMemoryViewSchema,
   MemoryUsageEvidenceSchema,

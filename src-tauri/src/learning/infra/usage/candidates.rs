@@ -25,7 +25,7 @@ pub(crate) fn steered_target_on(
             |row| Ok((row.get(0)?, row.get(1)?)),
         )
         .optional()?;
-    row.filter(|(item_type, _)| item_type != "rule")
+    row.filter(|(item_type, _)| item_type != "rule" && item_type != "crutch")
         .map(|(item_type, item_id)| {
             let item_type =
                 LearningItemType::parse(&item_type).ok_or(rusqlite::Error::InvalidColumnType(

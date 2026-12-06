@@ -898,3 +898,97 @@ fn version_thirty_three_adds_the_lock_in_tables_to_a_version_thirty_two_database
     drop(db);
     let _ = std::fs::remove_file(path);
 }
+
+#[test]
+fn migrates_version_thirty_three_keeping_steering_and_allowing_crutch_steering() {
+    let path = test_database_path();
+    let mut db = SessionDatabase::open(&path).unwrap();
+    let session = db.create_session("Q?").unwrap();
+    db.save_turn_with_steering(
+        session,
+        1,
+        &StoredTurn {
+            learner: "text".into(),
+            assistant_reply: "Reply".into(),
+            assistant_question: "Next?".into(),
+            answered_by: None,
+        },
+        "voice",
+        (None, None),
+        Some((learning_targets::SteeringKind::Rule, 4)),
+    )
+    .unwrap();
+    db.connection
+        .execute_batch(
+            "DROP TABLE crutch_targets; DROP TABLE crutch_verdicts;
+             ALTER TABLE turn_steering RENAME TO turn_steering_old;
+             CREATE TABLE turn_steering (
+                session_id INTEGER NOT NULL, sequence INTEGER NOT NULL,
+                item_type TEXT NOT NULL CHECK(item_type IN ('mistake', 'phrase', 'rule')),
+                item_id INTEGER NOT NULL, PRIMARY KEY(session_id, sequence),
+                FOREIGN KEY(session_id, sequence) REFERENCES turns(session_id, sequence) ON DELETE CASCADE);
+             INSERT INTO turn_steering SELECT * FROM turn_steering_old;
+             DROP TABLE turn_steering_old;
+             PRAGMA user_version = 33;",
+        )
+        .unwrap();
+    drop(db);
+
+    let db = SessionDatabase::open(&path).unwrap();
+
+    let version: i64 = db
+        .connection
+        .pragma_query_value(None, "user_version", |row| row.get(0))
+        .unwrap();
+    assert_eq!(version, SCHEMA_VERSION);
+    let kept: (String, i64) = db
+        .connection
+        .query_row("SELECT item_type, item_id FROM turn_steering", [], |row| {
+            Ok((row.get(0)?, row.get(1)?))
+        })
+        .unwrap();
+    assert_eq!(kept, ("rule".to_owned(), 4));
+    db.connection
+        .execute(
+            "INSERT INTO crutch_verdicts (phrase, is_crutch, why, situation, replacements, judged_at) VALUES ('a b c', 1, 'w', 's', '[]', 1)",
+            [],
+        )
+        .unwrap();
+    db.connection
+        .execute(
+            "INSERT INTO crutch_targets (phrase, from_session_id, started_at) VALUES ('a b c', 1, 1)",
+            [],
+        )
+        .unwrap();
+    drop(db);
+    std::fs::remove_file(path).unwrap();
+}
+
+#[test]
+fn a_crutch_steering_row_is_saved_with_the_turn() {
+    let mut db = SessionDatabase::open_in_memory().unwrap();
+    let session = db.create_session("Q?").unwrap();
+    db.save_turn_with_steering(
+        session,
+        1,
+        &StoredTurn {
+            learner: "text".into(),
+            assistant_reply: "Reply".into(),
+            assistant_question: "Next?".into(),
+            answered_by: None,
+        },
+        "voice",
+        (None, None),
+        Some((learning_targets::SteeringKind::Crutch, 3)),
+    )
+    .unwrap();
+
+    let saved: (String, i64) = db
+        .connection
+        .query_row("SELECT item_type, item_id FROM turn_steering", [], |row| {
+            Ok((row.get(0)?, row.get(1)?))
+        })
+        .unwrap();
+
+    assert_eq!(saved, ("crutch".to_owned(), 3));
+}

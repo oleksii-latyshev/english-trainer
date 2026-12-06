@@ -2,6 +2,7 @@ mod ai_settings;
 mod api_usage;
 mod conversation;
 mod core;
+mod crutches;
 mod diagnostics;
 mod dock_icon;
 mod eva_growth;
@@ -163,6 +164,25 @@ pub fn run() {
             ));
             let lesson_kick = lessons.kicker();
             app.manage(lessons);
+            let crutch_service = crutches::CrutchService::new(
+                std::sync::Arc::new(crutches::SessionCrutchStore::new(sessions.clone())),
+                std::sync::Arc::new(crutches::ClaudeCrutchJudge),
+                learning::now_ms,
+            );
+            app.manage(crutch_service.clone());
+            let crutch_handle = app.handle().clone();
+            let crutch_queue = crutches::CrutchQueue::start(crutch_service, move |session_id| {
+                conversation::infra::events::announce_coaching_update(&crutch_handle, session_id)
+            })
+            .map_err(|error| {
+                diagnostics::log(
+                    "startup",
+                    format_args!("Could not start the crutch phrase worker thread: {error}"),
+                );
+                std::io::Error::other("Could not start phrase of the week. Restart the app.")
+            })?;
+            let crutch_kick = crutch_queue.kicker();
+            app.manage(crutch_queue);
             let handle = app.handle().clone();
             let coaching_events = conversation::infra::events::coaching_notifier(handle);
             app.manage(
@@ -174,6 +194,7 @@ pub fn run() {
                     move |event| {
                         coaching_events(event);
                         lesson_kick.kick();
+                        crutch_kick.kick();
                     },
                 )
                 .map_err(|error| {
@@ -344,6 +365,7 @@ pub fn run() {
             mistakes::commands::check_mistake_answer,
             mistakes::commands::retry_mistake_check,
             mistakes::commands::finish_mistake_run,
+            crutches::commands::get_crutch_card,
             mistakes::commands::get_lock_in,
             mistakes::commands::start_lock_in,
             mistakes::commands::answer_lock_in,

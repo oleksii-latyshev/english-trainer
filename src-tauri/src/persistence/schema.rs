@@ -748,8 +748,46 @@ pub(super) fn migrate(connection: &Connection) -> rusqlite::Result<()> {
                 UNIQUE(lock_in_id, round, mistake_id, try_number)
             );",
         )?;
+        transaction.pragma_update(None, "user_version", 33)?;
+        transaction.commit()?;
+    }
+    if version < 34 {
+        connection.pragma_update(None, "foreign_keys", "OFF")?;
+        let transaction = connection.unchecked_transaction()?;
+        transaction.execute_batch(
+            "CREATE TABLE IF NOT EXISTS crutch_verdicts (
+                phrase TEXT PRIMARY KEY,
+                is_crutch INTEGER NOT NULL,
+                why TEXT NOT NULL,
+                situation TEXT NOT NULL,
+                replacements TEXT NOT NULL,
+                judged_at INTEGER NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS crutch_targets (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                phrase TEXT NOT NULL UNIQUE,
+                mistake_id INTEGER REFERENCES mistakes(id) ON DELETE SET NULL,
+                from_session_id INTEGER NOT NULL,
+                started_at INTEGER NOT NULL,
+                done_session_id INTEGER,
+                done_at INTEGER
+            );
+            CREATE UNIQUE INDEX IF NOT EXISTS one_active_crutch_target ON crutch_targets ((1)) WHERE done_at IS NULL;
+            CREATE TABLE turn_steering_next (
+                session_id INTEGER NOT NULL,
+                sequence INTEGER NOT NULL,
+                item_type TEXT NOT NULL CHECK(item_type IN ('mistake', 'phrase', 'rule', 'crutch')),
+                item_id INTEGER NOT NULL,
+                PRIMARY KEY(session_id, sequence),
+                FOREIGN KEY(session_id, sequence) REFERENCES turns(session_id, sequence) ON DELETE CASCADE
+            );
+            INSERT INTO turn_steering_next SELECT session_id, sequence, item_type, item_id FROM turn_steering;
+            DROP TABLE turn_steering;
+            ALTER TABLE turn_steering_next RENAME TO turn_steering;",
+        )?;
         transaction.pragma_update(None, "user_version", SCHEMA_VERSION)?;
         transaction.commit()?;
+        connection.pragma_update(None, "foreign_keys", "ON")?;
     }
     Ok(())
 }

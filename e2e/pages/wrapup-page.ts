@@ -20,6 +20,7 @@ export class WrapupPage {
   readonly rehearseAnswers: Locator;
   readonly continueLockIn: Locator;
   readonly notNow: Locator;
+  readonly crutchCard: Locator;
 
   constructor(private readonly page: Page) {
     this.heading = page.getByRole('heading', { name: 'Nice session. Here’s what to keep.' });
@@ -35,6 +36,7 @@ export class WrapupPage {
     this.lockItIn = this.summary.getByRole('button', { name: 'Lock it in', exact: true });
     this.continueLockIn = this.summary.getByRole('button', { name: 'Continue', exact: true });
     this.rehearseAnswers = this.summary.getByRole('button', { name: 'Rehearse answers' });
+    this.crutchCard = this.summary.getByRole('region', { name: 'Phrase of the week' });
     this.notNow = this.summary.getByRole('button', { name: 'Not now', exact: true });
     this.reopenedHeading = page.getByRole('heading', { name: 'Your conversation' });
     this.leaveButton = page.locator('header').getByRole('button', { name: 'Back' });

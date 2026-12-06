@@ -115,7 +115,7 @@ The page after Finish. Screen: [`screens/wrap-up`](src/screens/wrap-up/flow.md).
 | Feature | ID | What it does | Flow |
 | :--- | :---: | :--- | :--- |
 | Session summary | F9 | Numbers, the still-checking line and Take for the words of the Debrief, with undo | [wrap-up](src/features/wrap-up/flow.md) |
-| Debrief | F5 | One card per answer: the better version with changed words marked, why, Fix / Better / Missing word, up to five words to take per session, Hear it and Say it again; the summary offers Lock it in | [coaching-note](src/features/coaching-note/flow.md) |
+| Debrief | F5 | One card per answer: the better version with changed words marked, why, Fix / Better / Missing word, up to five words to take per session, Hear it and Say it again; the summary offers Lock it in and shows the Phrase of the week, a recurring crutch phrase or calque with its trend, replacements and your own sentence | [coaching-note](src/features/coaching-note/flow.md) |
 
 ## Mistakes
 
@@ -138,7 +138,7 @@ The last eight weeks compared, counted in Rust from local sessions. Screen:
 
 | Feature | ID | What it does | Flow |
 | :--- | :---: | :--- | :--- |
-| Progress | — | Mistakes per 100 words, the rule that eased and the one that keeps coming back, saved words used, minutes spoken | [progress](src/features/progress/flow.md) |
+| Progress | — | Mistakes per 100 words, the rule that eased and the one that keeps coming back, saved words used, phrases you lean on, minutes spoken | [progress](src/features/progress/flow.md) |
 | Speaking activity | — | A 26-week grid of the days spoken on Progress, and the "Last 30 days" block in the sidebar (10 × 3 days, this week's minutes, mistake rate, own words), from local sessions only | [speaking-activity](src/features/speaking-activity/flow.md) |
 
 ## Memory

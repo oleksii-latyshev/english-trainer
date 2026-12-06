@@ -207,6 +207,18 @@ At the end of a session:
 - **Habits:** counted locally from the learner's own answers, without AI (rules in
   TECHNICAL_REQUIREMENTS §Habits). They are also given to the background coaching, which prefers
   better words and words to take that replace a habit word the answer uses;
+- **Phrase of the week:** after each conversation Rust counts three- to five-word chunks the learner
+  repeats across the last 30 conversations, and the background coaching (never the turn path)
+  judges each new chunk once as a crutch, a calque (a word-for-word translation) or natural. One
+  crutch or calque is the target at a time. The summary shows it above the other blocks: the
+  phrase, since when, its uses in this conversation and in the last five, why it sounds odd, two or
+  three **Say instead** replacements and one sentence from the learner's own answer with the
+  phrase and then the first replacement marked. With at most one use today a calm line says how
+  many more calm conversations finish it. The target is done after three conversations in a row,
+  each with at least 50 words and the phrase at most once; the card then says "Done. You dropped
+  it." and the next phrase is picked. **Lock it in** (§7.1) drills the phrase first, and Eva may
+  ask one question per conversation that leads into the situation without naming the phrase.
+  Progress shows it under **Phrases you lean on**: weekly uses per 100 words, "This week" or "Done <date>";
 - **Words to take:** at most five per session across all answers, chosen in Rust: words that
   replace a habit word first, then missing words, then better words, then vocabulary fixes, in
   answer order, without repeats. Taking a word

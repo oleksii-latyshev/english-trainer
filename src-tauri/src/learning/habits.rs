@@ -1,4 +1,4 @@
-use super::normalization::normalize_phrase;
+use super::normalization::word_spans;
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
@@ -77,11 +77,7 @@ struct SessionTokens {
 
 impl SessionTokens {
     fn new(text: &str) -> Self {
-        let tokens = normalize_phrase(&text.replace('\u{2019}', "'"))
-            .split(' ')
-            .filter(|token| !token.is_empty())
-            .map(str::to_string)
-            .collect();
+        let tokens = word_spans(text).into_iter().map(|word| word.text).collect();
         Self { tokens }
     }
 
