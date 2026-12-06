@@ -1,0 +1,90 @@
+use super::{
+    domain::CheckInSettings,
+    error::CheckInError,
+    service::{CheckInOverview, ConstructionAttempt},
+    CheckInService,
+};
+use crate::core::IpcError;
+
+async fn run<T, F>(
+    service: tauri::State<'_, CheckInService>,
+    failure: &'static str,
+    work: F,
+) -> Result<T, IpcError>
+where
+    T: Send + 'static,
+    F: FnOnce(&CheckInService) -> Result<T, CheckInError> + Send + 'static,
+{
+    let service = service.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || work(&service))
+        .await
+        .map_err(IpcError::task_failed(failure))?
+        .map_err(IpcError::from)
+}
+
+#[tauri::command]
+pub async fn get_check_in_overview(
+    service: tauri::State<'_, CheckInService>,
+) -> Result<CheckInOverview, IpcError> {
+    run(service, "Could not read check-ins.", |service| {
+        service.overview()
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn save_check_in_settings(
+    service: tauri::State<'_, CheckInService>,
+    settings: CheckInSettings,
+) -> Result<CheckInSettings, IpcError> {
+    run(
+        service,
+        "Could not save check-in settings.",
+        move |service| service.save_settings(settings),
+    )
+    .await
+}
+
+#[tauri::command]
+pub async fn snooze_check_ins(service: tauri::State<'_, CheckInService>) -> Result<(), IpcError> {
+    run(service, "Could not snooze check-ins.", |service| {
+        service.snooze()
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn finish_check_in(service: tauri::State<'_, CheckInService>) -> Result<(), IpcError> {
+    run(service, "Could not save the check-in.", |service| {
+        service.practised()
+    })
+    .await
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn try_construction(
+    service: tauri::State<'_, CheckInService>,
+    construction_id: String,
+    sentence: String,
+) -> Result<ConstructionAttempt, IpcError> {
+    run(service, "Could not check your sentence.", move |service| {
+        service.try_construction(&construction_id, &sentence)
+    })
+    .await
+}
+
+#[tauri::command]
+pub fn hide_check_in_panel(app: tauri::AppHandle) {
+    #[cfg(target_os = "macos")]
+    super::infra::panel::hide_panel(&app);
+    #[cfg(not(target_os = "macos"))]
+    let _ = app;
+}
+
+#[tauri::command]
+pub fn open_in_main_window(app: tauri::AppHandle, path: Option<String>) {
+    #[cfg(target_os = "macos")]
+    super::infra::panel::open_in_app(&app, path);
+    #[cfg(not(target_os = "macos"))]
+    let _ = (app, path);
+}

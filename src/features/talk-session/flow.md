@@ -1,35 +1,12 @@
 # Talk session
 
-The header of the Talk screen and the session clock. The session itself (state, start, finish,
-stage changes) lives in `core/practice-session`; this feature shows it and keeps the Rust clock
-honest.
+The header of the Talk screen. The session itself (state, start, finish, stage changes, clock) lives
+in `core/practice-session`; this feature shows it.
 
 ## Clock
 
-```mermaid
-sequenceDiagram
-    participant Screen as TalkScreen (useSessionClock)
-    participant Atom as sessionClockAtom
-    participant State as practiceStateAtom
-    participant Service as PracticeSessions
-    participant Rust as set_practice_clock
-
-    Screen->>Atom: mount
-    Atom->>State: an answerable stage is open and the microphone is not paused?
-    Atom->>Service: setClock(sessionId, running)
-    Service->>Rust: invoke
-    Rust-->>State: PracticeSession snapshot (elapsed time, running flag)
-    loop every 15 s while running
-        Atom->>Service: setClock(sessionId, true)
-    end
-    alt the stage ends, the mic is paused or the screen closes
-        Atom->>Service: setClock(sessionId, false)
-    else IpcError while the session is still open
-        Service-->>State: a message that clears on the next saved checkpoint
-    else IpcError after the session finished
-        Service-->>Atom: ignored, finishing already stopped the clock
-    end
-```
+The session clock lives in `core/practice-session` (`sessionClockAtom`); the Talk screen mounts it with
+`useSessionClock`.
 
 ## Header progress
 

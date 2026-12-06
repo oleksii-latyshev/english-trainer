@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { type AiSettingsOptions, installAiSettings } from './ai-settings';
 import { installBase } from './base';
+import { CheckInBackend } from './check-in';
 import { CoachingBackend } from './coaching';
 import { EvaGrowthBackend } from './eva-growth';
 import type { IpcCall } from './harness';
@@ -13,10 +14,10 @@ import { MistakeRunBackend } from './mistake-run';
 import { MistakesBackend } from './mistakes';
 import { NaturalVoiceBackend } from './natural-voice';
 import { PersonalProfileBackend } from './personal-profile';
+import { PhraseDrillBackend } from './phrase-drill';
 import { PlannerBackend } from './planner';
 import { PlatformBackend } from './platform';
 import { ProgressBackend } from './progress';
-import { RehearseBackend } from './rehearse';
 import { RescueBackend } from './rescue';
 import { RetellBackend } from './retell';
 import { ReviewBackend } from './review-backend';
@@ -34,12 +35,13 @@ import { WrapupBackend } from './wrapup';
 
 export class FakeBackend {
   readonly session: SessionBackend;
+  readonly checkIn: CheckInBackend;
   readonly memory: MemoryBackend;
   readonly mistakes: MistakesBackend;
   readonly mistakeRun: MistakeRunBackend;
   readonly lockIn: LockInBackend;
   readonly sayBetter: SayBetterBackend;
-  readonly rehearse: RehearseBackend;
+  readonly phraseDrill: PhraseDrillBackend;
   readonly activity: SpeakingActivityBackend;
   readonly growth: EvaGrowthBackend;
   readonly progress: ProgressBackend;
@@ -68,12 +70,13 @@ export class FakeBackend {
 
   constructor(private readonly page: Page) {
     this.session = new SessionBackend(page);
+    this.checkIn = new CheckInBackend(page);
     this.memory = new MemoryBackend(page);
     this.mistakes = new MistakesBackend(page);
     this.mistakeRun = new MistakeRunBackend(page);
     this.lockIn = new LockInBackend(page);
     this.sayBetter = new SayBetterBackend(page);
-    this.rehearse = new RehearseBackend(page);
+    this.phraseDrill = new PhraseDrillBackend(page);
     this.activity = new SpeakingActivityBackend(page);
     this.growth = new EvaGrowthBackend(page);
     this.progress = new ProgressBackend(page);
@@ -131,7 +134,7 @@ export class FakeBackend {
     await this.wrapup.install();
     await this.coaching.install();
     await this.lockIn.install();
-    await this.rehearse.install();
+    await this.phraseDrill.install();
     await this.spokenRecall.install();
     await this.streaming.install();
     await this.rescue.install();
@@ -142,6 +145,7 @@ export class FakeBackend {
     await this.voiceModel.install();
     await this.speech.install();
     await this.platform.install();
+    await this.checkIn.install();
     await installAiSettings(this.page, this.aiSettingsSeed);
     if (this.speechSettingsSeed) await installSpeechSettings(this.page, this.speechSettingsSeed);
   }

@@ -16,7 +16,7 @@ TalkStartScreen
   quiet lines           WarmupLine        a switch, when a phrase is due and the mode is Speak
                         LockInPill        when the latest finished conversation has open mistakes
                         StartError        when starting failed
-  Other practice        RetellCard, RehearseCard (only when something can be rehearsed),
+  Other practice        RetellCard, DrillCard (only when there are phrases to drill),
                         WorkWritingCard and MockInterviewCard as tiles; hidden while a conversation is open
   LastConversation      "Last: today · topic · Open its Debrief" and See all
 ```
@@ -68,6 +68,6 @@ request and it is cut short when Talk opens. Under reduced motion it is a plain 
 | The Lock it in pill | `/lock-in/$sessionId` of the latest finished conversation |
 | Open Retell 4/3/2 | `/retell` (the retell-drill feature) |
 | Open Write for work | `/write-for-work` (the work-writing feature) |
-| Open Rehearse | `/rehearse` (the say-better feature) |
+| Open Rehearse | `/rehearse` (the phrase-drill feature) |
 | HR, Behavioural, Technical | `startPractice` with the interview topic and `mock_interview`, then `/conversation` (mock-interview feature) |
 | Open its Debrief, See all | `/conversations/$sessionId`, `/conversations` |

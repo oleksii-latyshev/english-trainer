@@ -7,6 +7,7 @@ export const SETTINGS_SECTIONS = [
   { id: 'speech', label: 'Speech recognition' },
   { id: 'eva', label: 'Eva' },
   { id: 'flow', label: 'Conversation flow' },
+  { id: 'check-ins', label: 'Check-ins' },
   { id: 'translation', label: 'Translation' },
   { id: 'personalisation', label: 'Personalisation' },
   { id: 'privacy', label: 'Privacy' },

@@ -55,6 +55,12 @@ impl SessionDatabase {
         self.rule_target(current_session_id)
     }
 
+    pub fn current_rule_target(&self) -> rusqlite::Result<Option<LearningPromptTarget>> {
+        Ok(self
+            .rule_target(i64::MAX.unsigned_abs())?
+            .map(|target| target.prompt))
+    }
+
     fn rule_target(&self, current_session_id: u64) -> rusqlite::Result<Option<DueLearningTarget>> {
         let mut sessions = self.connection.prepare(
             "SELECT DISTINCT session_id FROM mistake_occurrences WHERE session_id < ?1
@@ -233,6 +239,21 @@ mod tests {
         let target = rule_of(db.next_learning_target(current, &[], true).unwrap());
 
         assert_eq!(target.key, (SteeringKind::Rule, open));
+    }
+
+    #[test]
+    fn the_current_rule_target_includes_the_latest_session() {
+        let mut db = SessionDatabase::open_in_memory().unwrap();
+        assert_eq!(db.current_rule_target().unwrap(), None);
+        let older = finished_session(&mut db);
+        broken_in(&mut db, older, "old", "prepositions");
+        let latest = finished_session(&mut db);
+        broken_in(&mut db, latest, "a", "articles");
+
+        let target = db.current_rule_target().unwrap().expect("a rule");
+
+        assert_eq!(target.cue, RuleKey::Articles.info().title);
+        assert_eq!(target.target, RuleKey::Articles.info().summary);
     }
 
     #[test]

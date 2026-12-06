@@ -33,3 +33,7 @@ export const listFootnote = tv({
 export const listAction = tv({
   base: 'text-accent-text text-control before:bg-line-soft hover:bg-quiet focus-visible:ring-accent relative flex min-h-13 w-full cursor-pointer items-center gap-3 px-4 py-2 text-left font-medium outline-none before:absolute before:top-0 before:right-0 before:left-4 before:h-px first:before:hidden focus-visible:ring-2 focus-visible:ring-inset disabled:cursor-default disabled:opacity-50 disabled:hover:bg-transparent',
 });
+
+export const listLink = tv({
+  base: 'before:bg-line-soft hover:bg-quiet focus-visible:ring-accent relative flex min-h-13 w-full cursor-pointer items-center gap-3 px-4 py-2 text-left outline-none before:absolute before:top-0 before:right-0 before:left-14 before:h-px first:before:hidden focus-visible:ring-2 focus-visible:ring-inset',
+});

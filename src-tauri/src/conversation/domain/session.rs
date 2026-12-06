@@ -129,6 +129,7 @@ pub struct ActiveSession {
     pub(crate) mistake_questions: Vec<MistakePracticeQuestion>,
     pub(crate) steered_targets: Vec<crate::persistence::TargetKey>,
     pub(crate) interview: Option<InterviewPlan>,
+    pub(crate) steers_to_rule: bool,
 }
 
 impl ActiveSession {

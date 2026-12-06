@@ -65,7 +65,7 @@ export async function installTauriCommands(page: Page): Promise<void> {
       if (
         !isTopicId(topicId) ||
         !(custom === null || typeof custom === 'string') ||
-        !(duration === null || duration === 300 || duration === 600 || duration === 900) ||
+        !(duration === null || typeof duration === 'number') ||
         !isPracticeMode(mode)
       )
         throw new Error('Harness received invalid practice options.');

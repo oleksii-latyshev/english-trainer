@@ -1,5 +1,6 @@
 mod ai_settings;
 mod api_usage;
+mod check_in;
 mod conversation;
 mod core;
 mod diagnostics;
@@ -10,6 +11,7 @@ mod learning;
 mod mistakes;
 mod persistence;
 mod personal_profile;
+mod phrase_drill;
 mod platform;
 mod progress;
 mod providers;
@@ -95,6 +97,53 @@ fn set_dock_icon(
     })
 }
 
+fn install_check_ins(
+    app: &tauri::App,
+    app_data: &std::path::Path,
+    sessions: &conversation::SessionStore,
+    learning: learning::LearningService,
+) -> Result<(), Box<dyn std::error::Error>> {
+    #[cfg(target_os = "macos")]
+    let (surroundings, nudger): (
+        std::sync::Arc<dyn check_in::ports::SurroundingsProbe>,
+        std::sync::Arc<dyn check_in::ports::Nudger>,
+    ) = {
+        let handle = app.handle().clone();
+        (
+            std::sync::Arc::new(check_in::infra::ScreenSurroundings),
+            std::sync::Arc::new(check_in::infra::NotificationNudger::new(move |waiting| {
+                check_in::infra::panel::mark_nudge(&handle, waiting)
+            })),
+        )
+    };
+    #[cfg(not(target_os = "macos"))]
+    let (surroundings, nudger) = (
+        std::sync::Arc::new(check_in::infra::NoNudges),
+        std::sync::Arc::new(check_in::infra::NoNudges),
+    );
+    let service = check_in::CheckInService::new(check_in::CheckInPorts {
+        store: std::sync::Arc::new(check_in::infra::FileCheckInStore::new(
+            app_data.join("check-ins.json"),
+        )),
+        clock: std::sync::Arc::new(check_in::infra::SystemLocalClock),
+        surroundings,
+        nudger,
+        memory: std::sync::Arc::new(check_in::infra::LearningMemory::new(learning)),
+        focus: std::sync::Arc::new(check_in::infra::SessionFocus::new(sessions.clone())),
+    });
+    #[cfg(target_os = "macos")]
+    {
+        check_in::infra::panel::install(app.handle())?;
+        let handle = app.handle().clone();
+        check_in::infra::listen_for_nudge_clicks(move || {
+            check_in::infra::panel::show_panel(&handle)
+        });
+    }
+    check_in::infra::start_scheduler(service.clone())?;
+    app.manage(service);
+    Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 #[allow(
     clippy::expect_used,
@@ -164,6 +213,34 @@ pub fn run() {
             ));
             let lesson_kick = lessons.kicker();
             app.manage(lessons);
+            let drill_store =
+                std::sync::Arc::new(phrase_drill::SessionDrillStore::new(sessions.clone()));
+            let drills = phrase_drill::DrillQueue::start(
+                phrase_drill::DrillWorker::new(
+                    drill_store.clone(),
+                    std::sync::Arc::new(phrase_drill::BackgroundDrillProvider),
+                    std::sync::Arc::new(phrase_drill::TauriDrillNotifier::new(
+                        app.handle().clone(),
+                    )),
+                    std::sync::Arc::new(phrase_drill::SystemClock),
+                ),
+                mistakes::QUOTA_PAUSE,
+            )
+            .map_err(|error| {
+                diagnostics::log(
+                    "startup",
+                    format_args!("Could not start the phrase drill worker thread: {error}"),
+                );
+                std::io::Error::other("Could not start phrase drills. Restart the app.")
+            })?;
+            app.manage(phrase_drill::DrillService::new(
+                drill_store,
+                drills.kicker(),
+                std::sync::Arc::new(phrase_drill::TauriDrillNotifier::new(app.handle().clone())),
+                std::sync::Arc::new(phrase_drill::SystemClock),
+            ));
+            let drill_kick = drills.kicker();
+            app.manage(drills);
             let handle = app.handle().clone();
             let coaching_events = conversation::infra::events::coaching_notifier(handle);
             app.manage(
@@ -175,6 +252,7 @@ pub fn run() {
                     move |event| {
                         coaching_events(event);
                         lesson_kick.kick();
+                        drill_kick.kick();
                     },
                 )
                 .map_err(|error| {
@@ -194,9 +272,11 @@ pub fn run() {
             ));
             api_usage::start_recording(usage_service.clone());
             app.manage(usage_service);
-            app.manage(learning::LearningService::new(
+            let learning_service = learning::LearningService::new(
                 learning::SessionLearningStore::new(sessions.clone()),
-            ));
+            );
+            app.manage(learning_service.clone());
+            install_check_ins(app, &app_data, &sessions, learning_service)?;
             app.manage(learning::ReviewService::new(
                 learning::SessionLearningStore::new(sessions.clone()),
             ));
@@ -358,8 +438,9 @@ pub fn run() {
             say_better::commands::get_say_better_overview,
             say_better::commands::start_say_better_run,
             say_better::commands::answer_say_better_card,
-            say_better::commands::start_rehearsal,
-            say_better::commands::answer_rehearsal,
+            phrase_drill::commands::start_phrase_drill,
+            phrase_drill::commands::answer_phrase_drill,
+            phrase_drill::commands::retry_phrase_drill,
             ai_settings::commands::save_ai_settings,
             ai_settings::commands::prewarm_conversation_provider,
             gemini_key::commands::get_gemini_key_status,
@@ -402,10 +483,25 @@ pub fn run() {
             learning::review_commands::skip_memory_review_item,
             learning::review_commands::finish_memory_review,
             learning::commands::get_memory_usage_evidence,
+            check_in::commands::get_check_in_overview,
+            check_in::commands::save_check_in_settings,
+            check_in::commands::snooze_check_ins,
+            check_in::commands::finish_check_in,
+            check_in::commands::try_construction,
+            check_in::commands::hide_check_in_panel,
+            check_in::commands::open_in_main_window,
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
         .run(|app, event| {
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Reopen {
+                has_visible_windows: false,
+                ..
+            } = event
+            {
+                check_in::infra::panel::reopen_main_window(app);
+            }
             if let tauri::RunEvent::Exit = event {
                 if let Some(sessions) = app.try_state::<conversation::SessionStore>() {
                     if let Err(error) = sessions.checkpoint_on_exit() {

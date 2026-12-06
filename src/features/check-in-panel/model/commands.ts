@@ -1,0 +1,59 @@
+import { Effect } from 'effect';
+import type { AtomRegistry } from 'effect/reactivity';
+import { CHECK_IN, CheckInService, checkInRuntime } from '@/core/check-in';
+import type { TalkKind } from '../types';
+import { startConstruction } from './construction';
+import { askNextDue, leaveDueAtom, startDue } from './due';
+import { panelViewAtom, showView } from './navigation';
+import { startTalkAtom } from './talk';
+
+export const hidePanelAtom = checkInRuntime.fn(
+  Effect.fn('hideCheckInPanel')(function* () {
+    const service = yield* CheckInService;
+    yield* service.hidePanel;
+  }),
+);
+
+export const snoozeAndHideAtom = checkInRuntime.fn(
+  Effect.fn('snoozeCheckIns')(function* () {
+    const service = yield* CheckInService;
+    yield* service.snooze;
+    yield* service.hidePanel;
+  }),
+  { reactivityKeys: CHECK_IN },
+);
+
+export const openAppAtom = checkInRuntime.fn(
+  Effect.fn('openInApp')(function* (path: string | undefined) {
+    const service = yield* CheckInService;
+    yield* service.openInApp(path);
+  }),
+);
+
+export function goHome(registry: AtomRegistry.AtomRegistry) {
+  if (registry.get(panelViewAtom) === 'due') registry.set(leaveDueAtom, undefined);
+  showView(registry, 'home');
+}
+
+export function openConstruction(registry: AtomRegistry.AtomRegistry) {
+  showView(registry, 'construction');
+  startConstruction(registry);
+}
+
+export function openDue(registry: AtomRegistry.AtomRegistry) {
+  showView(registry, 'due');
+  startDue(registry);
+}
+
+export function openFocus(registry: AtomRegistry.AtomRegistry) {
+  showView(registry, 'focus');
+}
+
+export function openTalk(registry: AtomRegistry.AtomRegistry, kind: TalkKind) {
+  showView(registry, 'talk');
+  registry.set(startTalkAtom, kind);
+}
+
+export function nextDue(registry: AtomRegistry.AtomRegistry) {
+  askNextDue(registry);
+}

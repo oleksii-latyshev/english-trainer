@@ -76,6 +76,11 @@ export { AiSettingsSchema } from './schemas/ai-settings';
 export { AnswerPlanSchema } from './schemas/answer-plan';
 export { ApiUsageOverviewSchema } from './schemas/api-usage';
 
+export {
+  CheckInOverviewSchema,
+  CheckInSettingsSchema,
+  ConstructionAttemptSchema,
+} from './schemas/check-in';
 export { ConversationTurnSchema } from './schemas/conversation-turn';
 export { DiagnosticEventSchema } from './schemas/diagnostic-event';
 export { EvaGrowthSchema } from './schemas/eva-growth';
@@ -104,6 +109,12 @@ export {
   RunViewSchema,
 } from './schemas/mistakes';
 export { PersonalProfileSchema } from './schemas/personal-profile';
+export {
+  PHRASE_DRILLS_UPDATED_EVENT,
+  PhraseDrillAnsweredSchema,
+  PhraseDrillsUpdatedSchema,
+  PhraseDrillViewSchema,
+} from './schemas/phrase-drill';
 export { PlatformSchema } from './schemas/platform';
 export {
   AttemptComparisonSchema,
@@ -125,8 +136,6 @@ export {
   ReviewMaterialsSchema,
 } from './schemas/review';
 export {
-  RehearsalResultSchema,
-  RehearsalRunSchema,
   SayBetterOverviewSchema,
   SayBetterResultSchema,
   SayBetterRunSchema,

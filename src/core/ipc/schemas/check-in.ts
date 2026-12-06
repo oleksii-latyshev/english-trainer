@@ -1,0 +1,51 @@
+import { Schema } from 'effect';
+import type { CheckInOverview } from '../bindings/CheckInOverview';
+import type { CheckInSettings } from '../bindings/CheckInSettings';
+import type { ConstructionAttempt } from '../bindings/ConstructionAttempt';
+import type { ConstructionCard } from '../bindings/ConstructionCard';
+import type { FocusCard } from '../bindings/FocusCard';
+import type { NudgeEvery } from '../bindings/NudgeEvery';
+import { bindingSchema } from './binding-schema';
+
+const Minute = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 1439 }));
+
+const NudgeEverySchema = bindingSchema<NudgeEvery>()(
+  Schema.Literals(['hour', 'two_hours', 'three_hours']),
+);
+
+export const CheckInSettingsSchema = bindingSchema<CheckInSettings>()(
+  Schema.Struct({
+    nudges: Schema.Boolean,
+    every: NudgeEverySchema,
+    quiet_from_minute: Minute,
+    quiet_to_minute: Minute,
+    weekdays_only: Schema.Boolean,
+  }),
+);
+
+const ConstructionCardSchema = bindingSchema<ConstructionCard>()(
+  Schema.Struct({
+    id: Schema.String,
+    text: Schema.String,
+    meaning: Schema.String,
+    when: Schema.String,
+    example: Schema.String,
+  }),
+);
+
+const FocusCardSchema = bindingSchema<FocusCard>()(
+  Schema.Struct({ title: Schema.String, summary: Schema.String }),
+);
+
+export const CheckInOverviewSchema = bindingSchema<CheckInOverview>()(
+  Schema.Struct({
+    settings: CheckInSettingsSchema,
+    construction: ConstructionCardSchema,
+    focus: Schema.NullOr(FocusCardSchema),
+    snoozed_until_ms: Schema.NullOr(Schema.Int),
+  }),
+);
+
+export const ConstructionAttemptSchema = bindingSchema<ConstructionAttempt>()(
+  Schema.Struct({ used: Schema.Boolean, saved: Schema.Boolean }),
+);

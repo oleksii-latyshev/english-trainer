@@ -2,6 +2,7 @@ import { useAtomMount, useAtomValue } from '@effect/atom-react';
 import { RouterProvider } from '@tanstack/react-router';
 import { useEffect, useRef } from 'react';
 import { useFirstRunGate } from '@/app/routes/first-run/use-first-run-gate';
+import { openRequestAtom, openRequestsListenerAtom } from '@/core/check-in';
 import {
   isRestoringAtom,
   isSessionOpenAtom,
@@ -31,6 +32,14 @@ function useSessionNavigation() {
   }, [state]);
 }
 
+function useOpenInApp() {
+  useAtomMount(openRequestsListenerAtom);
+  const request = useAtomValue(openRequestAtom);
+  useEffect(() => {
+    if (request !== null) router.history.push(request.path);
+  }, [request]);
+}
+
 export function App() {
   useAtomMount(restorePracticeAtom);
   useAtomMount(practiceTurnEffectsAtom);
@@ -39,6 +48,7 @@ export function App() {
     hasSession: useAtomValue(isSessionOpenAtom),
   });
   useSessionNavigation();
+  useOpenInApp();
 
   return (
     <>

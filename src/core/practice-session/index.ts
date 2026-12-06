@@ -2,10 +2,8 @@ export {
   canSendPracticeSource,
   canSendPracticeStage,
   type InputSource,
-  isClockedStage,
   isInterviewFinished,
   isReviewPhase,
-  isSpokenStage,
   practiceKeepsMicrophoneWarm,
   practiceStageIsWriting,
   practiceStageUsesAudio,
@@ -20,6 +18,7 @@ export {
   practiceStateAtom,
   sessionDetailsAtom,
 } from './model/atoms';
+export { sessionClockAtom } from './model/clock';
 export {
   finishPracticeAtom,
   restorePracticeAtom,
@@ -31,10 +30,8 @@ export { runtime as practiceSessionRuntime } from './model/runtime';
 export { startOrResumePractice } from './model/start-or-resume';
 export {
   acceptTurn,
-  applyClockSnapshot,
   dismissSummary,
   markTurnPending,
-  reportPracticeError,
   reviseAcceptedTurn,
 } from './model/updates';
 export { PracticeSessions } from './services/practice-session-service';

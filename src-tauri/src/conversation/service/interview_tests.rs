@@ -23,6 +23,7 @@ fn interview_options() -> StartPracticeOptions {
     StartPracticeOptions {
         topic_id: Some(TOPIC_JOB_INTERVIEW_BEHAVIOURAL.into()),
         mock_interview: true,
+        steer_to_rule: false,
         ..Default::default()
     }
 }

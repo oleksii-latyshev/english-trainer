@@ -1,5 +1,5 @@
 pub mod commands;
-mod domain;
+pub(crate) mod domain;
 mod error;
 mod infra;
 mod ports;

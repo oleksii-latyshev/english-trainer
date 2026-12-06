@@ -72,15 +72,16 @@ Approved in the glass design canvas ([DESIGN](DESIGN.md)); each has a GitHub iss
 - **4/3/2 retelling drill** — a Retell 4/3/2 tile on the Start screen opens `/retell`; three hands-free rounds of 4, 3 and 2 minutes on a local prompt (Another prompt or your own), a local result card (words per minute, long pauses per minute, fillers per 100 words, round 1 content kept in round 3) and an optional Review round 3 that opens its Debrief. Pauses come from the microphone level, since local Whisper returns no word timestamps. Prompts come from the learner's own data (short answers of the last 14 days, then the profile, then the fixed list) and show their source. Open: an Eva prompt from the conversation provider.
 - **Write for work** — a Write for work tile under Other practice opens `/write-for-work`: pick Slack reply, PR review comment, incident update, email to a client or written standup, read a realistic situation filled from the role and stack in About you, type the message, and the Claude Code CLI (Sonnet) checks correctness, tone, concision and natural phrasing. The corrected message shows as a typed diff with a plain why for each fix, then Say it reads it back in parts from memory and a local check marks each word said or missing. Nothing is sent to Slack or GitHub and nothing is saved. Open: a history of written messages and effects on Mistakes and Memory.
 
+- **Menu-bar check-ins** — Eva in the menu bar opens a panel with small talk (two minutes), today's construction (meaning, when, example, say one of your own; a sentence that uses it saves the phrase to Memory), the first due phrase or mistake and the current focus rule. Opt-in nudges (every 1–3 hours, quiet hours, weekdays only, never over a full-screen app, Focus holds them, withdrawn after 20 minutes); off by default ([spec §9.7](PRODUCT_SPEC.md#97-check-ins-from-the-menu-bar)). Open: the desktop widget (#282), the crutch-phrase target once #279 lands, checked by hand on the Mac.
+
 ## After the MVP
 
 Ordered by expected value; start only with real usage data.
 
 1. **Avatar** — 2D Eva animated by real audio, later 3D with lip-sync driven by the natural voice's
    PCM; experimental own character (Rive/Lottie, ten states, fallback to Eva) in Settings › Eva.
-2. **Eva check-ins, menu-bar quick practice and widgets** — opt-in floating panel with one
-   spontaneous question (30–90 s answer), frequency and quiet hours, never over full-screen apps or
-   Focus, no guilt mechanics.
+2. **Desktop widget** — today's construction or due item on the desktop with Practise now and Next
+   (#282); the menu-bar check-ins are built (above).
 3. **Eva grows further** — a **garden** where a plant in full bloom moves and Eva starts a new
    seed, **unlockable** leaf and bloom colours, leaves that **light up** at the moment of sunshine,
    and drops from quick questions asked in the menu bar.
