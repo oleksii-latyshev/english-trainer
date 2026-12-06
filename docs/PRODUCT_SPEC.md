@@ -498,11 +498,39 @@ minutes. **Another prompt** moves to the next one, and a field takes the learner
 - **Review round 3** is optional: it adds only the last round as one answer to the session, queues
   the usual background coaching for it and opens its Debrief. That review does not create Mistakes.
 
+### 9.7 Check-ins from the menu bar
+
+Practice comes to the learner while they work, so it does not depend on opening the app. Eva sits
+in the menu bar whenever the app runs; a click opens a small panel with four kinds of check-in:
+
+- **Small talk** — a spoken conversation of about two minutes, the usual voice session with a
+  two-minute goal. Its answers get the usual Debrief, minutes and Progress.
+- **A construction** — today's useful construction from a local list (one a day): what it means,
+  when it is used and an example; then the learner says a sentence of their own with it. Rust checks
+  that the sentence uses one of the construction's forms; a sentence that does saves the phrase to
+  Memory, where it enters the review schedule.
+- **Due today** — the first due phrase or mistake as a one-item spoken review; the answer moves its
+  review date as in Memory.
+- **Your focus** — the rule from the latest Debrief with open mistakes; it starts the two-minute
+  talk with Eva steering toward that rule from the first answer.
+
+Only one conversation runs at a time: while one is open in the app, small talk and focus send the
+learner there.
+
+**Nudges** are opt-in and off by default (Settings › Check-ins): how often (every hour, two or three
+hours), quiet hours (default 19:00–09:00) and weekdays only. A nudge is an ordinary macOS
+notification naming today's construction, plus a dot on Eva in the menu bar; clicking it opens the
+panel. It is never sent while a full-screen app is in front, macOS holds it back during Focus, and
+it is withdrawn after 20 minutes: nothing piles up and nothing is counted against the learner.
+Finishing any check-in restarts the interval; Snooze holds nudges for an hour; Not now closes the
+panel. No streaks, no counters of missed check-ins.
+
 ## 10. Settings
 
 Microphone choice with a short record/playback check; conversation provider and API key; voice
 (natural local voice or a system voice) and rate; personal glossary and profile; hands-free pause
-length; local data and privacy notes; native language for on-demand word translation.
+length; local data and privacy notes; native language for on-demand word translation; check-in
+nudges (§9.7).
 
 ## 11. Later
 

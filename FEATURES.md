@@ -43,6 +43,9 @@ mindmap
       Eight weeks
       Speaking activity
       Last 30 days in the sidebar
+    Menu bar
+      Check-in panel
+      Nudges
     Memory
       Practice cards
       Spoken review
@@ -141,6 +144,15 @@ The last eight weeks compared, counted in Rust from local sessions. Screen:
 | Progress | — | Mistakes per 100 words, the rule that eased and the one that keeps coming back, saved words used, minutes spoken | [progress](src/features/progress/flow.md) |
 | Speaking activity | — | A 26-week grid of the days spoken on Progress, and the "Last 30 days" block in the sidebar (10 × 3 days, this week's minutes, mistake rate, own words), from local sessions only | [speaking-activity](src/features/speaking-activity/flow.md) |
 
+## Menu bar
+
+Eva in the menu bar opens a small panel for short check-ins during the day. It is a second window
+that loads the same app with `?window=check-in`. Screen: [`screens/check-in-panel`](src/screens/check-in-panel/flow.md).
+
+| Feature | ID | What it does | Flow |
+| :--- | :---: | :--- | :--- |
+| Check-in panel | — | One list of small talk (about two minutes with Eva), today's construction (say a sentence of your own), the first due phrase or mistake, and your focus rule; every result counts in Memory and Progress | [check-in-panel](src/features/check-in-panel/flow.md) · [core](src/core/check-in/flow.md) |
+
 ## Memory
 
 Saved phrases and recurring mistakes. Screens: [`screens/memory`](src/screens/memory/flow.md),
@@ -172,6 +184,7 @@ Screen: [`screens/settings`](src/screens/settings/flow.md).
 | Conversation AI | F1 | Provider, Eva's style, Test AI response | [ai-provider](src/features/ai-provider/flow.md) · [ai-settings](src/core/ai-settings/flow.md) |
 | Gemini key | F1 | The key goes to an encrypted file; only its status comes back | [gemini-key](src/features/gemini-key/flow.md) |
 | Usage | — | Requests counted and limit errors noted for Gemini and `agy` | [api-usage](src/features/api-usage/flow.md) |
+| Check-ins | — | Opt-in nudges: how often, quiet hours, weekdays only; off by default | [check-in-settings](src/features/check-in-settings/flow.md) · [core](src/core/check-in/flow.md) |
 | Conversation flow | F2 | Hands-free, listening after Eva, interrupting by voice, end-of-turn pause, auto-send | [conversation-flow-settings](src/features/conversation-flow-settings/flow.md) · [core](src/core/conversation-flow/flow.md) |
 | Microphone | F2 | Input device, live level, ten-second check | [microphone-settings](src/features/microphone-settings/flow.md) · [audio](src/core/audio/flow.md) |
 | Speech recognition | F3 | Whisper model, a speech check on the learner's own voice, live transcript | [speech-recognition-settings](src/features/speech-recognition-settings/flow.md) |

@@ -17,9 +17,17 @@ export class SettingsPage {
   readonly modelDownloadProgress: Locator;
   readonly showGrowth: Locator;
   readonly nameField: Locator;
+  readonly nudgeMe: Locator;
+  readonly onlyWeekdays: Locator;
+  readonly quietFrom: Locator;
+  readonly quietTo: Locator;
 
   constructor(private readonly page: Page) {
     this.voiceDownload = new VoiceDownload(page);
+    this.nudgeMe = page.getByRole('switch', { name: 'Nudge me' });
+    this.onlyWeekdays = page.getByRole('switch', { name: 'Only on weekdays' });
+    this.quietFrom = page.getByLabel('Quiet hours from');
+    this.quietTo = page.getByLabel('Quiet hours to');
     this.unavailableNotice = page.getByText('Local voice is unavailable. Using system speech.');
     this.notDownloadedNotice = page.getByText(
       "Eva's natural voice is not downloaded yet. Using system speech.",
@@ -105,6 +113,10 @@ export class SettingsPage {
     await this.page.evaluate(() => window.__ET_MODEL_DOWNLOAD__?.finish());
   }
 
+  howOften(option: string): Locator {
+    return howOftenGroup(this.page).getByRole('button', { name: option });
+  }
+
   async toggleSwitch(label: string): Promise<void> {
     await this.page.getByRole('switch', { name: label }).click();
   }
@@ -112,4 +124,8 @@ export class SettingsPage {
   async runTest(): Promise<void> {
     await this.runTestButton.click();
   }
+}
+
+function howOftenGroup(page: Page): Locator {
+  return page.getByRole('group', { name: 'How often' });
 }

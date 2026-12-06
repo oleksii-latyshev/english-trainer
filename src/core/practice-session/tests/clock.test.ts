@@ -3,14 +3,11 @@ import { Effect, Layer } from 'effect';
 import { AtomRegistry } from 'effect/reactivity';
 import { microphoneSnapshotAtom } from '@/core/audio';
 import { Ipc, IpcError } from '@/core/ipc';
-import {
-  PracticeSessions,
-  type PracticeState,
-  practiceErrorAtom,
-  practiceSessionRuntime,
-  practiceStateAtom,
-} from '@/core/practice-session';
+import { practiceErrorAtom, practiceStateAtom } from '../model/atoms';
 import { sessionClockAtom } from '../model/clock';
+import { runtime as practiceSessionRuntime } from '../model/runtime';
+import { PracticeSessions } from '../services/practice-session-service';
+import type { PracticeState } from '../types';
 import { aSessionDetails } from './builders';
 
 Reflect.set(globalThis, 'isTauri', true);

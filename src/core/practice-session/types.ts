@@ -20,7 +20,7 @@ export type FinishedSession = typeof FinishedSessionSchema.Type;
 
 export type PracticeFailure = IpcError | IpcDecodeError;
 
-type DurationGoalSeconds = 300 | 600 | 900 | null;
+type DurationGoalSeconds = 120 | 300 | 600 | 900 | null;
 
 export type StartOptions = {
   readonly topic_id: string;
@@ -28,6 +28,7 @@ export type StartOptions = {
   readonly duration_goal_seconds: DurationGoalSeconds;
   readonly practice_mode?: PracticeMode;
   readonly mock_interview?: boolean;
+  readonly steer_to_rule?: boolean;
 };
 
 export type SessionDetails = {

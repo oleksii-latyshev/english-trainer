@@ -2,16 +2,11 @@ import { Duration, Effect, Semaphore } from 'effect';
 import { AsyncResult, Atom, type AtomRegistry } from 'effect/reactivity';
 import { microphoneSnapshotAtom } from '@/core/audio';
 import { ipcFailureMessage } from '@/core/ipc';
-import {
-  applyClockSnapshot,
-  isClockedStage,
-  isSpokenStage,
-  PracticeSessions,
-  practiceErrorAtom,
-  practiceSessionRuntime,
-  practiceStateAtom,
-  reportPracticeError,
-} from '@/core/practice-session';
+import { isClockedStage, isSpokenStage } from '../helpers/practice-stage';
+import { PracticeSessions } from '../services/practice-session-service';
+import { practiceErrorAtom, practiceStateAtom } from './atoms';
+import { runtime } from './runtime';
+import { applyClockSnapshot, reportPracticeError } from './updates';
 
 const CHECKPOINT_EVERY = Duration.seconds(15);
 const CLOCK_FAILED = 'Session time could not be saved. Keep the app open and try again.';
@@ -64,7 +59,7 @@ function checkpoint(
   );
 }
 
-export const sessionClockAtom = practiceSessionRuntime.atom((get) => {
+export const sessionClockAtom = runtime.atom((get) => {
   const sessionId = get(clockedSessionIdAtom);
   const isPaused = get(isMicrophonePausedAtom);
   if (sessionId === undefined) return Effect.void;
