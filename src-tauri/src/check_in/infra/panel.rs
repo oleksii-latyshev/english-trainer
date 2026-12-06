@@ -8,6 +8,7 @@ use tauri::{
 pub const PANEL_LABEL: &str = "check-in";
 pub const OPEN_IN_APP_EVENT: &str = "check-in-open-in-app";
 const TRAY_ID: &str = "check-in";
+const LINK_SCHEME: &str = "english-trainer";
 const MAIN_LABEL: &str = "main";
 const PANEL_WIDTH: f64 = 340.0;
 const PANEL_HEIGHT: f64 = 600.0;
@@ -67,6 +68,10 @@ fn toggle_panel(tray: &TrayIcon, rect: Rect) {
         ignore(window.hide(), "hide the check-in panel");
         return;
     }
+    show_under_tray(&window, rect);
+}
+
+fn show_under_tray(window: &WebviewWindow, rect: Rect) {
     let scale = window.scale_factor().unwrap_or(1.0);
     let position = rect.position.to_physical::<f64>(scale);
     let size = rect.size.to_physical::<f64>(scale);
@@ -76,7 +81,7 @@ fn toggle_panel(tray: &TrayIcon, rect: Rect) {
         window.set_position(PhysicalPosition::new(x, y)),
         "place the check-in panel",
     );
-    show(&window);
+    show(window);
 }
 
 fn show(window: &WebviewWindow) {
@@ -85,8 +90,21 @@ fn show(window: &WebviewWindow) {
 }
 
 pub fn show_panel(app: &AppHandle) {
-    if let Some(window) = panel(app) {
-        show(&window);
+    let Some(window) = panel(app) else {
+        return;
+    };
+    match app
+        .tray_by_id(TRAY_ID)
+        .and_then(|tray| tray.rect().ok().flatten())
+    {
+        Some(rect) => show_under_tray(&window, rect),
+        None => show(&window),
+    }
+}
+
+pub fn open_link(app: &AppHandle, url: &tauri::Url) {
+    if url.scheme() == LINK_SCHEME && url.host_str() == Some(PANEL_LABEL) {
+        show_panel(app);
     }
 }
 
