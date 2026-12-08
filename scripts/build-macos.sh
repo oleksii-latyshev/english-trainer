@@ -14,4 +14,5 @@ fi
 # The DMG is built by build-dmg.sh (dmgbuild), which needs no Finder Automation either.
 export CI=true
 bunx tauri build --bundles app --ci -- --locked
+sh "$(dirname "$0")/embed-widget.sh"
 sh "$(dirname "$0")/build-dmg.sh"

@@ -2,6 +2,7 @@ use super::{
     constructions::Construction,
     domain::{CheckInSettings, Moment, NudgeState, Surroundings},
     error::CheckInError,
+    widget::{DueMemory, WidgetSnapshot},
     FocusCard,
 };
 
@@ -28,8 +29,13 @@ pub trait Nudger: Send + Sync {
 
 pub trait PhraseMemory: Send + Sync {
     fn remember(&self, phrase: &str, meaning: &str) -> Result<(), CheckInError>;
+    fn due(&self) -> Result<DueMemory, CheckInError>;
 }
 
 pub trait FocusSource: Send + Sync {
     fn current_focus(&self) -> Result<Option<FocusCard>, CheckInError>;
+}
+
+pub trait WidgetShelf: Send + Sync {
+    fn show(&self, snapshot: &WidgetSnapshot) -> Result<(), CheckInError>;
 }
