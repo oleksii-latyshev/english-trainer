@@ -65,6 +65,51 @@ unanswered nudge is removed after 20 minutes. Notifications need the app bundle,
 `check-ins.json` in the app data folder, not in SQLite. Check-in results go through the existing
 paths: a voice session, `save_phrase` and the spoken-review run.
 
+### 3.2 Desktop widget
+
+The widget is a WidgetKit extension (`EvaWidget.appex`, SwiftUI, small and medium sizes) inside
+the app bundle. It never talks to the app: the app writes a JSON snapshot and the widget reads it.
+
+```mermaid
+sequenceDiagram
+    participant Scheduler as check_in scheduler (Rust)
+    participant File as widget/snapshot.json
+    participant Kit as WidgetKit
+    participant Widget as EvaWidget.appex
+    Scheduler->>Scheduler: refresh_widget every minute
+    Scheduler->>File: write when the cards changed
+    Scheduler->>Kit: reloadAllTimelines (Swift static lib)
+    Kit->>Widget: getTimeline
+    Widget->>File: read (sandbox read-only exception)
+    Widget-->>Kit: card + Practise now + Next
+    Kit->>Scheduler: english-trainer://check-in opens the panel
+```
+
+- **Snapshot.** `CheckInService::refresh_widget` builds it from today's construction (text,
+  meaning, example) and up to three due phrases (phrase and meaning) plus the due count; nothing
+  from transcripts, answers or keys. It is written to
+  `~/Library/Application Support/com.user.english-trainer/widget/snapshot.json` only when it
+  differs from the last one, then `WidgetCenter.reloadAllTimelines()` runs through a Swift static
+  library (`apple/WidgetReload.swift`) that `build.rs` links. The widget also asks for a new
+  timeline every hour, so it stays current while the app is closed.
+- **Spike outcome (#282).** Verified on macOS 27 with the Command Line Tools and Xcode 27:
+  - an ad-hoc signed appex built with plain `swiftc` (`-application-extension`, entry point
+    `_NSExtensionMain`) registers and runs; no Team ID or app group is needed;
+  - its sandbox honours `temporary-exception.files.home-relative-path.read-only` for the
+    snapshot folder under ad-hoc signing (the probe read the file; `~/Documents` stayed blocked);
+  - the Swift static library with an `@_cdecl` entry point links into the Rust binary and reloads
+    timelines;
+  - the interactive Next button (an `AppIntent`) needs `Metadata.appintents`, which
+    `appintentsmetadataprocessor` makes from the compiler's const values; it ships with Xcode, not
+    the Command Line Tools. Without Xcode the widget is built without it and Next does nothing.
+- **Build.** `scripts/embed-widget.sh` runs after `tauri build` in `scripts/build-macos.sh`: it
+  compiles the extension, writes the metadata, puts the appex in `Contents/PlugIns`, signs it with
+  its sandbox entitlements and re-signs the app keeping Tauri's entitlements and flags. `bun run dev`
+  has no widget. Next keeps its position in the extension's own defaults; Practise now and a click
+  anywhere open `english-trainer://check-in` (`CFBundleURLTypes` in `Info.plist`), which
+  `RunEvent::Opened` turns into the panel under the menu-bar icon. Windows has no widget and
+  writes no snapshot.
+
 ## 4. Audio, speech recognition and speech output
 
 ```text
@@ -200,5 +245,5 @@ storage.
 ## 10. Non-goals for the MVP
 
 Screen or active-app monitoring (beyond the full-screen check in §3.1), cloud speech recognition, a
-native Swift rewrite, WidgetKit, phoneme-level pronunciation scoring, multi-user features.
+native Swift rewrite, phoneme-level pronunciation scoring, multi-user features.
 
