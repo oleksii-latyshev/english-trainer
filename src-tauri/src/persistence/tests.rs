@@ -900,7 +900,7 @@ fn version_thirty_three_adds_the_lock_in_tables_to_a_version_thirty_two_database
 }
 
 #[test]
-fn migrates_version_thirty_three_keeping_steering_and_allowing_crutch_steering() {
+fn migrates_version_thirty_four_keeping_steering_and_allowing_crutch_steering() {
     let path = test_database_path();
     let mut db = SessionDatabase::open(&path).unwrap();
     let session = db.create_session("Q?").unwrap();
@@ -929,7 +929,7 @@ fn migrates_version_thirty_three_keeping_steering_and_allowing_crutch_steering()
                 FOREIGN KEY(session_id, sequence) REFERENCES turns(session_id, sequence) ON DELETE CASCADE);
              INSERT INTO turn_steering SELECT * FROM turn_steering_old;
              DROP TABLE turn_steering_old;
-             PRAGMA user_version = 33;",
+             PRAGMA user_version = 34;",
         )
         .unwrap();
     drop(db);

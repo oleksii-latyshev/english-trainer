@@ -2,6 +2,7 @@ import { RegistryContext } from '@effect/atom-react';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { App } from '@/app/app';
+import { CheckInApp, isCheckInWindow } from '@/app/check-in-app';
 import { EvaLookApplier } from '@/core/eva-look';
 import { appRegistry } from '@/core/runtime';
 import { ThemeApplier } from '@/features/appearance';
@@ -12,8 +13,14 @@ ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
     <RegistryContext.Provider value={appRegistry}>
       <ThemeApplier />
       <EvaLookApplier />
-      <DockIconApplier />
-      <App />
+      {isCheckInWindow() ? (
+        <CheckInApp />
+      ) : (
+        <>
+          <DockIconApplier />
+          <App />
+        </>
+      )}
     </RegistryContext.Provider>
   </React.StrictMode>,
 );

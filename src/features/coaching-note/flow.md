@@ -197,8 +197,8 @@ mistakes" with a preview per chosen mistake, **Lock it in** (**Continue** once s
 now**, and beside it the cheat sheet per rule (each line with its explanation and Use / Not pair) and "Words to remember" with the taken words, their
 example and Hear it. **Lock it in** calls `onLockIn(sessionId)` from the wrap-up screen, which opens
 `/lock-in/:sessionId`; **Not now** only folds the card for this visit. When the lock-in is done the
-card is the done line with **Rehearse answers**, which calls `onRehearse(sessionId)` and opens
-`/rehearse/:sessionId` (`features/say-better`), and the path moves to step 2. While the offer is loading the Rule to practise
+card is the done line with **Rehearse phrases**, which calls `onRehearse(sessionId)` and opens
+`/rehearse/:sessionId` (`features/phrase-drill`), and the path moves to step 2. While the offer is loading the Rule to practise
 block waits; with no offer, or a failed read, the summary is the one described above.
 
 ```mermaid
@@ -221,7 +221,7 @@ sequenceDiagram
             Learner->>Summary: press
             Summary-->>Learner: the mistakes stay in the Mistakes queue
         else done
-            Learner->>Summary: Rehearse answers
+            Learner->>Summary: Rehearse phrases
             Summary->>Screen: onRehearse(sessionId)
         end
     else none

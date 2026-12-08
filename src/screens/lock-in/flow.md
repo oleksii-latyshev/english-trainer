@@ -27,7 +27,7 @@ sequenceDiagram
     Feature->>Route: onLeave after refreshing the offer
     Route->>Debrief: history back, the Debrief shows Continue or the done line
     opt end summary
-        Learner->>Feature: Rehearse answers
+        Learner->>Feature: Rehearse phrases
         Feature->>Route: onRehearse(sessionId)
         Route-->>Learner: replace with /rehearse/sessionId (screens/rehearse)
     end

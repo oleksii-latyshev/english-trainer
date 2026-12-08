@@ -567,6 +567,7 @@ SQLite at `<app data>/english-trainer.sqlite3`. Tables:
 | :--- | :--- |
 | Sessions | `sessions`, `turns`, `turn_input_sources`, `answer_help_uses`, `turn_feedback`, `attempt_comparisons`, `session_cue_exposures`, `session_phrase_recalls`, `mistake_practice_questions`, `coaching_failures`, `turn_steering` |
 | Mistakes | `mistake_lessons`, `rule_cards`, `mistake_attempts`, `mistake_runs`, `rule_relapses`, `lock_ins`, `lock_in_attempts` (§9.4) |
+| Phrase drill | `phrase_drills`, `phrase_drill_attempts` (migration 34, §9.4) |
 | Memory | `mistakes`, `mistake_occurrences`, `phrase_cards`, `review_events`, `memory_review_runs`, `memory_review_items` (with `is_cued`), `review_material_preparations` |
 | Usage evidence | `turn_usage_assessments`, `learning_usage_events`, `learning_usage_counter_baselines` |
 | Settings | `ai_settings`; `speech_settings` (`model_file`, empty until chosen; `keep_raw_audio`, default off; `live_transcript`, default on); `glossary_terms` (ordered, seeded once with 27 words); `personal_profile`; `translation_settings`; `translation_cache` (`text`, `native_language`, `translation`, `created_at_ms`) |
@@ -797,24 +798,48 @@ result of that answer and the next card, or the summary after the last one.
   becomes `max(current, 1 + consecutive first-try passes of rounds 2, 3, 4)` capped at 4 and
   `next_review_at` the next local day start; fixed mistakes are untouched.
 
-**Rehearse** (PRODUCT_SPEC §7.2) lives in the `say_better` context and reuses its comparison
-(`Candidate::compare`, `is_pass`) and its schedule (`Review::after`, table `say_better_reviews`). It
-keeps no table of its own and calls no AI. Commands, both thin, returning `IpcError` only:
+**Rehearse** (PRODUCT_SPEC §7.2) is the `phrase_drill` context (`domain · ports · service · infra ·
+commands · error`). It drills the conversation's Debrief words one phrase at a time. It keeps its
+own tables (migration 34), touches no schedule, Memory or Mistakes row, and calls the AI only in the
+background worker.
 
-- `start_rehearsal(session_id: Option<u64>)` returns up to three cards (`session_id`, `sequence`,
-  `question`, `said`, `better`, `phrases`), empty when nothing qualifies. Only checkable answers
-  qualify (said, `b2_rewrite` and at least one phrase). With a session: that conversation's answers,
-  most findings (`focus_feedback` plus `upgrades`) first. Without: answers from sessions started in
-  the last 14 local days, today included, answers due in Say it better first, then most findings,
-  then the most recent. A review that already left the queue still qualifies.
-- `answer_rehearsal(session_id, sequence, pass 1..=3, transcript, peeked)` returns `passed`, the
-  `comparison` (which phrases were said) and `comes_back_in_days`. Only when `pass == 3`, `!peeked`
-  and `passed` does it touch the schedule: while the answer is due, `review.after(true, today)` is
-  saved (so once per day); `comes_back_in_days` is then the days to the next due day, or `null` once
-  the answer has left the queue. Passes 1 and 2, a Peek and a miss save nothing and return `null`.
+| Table | Columns |
+| :--- | :--- |
+| `phrase_drills` | `(session_id, phrase_key)` PK, `position`, `phrase`, `said` (nullable), `status` `pending · ready · failed`, `content_json` (nullable), `updated_at`; one row per Debrief word (`conversation::domain::pick_debrief_words`, at most 5, same order) |
+| `phrase_drill_attempts` | `id`, `session_id`, `phrase_key`, `step` `learn · fill · say`, `try_number` 1 or 2, `passed`, `created_at`; UNIQUE per `(session_id, phrase_key, step, try_number)` |
 
-The store reads one session or a date window through its own queries; `candidates(before_ms)` (Say it
-better) stays as it is.
+- *Content* per phrase, in `content_json`: `meaning`, `when`, `not_when`, 2–3 `examples`, `forms`
+  (accepted forms, the base phrase included), `gap { before, answer, after }` and `question`. It is
+  generated in the background by `providers::background::run_background_json` (`claude`, Sonnet;
+  `agy` only if Claude is missing) after coaching lands and when a conversation finishes
+  (`finish_practice_session` kicks the worker), never on the turn path. A phrase is rejected when any
+  text is empty or over 200 characters; the examples are not 2–3, are duplicated or contain none of
+  the forms; a form is empty or over 6 words; `gap.answer` is not one of the forms (normalised), the
+  gap has no text around it, or the filled sentence equals an example; the question does not end
+  with "?" or contains the phrase or a form. An unknown phrase in the reply is ignored, a missing
+  one is rejected and the row becomes `failed`. The worker emits `phrase-drills-updated
+  { session_id, state }` when it saves a drill and when a retry resets one.
+- *Commands,* thin, returning `IpcError` only. `start_phrase_drill(session_id: Option<u64>)` returns
+  `PhraseDrillView { session_id, state, items, attempts, next }` with `state` `preparing · failed ·
+  ready · empty`; items, attempts and `next` are filled only when `ready`. With a session id: that
+  conversation's drill; with `null`: the latest conversation started in the last 14 days whose ready
+  drill is not finished (`empty` when none). `answer_phrase_drill(session_id, item, step,
+  try_number, answer)` returns `PhraseDrillAnswered { passed, diff, words, heard, expected,
+  comes_back, next }`. `retry_phrase_drill(session_id)` resets a failed drill, kicks the worker and
+  returns the view.
+- *Items* are the session's ready drills, snapshotted at the first attempt. The gap's answer is never
+  sent; `expected` comes back only with the result.
+- *Run order* is pure and computed from the attempts, so reopening needs no cursor. Steps: for each
+  item Learn, Fill, Say (try 1); then, for each Fill or Say whose try 1 missed, in run order, try 2.
+  `next` is the first step without an attempt, `null` when the run is finished. An answer for any
+  other step is `invalid_request`, as is an empty or over-long (400 characters) answer. Learn is
+  answered with an empty answer.
+- *Checks* are local, with no AI. Fill compares the typed words with the accepted forms and returns
+  `diff` (`mistakes::domain::typed_diff`, marks `kept · wrong · missing`) and `expected`. Say checks
+  the transcript word by word against the phrase and its forms and returns `words` (`said` per
+  word of the base phrase), `heard` and `expected` (the base phrase). A first-try miss of Fill or
+  Say sets `comes_back`; a second try never does. `first_try` of an item is true when its try-1
+  Fill and Say both passed.
 
 ### 9.5 Progress
 

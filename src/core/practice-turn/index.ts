@@ -1,3 +1,4 @@
+export { spokenTurn } from './helpers/spoken-turn';
 export { withContinuation } from './model/continuation';
 export { interruptReply } from './model/interrupt';
 export { pauseMicrophone, resumeMicrophone } from './model/microphone-controls';

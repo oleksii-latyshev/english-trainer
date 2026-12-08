@@ -2,6 +2,7 @@ import { useAtom } from '@effect/atom-react';
 import { useEffect, useId, useState } from 'react';
 import { LastConversation, LockInPill } from '@/features/conversation-history';
 import { type InterviewKind, MockInterviewCard } from '@/features/mock-interview';
+import { DrillCard } from '@/features/phrase-drill';
 import {
   ChangePanel,
   canStart,
@@ -16,7 +17,6 @@ import {
 } from '@/features/practice-setup';
 import { RetellCard } from '@/features/retell-drill';
 import { canOfferWarmup, startsWithWarmup, WarmupLine } from '@/features/review-warmup';
-import { RehearseCard } from '@/features/say-better';
 import { ResumeCard } from '@/features/session-resume';
 import type { TalkStartScreenProps } from './types';
 
@@ -136,7 +136,7 @@ export function TalkStartScreen({
             </h2>
             <div className="grid grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] gap-3 text-left">
               <RetellCard onOpen={onOpenRetell} />
-              <RehearseCard onOpen={onOpenRehearse} />
+              <DrillCard onOpen={onOpenRehearse} />
               <MockInterviewCard isDisabled={!isIdle} onStart={startInterview} />
             </div>
           </section>

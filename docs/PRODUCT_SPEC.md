@@ -115,7 +115,7 @@ Quiet extras sit under the summary and never compete with the button:
   streak and no copy about what was missed.
 
 **Other practice · not a conversation** is a row of tiles, each with an icon, one line and Open →:
-Retell 4/3/2 (§9.6), Rehearse (only while an answer can be rehearsed, §7.2) and Mock interview (HR,
+Retell 4/3/2 (§9.6), Rehearse (only while there are phrases to drill, §7.2) and Mock interview (HR,
 Behavioural or Technical buttons start it). Last, one line names the latest conversation ("Last:
 today · Daily life · Open its Debrief") with **See all**.
 
@@ -242,8 +242,8 @@ conversation right after its Debrief, while the answers are fresh. The exercises
 recognising the version to keep to saying it aloud.
 
 - **Where:** while the conversation has open mistakes, the Debrief summary opens with "Now make it
-  stick." and a three-step path: 1 Lock in N mistakes (about one minute each), 2 Rehearse 3
-  answers (§7.2), 3 Eva brings it back tomorrow. One card, **Lock in today's mistakes**, previews
+  stick." and a three-step path: 1 Lock in N mistakes (about one minute each), 2 Rehearse N
+  phrases (§7.2, N the words to take of the Debrief), 3 Eva brings it back tomorrow. One card, **Lock in today's mistakes**, previews
   every chosen mistake (the rule, what was said struck through, the version to keep with the
   changed words marked) and offers one primary action, **Lock it in**, and a quiet **Not now**.
   Beside it, "Look at these first. They make the rounds easy." is a cheat sheet with one entry per
@@ -300,53 +300,48 @@ recognising the version to keep to saying it aloud.
   second try says "Once more. Practice only, it does not change your schedule."
 - **End summary:** "Locked in. They come back tomorrow." lists each mistake (what was said, the version
   to keep), four dots for the rounds passed on the first try and "Moves to step N of 4 in Mistakes ·
-  back tomorrow". **Rehearse answers** (primary, §7.2) opens Rehearse on the same conversation;
+  back tomorrow". **Rehearse phrases** (primary, §7.2) opens Rehearse on the same conversation;
   **Done** returns to the Debrief.
 
 ### 7.2 Rehearse
 
-The learner learns how to answer typical questions by rehearsing their own better versions with
-fading cues, until they can say them from memory.
+The learner takes the phrases of a conversation into their own speech by drilling each one in new
+contexts: first learn it, then type it into a new sentence, then use it in a spoken answer.
 
 - **Where:** after Lock it in, on the same conversation: the Lock it in summary offers **Rehearse
-  answers** beside **Done**, and once the lock-in is done the Debrief's card offers **Rehearse
-  answers** (path step 2 becomes the current step). Also a **Rehearse** tile on the Start screen,
-  to use before a free conversation, on answers from the conversations of the last 14 days; the tile
-  is hidden while no answer can be rehearsed.
-- **Which answers:** up to three answers that have what was said, a better version and at least one
-  word to take or corrected fragment (the same rule as Say it better, §9.5). After Lock it in, the
-  answers of that conversation with the most Fix and Better findings come first. From the Start
-  card, answers due in Say it better come first, then the others by most findings.
-- **The page** is focused, with no sidebar, like Lock it in: a header with "Rehearse", "Answer 1 of
-  3 · Read it", a three-segment pass bar (Read it · With gaps · From memory) and **Finish later**;
-  Eva big and centred, Eva's question under her in a glass bubble with **Hear the question again**;
-  then a card with the pass name, its instruction, the answer text and the microphone with a hint.
-  Eva also says the question aloud when each pass opens.
-- **Three passes per answer,** over the better version.
-  1. **Read it:** "Read your better answer aloud." The whole text, the changed words marked as in
-     the Debrief.
-  2. **With gaps:** "Say it whole. Fill the blanks from memory." The changed words and about every
-     second other word of four letters or more are underlined blanks.
-  3. **From memory:** "Say your answer from memory." Every word is a blank. **Peek at first
-     letters** shows each word's first letter and "…" and adds "Peeked · this pass counts as
-     practice with help".
-- **After each recording** a note says "You said every marked word." (green) or "Almost. Some marked
-  words are missing." (amber, never red), with a chip for each checked phrase (✓ said, · missed),
-  "You said: “…”" and the buttons **Again** (repeat the pass, Peek off) and **Next pass**, **Next
-  answer** or **Finish**. The check is the comparison Say it again uses (§7), made on this Mac.
-- **Summary:** "You can say them now.", one card per answer with its question, its better version
-  and a chip:
-  - third pass said without Peek with every phrase said: "From memory · back in N days", N from the
-    Say it better schedule ("From memory" alone when that answer has left the queue);
-  - otherwise "With Peek · practice only" or "Not all yet · practice only".
-
-  **Done** leaves. **Finish later** leaves at once; no state is stored, because Rehearse is practice
-  only.
-- **Schedule:** only a third pass said without Peek with every phrase said advances the Say it
-  better schedule of that answer (§9.5), once per day and only while the answer is due. Passes 1 and
-  2, a Peek and a miss never touch it. Nothing else changes Memory, Mistakes or evidence.
-- No AI call and no score. Speech is transcribed locally and no raw audio is kept. The conversation
-  never waits for Rehearse.
+  phrases** beside **Done**, and once the lock-in is done the Debrief's card offers **Rehearse
+  phrases** (path step 2, "Rehearse N phrases", becomes the current step). Also a **Rehearse** tile
+  on the Start screen, to use before a free conversation, on the latest conversation of the last 14
+  days whose phrases are not drilled yet; the tile is hidden otherwise.
+- **Which phrases:** the conversation's Debrief words to take (§7), at most five, in the same
+  order. Eva prepares the drill in the background after the Debrief; it never delays a
+  conversation. While it is not ready the page says Eva is preparing the phrases and shows them
+  by itself when they are ready. If the preparation failed, it says so and offers **Try again**.
+- **The page** is focused, with no sidebar, like Lock it in: a header with "Rehearse", "Phrase 1 of
+  3 · Learn it", a three-segment step bar (Learn it · Fill it in · Say it) and **Finish later**;
+  Eva big and centred, with a short line in a glass bubble; then the card of the step. On Say it the
+  bubble is Eva's question, which she says aloud when the step opens, with **Hear the question
+  again**.
+- **Three steps per phrase.**
+  1. **Learn it:** the phrase with **Hear it**; "In your answer you said “…”" when the phrase came
+     from a wording the learner used; What it means, Use it when, Not when; "In other sentences"
+     with two or three examples, the phrase marked, each with **Hear it**. **Got it** continues.
+  2. **Fill it in:** "Type the phrase that fits. Change its form if the sentence needs it." A new
+     sentence with a gap, "The missing words" and **Check**. The result says "Right." or "Not
+     quite. “out” is missing.", shows what the learner wrote with the wrong and missing words
+     marked, and the full sentence.
+  3. **Say it:** "Answer Eva’s question aloud. Use <phrase>." The microphone with a hint. The
+     result says "You used it." or "Not quite." naming the missing words, a chip per word of the
+     phrase (✓ said, · missing) and "You said: “…”". The check is local; no AI call.
+- **A miss** (Fill or Say) adds "This one comes back once more at the end." That step returns once,
+  after the last phrase: the header reads "Once more at the end · N left" and the step says "Once
+  more. Practice only." A second try never comes back again.
+- **Finish later** leaves at once. Reopening resumes at the same step: Rust keeps the attempts.
+- **Summary** when no step is left: "N new phrases to use." and "Try one of them in your next
+  conversation."; one row per phrase with its meaning and a chip, "First try" (Fill and Say right
+  the first time) or "Second try". **Done** leaves.
+- No schedule changes, no score and no change to Memory, Mistakes or evidence. Speech is
+  transcribed locally and no raw audio is kept. The conversation never waits for Rehearse.
 
 ## 8. Learning Memory
 
@@ -515,11 +510,39 @@ minutes. **Another prompt** moves to the next one, and a field takes the learner
 - **Review round 3** is optional: it adds only the last round as one answer to the session, queues
   the usual background coaching for it and opens its Debrief. That review does not create Mistakes.
 
+### 9.7 Check-ins from the menu bar
+
+Practice comes to the learner while they work, so it does not depend on opening the app. Eva sits
+in the menu bar whenever the app runs; a click opens a small panel with four kinds of check-in:
+
+- **Small talk** — a spoken conversation of about two minutes, the usual voice session with a
+  two-minute goal. Its answers get the usual Debrief, minutes and Progress.
+- **A construction** — today's useful construction from a local list (one a day): what it means,
+  when it is used and an example; then the learner says a sentence of their own with it. Rust checks
+  that the sentence uses one of the construction's forms; a sentence that does saves the phrase to
+  Memory, where it enters the review schedule.
+- **Due today** — the first due phrase or mistake as a one-item spoken review; the answer moves its
+  review date as in Memory.
+- **Your focus** — the rule from the latest Debrief with open mistakes; it starts the two-minute
+  talk with Eva steering toward that rule from the first answer.
+
+Only one conversation runs at a time: while one is open in the app, small talk and focus send the
+learner there.
+
+**Nudges** are opt-in and off by default (Settings › Check-ins): how often (every hour, two or three
+hours), quiet hours (default 19:00–09:00) and weekdays only. A nudge is an ordinary macOS
+notification naming today's construction, plus a dot on Eva in the menu bar; clicking it opens the
+panel. It is never sent while a full-screen app is in front, macOS holds it back during Focus, and
+it is withdrawn after 20 minutes: nothing piles up and nothing is counted against the learner.
+Finishing any check-in restarts the interval; Snooze holds nudges for an hour; Not now closes the
+panel. No streaks, no counters of missed check-ins.
+
 ## 10. Settings
 
 Microphone choice with a short record/playback check; conversation provider and API key; voice
 (natural local voice or a system voice) and rate; personal glossary and profile; hands-free pause
-length; local data and privacy notes; native language for on-demand word translation.
+length; local data and privacy notes; native language for on-demand word translation; check-in
+nudges (§9.7).
 
 ## 11. Later
 

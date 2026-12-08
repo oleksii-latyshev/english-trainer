@@ -43,6 +43,9 @@ mindmap
       Eight weeks
       Speaking activity
       Last 30 days in the sidebar
+    Menu bar
+      Check-in panel
+      Nudges
     Memory
       Practice cards
       Spoken review
@@ -129,7 +132,7 @@ Recurring mistakes grouped by rule, with lessons and practice. Screens:
 | Practice run | M1 | Up to six exercises, one per mistake, planned and checked in Rust | [mistake-run](src/features/mistake-run/flow.md) |
 | Lock it in | F5 | After the Debrief, four rounds (Choose, Fill the gap, Write it, Say it) on the conversation's main mistakes, with a cheat sheet and a summary; screen [`screens/lock-in`](src/screens/lock-in/flow.md) | [mistake-run](src/features/mistake-run/flow.md) |
 | Say it better | — | Earlier answers said again from memory, then compared with the version to keep | [say-better](src/features/say-better/flow.md) |
-| Rehearse | F5 | Up to three better answers said in three passes with fading cues (Read it, With gaps, From memory with Peek), after Lock it in or from the Start screen; screen [`screens/rehearse`](src/screens/rehearse/flow.md) | [say-better](src/features/say-better/flow.md) |
+| Rehearse | F5 | Phrases from the Debrief drilled one at a time in new contexts: Learn it, Fill it in, Say it; a miss comes back once at the end; after Lock it in or from the Start screen; screen [`screens/rehearse`](src/screens/rehearse/flow.md) | [phrase-drill](src/features/phrase-drill/flow.md) |
 
 ## Progress
 
@@ -140,6 +143,15 @@ The last eight weeks compared, counted in Rust from local sessions. Screen:
 | :--- | :---: | :--- | :--- |
 | Progress | — | Mistakes per 100 words, the rule that eased and the one that keeps coming back, saved words used, phrases you lean on, minutes spoken | [progress](src/features/progress/flow.md) |
 | Speaking activity | — | A 26-week grid of the days spoken on Progress, and the "Last 30 days" block in the sidebar (10 × 3 days, this week's minutes, mistake rate, own words), from local sessions only | [speaking-activity](src/features/speaking-activity/flow.md) |
+
+## Menu bar
+
+Eva in the menu bar opens a small panel for short check-ins during the day. It is a second window
+that loads the same app with `?window=check-in`. Screen: [`screens/check-in-panel`](src/screens/check-in-panel/flow.md).
+
+| Feature | ID | What it does | Flow |
+| :--- | :---: | :--- | :--- |
+| Check-in panel | — | One list of small talk (about two minutes with Eva), today's construction (say a sentence of your own), the first due phrase or mistake, and your focus rule; every result counts in Memory and Progress | [check-in-panel](src/features/check-in-panel/flow.md) · [core](src/core/check-in/flow.md) |
 
 ## Memory
 
@@ -172,6 +184,7 @@ Screen: [`screens/settings`](src/screens/settings/flow.md).
 | Conversation AI | F1 | Provider, Eva's style, Test AI response | [ai-provider](src/features/ai-provider/flow.md) · [ai-settings](src/core/ai-settings/flow.md) |
 | Gemini key | F1 | The key goes to an encrypted file; only its status comes back | [gemini-key](src/features/gemini-key/flow.md) |
 | Usage | — | Requests counted and limit errors noted for Gemini and `agy` | [api-usage](src/features/api-usage/flow.md) |
+| Check-ins | — | Opt-in nudges: how often, quiet hours, weekdays only; off by default | [check-in-settings](src/features/check-in-settings/flow.md) · [core](src/core/check-in/flow.md) |
 | Conversation flow | F2 | Hands-free, listening after Eva, interrupting by voice, end-of-turn pause, auto-send | [conversation-flow-settings](src/features/conversation-flow-settings/flow.md) · [core](src/core/conversation-flow/flow.md) |
 | Microphone | F2 | Input device, live level, ten-second check | [microphone-settings](src/features/microphone-settings/flow.md) · [audio](src/core/audio/flow.md) |
 | Speech recognition | F3 | Whisper model, a speech check on the learner's own voice, live transcript | [speech-recognition-settings](src/features/speech-recognition-settings/flow.md) |

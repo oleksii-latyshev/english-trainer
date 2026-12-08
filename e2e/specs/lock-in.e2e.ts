@@ -77,7 +77,7 @@ test('the Debrief summary offers Lock it in with the previews and the cheat shee
 
   await expect(wrapup.summary).toContainText('Now make it stick.');
   await expect(wrapup.summary).toContainText('Lock in 3 mistakes · ~3 min');
-  await expect(wrapup.summary).toContainText('Rehearse 3 answers');
+  await expect(wrapup.summary).toContainText('Rehearse 5 phrases');
   await expect(wrapup.summary).toContainText('Eva brings it back tomorrow');
   await expect(wrapup.summary).toContainText('Lock in today’s mistakes');
   await expect(wrapup.summary).toContainText(

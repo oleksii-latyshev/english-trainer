@@ -1,14 +1,13 @@
 import { debriefConversation, forTwoYears } from '../data/debrief';
 import { lockInItems } from '../data/lock-in';
 import {
-  REHEARSE_SESSION_ID,
-  rehearseCards,
+  DRILL_SESSION_ID,
+  drillItems,
   SAID_FIRST,
-  SAID_FIRST_MISS,
-  SAID_SECOND,
+  SAID_SECOND_MISS,
+  SAID_SECOND_RETRY,
   SAID_THIRD,
-  SAID_THIRD_MISS,
-} from '../data/rehearse';
+} from '../data/phrase-drill';
 import { wrapupSummary } from '../data/wrapup';
 import { expect, test } from '../fixtures';
 
@@ -23,9 +22,160 @@ const FOCUS_RULE = {
 
 const GAP_WORDS: Record<number, string> = { 11: 'goes', 12: 'does', 13: 'at' };
 
-const [first, , third] = rehearseCards;
+const [rollOut, standOut, keepTrack] = drillItems;
 
-test('from the Lock it in summary through three passes with a miss, Peek and the summary', async ({
+test('the Start tile drills each phrase in three steps, brings misses back once and ends with a summary', async ({
+  app,
+  start,
+  rehearse,
+  tauri,
+}) => {
+  test.setTimeout(90_000);
+  tauri.speech.grantMicrophone();
+  tauri.phraseDrill
+    .withDrill()
+    .hearing(SAID_FIRST, SAID_SECOND_MISS, SAID_THIRD, SAID_SECOND_RETRY);
+  await app.open();
+  await expect(start.rehearse).toBeVisible();
+  await start.openRehearse();
+
+  await expect(rehearse.heading).toBeVisible();
+  await expect(rehearse.position('Phrase 1 of 3 · Learn it')).toBeVisible();
+  const learn = rehearse.step('Learn it');
+  await expect(learn).toContainText(rollOut?.phrase ?? '');
+  await expect(learn).toContainText(`In your answer you said “${rollOut?.said}”`);
+  await expect(learn).toContainText('What it means');
+  await expect(learn).toContainText('Use it when');
+  await expect(learn).toContainText('Not when');
+  await expect(learn).toContainText('In other sentences');
+  await expect(learn.getByRole('button', { name: 'Hear this sentence' })).toHaveCount(2);
+  await rehearse.gotIt.click();
+
+  await expect(rehearse.position('Phrase 1 of 3 · Fill it in')).toBeVisible();
+  await expect(rehearse.step('Fill it in')).toContainText(
+    'Type the phrase that fits. Change its form if the sentence needs it.',
+  );
+  await rehearse.fillIn('rolled a fix');
+  await expect(rehearse.result).toContainText('Not quite. “out” is missing.');
+  await expect(rehearse.result).toContainText('This one comes back once more at the end.');
+  await rehearse.next.click();
+
+  await expect(rehearse.position('Phrase 1 of 3 · Say it')).toBeVisible();
+  await expect(rehearse.eva).toContainText(rollOut?.question ?? '');
+  await expect(rehearse.hearQuestionAgain).toBeVisible();
+  await rehearse.sayIt();
+  await expect(rehearse.result).toContainText('You used it.');
+  await rehearse.next.click();
+
+  await expect(rehearse.position('Phrase 2 of 3 · Learn it')).toBeVisible();
+  await rehearse.gotIt.click();
+  await rehearse.fillIn('stood out');
+  await expect(rehearse.result).toContainText('Right.');
+  await rehearse.next.click();
+  await rehearse.sayIt();
+  await expect(rehearse.result).toContainText('Not quite. “out” is missing.');
+  await expect(rehearse.result).toContainText(`You said: “${SAID_SECOND_MISS}”`);
+  await expect(rehearse.result).toContainText('This one comes back once more at the end.');
+  await rehearse.next.click();
+
+  await expect(rehearse.position('Phrase 3 of 3 · Learn it')).toBeVisible();
+  await rehearse.gotIt.click();
+  await rehearse.fillIn(keepTrack?.gap_answer ?? '');
+  await expect(rehearse.result).toContainText('Right.');
+  await rehearse.next.click();
+  await rehearse.sayIt();
+  await expect(rehearse.result).toContainText('You used it.');
+  await rehearse.next.click();
+
+  await expect(rehearse.position('Once more at the end · 2 left')).toBeVisible();
+  await expect(rehearse.step('Fill it in')).toContainText('Once more. Practice only.');
+  await rehearse.fillIn(rollOut?.gap_answer ?? '');
+  await expect(rehearse.result).toContainText('Right.');
+  await expect(rehearse.result).not.toContainText('comes back');
+  await rehearse.next.click();
+
+  await expect(rehearse.position('Once more at the end · 1 left')).toBeVisible();
+  await rehearse.sayIt();
+  await expect(rehearse.result).toContainText('You used it.');
+  await rehearse.finish.click();
+
+  await expect(rehearse.summary).toContainText('3 new phrases to use.');
+  await expect(rehearse.summary).toContainText('Try one of them in your next conversation.');
+  await expect(rehearse.summary.getByRole('listitem')).toHaveCount(3);
+  await expect(rehearse.summary.getByRole('listitem').nth(0)).toContainText('Second try');
+  await expect(rehearse.summary.getByRole('listitem').nth(1)).toContainText('Second try');
+  await expect(rehearse.summary.getByRole('listitem').nth(2)).toContainText('First try');
+  await expect(rehearse.summary).toContainText(standOut?.meaning ?? '');
+  expect(await tauri.calls('answer_phrase_drill')).toHaveLength(11);
+  expect(await tauri.calls('answer_phrase_drill')).toContainEqual(
+    expect.objectContaining({
+      args: {
+        sessionId: DRILL_SESSION_ID,
+        item: 0,
+        step: 'fill',
+        tryNumber: 1,
+        answer: 'rolled a fix',
+      },
+    }),
+  );
+
+  await rehearse.done.click();
+  await expect(start.heading).toBeVisible();
+});
+
+test('Finish later leaves and reopening resumes at the same step', async ({
+  app,
+  start,
+  rehearse,
+  tauri,
+}) => {
+  tauri.phraseDrill.withDrill();
+  await app.open();
+  await start.openRehearse();
+
+  await rehearse.gotIt.click();
+  await expect(rehearse.position('Phrase 1 of 3 · Fill it in')).toBeVisible();
+  await rehearse.finishLater.click();
+
+  await expect(start.rehearse).toBeVisible();
+  await start.openRehearse();
+  await expect(rehearse.position('Phrase 1 of 3 · Fill it in')).toBeVisible();
+  await expect(rehearse.missingWords).toBeVisible();
+});
+
+test('the drill waits while the phrases are prepared and shows them when they are ready', async ({
+  app,
+  start,
+  rehearse,
+  tauri,
+}) => {
+  tauri.phraseDrill.preparing();
+  await app.open();
+  await start.openRehearse();
+
+  await expect(rehearse.eva).toContainText('I am preparing your phrases.');
+  await expect(rehearse.position('Phrase 1 of 3 · Learn it')).toHaveCount(0);
+  await tauri.phraseDrill.land();
+
+  await expect(rehearse.position('Phrase 1 of 3 · Learn it')).toBeVisible();
+  await expect(rehearse.gotIt).toBeVisible();
+});
+
+test('a failed preparation offers Try again', async ({ app, start, rehearse, tauri }) => {
+  tauri.phraseDrill.failing();
+  await app.open();
+  await start.openRehearse();
+
+  await expect(rehearse.eva).toContainText('I could not prepare the phrases this time.');
+  await rehearse.tryAgain.click();
+
+  await expect(rehearse.position('Phrase 1 of 3 · Learn it')).toBeVisible();
+  expect(await tauri.calls('retry_phrase_drill')).toContainEqual(
+    expect.objectContaining({ args: { sessionId: DRILL_SESSION_ID } }),
+  );
+});
+
+test('Lock it in ends with Rehearse phrases, which opens the drill for that conversation', async ({
   app,
   start,
   talk,
@@ -41,20 +191,7 @@ test('from the Lock it in summary through three passes with a miss, Peek and the
   tauri.lockIn.offering();
   tauri.session.withOpenSession(session, dialogue);
   tauri.wrapup.finishingWith(wrapupSummary());
-  tauri.rehearse
-    .withCards()
-    .hearing(
-      SAID_FIRST,
-      SAID_FIRST_MISS,
-      SAID_FIRST,
-      SAID_FIRST,
-      SAID_SECOND,
-      SAID_SECOND,
-      SAID_SECOND,
-      SAID_THIRD,
-      SAID_THIRD,
-      SAID_THIRD_MISS,
-    );
+  tauri.phraseDrill.withDrill();
   await app.open();
   await start.continueSession();
   await talk.finish();
@@ -63,6 +200,7 @@ test('from the Lock it in summary through three passes with a miss, Peek and the
   await wrapup.next();
   await wrapup.next();
   await expect(wrapup.summary).toBeVisible();
+  await expect(wrapup.summary).toContainText('Rehearse 5 phrases');
   await wrapup.lockItIn.click();
 
   for (const round of [1, 2, 3, 4]) {
@@ -79,109 +217,21 @@ test('from the Lock it in summary through three passes with a miss, Peek and the
   await lockIn.rehearseAnswers.click();
 
   await expect(rehearse.heading).toBeVisible();
-  await expect(rehearse.position('Answer 1 of 3 · Read it')).toBeVisible();
-  await expect(rehearse.card('Read it')).toContainText('Read your better answer aloud.');
-  await expect(rehearse.card('Read it')).toContainText(first.better);
-  await expect(rehearse.hearAgain).toBeVisible();
-  const sessionCalls = (await tauri.calls('start_rehearsal')).filter(
+  await expect(rehearse.position('Phrase 1 of 3 · Learn it')).toBeVisible();
+  const sessionCalls = (await tauri.calls('start_phrase_drill')).filter(
     (call) => call.args.sessionId !== null,
   );
   expect(sessionCalls).toEqual([
     expect.objectContaining({ args: { sessionId: expect.any(Number) } }),
   ]);
 
-  await rehearse.sayIt();
-  await expect(rehearse.note).toContainText('You said every marked word.');
-  await rehearse.nextPass.click();
-
-  await expect(rehearse.position('Answer 1 of 3 · With gaps')).toBeVisible();
-  await expect(rehearse.card('With gaps')).toContainText(
-    'Say it whole. Fill the blanks from memory.',
-  );
-  await expect(rehearse.card('With gaps')).not.toContainText('straight');
-  await rehearse.sayIt();
-  await expect(rehearse.note).toContainText('Almost. Some marked words are missing.');
-  await expect(rehearse.card('With gaps')).toContainText(`You said: “${SAID_FIRST_MISS}”`);
-  await rehearse.again.click();
-  await expect(rehearse.position('Answer 1 of 3 · With gaps')).toBeVisible();
-  await rehearse.sayIt();
-  await expect(rehearse.note).toContainText('You said every marked word.');
-  await rehearse.nextPass.click();
-
-  await expect(rehearse.position('Answer 1 of 3 · From memory')).toBeVisible();
-  await expect(rehearse.card('From memory')).not.toContainText('home');
-  await rehearse.peek.click();
-  await expect(rehearse.card('From memory')).toContainText(
-    'Peeked · this pass counts as practice with help',
-  );
-  await rehearse.sayIt();
-  await expect(rehearse.note).toContainText('You said every marked word.');
-  await rehearse.nextAnswer.click();
-
-  await expect(rehearse.position('Answer 2 of 3 · Read it')).toBeVisible();
-  await rehearse.sayIt();
-  await rehearse.nextPass.click();
-  await rehearse.sayIt();
-  await rehearse.nextPass.click();
-  await rehearse.sayIt();
-  await expect(rehearse.note).toContainText('You said every marked word.');
-  await rehearse.nextAnswer.click();
-
-  await expect(rehearse.position('Answer 3 of 3 · Read it')).toBeVisible();
-  await rehearse.sayIt();
-  await rehearse.nextPass.click();
-  await rehearse.sayIt();
-  await rehearse.nextPass.click();
-  await rehearse.sayIt();
-  await expect(rehearse.note).toContainText('Almost. Some marked words are missing.');
-  await rehearse.finish.click();
-
-  await expect(rehearse.summary).toContainText('You can say them now.');
-  await expect(rehearse.summary).toContainText(first.question);
-  await expect(rehearse.summary).toContainText('With Peek · practice only');
-  await expect(rehearse.summary).toContainText('From memory · back in 3 days');
-  await expect(rehearse.summary).toContainText('Not all yet · practice only');
-  expect(await tauri.calls('answer_rehearsal')).toHaveLength(10);
-  expect(await tauri.calls('answer_rehearsal')).toContainEqual(
-    expect.objectContaining({
-      args: {
-        sessionId: REHEARSE_SESSION_ID,
-        sequence: third.sequence,
-        pass: 3,
-        transcript: SAID_THIRD_MISS,
-        peeked: false,
-      },
-    }),
-  );
-
-  await rehearse.done.click();
+  await rehearse.finishLater.click();
   await expect(wrapup.summary).toBeVisible();
   await expect(wrapup.summary).toContainText('Locked in. They come back tomorrow.');
   await expect(wrapup.rehearseAnswers).toBeVisible();
 });
 
-test('the Start screen opens Rehearse without a session', async ({
-  app,
-  start,
-  rehearse,
-  tauri,
-}) => {
-  tauri.speech.grantMicrophone();
-  tauri.rehearse.withCards().hearing(SAID_FIRST);
-  await app.open();
-  await expect(start.rehearse).toBeVisible();
-  await start.openRehearse();
-
-  await expect(rehearse.heading).toBeVisible();
-  await expect(rehearse.position('Answer 1 of 3 · Read it')).toBeVisible();
-  expect(await tauri.calls('start_rehearsal')).toContainEqual(
-    expect.objectContaining({ args: { sessionId: null } }),
-  );
-  await rehearse.finishLater.click();
-  await expect(start.rehearse).toBeVisible();
-});
-
-test('the Start screen hides Rehearse while nothing can be rehearsed', async ({ app, start }) => {
+test('the Start screen hides Rehearse while there are no phrases', async ({ app, start }) => {
   await app.open();
   await expect(start.mockInterview).toBeVisible();
   await expect(start.rehearse).toHaveCount(0);

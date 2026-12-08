@@ -59,6 +59,9 @@ impl SessionStore {
             PracticeMode::Voice => PracticePhase::Speaking,
             PracticeMode::TextChat | PracticeMode::WriteThenSpeak => PracticePhase::Writing,
         };
+        let steers_to_rule = options
+            .as_ref()
+            .is_some_and(|options| options.steer_to_rule);
         let interview_kind = options
             .as_ref()
             .filter(|options| options.mock_interview)
@@ -123,6 +126,7 @@ impl SessionStore {
             mistake_questions: Vec::new(),
             steered_targets: Vec::new(),
             interview,
+            steers_to_rule,
         };
         let practice_session = self.build_practice_session(&state, &active)?;
         state.active = Some(active);
@@ -222,6 +226,7 @@ impl SessionStore {
                 mistake_questions: snapshots,
                 steered_targets: Vec::new(),
                 interview: None,
+                steers_to_rule: false,
             };
             state.active = Some(active);
             let active = state

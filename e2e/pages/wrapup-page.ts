@@ -35,7 +35,7 @@ export class WrapupPage {
     this.practiseRule = this.summary.getByRole('button', { name: 'Practise this rule' });
     this.lockItIn = this.summary.getByRole('button', { name: 'Lock it in', exact: true });
     this.continueLockIn = this.summary.getByRole('button', { name: 'Continue', exact: true });
-    this.rehearseAnswers = this.summary.getByRole('button', { name: 'Rehearse answers' });
+    this.rehearseAnswers = this.summary.getByRole('button', { name: 'Rehearse phrases' });
     this.crutchCard = this.summary.getByRole('region', { name: 'Phrase of the week' });
     this.notNow = this.summary.getByRole('button', { name: 'Not now', exact: true });
     this.reopenedHeading = page.getByRole('heading', { name: 'Your conversation' });

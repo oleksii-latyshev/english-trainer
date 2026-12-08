@@ -4,6 +4,7 @@ import { platformWordingAtom } from '@/core/platform';
 import { AiProviderSettings } from '@/features/ai-provider';
 import { ApiUsageSettings } from '@/features/api-usage';
 import { AppearanceSettings } from '@/features/appearance';
+import { CheckInSettings } from '@/features/check-in-settings';
 import { ConversationFlowSettings } from '@/features/conversation-flow-settings';
 import { GeminiKeyField } from '@/features/gemini-key';
 import { Glossary } from '@/features/glossary';
@@ -52,6 +53,7 @@ export function SettingsScreen({
       <SpeechRecognitionSettings isPracticeCapturing={isPracticeCapturing} />
       <EvaLink onOpen={onOpenEva} />
       <ConversationFlowSettings />
+      <CheckInSettings />
       <TranslationSettings />
       <GroupCard id="personalisation" title="Personalisation">
         <AboutYou />

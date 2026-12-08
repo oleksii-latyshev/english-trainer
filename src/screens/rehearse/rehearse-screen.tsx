@@ -1,10 +1,10 @@
-import { RehearseRun } from '@/features/say-better';
+import { DrillRun } from '@/features/phrase-drill';
 import type { RehearseScreenProps } from './types';
 
 export function RehearseScreen({ sessionId, micBlockedReason, onLeave }: RehearseScreenProps) {
   return (
     <div className="mx-auto flex h-full w-full max-w-270 flex-col gap-6">
-      <RehearseRun micBlockedReason={micBlockedReason} onLeave={onLeave} sessionId={sessionId} />
+      <DrillRun micBlockedReason={micBlockedReason} onLeave={onLeave} sessionId={sessionId} />
     </div>
   );
 }

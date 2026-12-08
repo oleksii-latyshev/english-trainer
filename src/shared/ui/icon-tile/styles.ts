@@ -7,6 +7,7 @@ export const iconTile = tv({
       red: 'bg-tile-red',
       green: 'bg-tile-green',
       grey: 'bg-tile-grey',
+      amber: 'bg-tile-amber',
       sky: 'from-tile-sky-from to-tile-sky-to bg-linear-to-br',
     },
   },

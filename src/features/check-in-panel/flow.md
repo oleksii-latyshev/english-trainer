@@ -1,0 +1,137 @@
+# Check-in panel
+
+The small window that opens from Eva in the menu bar. Everything it does is practice the app already
+has, shortened: a two-minute talk, today's construction, one due phrase or mistake, and the current
+focus rule. Results go through the same commands as the main app, so Memory, the review schedule and
+Progress see them. The panel has no streaks and nothing to catch up on.
+
+The panel is a second webview (label `check-in`) that loads `index.html?window=check-in`;
+`src/main.tsx` renders `CheckInApp` for it, without the router, the sidebar, the first-run gate or the
+auto-navigation of the main window. The webview keeps its state while hidden, so reopening it shows
+the same view; the overview and Memory are read again when the window gains focus.
+
+## Home
+
+```mermaid
+sequenceDiagram
+    actor Learner
+    participant Home as PanelHome
+    participant Overview as checkInOverviewAtom (core/check-in)
+    participant Memory as learningMemoryAtom (core/learning-memory)
+    participant View as panelViewAtom
+
+    Home->>Overview: construction, focus rule, snoozed until
+    Home->>Memory: due count
+    Home-->>Learner: Small talk, A construction, Due today (only when something is due), Your focus (only when there is a rule)
+    Learner->>View: picks a row, the view opens and any capture or speech stops
+    Learner->>Home: Open English Trainer or the gear
+    Home->>Home: open_in_main_window(none or /settings#check-ins)
+    Note over Home: the window gaining focus refreshes the overview and Memory
+```
+
+Every kind view ends with three ghost buttons: **Not now** hides the panel, **Snooze 1 h** calls
+`snooze_check_ins` (Rust holds nudges for an hour and withdraws a shown one) and hides the panel,
+**Open app** shows the main window.
+
+## Small talk and focus talk
+
+```mermaid
+sequenceDiagram
+    actor Learner
+    participant Talk as TalkView
+    participant Start as startTalkAtom
+    participant Session as core/practice-session
+    participant Rust as conversation commands
+    participant Turn as sendTurn (core/practice-turn)
+    participant Capture as core/answer-capture
+    participant Check as finishCheckInAtom
+
+    Learner->>Start: Small talk (or Talk for 2 minutes on Your focus)
+    Start->>Rust: get_active_practice_session
+    alt a conversation is open already (in the app)
+        Rust-->>Talk: session
+        Talk-->>Learner: "You're in a conversation in the app", Open app
+    else none
+        Start->>Session: startPracticeAtom (voice, daily_life, 120 s, steer_to_rule only for the focus)
+        Session-->>Talk: opening question spoken and shown
+    end
+    loop each answer
+        Learner->>Capture: mic, then mic again to send
+        Capture-->>Talk: transcript
+        Talk->>Turn: sendTurn(voice)
+        Turn-->>Talk: Eva's reply streams in and is spoken
+    end
+    Note over Talk: the session clock is checkpointed to Rust (sessionClockAtom), so the minutes count
+    Learner->>Talk: Finish
+    Talk->>Session: finishPracticeAtom (Rust queues the Debrief)
+    Talk->>Check: finish_check_in
+    Talk-->>Learner: See the Debrief opens /conversations/<id> in the main window
+```
+
+A failed reply keeps the answer and offers Try again. The talk is a normal voice session, so the
+Debrief, coaching, speaking minutes, Progress and Eva's growth follow from finishing it. The panel
+never starts a conversation while another is open: Rust keeps one open session for the whole app.
+
+## Construction
+
+```mermaid
+sequenceDiagram
+    actor Learner
+    participant View as ConstructionView
+    participant Capture as core/answer-capture
+    participant Submit as submitConstructionAtom
+    participant Rust as try_construction
+    participant Check as finish_check_in
+
+    View-->>Learner: Today's construction, Hear it, Means, Use it when, Example with the words marked
+    Learner->>View: Hear it
+    View->>View: speaks the example with the app's voice
+    Learner->>Capture: says a sentence of their own (stops it by hand)
+    Capture-->>Submit: transcript, the recording is discarded
+    Submit->>Rust: construction id and sentence
+    alt the sentence uses it
+        Rust-->>Submit: used, saved (the phrase is now in Memory)
+        Submit->>Check: finish_check_in
+        View-->>Learner: Saved to Memory and the sentence
+    else it does not
+        Rust-->>Submit: not used
+        View-->>Learner: Not quite, try once more with the construction, the mic again
+    end
+```
+
+## Due today
+
+```mermaid
+sequenceDiagram
+    actor Learner
+    participant View as DueView
+    participant Runs as ReviewRunService (core/learning-memory)
+    participant Capture as core/answer-capture
+    participant Rust as memory review commands
+
+    View->>Runs: startItem(first due phrase, else first due mistake)
+    Runs->>Rust: start_item_review
+    Rust-->>View: one-item run with the cue
+    View-->>Learner: "1 of N", the cue as a question
+    Learner->>Capture: answers aloud
+    Capture-->>View: transcript
+    View->>Runs: submit(run, item, transcript)
+    Runs->>Rust: submit_memory_recall (the schedule moves exactly as in Memory)
+    Rust-->>View: result, saved response, interval
+    View->>Runs: finish(run)
+    View->>Rust: finish_check_in
+    View-->>Learner: You said, Remembered or Not yet, "Next review in N days, same as in Memory."
+    alt another item is due
+        Learner->>View: Next one (an item answered in this sitting is not asked again)
+    else
+        Learner->>View: That's enough for now, or Back leaves an unanswered run finished
+    end
+```
+
+## Your focus
+
+A card with the rule's title and summary and one button, Talk for 2 minutes, which starts the small
+talk above with `steer_to_rule`, so Eva steers the conversation toward the rule.
+
+Raw audio is never kept: the capture path discards it after transcription. Nothing from an answer is
+written to a log.

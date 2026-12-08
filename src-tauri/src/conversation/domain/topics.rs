@@ -44,6 +44,8 @@ pub struct StartPracticeOptions {
     pub duration_goal_seconds: Option<Option<u32>>,
     #[serde(default)]
     pub mock_interview: bool,
+    #[serde(default)]
+    pub steer_to_rule: bool,
 }
 
 fn explicit_or_absent<'de, D>(deserializer: D) -> Result<Option<Option<u32>>, D::Error>
@@ -131,7 +133,7 @@ pub fn is_valid_topic_id(topic_id: &str) -> bool {
 }
 
 pub fn is_valid_duration_goal(seconds: u32) -> bool {
-    matches!(seconds, 300 | 600 | 900)
+    matches!(seconds, 120 | 300 | 600 | 900)
 }
 
 pub fn validate_start_options(options: &StartPracticeOptions) -> Result<(), ConversationError> {
@@ -351,6 +353,7 @@ mod tests {
             topic_id: Some(topic.into()),
             practice_mode: mode,
             mock_interview: true,
+            steer_to_rule: false,
             ..Default::default()
         };
         assert!(validate_start_options(&interview(TOPIC_JOB_INTERVIEW_HR, None)).is_ok());
@@ -376,6 +379,7 @@ mod tests {
             topic_custom: Some("  Open source software  ".into()),
             duration_goal_seconds: Some(Some(900)),
             mock_interview: false,
+            steer_to_rule: false,
         };
         assert!(validate_start_options(&valid).is_ok());
         assert!(validate_start_options(&StartPracticeOptions {

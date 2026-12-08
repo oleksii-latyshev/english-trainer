@@ -21,11 +21,16 @@ function lockInLabel(offer: LockInOffer): string {
   return `Lock in ${count} · ~${offer.minutes} min`;
 }
 
-export function pathSteps(offer: LockInOffer): readonly PathStep[] {
+function rehearseLabel(phraseCount: number): string {
+  if (phraseCount === 0) return 'Rehearse phrases';
+  return phraseCount === 1 ? 'Rehearse 1 phrase' : `Rehearse ${phraseCount} phrases`;
+}
+
+export function pathSteps(offer: LockInOffer, phraseCount: number): readonly PathStep[] {
   const isDone = offer.phase === 'done';
   return [
     { number: 1, label: lockInLabel(offer), state: isDone ? 'done' : 'current' },
-    { number: 2, label: 'Rehearse 3 answers', state: isDone ? 'current' : 'next' },
+    { number: 2, label: rehearseLabel(phraseCount), state: isDone ? 'current' : 'next' },
     { number: 3, label: 'Eva brings it back tomorrow', state: 'next' },
   ];
 }

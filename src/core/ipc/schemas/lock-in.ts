@@ -23,7 +23,7 @@ const AnswerContextSchema = bindingSchema<AnswerContext>()(
 
 const DiffMarkSchema = bindingSchema<DiffMark>()(Schema.Literals(['kept', 'wrong', 'missing']));
 
-const DiffWordSchema = bindingSchema<DiffWord>()(
+export const DiffWordSchema = bindingSchema<DiffWord>()(
   Schema.Struct({ text: Schema.String, mark: DiffMarkSchema }),
 );
 
