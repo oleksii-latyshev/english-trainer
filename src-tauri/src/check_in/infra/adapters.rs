@@ -1,6 +1,7 @@
 use crate::check_in::{
     error::CheckInError,
     ports::{FocusSource, PhraseMemory},
+    widget::{DueMemory, DuePhrase},
     FocusCard,
 };
 use crate::conversation::SessionStore;
@@ -22,6 +23,29 @@ impl PhraseMemory for LearningMemory {
             .save_phrase(phrase, meaning, None, None)
             .map(|_| ())
             .map_err(CheckInError::storage("save the phrase for"))
+    }
+
+    fn due(&self) -> Result<DueMemory, CheckInError> {
+        let memory = self
+            .learning
+            .memory()
+            .map_err(CheckInError::storage("read what is due for"))?;
+        let mut cards: Vec<_> = memory
+            .phrase_cards
+            .into_iter()
+            .filter(|card| card.is_due)
+            .collect();
+        cards.sort_by_key(|card| card.next_review_at);
+        Ok(DueMemory {
+            phrases: cards
+                .into_iter()
+                .map(|card| DuePhrase {
+                    phrase: card.phrase,
+                    meaning: card.meaning_or_note,
+                })
+                .collect(),
+            count: memory.due_count,
+        })
     }
 }
 

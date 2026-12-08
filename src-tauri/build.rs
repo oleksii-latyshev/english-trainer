@@ -13,6 +13,7 @@ fn main() {
     // on each rewrite in an endless loop. A deleted helper comes back with `cargo clean`.
     println!("cargo:rerun-if-changed=apple/ConversationModel.swift");
     println!("cargo:rerun-if-changed=apple/WordTranslation.swift");
+    println!("cargo:rerun-if-changed=apple/WidgetReload.swift");
     if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
         let target = env::var("TARGET").expect("Cargo provides target");
         let architecture = target.split('-').next().expect("target architecture");
@@ -33,6 +34,7 @@ fn main() {
             "apple-translation",
             true,
         );
+        link_widget_reload(architecture);
     }
     println!("cargo:rerun-if-changed=voice/Speech.cpp");
     println!("cargo:rerun-if-changed=voice/licenses");
@@ -80,4 +82,41 @@ fn compile_helper(architecture: &str, source: &str, binary: &str, is_library: bo
         .status()
         .expect("codesign is required for bundled Apple helpers");
     assert!(status.success(), "Could not sign {binary}");
+}
+
+fn link_widget_reload(architecture: &str) {
+    let out = PathBuf::from(env::var("OUT_DIR").unwrap());
+    let status = Command::new("xcrun")
+        .args([
+            "swiftc",
+            "-O",
+            "-parse-as-library",
+            "-emit-library",
+            "-static",
+            "-target",
+            &format!("{architecture}-apple-macosx14.0"),
+            "-module-name",
+            "WidgetReload",
+            "apple/WidgetReload.swift",
+            "-module-cache-path",
+        ])
+        .arg(out.join("swift-cache"))
+        .arg("-o")
+        .arg(out.join("libwidgetreload.a"))
+        .status()
+        .expect("Swift compiler is required for the widget reload hook");
+    assert!(status.success(), "Could not compile the widget reload hook");
+    let sdk = Command::new("xcrun")
+        .arg("--show-sdk-path")
+        .output()
+        .expect("xcrun knows the macOS SDK");
+    let sdk = String::from_utf8(sdk.stdout).unwrap();
+    println!("cargo:rustc-link-search=native={}", out.display());
+    println!("cargo:rustc-link-lib=static=widgetreload");
+    println!("cargo:rustc-link-lib=framework=WidgetKit");
+    println!(
+        "cargo:rustc-link-search=native={}/usr/lib/swift",
+        sdk.trim()
+    );
+    println!("cargo:rustc-link-arg=-Wl,-rpath,/usr/lib/swift");
 }
