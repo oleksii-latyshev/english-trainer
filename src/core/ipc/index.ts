@@ -166,3 +166,9 @@ export {
   TranslationStatusSchema,
 } from './schemas/translation-settings';
 export { VoiceModelOfferSchema, VoiceModelProgressSchema } from './schemas/voice-model';
+export {
+  SavedWordSchema,
+  WordCaptureOverviewSchema,
+  WordCaptureSchema,
+  WordCaptureSettingsSchema,
+} from './schemas/word-capture';
