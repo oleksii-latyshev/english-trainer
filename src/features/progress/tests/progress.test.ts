@@ -1,8 +1,8 @@
 import { expect, it } from 'bun:test';
 import { Effect, Layer } from 'effect';
-import { AtomRegistry } from 'effect/reactivity';
+import { AtomRegistry, Reactivity } from 'effect/reactivity';
 import { Ipc, IpcDecodeError, IpcError } from '@/core/ipc';
-import { progressAtom } from '../model/atoms';
+import { progressAtom, setPaceTargetAtom } from '../model/atoms';
 import { runtime } from '../model/runtime';
 import { ProgressService } from '../services/progress-service';
 
@@ -31,23 +31,41 @@ const progress = {
   own_speech: { per_week: gaps, latest: [{ phrase: 'figure out', date: '2026-11-03' }] },
   habits: [{ word: 'really', per_100_words: gaps }],
   speaking: { minutes: gaps, average_answer_words: gaps },
+  pace: {
+    per_week: [null, null, null, null, null, 82, 85, 89],
+    conversations: [{ session_id: 7, date: '2026-11-03', words_per_minute: 87 }],
+    recent: 87,
+    target: 120,
+    is_below_target: true,
+  },
 };
 
 function makeRegistry(answer: unknown) {
   const calls: string[] = [];
+  const sent: unknown[] = [];
   const ipc = Layer.succeed(Ipc, {
-    invoke: (command) => {
-      calls.push(command);
-      if (command !== 'get_progress') {
-        return Effect.fail(new IpcDecodeError({ command, cause: 'unexpected command' }));
-      }
-      return answer instanceof IpcError ? Effect.fail(answer) : Effect.succeed(answer);
-    },
+    invoke: (command, args) =>
+      Effect.suspend((): Effect.Effect<unknown, IpcError | IpcDecodeError> => {
+        calls.push(command);
+        if (command === 'set_pace_target') {
+          sent.push(args);
+          return Effect.succeed(null);
+        }
+        if (command !== 'get_progress') {
+          return Effect.fail(new IpcDecodeError({ command, cause: 'unexpected command' }));
+        }
+        return answer instanceof IpcError ? Effect.fail(answer) : Effect.succeed(answer);
+      }),
   });
   const registry = AtomRegistry.make({
-    initialValues: [[runtime.layer, ProgressService.layer.pipe(Layer.provide(ipc))]],
+    initialValues: [
+      [
+        runtime.layer,
+        ProgressService.layer.pipe(Layer.provide(ipc), Layer.provideMerge(Reactivity.layer)),
+      ],
+    ],
   });
-  return { registry, calls };
+  return { registry, calls, sent };
 }
 
 it('reads the weekly progress from Rust and keeps empty weeks as gaps', async () => {
@@ -82,4 +100,24 @@ it('fails with the IPC error when the progress cannot be read', async () => {
   );
 
   expect(failure).toBe(error);
+});
+
+it('reads the pace against the target and re-reads progress after a new target is saved', async () => {
+  const { registry, calls, sent } = makeRegistry(progress);
+  const unmount = registry.mount(progressAtom);
+  const result = await Effect.runPromise(AtomRegistry.getResult(registry, progressAtom));
+
+  registry.set(setPaceTargetAtom, 100);
+  await Effect.runPromise(
+    AtomRegistry.getResult(registry, setPaceTargetAtom, { suspendOnWaiting: true }),
+  );
+  await Effect.runPromise(
+    AtomRegistry.getResult(registry, progressAtom, { suspendOnWaiting: true }),
+  );
+  unmount();
+
+  expect(result.pace.recent).toBe(87);
+  expect(result.pace.is_below_target).toBe(true);
+  expect(sent).toEqual([{ wordsPerMinute: 100 }]);
+  expect(calls).toEqual(['get_progress', 'set_pace_target', 'get_progress']);
 });

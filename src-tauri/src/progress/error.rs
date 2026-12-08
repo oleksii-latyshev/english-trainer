@@ -1,3 +1,4 @@
+use super::domain::PACE_TARGET_RANGE;
 use crate::core::{IpcError, IpcErrorCode};
 use thiserror::Error;
 
@@ -9,6 +10,8 @@ pub enum ProgressError {
         #[source]
         source: Box<dyn std::error::Error + Send + Sync>,
     },
+    #[error("a pace target of {words_per_minute} words per minute is out of range")]
+    PaceTargetOutOfRange { words_per_minute: u32 },
 }
 
 impl From<ProgressError> for IpcError {
@@ -17,6 +20,14 @@ impl From<ProgressError> for IpcError {
             ProgressError::Storage { .. } => Self::new(
                 IpcErrorCode::DatabaseError,
                 "Could not read the weekly progress saved on this Mac. Please retry.",
+            ),
+            ProgressError::PaceTargetOutOfRange { .. } => Self::new(
+                IpcErrorCode::InvalidRequest,
+                format!(
+                    "Pick a pace target between {} and {} words per minute.",
+                    PACE_TARGET_RANGE.start(),
+                    PACE_TARGET_RANGE.end()
+                ),
             ),
         }
     }

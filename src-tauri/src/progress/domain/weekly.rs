@@ -1,6 +1,8 @@
 use super::{
-    rules::rule_changes, HabitTrend, MistakeTrend, OwnSpeechExample, OwnSpeechTrend, Progress,
-    ProgressData, ProgressSession, SpeakingTrend, LATEST_OWN_USES, WEEKS,
+    pace::{pace_trend, week_pace},
+    rules::rule_changes,
+    HabitTrend, MistakeTrend, OwnSpeechExample, OwnSpeechTrend, Progress, ProgressData,
+    ProgressSession, SpeakingTrend, LATEST_OWN_USES, WEEKS,
 };
 use crate::learning::habits::{one_decimal, rate, top_habits};
 use crate::learning::session_stats::{count_words, AnswerSample, SessionStats};
@@ -187,6 +189,11 @@ pub fn summarise(data: &ProgressData) -> Progress {
             minutes: series(&weeks, |_, week| Some(rounded_minutes(week.spoken_ms()))),
             average_answer_words: series(&weeks, |_, week| week.average_answer_words()),
         },
+        pace: pace_trend(
+            &data.sessions,
+            series(&weeks, |_, week| week_pace(week)),
+            data.pace_target,
+        ),
     }
 }
 
@@ -203,6 +210,7 @@ mod tests {
             active_ms: 300_000,
             is_text_chat: false,
             answers: answers.iter().map(|answer| (*answer).to_string()).collect(),
+            timed_answers: Vec::new(),
         }
     }
 
@@ -227,6 +235,7 @@ mod tests {
             mistakes,
             own_uses: Vec::new(),
             correct_uses: Vec::new(),
+            pace_target: 120,
         }
     }
 

@@ -11,6 +11,15 @@ export type ProgressSeed = {
   };
   habits: { word: string; per_100_words: (number | null)[] }[];
   speaking: { minutes: (number | null)[]; average_answer_words: (number | null)[] };
+  pace: PaceSeed;
+};
+
+type PaceSeed = {
+  per_week: (number | null)[];
+  conversations: { session_id: number; date: string; words_per_minute: number }[];
+  recent: number | null;
+  target: number;
+  is_below_target: boolean;
 };
 
 type RuleChangeSeed = {
@@ -41,6 +50,7 @@ export const emptyProgress: ProgressSeed = {
   own_speech: { per_week: noWeeks, latest: [] },
   habits: [],
   speaking: { minutes: noWeeks, average_answer_words: noWeeks },
+  pace: { per_week: noWeeks, conversations: [], recent: null, target: 120, is_below_target: false },
 };
 
 export const steadyProgress: ProgressSeed = {
@@ -87,5 +97,17 @@ export const steadyProgress: ProgressSeed = {
   speaking: {
     minutes: [8, 12, null, 15, 18, null, 20, 24],
     average_answer_words: [14.2, 15.8, null, 18.1, 19.4, null, 22.0, 23.5],
+  },
+  pace: {
+    per_week: [80, 82, null, 84, 85, null, 86, 89],
+    conversations: [
+      { session_id: 31, date: '2026-10-28', words_per_minute: 83 },
+      { session_id: 32, date: '2026-11-02', words_per_minute: 91 },
+      { session_id: 33, date: '2026-11-03', words_per_minute: 87 },
+      { session_id: 34, date: '2026-11-04', words_per_minute: 84 },
+    ],
+    recent: 87,
+    target: 120,
+    is_below_target: true,
   },
 };

@@ -2,6 +2,7 @@
 import type { HabitTrend } from "./HabitTrend";
 import type { MistakeTrend } from "./MistakeTrend";
 import type { OwnSpeechTrend } from "./OwnSpeechTrend";
+import type { PaceTrend } from "./PaceTrend";
 import type { SpeakingTrend } from "./SpeakingTrend";
 
-export type Progress = { week_starts: Array<string>, mistakes: MistakeTrend, own_speech: OwnSpeechTrend, habits: Array<HabitTrend>, speaking: SpeakingTrend, };
+export type Progress = { week_starts: Array<string>, mistakes: MistakeTrend, own_speech: OwnSpeechTrend, habits: Array<HabitTrend>, speaking: SpeakingTrend, pace: PaceTrend, };

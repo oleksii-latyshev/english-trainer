@@ -414,6 +414,7 @@ pub fn run() {
             speaking_activity::commands::get_speaking_activity,
             eva_growth::commands::get_eva_growth,
             progress::commands::get_progress,
+            progress::commands::set_pace_target,
             retelling::commands::get_retell_prompt,
             retelling::commands::finish_retelling,
             retelling::commands::review_retell_round,

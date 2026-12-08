@@ -1,9 +1,11 @@
+mod pace;
 mod rules;
 mod weekly;
 
 use serde::Serialize;
 use ts_rs::TS;
 
+pub use pace::{is_valid_target, PaceTrend, DEFAULT_PACE_TARGET, PACE_TARGET_RANGE};
 pub use weekly::summarise;
 
 pub const WEEKS: usize = 8;
@@ -11,6 +13,12 @@ pub const WEEKS: usize = 8;
 pub const MIN_RECURRING_WEEKS: usize = 3;
 pub const MIN_EARLIER_MISTAKES: usize = 2;
 pub const LATEST_OWN_USES: usize = 3;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TimedAnswer {
+    pub words: u64,
+    pub duration_ms: u64,
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProgressSession {
@@ -20,6 +28,7 @@ pub struct ProgressSession {
     pub active_ms: u64,
     pub is_text_chat: bool,
     pub answers: Vec<String>,
+    pub timed_answers: Vec<TimedAnswer>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -58,6 +67,7 @@ pub struct ProgressData {
     pub mistakes: Vec<MistakeEvent>,
     pub own_uses: Vec<OwnUse>,
     pub correct_uses: Vec<CorrectUse>,
+    pub pace_target: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
@@ -130,4 +140,5 @@ pub struct Progress {
     pub own_speech: OwnSpeechTrend,
     pub habits: Vec<HabitTrend>,
     pub speaking: SpeakingTrend,
+    pub pace: PaceTrend,
 }

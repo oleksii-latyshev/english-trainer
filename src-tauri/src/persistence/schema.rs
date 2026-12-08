@@ -778,6 +778,17 @@ pub(super) fn migrate(connection: &Connection) -> rusqlite::Result<()> {
                     REFERENCES phrase_drills(session_id, phrase_key) ON DELETE CASCADE
             );",
         )?;
+        transaction.pragma_update(None, "user_version", 34)?;
+        transaction.commit()?;
+    }
+    if version < 35 {
+        let transaction = connection.unchecked_transaction()?;
+        transaction.execute_batch(
+            "CREATE TABLE IF NOT EXISTS pace_target (
+                id INTEGER PRIMARY KEY CHECK(id = 1),
+                words_per_minute INTEGER NOT NULL
+            );",
+        )?;
         transaction.pragma_update(None, "user_version", SCHEMA_VERSION)?;
         transaction.commit()?;
     }

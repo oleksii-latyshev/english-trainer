@@ -11,9 +11,12 @@ import type { ProgressSnapshot } from '../../types';
 import { HabitsCard } from '../habits-card';
 import { MistakesCard } from '../mistakes-card';
 import { OwnSpeechCard } from '../own-speech-card';
+import { PaceCard } from '../pace-card';
 import { SpeakingCard } from '../speaking-card';
 
-function ProgressBody({ progress }: { progress: ProgressSnapshot }) {
+type Props = { onOpenRetell: () => void };
+
+function ProgressBody({ progress, onOpenRetell }: Props & { progress: ProgressSnapshot }) {
   return (
     <>
       <p className="text-muted m-0">{rangeNote(progress.week_starts)}</p>
@@ -24,12 +27,13 @@ function ProgressBody({ progress }: { progress: ProgressSnapshot }) {
           <SpeakingCard progress={progress} />
         </div>
       </div>
+      <PaceCard onOpenRetell={onOpenRetell} progress={progress} />
       <HabitsCard progress={progress} />
     </>
   );
 }
 
-export function ProgressSection() {
+export function ProgressSection({ onOpenRetell }: Props) {
   const result = useAtomValue(progressAtom);
   const retry = useAtomRefresh(progressAtom);
   const progress = Option.getOrNull(AsyncResult.value(result));
@@ -45,7 +49,7 @@ export function ProgressSection() {
           Week by week, counted on {thisDevice} from your own answers. Nothing is graded.
         </span>
       </GlassPanel>
-      {progress !== null && <ProgressBody progress={progress} />}
+      {progress !== null && <ProgressBody onOpenRetell={onOpenRetell} progress={progress} />}
       {progress === null && AsyncResult.isFailure(result) && (
         <Notice
           className="rounded-control border-line flex items-center gap-3 border"
