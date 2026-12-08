@@ -13,6 +13,7 @@ pub enum WordCaptureError {
     #[error("the shortcut is not a modifier and one key")]
     InvalidShortcut,
     #[error("the shortcut could not be registered")]
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     ShortcutTaken,
     #[error("word capture is not available on this computer")]
     Unsupported,

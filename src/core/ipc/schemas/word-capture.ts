@@ -19,9 +19,7 @@ export const WordCaptureOverviewSchema = bindingSchema<WordCaptureOverview>()(
   }),
 );
 
-const CaptureAccessSchema = bindingSchema<CaptureAccess>()(
-  Schema.Literals(['granted', 'needed']),
-);
+const CaptureAccessSchema = bindingSchema<CaptureAccess>()(Schema.Literals(['granted', 'needed']));
 
 export const WordCaptureSchema = bindingSchema<WordCapture>()(
   Schema.Struct({

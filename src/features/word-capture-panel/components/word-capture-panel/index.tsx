@@ -60,7 +60,8 @@ function AccessNeeded() {
       </h1>
       <p className="text-muted leading-copy m-0 text-sm">
         macOS asks for Accessibility access so English Trainer can read the text you selected — only
-        when you press the shortcut. Nothing else is read, and nothing is kept unless you press Save.
+        when you press the shortcut. Nothing else is read, and nothing is kept unless you press
+        Save.
       </p>
       <div className="flex gap-2">
         <Button onClick={() => act('allow-access')} size="sm" tone="primary">
@@ -99,7 +100,9 @@ function WordForm() {
         value={draft}
       />
       {lookup.tag === 'empty' && (
-        <span className="text-caption text-muted">Up to 8 words in English. Enter looks it up.</span>
+        <span className="text-caption text-muted">
+          Up to 8 words in English. Enter looks it up.
+        </span>
       )}
     </form>
   );
@@ -170,7 +173,9 @@ function LookedUp() {
         />
       </Field>
       <Field
-        label={lookup.translation.tag === 'ready' ? lookup.translation.value.language : 'Translation'}
+        label={
+          lookup.translation.tag === 'ready' ? lookup.translation.value.language : 'Translation'
+        }
       >
         <PartText
           part={lookup.translation}

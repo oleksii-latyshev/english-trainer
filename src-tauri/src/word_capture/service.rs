@@ -1,6 +1,8 @@
 use super::{
-    domain::{capture, normalize_shortcut, SavedWord, WordCapture, WordCaptureOverview,
-        WordCaptureSettings},
+    domain::{
+        capture, normalize_shortcut, SavedWord, WordCapture, WordCaptureOverview,
+        WordCaptureSettings,
+    },
     error::WordCaptureError,
     ports::{CapturePanel, Hotkey, PhraseBook, SelectionSource, SettingsStore},
 };
@@ -73,6 +75,7 @@ impl WordCaptureService {
         self.ports.selection.request_access();
     }
 
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     pub fn capture(&self) {
         let selection = self
             .ports
@@ -83,7 +86,9 @@ impl WordCaptureService {
             let Ok(mut latest) = self.latest.lock() else {
                 return;
             };
-            let id = latest.as_ref().map_or(1, |previous| previous.id.wrapping_add(1));
+            let id = latest
+                .as_ref()
+                .map_or(1, |previous| previous.id.wrapping_add(1));
             *latest = Some(capture(id, selection));
             id
         };

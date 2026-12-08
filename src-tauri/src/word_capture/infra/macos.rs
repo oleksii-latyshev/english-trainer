@@ -3,12 +3,10 @@ use objc2::rc::Retained;
 use objc2::runtime::ProtocolObject;
 use objc2_app_kit::{NSPasteboard, NSPasteboardItem, NSPasteboardTypeString, NSPasteboardWriting};
 use objc2_application_services::{
-    AXError, AXIsProcessTrusted, AXIsProcessTrustedWithOptions, AXUIElement,
-    kAXTrustedCheckOptionPrompt,
+    kAXTrustedCheckOptionPrompt, AXError, AXIsProcessTrusted, AXIsProcessTrustedWithOptions,
+    AXUIElement,
 };
-use objc2_core_foundation::{
-    kCFBooleanTrue, CFDictionary, CFRetained, CFString, CFType,
-};
+use objc2_core_foundation::{kCFBooleanTrue, CFDictionary, CFRetained, CFString, CFType};
 use objc2_core_graphics::{CGEvent, CGEventFlags, CGEventTapLocation};
 use objc2_foundation::{NSArray, NSData, NSString};
 use std::ptr::NonNull;
@@ -57,7 +55,10 @@ fn attribute(element: &AXUIElement, name: &str) -> Option<CFRetained<CFType>> {
 }
 
 fn text(value: CFRetained<CFType>) -> Option<String> {
-    value.downcast::<CFString>().ok().map(|text| text.to_string())
+    value
+        .downcast::<CFString>()
+        .ok()
+        .map(|text| text.to_string())
 }
 
 fn focused_selection() -> Option<RawSelection> {

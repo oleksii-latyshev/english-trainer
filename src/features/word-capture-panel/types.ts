@@ -3,7 +3,7 @@ export type Part<A> =
   | { readonly tag: 'ready'; readonly value: A }
   | { readonly tag: 'failed'; readonly message: string };
 
-export type Explained = { readonly meaning: string; readonly example: string | undefined };
+type Explained = { readonly meaning: string; readonly example: string | undefined };
 
 export type Lookup =
   | { readonly tag: 'empty' }

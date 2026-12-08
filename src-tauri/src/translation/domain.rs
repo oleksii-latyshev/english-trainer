@@ -221,7 +221,9 @@ pub fn validate_explanation(
     if is_valid {
         Ok(TextExplanation {
             text: request.text.clone(),
-            example: explanation.example.filter(|example| is_valid_example(example)),
+            example: explanation
+                .example
+                .filter(|example| is_valid_example(example)),
             ..explanation
         })
     } else {

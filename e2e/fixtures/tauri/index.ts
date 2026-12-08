@@ -30,6 +30,7 @@ import { SpokenRecallBackend } from './spoken-recall';
 import { StreamingBackend } from './streaming';
 import { TranslationBackend } from './translation';
 import { VoiceModelBackend } from './voice-model';
+import { WordCaptureBackend } from './word-capture';
 import { WrapupBackend } from './wrapup';
 
 export class FakeBackend {
@@ -61,6 +62,7 @@ export class FakeBackend {
   readonly naturalVoice: NaturalVoiceBackend;
   readonly voiceModel: VoiceModelBackend;
   readonly platform: PlatformBackend;
+  readonly wordCapture: WordCaptureBackend;
   aiSettingsSeed: AiSettingsOptions = {};
   speechSettingsSeed: SpeechSettingsOptions | null = null;
   private installed = false;
@@ -95,6 +97,7 @@ export class FakeBackend {
     this.naturalVoice = new NaturalVoiceBackend(page);
     this.voiceModel = new VoiceModelBackend(page);
     this.platform = new PlatformBackend(page);
+    this.wordCapture = new WordCaptureBackend(page);
   }
 
   async install(): Promise<void> {
@@ -142,6 +145,7 @@ export class FakeBackend {
     await this.speech.install();
     await this.platform.install();
     await this.checkIn.install();
+    await this.wordCapture.install();
     await installAiSettings(this.page, this.aiSettingsSeed);
     if (this.speechSettingsSeed) await installSpeechSettings(this.page, this.speechSettingsSeed);
   }

@@ -166,9 +166,7 @@ fn install_word_capture(
             hotkey: std::sync::Arc::new(word_capture::infra::GlobalHotkey::new(
                 app.handle().clone(),
             )),
-            panel: std::sync::Arc::new(word_capture::infra::WindowPanel::new(
-                app.handle().clone(),
-            )),
+            panel: std::sync::Arc::new(word_capture::infra::WindowPanel::new(app.handle().clone())),
             phrases,
         }
     };

@@ -25,9 +25,11 @@ where
 pub async fn get_word_capture_overview(
     service: tauri::State<'_, WordCaptureService>,
 ) -> Result<WordCaptureOverview, IpcError> {
-    run(service, "Could not read the shortcut settings.", |service| {
-        service.overview()
-    })
+    run(
+        service,
+        "Could not read the shortcut settings.",
+        |service| service.overview(),
+    )
     .await
 }
 
@@ -36,9 +38,11 @@ pub async fn save_word_capture_settings(
     service: tauri::State<'_, WordCaptureService>,
     settings: WordCaptureSettings,
 ) -> Result<WordCaptureOverview, IpcError> {
-    run(service, "Could not save the shortcut settings.", move |service| {
-        service.save_settings(settings)
-    })
+    run(
+        service,
+        "Could not save the shortcut settings.",
+        move |service| service.save_settings(settings),
+    )
     .await
 }
 

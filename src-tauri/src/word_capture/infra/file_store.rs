@@ -1,4 +1,6 @@
-use crate::word_capture::{domain::WordCaptureSettings, error::WordCaptureError, ports::SettingsStore};
+use crate::word_capture::{
+    domain::WordCaptureSettings, error::WordCaptureError, ports::SettingsStore,
+};
 use std::path::PathBuf;
 
 pub struct FileSettingsStore {
@@ -14,9 +16,7 @@ impl FileSettingsStore {
 impl SettingsStore for FileSettingsStore {
     fn load(&self) -> Result<WordCaptureSettings, WordCaptureError> {
         match std::fs::read(&self.path) {
-            Ok(bytes) => {
-                serde_json::from_slice(&bytes).map_err(WordCaptureError::storage("read"))
-            }
+            Ok(bytes) => serde_json::from_slice(&bytes).map_err(WordCaptureError::storage("read")),
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
                 Ok(WordCaptureSettings::default())
             }
@@ -51,7 +51,12 @@ mod tests {
         };
         store.save(&settings).unwrap();
 
-        assert_eq!(FileSettingsStore::new(folder.join("word-capture.json")).load().unwrap(), settings);
+        assert_eq!(
+            FileSettingsStore::new(folder.join("word-capture.json"))
+                .load()
+                .unwrap(),
+            settings
+        );
         std::fs::remove_dir_all(folder).unwrap();
     }
 }

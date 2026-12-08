@@ -52,7 +52,13 @@ impl SelectionSource for Fakes {
 impl Hotkey for Fakes {
     fn bind(&self, shortcut: Option<&str>) -> Result<(), WordCaptureError> {
         if let Some(shortcut) = shortcut {
-            if self.taken.lock().unwrap().iter().any(|taken| taken == shortcut) {
+            if self
+                .taken
+                .lock()
+                .unwrap()
+                .iter()
+                .any(|taken| taken == shortcut)
+            {
                 *self.bound.lock().unwrap() = None;
                 return Err(WordCaptureError::ShortcutTaken);
             }
@@ -109,7 +115,10 @@ fn turning_it_on_binds_the_shortcut_and_asks_for_access_once() {
         .unwrap();
 
     assert_eq!(overview.settings.shortcut, "Control+Alt+D");
-    assert_eq!(fakes.bound.lock().unwrap().as_deref(), Some("Control+Alt+D"));
+    assert_eq!(
+        fakes.bound.lock().unwrap().as_deref(),
+        Some("Control+Alt+D")
+    );
     assert_eq!(*fakes.access_requests.lock().unwrap(), 1);
     assert!(!overview.access_granted);
 }
@@ -139,7 +148,10 @@ fn a_taken_shortcut_keeps_the_previous_one() {
     let result = words.save_settings(turned_on("Cmd+Space"));
 
     assert!(matches!(result, Err(WordCaptureError::ShortcutTaken)));
-    assert_eq!(fakes.bound.lock().unwrap().as_deref(), Some("Control+Alt+E"));
+    assert_eq!(
+        fakes.bound.lock().unwrap().as_deref(),
+        Some("Control+Alt+E")
+    );
     assert_eq!(fakes.settings.lock().unwrap().shortcut, "Control+Alt+E");
 }
 
@@ -148,7 +160,10 @@ fn an_invalid_shortcut_changes_nothing() {
     let fakes = Arc::new(Fakes::default());
     let result = service(&fakes).save_settings(turned_on("Shift+E"));
     assert!(matches!(result, Err(WordCaptureError::InvalidShortcut)));
-    assert_eq!(*fakes.settings.lock().unwrap(), WordCaptureSettings::default());
+    assert_eq!(
+        *fakes.settings.lock().unwrap(),
+        WordCaptureSettings::default()
+    );
 }
 
 #[test]
@@ -241,7 +256,8 @@ fn saving_the_same_word_again_reports_it_and_keeps_one_card() {
 fn a_due_saved_word_reaches_check_ins_and_evas_questions() {
     let (store, learning, path) = real_memory();
     let book = LearningPhraseBook::new(learning.clone());
-    book.save("circle back", "Return to a topic later.").unwrap();
+    book.save("circle back", "Return to a topic later.")
+        .unwrap();
     store
         .with_connection(|connection| {
             connection.execute("UPDATE phrase_cards SET next_review_at = 0", [])

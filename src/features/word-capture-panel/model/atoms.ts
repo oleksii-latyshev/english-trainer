@@ -104,8 +104,8 @@ export const lookUpAtom = runtime.fn(
   }),
 );
 
-export const refreshCaptureAtom = runtime.fn(
-  Effect.fn('refreshWordCapture')(function* (_: void, get: Atom.FnContext) {
+const refreshCaptureAtom = runtime.fn(
+  Effect.fn('refreshWordCapture')(function* (_: undefined, get: Atom.FnContext) {
     const service = yield* WordCaptureService;
     const capture = yield* service.current.pipe(Effect.orElseSucceed(() => null));
     if (capture === null || capture.id === get(captureAtom)?.id) return;
@@ -125,7 +125,7 @@ export const captureListenerAtom = runtime.atom((get) =>
 );
 
 export const saveWordAtom = runtime.fn(
-  Effect.fn('saveCapturedWord')(function* (_: void, get: Atom.FnContext) {
+  Effect.fn('saveCapturedWord')(function* (_: undefined, get: Atom.FnContext) {
     const service = yield* WordCaptureService;
     const lookup = get(lookupAtom);
     if (lookup.tag !== 'looked-up') return;
@@ -148,12 +148,11 @@ export const saveWordAtom = runtime.fn(
 export const panelActionAtom = runtime.fn(
   Effect.fn('wordPanelAction')(function* (action: 'hide' | 'open-memory' | 'allow-access') {
     const service = yield* WordCaptureService;
-    const run =
-      action === 'hide'
-        ? service.hidePanel
-        : action === 'open-memory'
-          ? service.openMemory
-          : service.requestAccess;
-    yield* run.pipe(Effect.ignore);
+    const effects = {
+      hide: service.hidePanel,
+      'open-memory': service.openMemory,
+      'allow-access': service.requestAccess,
+    };
+    yield* effects[action].pipe(Effect.ignore);
   }),
 );

@@ -34,9 +34,7 @@ impl Hotkey for GlobalHotkey {
         let Some(raw) = shortcut else {
             return Ok(());
         };
-        let parsed: Shortcut = raw
-            .parse()
-            .map_err(|_| WordCaptureError::InvalidShortcut)?;
+        let parsed: Shortcut = raw.parse().map_err(|_| WordCaptureError::InvalidShortcut)?;
         self.app
             .global_shortcut()
             .register(parsed)

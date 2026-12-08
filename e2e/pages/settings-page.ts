@@ -21,6 +21,9 @@ export class SettingsPage {
   readonly onlyWeekdays: Locator;
   readonly quietFrom: Locator;
   readonly quietTo: Locator;
+  readonly saveWords: Locator;
+  readonly changeShortcut: Locator;
+  readonly currentShortcut: Locator;
 
   constructor(private readonly page: Page) {
     this.voiceDownload = new VoiceDownload(page);
@@ -28,6 +31,9 @@ export class SettingsPage {
     this.onlyWeekdays = page.getByRole('switch', { name: 'Only on weekdays' });
     this.quietFrom = page.getByLabel('Quiet hours from');
     this.quietTo = page.getByLabel('Quiet hours to');
+    this.saveWords = page.getByRole('switch', { name: 'Save words from other apps' });
+    this.changeShortcut = page.getByRole('button', { name: /^Change$|Press the new shortcut/ });
+    this.currentShortcut = page.getByLabel('Current shortcut');
     this.unavailableNotice = page.getByText('Local voice is unavailable. Using system speech.');
     this.notDownloadedNotice = page.getByText(
       "Eva's natural voice is not downloaded yet. Using system speech.",
@@ -54,6 +60,11 @@ export class SettingsPage {
     await this.page.getByRole('button', { name: 'Edit', exact: true }).click();
     await this.nameField.fill(name);
     await this.page.getByRole('button', { name: 'Save profile' }).click();
+  }
+
+  async recordShortcut(keys: string): Promise<void> {
+    await this.changeShortcut.click();
+    await this.changeShortcut.press(keys);
   }
 
   async openEva(): Promise<void> {

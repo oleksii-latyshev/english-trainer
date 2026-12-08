@@ -5,8 +5,8 @@ import { type KeyboardEvent, useState } from 'react';
 import { ipcFailureMessage } from '@/core/ipc';
 import {
   requestWordCaptureAccessAtom,
-  saveWordCaptureSettingsAtom,
   type WordCaptureSettings as Settings,
+  saveWordCaptureSettingsAtom,
   wordCaptureOverviewAtom,
 } from '@/core/word-capture';
 import { Button } from '@/shared/ui/button';
@@ -21,7 +21,13 @@ import { refreshOnFocusAtom } from '../../model/refresh';
 
 const SAVE_FAILED = 'The shortcut settings could not be saved. Please try again.';
 
-function ShortcutField({ shortcut, onChange }: { shortcut: string; onChange: (s: string) => void }) {
+function ShortcutField({
+  shortcut,
+  onChange,
+}: {
+  shortcut: string;
+  onChange: (s: string) => void;
+}) {
   const [isRecording, setRecording] = useState(false);
 
   function record(event: KeyboardEvent) {

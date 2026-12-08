@@ -531,12 +531,23 @@ items are due. **Practise now** opens the check-in panel; **Next** steps through
 construction and up to three due phrases. It updates when the app's cards change and keeps showing
 the last cards while the app is closed. It never shows anything the learner said.
 
+**Words from other apps** (macOS, opt-in, off by default; Settings › Words from other apps). The
+learner selects a word or a short phrase in any app (a doc, Slack, the browser) and presses a
+shortcut (default ⌃⌥E, any modifier with one letter, digit or Space). A small panel opens next to
+the pointer with the words, their meaning, the translation into the native language and one
+example sentence, all made on this Mac as in §4.2; the sentence around the selection, when the app
+shares it, only helps choose the meaning. **Save** puts it into Memory as a phrase card: first review
+tomorrow, then the usual schedule, so it can come back as a due check-in and in Eva's questions. An
+existing card says "Already in Memory." With nothing selected the panel offers a field to type the
+word. Reading the selection needs macOS Accessibility access: the panel and Settings explain it and
+ask only after the learner turns the feature on or presses Allow access.
+
 ## 10. Settings
 
 Microphone choice with a short record/playback check; conversation provider and API key; voice
 (natural local voice or a system voice) and rate; personal glossary and profile; hands-free pause
 length; local data and privacy notes; native language for on-demand word translation; check-in
-nudges (§9.7).
+nudges and words from other apps (§9.7).
 
 ## 11. Later
 
