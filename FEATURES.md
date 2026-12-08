@@ -151,6 +151,7 @@ that loads the same app with `?window=check-in`. Screen: [`screens/check-in-pane
 
 | Feature | ID | What it does | Flow |
 | :--- | :---: | :--- | :--- |
+| Desktop widget | — | macOS widget with today's construction or a due phrase, Practise now (opens the panel) and Next; reads a snapshot the app writes | [architecture §3.2](docs/ARCHITECTURE.md#32-desktop-widget) |
 | Check-in panel | — | One list of small talk (about two minutes with Eva), today's construction (say a sentence of your own), the first due phrase or mistake, and your focus rule; every result counts in Memory and Progress | [check-in-panel](src/features/check-in-panel/flow.md) · [core](src/core/check-in/flow.md) |
 
 ## Memory

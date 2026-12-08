@@ -4,5 +4,16 @@
   <dict>
     <key>NSMicrophoneUsageDescription</key>
     <string>English Trainer uses your microphone to record speaking practice for local playback and transcription.</string>
+    <key>CFBundleURLTypes</key>
+    <array>
+      <dict>
+        <key>CFBundleURLName</key>
+        <string>com.user.english-trainer</string>
+        <key>CFBundleURLSchemes</key>
+        <array>
+          <string>english-trainer</string>
+        </array>
+      </dict>
+    </array>
   </dict>
 </plist>

@@ -2,7 +2,10 @@ use super::{
     constructions::{construction_for_day, find_construction, uses_construction, ConstructionCard},
     domain::{decide_nudge, nudge_has_expired, snooze_until, CheckInSettings, NudgeDecision},
     error::CheckInError,
-    ports::{CheckInStore, FocusSource, LocalClock, Nudger, PhraseMemory, SurroundingsProbe},
+    ports::{
+        CheckInStore, FocusSource, LocalClock, Nudger, PhraseMemory, SurroundingsProbe, WidgetShelf,
+    },
+    widget::{widget_snapshot, WidgetSnapshot},
 };
 use serde::Serialize;
 use std::sync::{Arc, Mutex};
@@ -40,12 +43,14 @@ pub struct CheckInPorts {
     pub nudger: Arc<dyn Nudger>,
     pub memory: Arc<dyn PhraseMemory>,
     pub focus: Arc<dyn FocusSource>,
+    pub widget: Arc<dyn WidgetShelf>,
 }
 
 #[derive(Clone)]
 pub struct CheckInService {
     ports: Arc<CheckInPorts>,
     state_lock: Arc<Mutex<()>>,
+    shown_on_widget: Arc<Mutex<Option<WidgetSnapshot>>>,
 }
 
 impl CheckInService {
@@ -53,6 +58,7 @@ impl CheckInService {
         Self {
             ports: Arc::new(ports),
             state_lock: Arc::new(Mutex::new(())),
+            shown_on_widget: Arc::new(Mutex::new(None)),
         }
     }
 
@@ -139,6 +145,24 @@ impl CheckInService {
         Ok(ConstructionAttempt { used, saved: used })
     }
 
+    pub fn refresh_widget(&self) -> Result<bool, CheckInError> {
+        let moment = self.ports.clock.now()?;
+        let snapshot = widget_snapshot(
+            construction_for_day(moment.local_day),
+            &self.ports.memory.due()?,
+        );
+        let mut shown = self
+            .shown_on_widget
+            .lock()
+            .map_err(|_| CheckInError::storage("lock")(std::io::Error::other("poisoned")))?;
+        if shown.as_ref() == Some(&snapshot) {
+            return Ok(false);
+        }
+        self.ports.widget.show(&snapshot)?;
+        *shown = Some(snapshot);
+        Ok(true)
+    }
+
     pub fn tick(&self) -> Result<NudgeDecision, CheckInError> {
         self.locked(|ports| {
             let moment = ports.clock.now()?;
@@ -164,6 +188,7 @@ mod tests {
     use super::*;
     use crate::check_in::constructions::{Construction, CONSTRUCTIONS};
     use crate::check_in::domain::{Hold, Moment, NudgeState, Surroundings, NUDGE_SHELF_LIFE_MS};
+    use crate::check_in::widget::{DueMemory, DuePhrase};
 
     const HOUR: i64 = 60 * 60 * 1000;
 
@@ -177,6 +202,8 @@ mod tests {
         permission_asks: Mutex<u32>,
         withdrawals: Mutex<u32>,
         remembered: Mutex<Vec<(String, String)>>,
+        due: Mutex<DueMemory>,
+        widget_shows: Mutex<Vec<WidgetSnapshot>>,
     }
 
     impl CheckInStore for Fake {
@@ -236,6 +263,16 @@ mod tests {
                 .push((phrase.into(), meaning.into()));
             Ok(())
         }
+        fn due(&self) -> Result<DueMemory, CheckInError> {
+            Ok(self.due.lock().unwrap().clone())
+        }
+    }
+
+    impl WidgetShelf for Fake {
+        fn show(&self, snapshot: &WidgetSnapshot) -> Result<(), CheckInError> {
+            self.widget_shows.lock().unwrap().push(snapshot.clone());
+            Ok(())
+        }
     }
 
     impl FocusSource for Fake {
@@ -257,6 +294,7 @@ mod tests {
             nudger: fake.clone(),
             memory: fake.clone(),
             focus: fake.clone(),
+            widget: fake.clone(),
         });
         (service, fake)
     }
@@ -426,5 +464,26 @@ mod tests {
             construction_for_day(1_000 / 24).id
         );
         assert_eq!(overview.focus.unwrap().title, "Past simple");
+    }
+
+    #[test]
+    fn the_widget_is_rewritten_only_when_its_cards_change() {
+        let (service, fake) = service();
+        assert!(service.refresh_widget().unwrap());
+        assert!(!service.refresh_widget().unwrap());
+        *fake.due.lock().unwrap() = DueMemory {
+            phrases: vec![DuePhrase {
+                phrase: "on the fence".into(),
+                meaning: "undecided".into(),
+            }],
+            count: 1,
+        };
+        assert!(service.refresh_widget().unwrap());
+        advance(&fake, 24 * HOUR);
+        assert!(service.refresh_widget().unwrap());
+        let shows = fake.widget_shows.lock().unwrap();
+        assert_eq!(shows.len(), 3);
+        assert_eq!(shows[1].due_count, 1);
+        assert_ne!(shows[1].cards[0], shows[2].cards[0]);
     }
 }
