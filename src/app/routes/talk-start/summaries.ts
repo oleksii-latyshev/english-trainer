@@ -2,6 +2,7 @@ import type { DueMemory } from '@/core/learning-memory';
 import type { SessionDetails } from '@/core/practice-session';
 import type { InterviewKind } from '@/features/mock-interview';
 import type { PracticeOptions } from '@/features/practice-setup';
+import type { RolePlayKind } from '@/features/role-play';
 import type { ReviewSummary } from '@/screens/talk-start';
 
 const INTERVIEW_TOPICS = {
@@ -13,6 +14,16 @@ const INTERVIEW_TOPICS = {
 export function interviewStartOptions(kind: InterviewKind): PracticeOptions {
   return {
     topic_id: INTERVIEW_TOPICS[kind],
+    topic_custom: null,
+    duration_goal_seconds: null,
+    practice_mode: 'voice',
+    mock_interview: true,
+  };
+}
+
+export function rolePlayStartOptions(kind: RolePlayKind): PracticeOptions {
+  return {
+    topic_id: `role_play_${kind}`,
     topic_custom: null,
     duration_goal_seconds: null,
     practice_mode: 'voice',

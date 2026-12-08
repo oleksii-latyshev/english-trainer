@@ -31,7 +31,13 @@ impl ConversationContext {
             + self
                 .interview
                 .as_ref()
-                .map(|directive| count(&directive.question))
+                .map(|directive| {
+                    count(&directive.question)
+                        + directive
+                            .scene
+                            .as_ref()
+                            .map_or(0, |scene| count(&scene.role) + count(&scene.situation))
+                })
                 .unwrap_or(0)
     }
 

@@ -8,12 +8,14 @@ export function lockReason(
   isRecalling: boolean,
   isRetrying: boolean,
   isStageLocked: boolean,
-  session: Pick<SessionDetails, 'isMistakePractice' | 'interview'>,
+  session: Pick<SessionDetails, 'isMistakePractice' | 'interview' | 'rolePlay'>,
 ): string | undefined {
   if (isRecalling) return 'Spoken phrase recall is in progress above.';
   if (isRetrying) return 'Re-speaking in progress. Finish or cancel it in the review.';
   if (!isStageLocked) return undefined;
-  if (session.interview?.isFinished) return 'The interview is complete.';
+  if (session.interview?.isFinished) {
+    return session.rolePlay ? 'The role-play is complete.' : 'The interview is complete.';
+  }
   return session.isMistakePractice
     ? 'Practice complete. Finish when you are ready.'
     : 'All original questions have been answered. Review this stage to continue.';

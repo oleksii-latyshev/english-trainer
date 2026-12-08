@@ -115,8 +115,9 @@ Quiet extras sit under the summary and never compete with the button:
   streak and no copy about what was missed.
 
 **Other practice · not a conversation** is a row of tiles, each with an icon, one line and Open →:
-Retell 4/3/2 (§9.6), Rehearse (only while there are phrases to drill, §7.2) and Mock interview (HR,
-Behavioural or Technical buttons start it). Last, one line names the latest conversation ("Last:
+Retell 4/3/2 (§9.6), Rehearse (only while there are phrases to drill, §7.2), Mock interview (HR,
+Behavioural or Technical buttons start it) and Work role-plays (Standup, Architecture, Estimate,
+Incident and Small talk buttons start it). Last, one line names the latest conversation ("Last:
 today · Daily life · Open its Debrief") with **See all**.
 
 While a conversation is open, the Continue card replaces the mic button, the summary and Change, and
@@ -173,6 +174,14 @@ memory evidence. Planning expiry never starts recording; the learner chooses whe
   acknowledgement, one question, no coaching). Talk shows "Question 3 of 6"; after the sixth answer
   Eva closes the interview and the usual wrap-up follows. For behavioural answers the Debrief also
   names the missing STAR parts (Situation, Task, Action, Result).
+- Work role-plays: the same plan engine with a real work situation and a goal. Packs: daily standup,
+  explaining your architecture, pushing back on an estimate, an incident call and small talk at a
+  conference. Each pack has the person Eva plays, the situation (with facts the learner needs, for
+  example "the API is not ready"), a goal of three points and four lines of the other person. Eva
+  stays in character, follows up once on a thin answer and closes with the pack's line. Talk shows the
+  situation, the goal and "Step 2 of 4". Coaching marks the goal points each answer reached; the
+  Debrief opens with the goal: reached, not reached (each missed point with two phrases that would
+  have helped) or still being checked while coaching runs. Group conversations are out of scope.
 - The AI varies question types: describe, explain, compare, give an opinion, tell a story,
   disagree politely, explain a technical idea simply, react to an unexpected follow-up.
 - A short profile (role, stack, interests, goals) makes questions relevant and feeds the speech

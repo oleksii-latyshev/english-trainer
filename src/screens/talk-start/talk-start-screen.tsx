@@ -17,6 +17,7 @@ import {
 } from '@/features/practice-setup';
 import { RetellCard } from '@/features/retell-drill';
 import { canOfferWarmup, startsWithWarmup, WarmupLine } from '@/features/review-warmup';
+import { RolePlayCard, type RolePlayKind } from '@/features/role-play';
 import { ResumeCard } from '@/features/session-resume';
 import type { TalkStartScreenProps } from './types';
 
@@ -30,6 +31,7 @@ export function TalkStartScreen({
   review,
   onStart,
   onStartInterview,
+  onStartRolePlay,
   onStartWarmup,
   onContinue,
   onOpenLockIn,
@@ -69,6 +71,11 @@ export function TalkStartScreen({
   function startInterview(kind: InterviewKind) {
     setIsRequested(true);
     onStartInterview(kind);
+  }
+
+  function startRolePlay(kind: RolePlayKind) {
+    setIsRequested(true);
+    onStartRolePlay(kind);
   }
 
   const isWarmupOffered = !openSession && canOfferWarmup({ mode: selection.mode, nextPhrase });
@@ -138,6 +145,7 @@ export function TalkStartScreen({
               <RetellCard onOpen={onOpenRetell} />
               <DrillCard onOpen={onOpenRehearse} />
               <MockInterviewCard isDisabled={!isIdle} onStart={startInterview} />
+              <RolePlayCard isDisabled={!isIdle} onStart={startRolePlay} />
             </div>
           </section>
         )}

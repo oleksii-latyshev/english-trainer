@@ -3,7 +3,8 @@ import type { DebriefWin } from "./DebriefWin";
 import type { DebriefWord } from "./DebriefWord";
 import type { FocusRule } from "./FocusRule";
 import type { Habit } from "./Habit";
+import type { RolePlayDebrief } from "./RolePlayDebrief";
 import type { StoredTurn } from "./StoredTurn";
 import type { TurnCoaching } from "./TurnCoaching";
 
-export type PracticeDialogue = { session_id: number, opening_question: string, turns: Array<StoredTurn>, input_sources: Array<string>, reply_times_ms: Array<number | null>, answer_durations_ms: Array<number | null>, help_used: Array<boolean>, coaching: Array<TurnCoaching>, debrief_words: Array<DebriefWord>, debrief_wins: Array<DebriefWin>, habits: Array<Habit>, focus_rule: FocusRule | null, };
+export type PracticeDialogue = { session_id: number, opening_question: string, turns: Array<StoredTurn>, input_sources: Array<string>, reply_times_ms: Array<number | null>, answer_durations_ms: Array<number | null>, help_used: Array<boolean>, coaching: Array<TurnCoaching>, debrief_words: Array<DebriefWord>, debrief_wins: Array<DebriefWin>, habits: Array<Habit>, focus_rule: FocusRule | null, role_play: RolePlayDebrief | null, };

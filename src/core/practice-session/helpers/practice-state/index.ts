@@ -115,6 +115,7 @@ export function updatePracticeClock(
     isClockRunning: session.is_clock_running,
     isMistakePractice: session.is_mistake_practice,
     interview: interviewStateFrom(session.interview),
+    rolePlay: session.role_play,
     clockSnapshotAtMs: nowMs,
   };
 }

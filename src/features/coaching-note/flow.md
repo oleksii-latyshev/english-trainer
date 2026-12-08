@@ -49,6 +49,15 @@ sequenceDiagram
 ```
 
 
+## Role-play goal
+
+A role-play conversation (`role_play` on the conversation) shows a `GoalCheck` card above every Debrief
+step, including the summary: the goal, a chip ("Goal reached", "Not reached yet" or "Checking the goal…")
+and one row per goal point. The status and the points come from Rust (`conversation/domain/role_play.rs`),
+which adds up the points coaching marked on each answer. While an answer is still being coached the status
+is "checking", and the card updates with the conversation. When the goal was not reached, each missed point
+lists "Phrases that would have helped". Nothing here is shown during Talk.
+
 ## Read the conversation and fill in pending answers
 
 ```mermaid
