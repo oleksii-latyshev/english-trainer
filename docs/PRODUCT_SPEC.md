@@ -525,6 +525,12 @@ it is withdrawn after 20 minutes: nothing piles up and nothing is counted agains
 Finishing any check-in restarts the interval; Snooze holds nudges for an hour; Not now closes the
 panel. No streaks, no counters of missed check-ins.
 
+**The desktop widget** (macOS, small and medium) shows today's construction with its meaning (and
+its example on the medium size) or a due phrase with its meaning, and on the medium size how many
+items are due. **Practise now** opens the check-in panel; **Next** steps through today's
+construction and up to three due phrases. It updates when the app's cards change and keeps showing
+the last cards while the app is closed. It never shows anything the learner said.
+
 ### 9.8 Write for work
 
 Practice for the written English of the learner's job, then the same message aloud. The Start screen has a **Write for work** tile

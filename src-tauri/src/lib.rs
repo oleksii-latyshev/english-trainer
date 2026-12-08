@@ -104,9 +104,10 @@ fn install_check_ins(
     learning: learning::LearningService,
 ) -> Result<(), Box<dyn std::error::Error>> {
     #[cfg(target_os = "macos")]
-    let (surroundings, nudger): (
+    let (surroundings, nudger, widget): (
         std::sync::Arc<dyn check_in::ports::SurroundingsProbe>,
         std::sync::Arc<dyn check_in::ports::Nudger>,
+        std::sync::Arc<dyn check_in::ports::WidgetShelf>,
     ) = {
         let handle = app.handle().clone();
         (
@@ -114,10 +115,12 @@ fn install_check_ins(
             std::sync::Arc::new(check_in::infra::NotificationNudger::new(move |waiting| {
                 check_in::infra::panel::mark_nudge(&handle, waiting)
             })),
+            std::sync::Arc::new(check_in::infra::WidgetFile::new(app_data.join("widget"))),
         )
     };
     #[cfg(not(target_os = "macos"))]
-    let (surroundings, nudger) = (
+    let (surroundings, nudger, widget) = (
+        std::sync::Arc::new(check_in::infra::NoNudges),
         std::sync::Arc::new(check_in::infra::NoNudges),
         std::sync::Arc::new(check_in::infra::NoNudges),
     );
@@ -130,6 +133,7 @@ fn install_check_ins(
         nudger,
         memory: std::sync::Arc::new(check_in::infra::LearningMemory::new(learning)),
         focus: std::sync::Arc::new(check_in::infra::SessionFocus::new(sessions.clone())),
+        widget,
     });
     #[cfg(target_os = "macos")]
     {
@@ -501,6 +505,12 @@ pub fn run() {
             } = event
             {
                 check_in::infra::panel::reopen_main_window(app);
+            }
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Opened { urls } = &event {
+                for url in urls {
+                    check_in::infra::panel::open_link(app, url);
+                }
             }
             if let tauri::RunEvent::Exit = event {
                 if let Some(sessions) = app.try_state::<conversation::SessionStore>() {
