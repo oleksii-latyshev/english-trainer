@@ -4,6 +4,7 @@ import { CheckInPanelPage } from '../pages/check-in-panel-page';
 import { ConversationsPage } from '../pages/conversations-page';
 import { FirstRunPage } from '../pages/first-run-page';
 import { GrowthPage } from '../pages/growth-page';
+import { LessonPage } from '../pages/lesson-page';
 import { LockInPage } from '../pages/lock-in-page';
 import { MemoryPage } from '../pages/memory-page';
 import { MistakeRunPage } from '../pages/mistake-run-page';
@@ -34,6 +35,7 @@ type Fixtures = {
   memory: MemoryPage;
   mistakes: MistakesPage;
   mistakeRun: MistakeRunPage;
+  lesson: LessonPage;
   lockIn: LockInPage;
   retell: RetellPage;
   writeForWork: WriteForWorkPage;
@@ -87,6 +89,9 @@ export const test = base.extend<Fixtures>({
   },
   mistakeRun: async ({ page }, use) => {
     await use(new MistakeRunPage(page));
+  },
+  lesson: async ({ page }, use) => {
+    await use(new LessonPage(page));
   },
   lockIn: async ({ page }, use) => {
     await use(new LockInPage(page));

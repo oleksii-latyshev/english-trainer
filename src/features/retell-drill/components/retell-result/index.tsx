@@ -9,6 +9,7 @@ import type { RetellOutcomeView } from '../../types';
 
 type Props = {
   outcome: RetellOutcomeView;
+  isLesson: boolean;
   onOpenDebrief: (sessionId: number) => void;
   onLeave: () => void;
 };
@@ -25,7 +26,11 @@ function Metric({ metric }: { metric: MetricView }) {
   );
 }
 
-export function RetellResult({ outcome, onOpenDebrief, onLeave }: Props) {
+function headingOf(outcome: RetellOutcomeView): string {
+  return outcome.result.metrics[0]?.values.length === 1 ? 'Told it again' : 'Three tellings done';
+}
+
+export function RetellResult({ outcome, isLesson, onOpenDebrief, onLeave }: Props) {
   const registry = useContext(RegistryContext);
   const [reviewing, review] = useAtom(reviewLastRoundAtom);
   return (
@@ -33,30 +38,32 @@ export function RetellResult({ outcome, onOpenDebrief, onLeave }: Props) {
       aria-label="Retelling result"
       className="flex flex-col items-center gap-5 px-8 py-8 text-center"
     >
-      <h2 className="m-0 text-2xl font-bold">Three tellings done</h2>
+      <h2 className="m-0 text-2xl font-bold">{headingOf(outcome)}</h2>
       <ul className="max-narrow:grid-cols-1 m-0 grid w-full max-w-3xl list-none grid-cols-2 gap-3 p-0">
         {outcome.result.metrics.map((metric) => (
           <Metric key={metric.kind} metric={metric} />
         ))}
       </ul>
       <div className="flex flex-wrap items-center justify-center gap-2">
-        <Button
-          onClick={() =>
-            review({
-              sessionId: outcome.session_id,
-              onStarted: () => {
-                leaveDrill(registry);
-                onOpenDebrief(outcome.session_id);
-              },
-            })
-          }
-          pending={AsyncResult.isWaiting(reviewing)}
-          tone="secondary"
-        >
-          Review round 3
-        </Button>
+        {!isLesson && (
+          <Button
+            onClick={() =>
+              review({
+                sessionId: outcome.session_id,
+                onStarted: () => {
+                  leaveDrill(registry);
+                  onOpenDebrief(outcome.session_id);
+                },
+              })
+            }
+            pending={AsyncResult.isWaiting(reviewing)}
+            tone="secondary"
+          >
+            Review round 3
+          </Button>
+        )}
         <Button onClick={onLeave} tone="primary">
-          Done
+          {isLesson ? 'Next' : 'Done'}
         </Button>
       </div>
     </GlassPanel>

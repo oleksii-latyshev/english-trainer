@@ -1,27 +1,53 @@
 import { useAtomMount, useAtomValue } from '@effect/atom-react';
+import { useEffect, useRef } from 'react';
 import { Button } from '@/shared/ui/button';
 import { Notice } from '@/shared/ui/notice';
+import { lastPace } from '../../helpers/last-pace';
 import { phaseAtom } from '../../model/atoms';
 import { drillGuardAtom } from '../../model/drill';
+import type { RetellFinished, RetellLesson } from '../../types';
 import { RetellResult } from '../retell-result';
 import { RetellRun } from '../retell-run';
 import { RetellStart } from '../retell-start';
 
 type Props = {
   micBlockedReason: string | null;
+  lesson?: RetellLesson;
+  onFinished?: (finished: RetellFinished) => void;
   onOpenDebrief: (sessionId: number) => void;
   onLeave: () => void;
 };
 
-export function RetellDrill({ micBlockedReason, onOpenDebrief, onLeave }: Props) {
+export function RetellDrill({
+  micBlockedReason,
+  lesson,
+  onFinished,
+  onOpenDebrief,
+  onLeave,
+}: Props) {
   useAtomMount(drillGuardAtom);
   const phase = useAtomValue(phaseAtom);
+  const reportFinished = useRef(onFinished);
+  reportFinished.current = onFinished;
+  useEffect(() => {
+    if (phase.tag === 'done') {
+      reportFinished.current?.({
+        sessionId: phase.outcome.session_id,
+        wordsPerMinute: lastPace(phase.outcome),
+      });
+    }
+  }, [phase]);
   switch (phase.tag) {
     case 'idle':
-      return <RetellStart blockedReason={micBlockedReason} />;
+      return <RetellStart blockedReason={micBlockedReason} lesson={lesson} />;
     case 'done':
       return (
-        <RetellResult onLeave={onLeave} onOpenDebrief={onOpenDebrief} outcome={phase.outcome} />
+        <RetellResult
+          isLesson={lesson !== undefined}
+          onLeave={onLeave}
+          onOpenDebrief={onOpenDebrief}
+          outcome={phase.outcome}
+        />
       );
     case 'failed':
       return (

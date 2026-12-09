@@ -10,9 +10,15 @@ import {
 import { ipcFailureMessage, type RetellRoundInput } from '@/core/ipc';
 import { createPlayback } from '@/core/speech';
 import { NO_PAUSES, trackPause } from '../helpers/pause-tracker';
-import { announcement, ROUNDS, type RoundNumber, roundLimitMs } from '../helpers/round-plan';
+import {
+  announcement,
+  type RoundNumber,
+  type RoundPlan,
+  roundLimitMs,
+  rounds as roundsOf,
+} from '../helpers/round-plan';
 import { RetellService } from '../services/retell-service';
-import type { RetellFailure } from '../types';
+import type { DrillRun, RetellFailure } from '../types';
 import { earlyStopAtom, IDLE_PHASE, phaseAtom } from './atoms';
 import { runtime } from './runtime';
 
@@ -68,9 +74,10 @@ function transcriptOf(state: CaptureState): Effect.Effect<string, DrillFailure> 
 
 const recordRound = Effect.fn('recordRetellRound')(function* (
   registry: AtomRegistry.AtomRegistry,
+  plan: RoundPlan,
   round: RoundNumber,
 ) {
-  const limitMs = roundLimitMs(round);
+  const limitMs = roundLimitMs(plan, round);
   registry.set(earlyStopAtom, false);
   startListening(registry, { mode: 'manual', discardPreRoll: true, untilStopped: true });
   const started = yield* waitForCapture(
@@ -82,7 +89,7 @@ const recordRound = Effect.fn('recordRetellRound')(function* (
   let elapsedMs = 0;
   let pauses = NO_PAUSES;
   while (elapsedMs < limitMs && !registry.get(earlyStopAtom)) {
-    registry.set(phaseAtom, { tag: 'recording', round, elapsedMs, limitMs });
+    registry.set(phaseAtom, { tag: 'recording', round, plan, elapsedMs, limitMs });
     yield* Effect.sleep(TICK);
     elapsedMs = Math.min(limitMs, performance.now() - startedAtMs);
     const state = registry.get(captureStateAtom);
@@ -91,7 +98,7 @@ const recordRound = Effect.fn('recordRetellRound')(function* (
     }
     pauses = trackPause(pauses, elapsedMs, state.level);
   }
-  registry.set(phaseAtom, { tag: 'transcribing', round });
+  registry.set(phaseAtom, { tag: 'transcribing', round, plan });
   stopListening(registry);
   const ended = yield* waitForCapture(
     registry,
@@ -109,14 +116,14 @@ const recordRound = Effect.fn('recordRetellRound')(function* (
 
 const drill = Effect.fn('retellDrill')(function* (
   registry: AtomRegistry.AtomRegistry,
-  prompt: string,
+  { prompt, plan }: DrillRun,
 ) {
   const service = yield* RetellService;
   const rounds: RetellRoundInput[] = [];
-  for (const round of ROUNDS) {
-    registry.set(phaseAtom, { tag: 'announcing', round });
-    yield* announce(registry, announcement(round, prompt));
-    rounds.push(yield* recordRound(registry, round));
+  for (const round of roundsOf(plan)) {
+    registry.set(phaseAtom, { tag: 'announcing', round, plan });
+    yield* announce(registry, announcement(plan, round, prompt));
+    rounds.push(yield* recordRound(registry, plan, round));
   }
   registry.set(phaseAtom, { tag: 'saving' });
   const outcome = yield* service.finish(prompt, rounds);
@@ -138,9 +145,9 @@ function resetDrill(registry: AtomRegistry.AtomRegistry) {
 
 export const runDrillAtom = Atom.keepAlive(
   runtime.fn(
-    Effect.fn('runRetelling')(function* (prompt: string, get: Atom.FnContext) {
+    Effect.fn('runRetelling')(function* (run: DrillRun, get: Atom.FnContext) {
       const { registry } = get;
-      yield* drill(registry, prompt).pipe(
+      yield* drill(registry, run).pipe(
         Effect.catch((failure) =>
           Effect.sync(() => {
             resetCapture(registry);

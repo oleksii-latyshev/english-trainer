@@ -9,7 +9,7 @@ pub enum RetellingError {
         #[source]
         source: Box<dyn std::error::Error + Send + Sync>,
     },
-    #[error("a retelling has exactly three rounds")]
+    #[error("a retelling has one or three rounds")]
     WrongRoundCount,
     #[error("the retelling was not found")]
     UnknownRetelling,
@@ -24,7 +24,7 @@ impl From<RetellingError> for IpcError {
             ),
             RetellingError::WrongRoundCount => Self::new(
                 IpcErrorCode::InvalidRequest,
-                "A retelling has three rounds. Start it again.",
+                "A retelling has one or three rounds. Start it again.",
             ),
             RetellingError::UnknownRetelling => Self::new(
                 IpcErrorCode::InvalidSession,

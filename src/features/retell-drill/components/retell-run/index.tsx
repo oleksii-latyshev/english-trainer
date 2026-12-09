@@ -25,7 +25,7 @@ export function RetellRun({ phase }: Props) {
       className="flex flex-col items-center gap-5 px-8 py-8 text-center"
     >
       {phase.tag !== 'saving' && (
-        <h2 className="m-0 text-xl font-bold">{roundLabel(phase.round)}</h2>
+        <h2 className="m-0 text-xl font-bold">{roundLabel(phase.plan, phase.round)}</h2>
       )}
       {phase.tag === 'recording' ? (
         <>

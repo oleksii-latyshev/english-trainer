@@ -20,6 +20,7 @@ export type TalkStartScreenProps = {
   readonly onStartRolePlay: (kind: RolePlayKind) => void;
   readonly onStartWarmup: (options: PracticeOptions) => void;
   readonly onContinue: () => void;
+  readonly onOpenLesson: () => void;
   readonly onOpenLockIn: (sessionId: number) => void;
   readonly onOpenRetell: () => void;
   readonly onOpenWriteForWork: () => void;

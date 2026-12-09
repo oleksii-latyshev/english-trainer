@@ -50,6 +50,17 @@ A microphone or transcription failure ends the drill with a message and a way ba
 the screen between rounds cancels the capture and the voice; the sidebar stays locked while
 recording.
 
+## Retell in the lesson of the day
+
+The lesson of the day (`lesson-of-the-day`) renders this drill with a lesson plan: the prompt is the
+topic of today's conversation and cannot be changed, and there is no own prompt. The round limits come
+from Rust: three rounds of 2:00, 1:30 and 1:00 when the learner's pace is under their target, otherwise
+one round of 2:00. Eva says "Tell it in 2 minutes.", "Again, in 1 minute 30." and "Last time, in 1 minute."
+A one-round result has pace, pauses and fillers but no "Same story" reading (nothing to compare), and
+the saved session reviews its only round. When the result card appears the drill reports the session id
+and the last round's pace to the lesson; the card's "Next" replaces "Done", and "Review round 3" is not
+offered because the lesson already has its own Debrief step.
+
 ## Review round 3
 
 ```mermaid

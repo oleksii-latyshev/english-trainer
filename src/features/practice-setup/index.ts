@@ -5,6 +5,7 @@ export { StartGreeting } from './components/start-greeting';
 export { TalkButton } from './components/talk-button';
 export { leavingClass } from './helpers/leaving-class';
 export { canStart, toPracticeOptions } from './helpers/practice-options';
+export { selectionSummary } from './helpers/selection-summary';
 export { practiceSelectionAtom } from './model/atoms';
 export type {
   PracticeOptions,

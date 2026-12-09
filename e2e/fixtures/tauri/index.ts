@@ -8,6 +8,7 @@ import { EvaGrowthBackend } from './eva-growth';
 import type { IpcCall } from './harness';
 import { HistoryBackend } from './history';
 import { InterviewBackend } from './interview';
+import { LessonBackend } from './lesson';
 import { LiveReviewBackend } from './live-review';
 import { LockInBackend } from './lock-in';
 import { MemoryBackend } from './memory';
@@ -65,6 +66,7 @@ export class FakeBackend {
   readonly streaming: StreamingBackend;
   readonly rescue: RescueBackend;
   readonly retell: RetellBackend;
+  readonly lesson: LessonBackend;
   readonly workWriting: WorkWritingBackend;
   readonly interview: InterviewBackend;
   readonly rolePlay: RolePlayBackend;
@@ -104,6 +106,7 @@ export class FakeBackend {
     this.streaming = new StreamingBackend(page);
     this.rescue = new RescueBackend(page);
     this.retell = new RetellBackend(page);
+    this.lesson = new LessonBackend(page);
     this.workWriting = new WorkWritingBackend(page);
     this.interview = new InterviewBackend(page);
     this.rolePlay = new RolePlayBackend(page);
@@ -155,6 +158,7 @@ export class FakeBackend {
     await this.streaming.install();
     await this.rescue.install();
     await this.retell.install();
+    await this.lesson.install();
     await this.workWriting.install();
     await this.interview.install();
     await this.rolePlay.install();

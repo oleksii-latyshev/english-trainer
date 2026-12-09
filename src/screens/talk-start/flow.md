@@ -13,6 +13,8 @@ TalkStartScreen
                         TalkButton        round accent mic button, label "Talk to Eva"
                         SelectionLine     "Speak · Work & technology · 10 min" and Change / Done
                         ChangePanel       How, Topic, Length chips and Random topic, when open
+  LessonCard            "Lesson of the day" under the Talk block: Start lesson, Continue lesson (step N of 6,
+                        Next: step) or Today's lesson is done with See result; hidden while a conversation is open
   quiet lines           WarmupLine        a switch, when a phrase is due and the mode is Speak
                         LockInPill        when the latest finished conversation has open mistakes
                         StartError        when starting failed
@@ -65,6 +67,7 @@ request and it is cut short when Talk opens. Under reduced motion it is a plain 
 | :--- | :--- |
 | Talk to Eva / Chat with Eva / Write to Eva | `startPractice` with the remembered selection, then `/conversation` |
 | Continue | `startOrResumePractice` in the open conversation |
+| Start lesson, Continue lesson, See result | `/lesson` (the lesson-of-the-day feature; Start lesson creates today's lesson first) |
 | The Lock it in pill | `/lock-in/$sessionId` of the latest finished conversation |
 | Open Retell 4/3/2 | `/retell` (the retell-drill feature) |
 | Open Write for work | `/write-for-work` (the work-writing feature) |

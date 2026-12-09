@@ -98,6 +98,7 @@ export {
   MemoryUsageEvidenceSchema,
   PhraseCardRecordSchema,
 } from './schemas/learning';
+export { DailyLessonViewSchema } from './schemas/lesson';
 export {
   DebriefSelfFixSchema,
   LockInAnsweredSchema,

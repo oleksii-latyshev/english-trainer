@@ -7,6 +7,7 @@ import {
 import { ConversationRoute, ConversationsRoute } from '@/app/routes/conversations';
 import { FirstRunRoute } from '@/app/routes/first-run';
 import { GrowthRoute } from '@/app/routes/growth';
+import { LessonRoute } from '@/app/routes/lesson';
 import { LockInRoute } from '@/app/routes/lock-in';
 import { MemoryRoute } from '@/app/routes/memory';
 import { MemoryReviewRoute } from '@/app/routes/memory/review';
@@ -26,6 +27,7 @@ import { WrapUpRoute } from '@/app/routes/wrap-up';
 import { WriteForWorkRoute } from '@/app/routes/write-for-work';
 import { FIRST_RUN_PATH } from '@/core/first-run';
 import { GROWTH_PATH } from '@/screens/growth';
+import { LESSON_PATH } from '@/screens/lesson';
 import { PROGRESS_PATH } from '@/screens/progress';
 import { REHEARSE_PATH } from '@/screens/rehearse';
 import { RETELL_PATH } from '@/screens/retell';
@@ -132,6 +134,12 @@ const retellRoute = createRoute({
   component: RetellRoute,
 });
 
+const lessonRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: LESSON_PATH,
+  component: LessonRoute,
+});
+
 const writeForWorkRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: WRITE_FOR_WORK_PATH,
@@ -179,6 +187,7 @@ const routeTree = rootRoute.addChildren([
   growthRoute,
   progressRoute,
   retellRoute,
+  lessonRoute,
   writeForWorkRoute,
   firstRunRoute,
   summaryRoute,

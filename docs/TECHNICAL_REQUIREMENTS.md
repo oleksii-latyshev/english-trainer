@@ -569,6 +569,7 @@ SQLite at `<app data>/english-trainer.sqlite3`. Tables:
 | Sessions | `sessions`, `turns`, `turn_input_sources`, `answer_help_uses`, `turn_feedback`, `attempt_comparisons`, `session_cue_exposures`, `session_phrase_recalls`, `mistake_practice_questions`, `coaching_failures`, `turn_steering` |
 | Mistakes | `mistake_lessons`, `rule_cards`, `mistake_attempts`, `mistake_runs`, `rule_relapses`, `lock_ins`, `lock_in_attempts`, `debrief_self_fixes` (§9.4) |
 | Phrase drill | `phrase_drills`, `phrase_drill_attempts` (migration 34, §9.4) |
+| Lesson of the day | `lessons` (migration 39): one row a day with the status of each step, the conversation session and the retell pace |
 | Memory | `mistakes`, `mistake_occurrences`, `phrase_cards`, `review_events`, `memory_review_runs`, `memory_review_items` (with `is_cued`), `review_material_preparations` |
 | Usage evidence | `turn_usage_assessments`, `learning_usage_events`, `learning_usage_counter_baselines` |
 | Settings | `ai_settings`; `speech_settings` (`model_file`, empty until chosen; `keep_raw_audio`, default off; `live_transcript`, default on); `glossary_terms` (ordered, seeded once with 27 words); `personal_profile`; `translation_settings`; `translation_cache` (`text`, `native_language`, `translation`, `created_at_ms`) |
@@ -786,6 +787,12 @@ result of that answer and the next card, or the summary after the last one;
 `show_lock_in_answer(lock_in_id)` is Show me: valid only while the next card is the Fix it round, it
 records a failed attempt with `input` `shown` and returns the same shape as `answer_lock_in`.
 The offer and the view carry `has_fix_round` and the round may be 0.
+
+**Lesson of the day** (PRODUCT_SPEC §9.6a) is the `lesson` context (`domain`, `ports`, `service`, `infra`, `commands`).
+Rust owns the order and the statuses; the frontend sends what the learner finished. Commands: `get_lesson` returns
+today's lesson or `null`; `start_lesson` creates it or returns it; `complete_lesson_step(step, session_id?,
+words_per_minute?)` completes the current step (Talk needs the session, Retell the pace); `skip_lesson_step(step)`
+skips it, and skipping Talk makes Debrief and Lock it in not needed. `finish_retelling` accepts one or three rounds.
 
 - *Selection:* mistakes with an occurrence in the conversation, not archived and not fixed, at most
   five, ordered by a rule with more than one mistake in the conversation, then a rule with a
