@@ -1,0 +1,244 @@
+import { onTargetPace, slowPace } from '../data/lesson';
+import { lockInItems } from '../data/lock-in';
+import { retellTranscripts } from '../data/retell';
+import { writtenAnswer } from '../data/sessions';
+import { wrapupSummary } from '../data/wrapup';
+import { expect, test } from '../fixtures';
+import type { FakeBackend } from '../fixtures/tauri';
+import type { App } from '../pages/app';
+import type { RetellPage } from '../pages/retell-page';
+import type { TalkPage } from '../pages/talk-page';
+
+const CHAIN_TIMEOUT_MS = 90_000;
+const SHORT_ROUND_MS = [120_000, 90_000, 60_000];
+const SHORT_COUNTDOWN = ['2:00', '1:30', '1:00'];
+const SPEECH_DETECTION_BUFFER_MS = 600;
+
+function prepareConversation(tauri: FakeBackend, pendingCoaching = 0) {
+  tauri.coaching.available();
+  tauri.speech.grantMicrophone();
+  tauri.wrapup.finishingWith(wrapupSummary(pendingCoaching));
+}
+
+async function talkOnce(talk: TalkPage) {
+  await expect(talk.openingQuestion).toBeVisible();
+  await talk.composer.typeInsteadAndSend(writtenAnswer);
+  await expect(talk.reply).toBeVisible();
+  await talk.finish();
+}
+
+async function tellRounds(app: App, retell: RetellPage) {
+  for (const [index, limitMs] of SHORT_ROUND_MS.entries()) {
+    await expect(retell.roundHeading(index + 1)).toBeVisible();
+    await expect(retell.timer).toHaveText(SHORT_COUNTDOWN[index]);
+    await retell.page.waitForTimeout(SPEECH_DETECTION_BUFFER_MS);
+    await app.advanceClock(limitMs);
+  }
+}
+
+test('one button runs warm-up, talk, Debrief, Lock it in, a short retell and the result', async ({
+  app,
+  start,
+  talk,
+  lesson,
+  lockIn,
+  retell,
+  wrapup,
+  tauri,
+}) => {
+  test.setTimeout(CHAIN_TIMEOUT_MS);
+  prepareConversation(tauri);
+  tauri.review.withDuePhrase();
+  tauri.lesson.withDueReview().pacing(slowPace);
+  tauri.lockIn.offering();
+  tauri.retell.withTranscripts([
+    ...lockInItems.map((item) => item.corrected),
+    ...retellTranscripts,
+  ]);
+  await app.useFakeClock();
+  await app.open();
+  await expect(lesson.card).toContainText('Lesson of the day · about 15 min');
+  await lesson.startLesson.click();
+
+  await expect(lesson.step('Warm-up')).toHaveAttribute('aria-current', 'step');
+  await start.skipWarmupButton.click();
+
+  await expect(lesson.step('Talk')).toHaveAttribute('aria-current', 'step');
+  await expect(lesson.step('Warm-up')).toContainText('done');
+  await lesson.talkToEva.click();
+  await talkOnce(talk);
+
+  await expect(wrapup.reopenedHeading).toBeVisible();
+  await expect(lesson.step('Debrief')).toHaveAttribute('aria-current', 'step');
+  const completed = (await tauri.calls('complete_lesson_step')).map((call) => call.args.step);
+  expect(completed).toEqual(['warmup', 'talk']);
+  await lesson.nextStep.click();
+
+  await expect(lockIn.heading).toBeVisible();
+  for (const round of [1, 2, 3, 4]) await lockIn.playRound(round);
+  await expect(lockIn.summary).toBeVisible();
+  await lockIn.done.click();
+
+  await expect(lesson.step('Retell')).toHaveAttribute('aria-current', 'step');
+  await expect(lesson.retellHeading).toBeVisible();
+  await expect(lesson.retellPrompt).toContainText('What is one tool that makes your work easier?');
+  await expect(lesson.retellPrompt).toContainText('From today’s conversation');
+  await expect(lesson.retellPrompt).toContainText(
+    '2:00, then 1:30, then 1:00. Your pace is 87 words a minute, target 120.',
+  );
+  await expect(lesson.retellPrompt.getByRole('button', { name: 'Another prompt' })).toHaveCount(0);
+  await lesson.beginRound.click();
+  await tellRounds(app, retell);
+
+  await expect(lesson.retellResult).toBeVisible();
+  await lesson.retellNext.click();
+
+  await expect(lesson.result).toContainText('Lesson done');
+  await expect(lesson.result).toContainText('5 of 5 steps today.');
+  await expect(lesson.row('Retell')).toContainText('121 words a minute · target 120');
+  await expect(lesson.row('Lock it in')).toContainText('Done');
+  await expect(lesson.openDebrief).toBeVisible();
+  const [retelling] = await tauri.calls('finish_retelling');
+  expect((retelling.args.rounds as unknown[]).length).toBe(3);
+
+  await lesson.resultDone.click();
+  await expect(start.heading).toBeVisible();
+  await expect(lesson.card).toContainText('Today’s lesson is done');
+  await expect(lesson.seeResult).toBeVisible();
+});
+
+test('skipping moves on, and skipping Talk leaves nothing to debrief or lock in', async ({
+  app,
+  lesson,
+  tauri,
+}) => {
+  tauri.review.withDuePhrase();
+  tauri.lesson.withDueReview().pacing(onTargetPace);
+  await app.open();
+  await lesson.startLesson.click();
+
+  await lesson.skipStep.click();
+  await expect(lesson.step('Talk')).toHaveAttribute('aria-current', 'step');
+  await expect(lesson.step('Warm-up')).toContainText('skipped');
+
+  await lesson.skipStep.click();
+  await expect(lesson.step('Retell')).toHaveAttribute('aria-current', 'step');
+  await expect(lesson.step('Debrief')).toContainText('skipped');
+  await expect(lesson.step('Lock it in')).toContainText('skipped');
+  await expect(lesson.retellPrompt).toContainText('One round of 2:00.');
+  await expect(lesson.retellPrompt).toContainText('A fresh prompt');
+
+  await lesson.skipStep.click();
+  await expect(lesson.result).toContainText('Lesson done');
+  await expect(lesson.result).toContainText('0 of 3 steps today.');
+  await expect(lesson.row('Warm-up')).toContainText('Skipped');
+  await expect(lesson.row('Talk')).toContainText('Skipped');
+  await expect(lesson.row('Debrief')).toContainText('No conversation today');
+  await expect(lesson.row('Lock it in')).toContainText('No conversation today');
+  await expect(lesson.row('Retell')).toContainText('Skipped');
+});
+
+test('a lesson without a due phrase starts at Talk and says why', async ({ app, lesson }) => {
+  await app.open();
+  await lesson.startLesson.click();
+
+  await expect(lesson.step('Talk')).toHaveAttribute('aria-current', 'step');
+  await expect(lesson.step('Warm-up')).toContainText('skipped');
+  await expect(lesson.talkStep).toContainText('No phrase is due, so there is no warm-up today.');
+  await lesson.skipStep.click();
+  await lesson.skipStep.click();
+  await expect(lesson.row('Warm-up')).toContainText('Nothing due');
+});
+
+test('Finish later leaves the lesson and Continue returns to the same step', async ({
+  app,
+  start,
+  lesson,
+}) => {
+  await app.open();
+  await lesson.startLesson.click();
+  await expect(lesson.talkStep).toBeVisible();
+
+  await lesson.finishLater.click();
+  await expect(start.heading).toBeVisible();
+  await expect(lesson.card).toContainText('Lesson of the day · step 2 of 6');
+  await expect(lesson.card).toContainText('Next: Talk');
+  await lesson.continueLesson.click();
+  await expect(lesson.talkStep).toBeVisible();
+
+  await lesson.skipStep.click();
+  await expect(lesson.retellHeading).toBeVisible();
+  await lesson.finishLater.click();
+  await expect(lesson.card).toContainText('Lesson of the day · step 5 of 6');
+  await expect(lesson.card).toContainText('Next: Retell');
+  await lesson.continueLesson.click();
+  await expect(lesson.retellHeading).toBeVisible();
+  await expect(lesson.step('Retell')).toHaveAttribute('aria-current', 'step');
+});
+
+test('a pace on target asks for one round of two minutes', async ({
+  app,
+  lesson,
+  retell,
+  tauri,
+}) => {
+  tauri.speech.grantMicrophone();
+  tauri.retell.withTranscripts(retellTranscripts);
+  tauri.lesson.pacing(onTargetPace);
+  await app.useFakeClock();
+  await app.open();
+  await lesson.startLesson.click();
+  await lesson.skipStep.click();
+  await lesson.beginRound.click();
+
+  await expect(retell.timer).toHaveText('2:00');
+  await retell.page.waitForTimeout(SPEECH_DETECTION_BUFFER_MS);
+  await app.advanceClock(SHORT_ROUND_MS[0]);
+
+  await expect(lesson.retellResult).toBeVisible();
+  const [retelling] = await tauri.calls('finish_retelling');
+  expect((retelling.args.rounds as unknown[]).length).toBe(1);
+  expect(await tauri.calls('complete_lesson_step')).toContainEqual(
+    expect.objectContaining({ args: { step: 'retell', sessionId: 41, wordsPerMinute: 121 } }),
+  );
+});
+
+test('Lock it in waits while Eva still reviews the answers', async ({
+  app,
+  talk,
+  lesson,
+  lockIn,
+  tauri,
+}) => {
+  prepareConversation(tauri, 1);
+  await app.open();
+  await lesson.startLesson.click();
+  await lesson.talkToEva.click();
+  await talkOnce(talk);
+  await lesson.nextStep.click();
+
+  await expect(lesson.step('Lock it in')).toHaveAttribute('aria-current', 'step');
+  await expect(lesson.lockInWaiting).toBeVisible();
+  await expect(lesson.lockInEmpty).toHaveCount(0);
+  await expect(lockIn.heading).toHaveCount(0);
+});
+
+test('Lock it in says so when the Debrief leaves nothing to lock in', async ({
+  app,
+  talk,
+  lesson,
+  lockIn,
+  tauri,
+}) => {
+  prepareConversation(tauri);
+  await app.open();
+  await lesson.startLesson.click();
+  await lesson.talkToEva.click();
+  await talkOnce(talk);
+  await lesson.nextStep.click();
+
+  await expect(lesson.lockInEmpty).toBeVisible();
+  await expect(lockIn.heading).toHaveCount(0);
+  await lesson.page.getByRole('button', { name: 'Next', exact: true }).click();
+  await expect(lesson.step('Retell')).toHaveAttribute('aria-current', 'step');
+});

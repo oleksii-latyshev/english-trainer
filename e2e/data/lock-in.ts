@@ -73,3 +73,5 @@ export const lockInItems: LockInItemSeed[] = [
     gaps: [{ start: 2, end: 3 }],
   },
 ];
+
+export const lockInGapWords: Record<number, string> = { 11: 'goes', 12: 'does', 13: 'at' };

@@ -1,5 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
+import { lockInGapWords, lockInItems } from '../data/lock-in';
+
 const CAPTURE_BUFFER_MS = 350;
 
 export class LockInPage {
@@ -72,5 +74,16 @@ export class LockInPage {
     await expect(this.stopRecording).toBeEnabled();
     await this.page.waitForTimeout(CAPTURE_BUFFER_MS);
     await this.stopRecording.click();
+  }
+
+  async playRound(round: number): Promise<void> {
+    for (const item of lockInItems) {
+      if (round === 1) await this.choose(item.corrected);
+      if (round === 2) await this.fillGap(lockInGapWords[item.mistake_id]);
+      if (round === 3) await this.write(item.corrected);
+      if (round === 4) await this.sayIt();
+      await expect(this.right).toBeVisible();
+      await this.next.click();
+    }
   }
 }
