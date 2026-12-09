@@ -22,6 +22,7 @@ import { ProgressBackend } from './progress';
 import { RescueBackend } from './rescue';
 import { RetellBackend } from './retell';
 import { ReviewBackend } from './review-backend';
+import { RolePlayBackend } from './role-play';
 import { SayBetterBackend } from './say-better';
 import { SessionBackend } from './session';
 import { SpeakingActivityBackend } from './speaking-activity';
@@ -61,6 +62,7 @@ export class FakeBackend {
   readonly rescue: RescueBackend;
   readonly retell: RetellBackend;
   readonly interview: InterviewBackend;
+  readonly rolePlay: RolePlayBackend;
   readonly naturalVoice: NaturalVoiceBackend;
   readonly voiceModel: VoiceModelBackend;
   readonly platform: PlatformBackend;
@@ -97,6 +99,7 @@ export class FakeBackend {
     this.rescue = new RescueBackend(page);
     this.retell = new RetellBackend(page);
     this.interview = new InterviewBackend(page);
+    this.rolePlay = new RolePlayBackend(page);
     this.naturalVoice = new NaturalVoiceBackend(page);
     this.voiceModel = new VoiceModelBackend(page);
     this.platform = new PlatformBackend(page);
@@ -144,6 +147,7 @@ export class FakeBackend {
     await this.rescue.install();
     await this.retell.install();
     await this.interview.install();
+    await this.rolePlay.install();
     await this.naturalVoice.install();
     await this.voiceModel.install();
     await this.speech.install();

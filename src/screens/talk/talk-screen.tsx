@@ -23,6 +23,7 @@ import {
 import { Dialogue } from '@/features/talk-dialogue';
 import {
   NoSession,
+  RolePlayBrief,
   SessionHeader,
   useSessionClock,
   useSessionState,
@@ -70,6 +71,11 @@ function Workspace({ session, isFinishing, guards, isEntering, ...props }: Works
           <FlowMenu />
         </SessionHeader>
       </div>
+      {session.rolePlay && (
+        <div className={entranceClass(isEntering, 'session')}>
+          <RolePlayBrief brief={session.rolePlay} />
+        </div>
+      )}
       {isReplay && (
         <OriginalQuestion
           isComplete={isReplayComplete}

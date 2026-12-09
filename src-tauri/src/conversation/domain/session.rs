@@ -1,5 +1,6 @@
 use super::interview::{InterviewPlan, InterviewPosition};
 use super::rehearsal::replay_questions;
+use super::role_play::{RolePlayBrief, RolePlayDebrief};
 use super::{DebriefWin, DebriefWord, PracticeMode, PracticePhase, RecurringMistake, TurnCoaching};
 use crate::learning::focus_rule::FocusRule;
 use crate::learning::habits::Habit;
@@ -31,6 +32,7 @@ pub struct PracticeSession {
     pub spoken_turn_count: usize,
     pub is_mistake_practice: bool,
     pub interview: Option<InterviewProgress>,
+    pub role_play: Option<RolePlayBrief>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -67,6 +69,7 @@ pub struct PracticeDialogue {
     pub debrief_wins: Vec<DebriefWin>,
     pub habits: Vec<Habit>,
     pub focus_rule: Option<FocusRule>,
+    pub role_play: Option<RolePlayDebrief>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, ts_rs::TS)]

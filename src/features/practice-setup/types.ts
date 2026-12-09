@@ -15,6 +15,13 @@ export type InterviewFocus =
   | 'job_interview_behavioural'
   | 'job_interview_technical';
 
+type RolePlayTopic =
+  | 'role_play_standup'
+  | 'role_play_architecture'
+  | 'role_play_estimate'
+  | 'role_play_incident'
+  | 'role_play_small_talk';
+
 export type PracticeSelection = {
   readonly mode: PracticeMode;
   readonly topic: TopicChoiceId;
@@ -24,7 +31,11 @@ export type PracticeSelection = {
 };
 
 export type PracticeOptions = {
-  readonly topic_id: Exclude<TopicChoiceId, 'job_interview'> | InterviewFocus | 'random';
+  readonly topic_id:
+    | Exclude<TopicChoiceId, 'job_interview'>
+    | InterviewFocus
+    | RolePlayTopic
+    | 'random';
   readonly topic_custom: string | null;
   readonly duration_goal_seconds: DurationGoalSeconds;
   readonly practice_mode: PracticeMode;

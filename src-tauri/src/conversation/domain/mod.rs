@@ -4,6 +4,7 @@ mod debrief;
 pub(crate) mod interview;
 pub(crate) mod rehearsal;
 mod retry_check;
+pub(crate) mod role_play;
 pub(crate) mod rules;
 mod scaffold;
 mod session;

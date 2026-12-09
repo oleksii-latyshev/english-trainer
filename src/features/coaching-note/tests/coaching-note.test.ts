@@ -83,6 +83,7 @@ function layerOf(backend: Backend) {
               debrief_wins: [],
               habits: [],
               focus_rule: null,
+              role_play: null,
             });
           case 'retry_practice_turn':
             if (backend.compareFails) {

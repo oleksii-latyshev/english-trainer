@@ -8,6 +8,7 @@ fn answer(sequence: usize, transcript: &str) -> CoachingAnswer {
         transcript: transcript.into(),
         habits: Vec::new(),
         is_star_checked: false,
+        goal_points: Vec::new(),
     }
 }
 
@@ -397,4 +398,37 @@ fn the_prompt_marks_which_answers_get_the_star_check() {
     let prompt = make_prompt(&[checked, answer(2, "Hello")]);
     assert!(prompt.contains(r#""star":true"#));
     assert!(prompt.contains(r#""star":false"#));
+}
+
+#[test]
+fn goal_points_are_asked_only_for_role_play_answers_and_unknown_ids_are_dropped() {
+    let points = vec![
+        crate::providers::GoalPointPrompt {
+            id: "concern".into(),
+            label: "Said Friday is not realistic".into(),
+        },
+        crate::providers::GoalPointPrompt {
+            id: "reason".into(),
+            label: "Gave a reason".into(),
+        },
+    ];
+    let mut role_play = answer(1, "Friday is hard");
+    role_play.goal_points = points;
+    let prompt = make_prompt(&[role_play.clone(), answer(2, "Hello")]);
+    assert_eq!(prompt.matches(r#""goal_points""#).count(), 1);
+    assert!(prompt.contains(r#""id":"concern""#));
+    assert!(SCHEMA.contains(r#""goal":{"#));
+
+    let dir = TestDirectory::new();
+    let cli = recording_cli(
+        &dir,
+        &reply(
+            r#"{"answers":[
+            {"n":1,"mistakes":[],"rewrite":"Friday is hard.","goal":{"met":["reason","made_up","reason"]}},
+            {"n":2,"mistakes":[],"rewrite":"Hello.","goal":{"met":["concern"]}}]}"#,
+        ),
+    );
+    let coached = coach_answers_with(&cli, &[role_play, answer(2, "Hello")]).unwrap();
+    assert_eq!(coached[0].feedback.goal.clone().unwrap().met, ["reason"]);
+    assert!(coached[1].feedback.goal.is_none());
 }

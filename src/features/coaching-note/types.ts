@@ -21,6 +21,10 @@ export type FocusRule = NonNullable<ReviewedConversation['focus_rule']>;
 
 export type RuleKey = FocusRule['rule_key'];
 
+export type RolePlayDebrief = NonNullable<ReviewedConversation['role_play']>;
+
+export type GoalStatus = RolePlayDebrief['status'];
+
 export type Habit = ReviewedConversation['habits'][number];
 
 export type CrutchCard = typeof CrutchCardSchema.Type;

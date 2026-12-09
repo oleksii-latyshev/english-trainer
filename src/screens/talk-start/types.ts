@@ -1,6 +1,7 @@
 import type { InterviewKind } from '@/features/mock-interview';
 import type { PracticeOptions, StartStatus } from '@/features/practice-setup';
 import type { WarmupPhrase } from '@/features/review-warmup';
+import type { RolePlayKind } from '@/features/role-play';
 import type { OpenSession } from '@/features/session-resume';
 
 export type ReviewSummary = {
@@ -16,6 +17,7 @@ export type TalkStartScreenProps = {
   readonly review: ReviewSummary | undefined;
   readonly onStart: (options: PracticeOptions) => void;
   readonly onStartInterview: (kind: InterviewKind) => void;
+  readonly onStartRolePlay: (kind: RolePlayKind) => void;
   readonly onStartWarmup: (options: PracticeOptions) => void;
   readonly onContinue: () => void;
   readonly onOpenLockIn: (sessionId: number) => void;

@@ -93,6 +93,7 @@ Screen: [`screens/talk-start`](src/screens/talk-start/flow.md).
 | Warm-up line | F10 | One switch line to start with a spoken warm-up on the due phrases, or skip it | [review-warmup](src/features/review-warmup/flow.md) |
 | Retell 4/3/2 (Other practice tile) | — | One story told in 4, 3 and 2 minutes, with a local result card of pace, pauses, fillers and kept content | [retell-drill](src/features/retell-drill/flow.md) |
 | Mock interview (Other practice tile) | — | HR, behavioural or technical interview of six planned questions with at most one follow-up each, "Question N of 6", a closing line, and a STAR check on behavioural answers | [mock-interview](src/features/mock-interview/flow.md) |
+| Work role-plays (Other practice tile) | — | Five work situations (standup, architecture, estimate pushback, incident call, conference small talk) with Eva in character, a goal of three points, "Step N of 4", and a goal check with helpful phrases in the Debrief | [role-play](src/features/role-play/flow.md) |
 | Last conversation and Lock it in pill | F9 | One line naming the latest finished conversation with Open its Debrief and See all (a list of all of them; a row reopens its wrap-up and Debrief, [`screens/conversations`](src/screens/conversations/flow.md)), and a pill when its mistakes are not locked in yet | [conversation-history](src/features/conversation-history/flow.md) |
 | Continue | — | Resumes a conversation that is still open, also after a restart | [session-resume](src/features/session-resume/flow.md) |
 

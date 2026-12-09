@@ -1,4 +1,5 @@
 use super::SessionStore;
+use crate::conversation::domain::interview::InterviewKind;
 use crate::conversation::error::ConversationError;
 use crate::providers::{CoachedAnswer, CoachingAnswer, ProviderError, ProviderErrorCode};
 use serde::Serialize;
@@ -240,7 +241,12 @@ impl Shared {
 
     fn check(&self, session_id: u64, answers: Vec<crate::persistence::UncoachedAnswer>) {
         let habits = self.store.habit_words(session_id);
-        let is_star_checked = self.store.is_behavioural_interview(session_id);
+        let kind = self.store.interview_kind(session_id);
+        let is_star_checked = kind == Some(InterviewKind::Behavioural);
+        let goal_points = kind
+            .and_then(InterviewKind::role_play)
+            .map(|pack| pack.goal_prompt())
+            .unwrap_or_default();
         let request: Vec<CoachingAnswer> = answers
             .iter()
             .map(|answer| CoachingAnswer {
@@ -249,6 +255,7 @@ impl Shared {
                 transcript: answer.transcript.clone(),
                 habits: habits.clone(),
                 is_star_checked,
+                goal_points: goal_points.clone(),
             })
             .collect();
         match self.coach.coach(&request) {

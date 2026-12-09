@@ -1,5 +1,8 @@
+use super::role_play::{self, RolePlayBrief, RolePlayPack};
 use super::topics::{
     TOPIC_JOB_INTERVIEW_BEHAVIOURAL, TOPIC_JOB_INTERVIEW_HR, TOPIC_JOB_INTERVIEW_TECHNICAL,
+    TOPIC_ROLE_PLAY_ARCHITECTURE, TOPIC_ROLE_PLAY_ESTIMATE, TOPIC_ROLE_PLAY_INCIDENT,
+    TOPIC_ROLE_PLAY_SMALL_TALK, TOPIC_ROLE_PLAY_STANDUP,
 };
 use crate::personal_profile::PersonalProfile;
 use crate::providers::{InterviewDirective, InterviewMove};
@@ -12,6 +15,8 @@ const DAY_MS: i64 = 86_400_000;
 const DEFAULT_ROLE: &str = "software developer";
 const DEFAULT_STACK: &str = "your main stack";
 const MAX_FILLED_CHARS: usize = 60;
+const INTERVIEW_CLOSING_LINE: &str =
+    "Thank you, that was my last question. You did well, so let's look at how it went.";
 
 const HR_BANK: &[&str] = &[
     "Could you introduce yourself and tell me a bit about your background?",
@@ -55,6 +60,11 @@ pub enum InterviewKind {
     Hr,
     Behavioural,
     Technical,
+    Standup,
+    Architecture,
+    Estimate,
+    Incident,
+    SmallTalk,
 }
 
 impl InterviewKind {
@@ -63,7 +73,23 @@ impl InterviewKind {
             TOPIC_JOB_INTERVIEW_HR => Some(Self::Hr),
             TOPIC_JOB_INTERVIEW_BEHAVIOURAL => Some(Self::Behavioural),
             TOPIC_JOB_INTERVIEW_TECHNICAL => Some(Self::Technical),
+            TOPIC_ROLE_PLAY_STANDUP => Some(Self::Standup),
+            TOPIC_ROLE_PLAY_ARCHITECTURE => Some(Self::Architecture),
+            TOPIC_ROLE_PLAY_ESTIMATE => Some(Self::Estimate),
+            TOPIC_ROLE_PLAY_INCIDENT => Some(Self::Incident),
+            TOPIC_ROLE_PLAY_SMALL_TALK => Some(Self::SmallTalk),
             _ => None,
+        }
+    }
+
+    pub fn role_play(self) -> Option<&'static RolePlayPack> {
+        match self {
+            Self::Hr | Self::Behavioural | Self::Technical => None,
+            Self::Standup => Some(&role_play::STANDUP),
+            Self::Architecture => Some(&role_play::ARCHITECTURE),
+            Self::Estimate => Some(&role_play::ESTIMATE),
+            Self::Incident => Some(&role_play::INCIDENT),
+            Self::SmallTalk => Some(&role_play::SMALL_TALK),
         }
     }
 
@@ -72,6 +98,11 @@ impl InterviewKind {
             Self::Hr => HR_BANK,
             Self::Behavioural => BEHAVIOURAL_BANK,
             Self::Technical => TECHNICAL_BANK,
+            Self::Standup
+            | Self::Architecture
+            | Self::Estimate
+            | Self::Incident
+            | Self::SmallTalk => self.role_play().map_or(&[], |pack| pack.beats),
         }
     }
 }
@@ -80,6 +111,8 @@ impl InterviewKind {
 pub struct InterviewPlan {
     pub kind: InterviewKind,
     pub questions: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub situation: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -112,6 +145,17 @@ fn filled(template: &str, profile: &PersonalProfile) -> String {
 
 impl InterviewPlan {
     pub fn build(kind: InterviewKind, profile: &PersonalProfile, now_ms: i64) -> Self {
+        if let Some(pack) = kind.role_play() {
+            return Self {
+                kind,
+                questions: pack
+                    .beats
+                    .iter()
+                    .map(|beat| filled(beat, profile))
+                    .collect(),
+                situation: Some(filled(pack.situation, profile)),
+            };
+        }
         let bank = kind.bank();
         let rest = &bank[1..];
         let day = usize::try_from(now_ms.max(0) / DAY_MS).unwrap_or(0);
@@ -122,7 +166,27 @@ impl InterviewPlan {
             )
             .map(|template| filled(template, profile))
             .collect();
-        Self { kind, questions }
+        Self {
+            kind,
+            questions,
+            situation: None,
+        }
+    }
+
+    fn situation(&self) -> &str {
+        self.situation.as_deref().unwrap_or_default()
+    }
+
+    pub fn role_play_brief(&self) -> Option<RolePlayBrief> {
+        self.kind
+            .role_play()
+            .map(|pack| pack.brief(self.situation()))
+    }
+
+    pub fn closing_line(&self) -> &'static str {
+        self.kind
+            .role_play()
+            .map_or(INTERVIEW_CLOSING_LINE, |pack| pack.closing)
     }
 
     pub fn total(&self) -> usize {
@@ -190,6 +254,10 @@ impl InterviewPlan {
             question: self.questions.get(index)?.clone(),
             question_number: index + 1,
             question_total: self.total(),
+            scene: self
+                .kind
+                .role_play()
+                .map(|pack| pack.scene(self.situation())),
         })
     }
 }
@@ -335,6 +403,61 @@ mod tests {
         );
         assert_eq!(next.question, plan.questions[1]);
         assert!(plan.directive(start, InterviewStep::Close).is_none());
+    }
+
+    #[test]
+    fn a_role_play_plan_keeps_the_pack_lines_in_order_with_the_situation_filled() {
+        let profile = PersonalProfile {
+            stack: "Rust and React".into(),
+            ..PersonalProfile::default()
+        };
+        for day in [0, 7] {
+            let plan = InterviewPlan::build(InterviewKind::Architecture, &profile, day * DAY_MS);
+            assert_eq!(plan.questions, role_play::ARCHITECTURE.beats);
+            assert!(plan
+                .role_play_brief()
+                .unwrap()
+                .situation
+                .contains("Rust and React"));
+        }
+        let plan = InterviewPlan::build(InterviewKind::Standup, &PersonalProfile::default(), 0);
+        let brief = plan.role_play_brief().unwrap();
+        assert!(brief.situation.contains(DEFAULT_ROLE) && !brief.situation.contains('{'));
+        assert_eq!(plan.closing_line(), role_play::STANDUP.closing);
+        let scene = plan
+            .directive(InterviewPosition::default(), InterviewStep::NextQuestion)
+            .unwrap()
+            .scene
+            .unwrap();
+        assert_eq!(scene.situation, brief.situation);
+    }
+
+    #[test]
+    fn interviews_keep_their_closing_and_have_no_brief_or_scene() {
+        let plan = plan();
+        assert!(plan.role_play_brief().is_none());
+        assert!(plan.closing_line().contains("last question"));
+        assert!(plan
+            .directive(InterviewPosition::default(), InterviewStep::NextQuestion)
+            .unwrap()
+            .scene
+            .is_none());
+    }
+
+    #[test]
+    fn every_role_play_topic_maps_to_a_kind_with_a_pack() {
+        use crate::conversation::domain::topics::*;
+        for topic in [
+            TOPIC_ROLE_PLAY_STANDUP,
+            TOPIC_ROLE_PLAY_ARCHITECTURE,
+            TOPIC_ROLE_PLAY_ESTIMATE,
+            TOPIC_ROLE_PLAY_INCIDENT,
+            TOPIC_ROLE_PLAY_SMALL_TALK,
+        ] {
+            let kind = InterviewKind::from_topic_id(topic).unwrap();
+            assert!(kind.role_play().is_some());
+            assert!(topic_label(topic).starts_with("Role-play: "));
+        }
     }
 
     #[test]

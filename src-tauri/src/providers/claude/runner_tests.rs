@@ -144,6 +144,7 @@ fn coaching_validates_the_structured_answers_like_the_legacy_provider() {
         transcript: "He go home".into(),
         habits: Vec::new(),
         is_star_checked: false,
+        goal_points: Vec::new(),
     }];
 
     let coached = coach_answers_with(&cli, &answers).unwrap();
@@ -169,6 +170,7 @@ fn an_unreadable_coaching_payload_is_invalid_output() {
         transcript: "He go home".into(),
         habits: Vec::new(),
         is_star_checked: false,
+        goal_points: Vec::new(),
     }];
     let error = coach_answers_with(&cli, &answers).unwrap_err();
     assert_eq!(error.code, ProviderErrorCode::InvalidOutput);

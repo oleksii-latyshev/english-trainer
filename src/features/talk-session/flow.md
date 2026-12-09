@@ -12,7 +12,9 @@ The session clock lives in `core/practice-session` (`sessionClockAtom`); the Tal
 
 The header shows `mm:ss of mm:ss · mode` with a progress bar when the session has a suggested length,
 and only `mm:ss · mode` without a bar when it has none (No limit). Usual-mistake practice shows its
-question count instead.
+question count instead. A role-play shows its title with "Eva plays <role>" under it and
+"Step 2 of 4" (then "Role-play complete"). `RolePlayBrief` is the card above the dialogue with the
+situation, the goal and the goal points; it is read from the session and never changes during it.
 
 ## Header actions
 
