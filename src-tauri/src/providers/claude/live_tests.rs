@@ -12,6 +12,7 @@ fn live_coaching_batch() {
                 .into(),
             habits: Vec::new(),
             is_star_checked: false,
+        goal_points: Vec::new(),
         },
         CoachingAnswer {
             sequence: 2,
@@ -20,6 +21,7 @@ fn live_coaching_batch() {
                 .into(),
             habits: Vec::new(),
             is_star_checked: false,
+        goal_points: Vec::new(),
         },
         CoachingAnswer {
             sequence: 3,
@@ -28,6 +30,7 @@ fn live_coaching_batch() {
                 .into(),
             habits: Vec::new(),
             is_star_checked: false,
+        goal_points: Vec::new(),
         },
     ];
     let started = std::time::Instant::now();

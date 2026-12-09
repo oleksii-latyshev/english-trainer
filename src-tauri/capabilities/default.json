@@ -2,6 +2,6 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
   "description": "Capability for the main window",
-  "windows": ["main", "check-in"],
+  "windows": ["main", "check-in", "word-capture"],
   "permissions": ["core:default", "opener:default"]
 }

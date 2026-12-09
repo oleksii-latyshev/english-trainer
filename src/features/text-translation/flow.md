@@ -119,7 +119,8 @@ sequenceDiagram
 
 ## Rust side
 
-`translate_text` validates the text (the same rules as `normalizePhrase`), reads the native
+`explain_text` also returns an optional example sentence, which this panel does not show (the
+word capture panel does). `translate_text` validates the text (the same rules as `normalizePhrase`), reads the native
 language, records a cue exposure for the open session and sends one line to the warm translate
 helper. `explain_text` does the same without the cue exposure and uses the explain helper. Both
 helpers start lazily, are warmed at app start (`TranslationService::warm_up`), and are replaced after

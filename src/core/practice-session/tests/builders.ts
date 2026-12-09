@@ -21,6 +21,7 @@ export function aSessionDetails(overrides: Partial<SessionDetails> = {}): Sessio
     spokenTurnCount: 1,
     isMistakePractice: false,
     interview: null,
+    rolePlay: null,
     ...overrides,
   };
 }
@@ -45,6 +46,7 @@ export function aPracticeSession(overrides: Partial<PracticeSession> = {}): Prac
     spoken_turn_count: 0,
     is_mistake_practice: false,
     interview: null,
+    role_play: null,
     ...overrides,
   };
 }

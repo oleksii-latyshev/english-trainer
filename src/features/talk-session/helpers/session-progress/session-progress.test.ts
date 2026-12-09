@@ -22,6 +22,7 @@ const SESSION: SessionDetails = {
   spokenTurnCount: 0,
   isMistakePractice: false,
   interview: null,
+  rolePlay: null,
 };
 
 describe('usual-mistake practice progress', () => {
@@ -98,5 +99,29 @@ describe('session progress', () => {
       label: '01:02 · Speak',
       bar: null,
     });
+  });
+
+  it('counts steps in a role-play and ends with its completion', () => {
+    const brief = {
+      title: 'Daily standup',
+      eva_role: 'a teammate',
+      situation: 's',
+      goal: 'g',
+      points: [],
+    };
+    const running = {
+      ...SESSION,
+      rolePlay: brief,
+      interview: { questionNumber: 2, questionTotal: 4, isFinished: false },
+    };
+    expect(sessionProgress(running, 0)).toMatchObject({
+      label: 'Step 2 of 4',
+      bar: { value: 2, max: 4, percent: 50 },
+    });
+    const finished = {
+      ...running,
+      interview: { questionNumber: 4, questionTotal: 4, isFinished: true },
+    };
+    expect(sessionProgress(finished, 0).label).toBe('Role-play complete');
   });
 });

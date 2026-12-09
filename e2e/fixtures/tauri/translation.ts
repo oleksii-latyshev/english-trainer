@@ -96,7 +96,11 @@ export async function installTranslation(
           message: 'Apple could not explain this phrase. Retry for an English explanation.',
         };
       }
-      return { text, english_explanation: `A simple English explanation of ${text}.` };
+      return {
+        text,
+        english_explanation: `A simple English explanation of ${text}.`,
+        example: `Here is ${text} in a new sentence.`,
+      };
     }
     const handlers: Record<string, (args: Record<string, unknown>) => unknown> = {
       get_speech_settings: () => ({

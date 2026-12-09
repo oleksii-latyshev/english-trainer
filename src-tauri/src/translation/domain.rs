@@ -11,6 +11,7 @@ pub const MAX_PHRASE_CHARS: usize = 120;
 const MAX_CONTEXT_CHARS: usize = 500;
 const MAX_TRANSLATION_CHARS: usize = 600;
 const MAX_EXPLANATION_CHARS: usize = 500;
+const MAX_EXAMPLE_CHARS: usize = 300;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(deny_unknown_fields)]
@@ -42,6 +43,9 @@ pub struct TextTranslation {
 pub struct TextExplanation {
     pub text: String,
     pub english_explanation: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub example: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -217,11 +221,21 @@ pub fn validate_explanation(
     if is_valid {
         Ok(TextExplanation {
             text: request.text.clone(),
+            example: explanation
+                .example
+                .filter(|example| is_valid_example(example)),
             ..explanation
         })
     } else {
         Err(invalid_helper_result())
     }
+}
+
+fn is_valid_example(example: &str) -> bool {
+    !example.trim().is_empty()
+        && example.chars().count() <= MAX_EXAMPLE_CHARS
+        && !has_unsafe_control(example)
+        && is_english_text(example)
 }
 
 fn invalid_helper_result() -> TranslationError {
@@ -343,6 +357,7 @@ mod tests {
         let explanation = |text: &str| TextExplanation {
             text: "take it for granted".to_string(),
             english_explanation: text.to_string(),
+            example: None,
         };
         assert!(validate_explanation(
             explanation("To assume something will always be there."),
@@ -355,5 +370,27 @@ mod tests {
                 .code,
             TranslationErrorCode::InvalidOutput
         );
+    }
+
+    #[test]
+    fn keeps_an_english_example_and_drops_a_broken_one() {
+        let explanation = |example: &str| TextExplanation {
+            text: "take it for granted".to_string(),
+            english_explanation: "To assume something will always be there.".to_string(),
+            example: Some(example.to_string()),
+        };
+        let kept = validate_explanation(
+            explanation("Never take your friends for granted."),
+            &request(),
+        )
+        .unwrap();
+        assert_eq!(
+            kept.example.as_deref(),
+            Some("Never take your friends for granted.")
+        );
+        for broken in ["", "приклад", &"word ".repeat(80)] {
+            let dropped = validate_explanation(explanation(broken), &request()).unwrap();
+            assert_eq!(dropped.example, None);
+        }
     }
 }

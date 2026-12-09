@@ -42,6 +42,7 @@ function layerOf(backend: Backend) {
             spoken_turn_count: 1,
             is_mistake_practice: false,
             interview: null,
+            role_play: null,
           });
         }),
       ),

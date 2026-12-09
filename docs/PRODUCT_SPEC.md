@@ -115,8 +115,9 @@ Quiet extras sit under the summary and never compete with the button:
   streak and no copy about what was missed.
 
 **Other practice · not a conversation** is a row of tiles, each with an icon, one line and Open →:
-Retell 4/3/2 (§9.6), Write for work (§9.8), Rehearse (only while there are phrases to drill, §7.2) and Mock interview (HR,
-Behavioural or Technical buttons start it). Last, one line names the latest conversation ("Last:
+Retell 4/3/2 (§9.6), Write for work (§9.8), Rehearse (only while there are phrases to drill, §7.2), Mock interview (HR,
+Behavioural or Technical buttons start it) and Work role-plays (Standup, Architecture, Estimate,
+Incident and Small talk buttons start it). Last, one line names the latest conversation ("Last:
 today · Daily life · Open its Debrief") with **See all**.
 
 While a conversation is open, the Continue card replaces the mic button, the summary and Change, and
@@ -173,6 +174,14 @@ memory evidence. Planning expiry never starts recording; the learner chooses whe
   acknowledgement, one question, no coaching). Talk shows "Question 3 of 6"; after the sixth answer
   Eva closes the interview and the usual wrap-up follows. For behavioural answers the Debrief also
   names the missing STAR parts (Situation, Task, Action, Result).
+- Work role-plays: the same plan engine with a real work situation and a goal. Packs: daily standup,
+  explaining your architecture, pushing back on an estimate, an incident call and small talk at a
+  conference. Each pack has the person Eva plays, the situation (with facts the learner needs, for
+  example "the API is not ready"), a goal of three points and four lines of the other person. Eva
+  stays in character, follows up once on a thin answer and closes with the pack's line. Talk shows the
+  situation, the goal and "Step 2 of 4". Coaching marks the goal points each answer reached; the
+  Debrief opens with the goal: reached, not reached (each missed point with two phrases that would
+  have helped) or still being checked while coaching runs. Group conversations are out of scope.
 - The AI varies question types: describe, explain, compare, give an opinion, tell a story,
   disagree politely, explain a technical idea simply, react to an unexpected follow-up.
 - A short profile (role, stack, interests, goals) makes questions relevant and feeds the speech
@@ -207,6 +216,18 @@ At the end of a session:
 - **Habits:** counted locally from the learner's own answers, without AI (rules in
   TECHNICAL_REQUIREMENTS §Habits). They are also given to the background coaching, which prefers
   better words and words to take that replace a habit word the answer uses;
+- **Phrase of the week:** after each conversation Rust counts three- to five-word chunks the learner
+  repeats across the last 30 conversations, and the background coaching (never the turn path)
+  judges each new chunk once as a crutch, a calque (a word-for-word translation) or natural. One
+  crutch or calque is the target at a time. The summary shows it above the other blocks: the
+  phrase, since when, its uses in this conversation and in the last five, why it sounds odd, two or
+  three **Say instead** replacements and one sentence from the learner's own answer with the
+  phrase and then the first replacement marked. With at most one use today a calm line says how
+  many more calm conversations finish it. The target is done after three conversations in a row,
+  each with at least 50 words and the phrase at most once; the card then says "Done. You dropped
+  it." and the next phrase is picked. **Lock it in** (§7.1) drills the phrase first, and Eva may
+  ask one question per conversation that leads into the situation without naming the phrase.
+  Progress shows it under **Phrases you lean on**: weekly uses per 100 words, "This week" or "Done <date>";
 - **Words to take:** at most five per session across all answers, chosen in Rust: words that
   replace a habit word first, then missing words, then better words, then vocabulary fixes, in
   answer order, without repeats. Taking a word
@@ -531,6 +552,17 @@ items are due. **Practise now** opens the check-in panel; **Next** steps through
 construction and up to three due phrases. It updates when the app's cards change and keeps showing
 the last cards while the app is closed. It never shows anything the learner said.
 
+**Words from other apps** (macOS, opt-in, off by default; Settings › Words from other apps). The
+learner selects a word or a short phrase in any app (a doc, Slack, the browser) and presses a
+shortcut (default ⌃⌥E, any modifier with one letter, digit or Space). A small panel opens next to
+the pointer with the words, their meaning, the translation into the native language and one
+example sentence, all made on this Mac as in §4.2; the sentence around the selection, when the app
+shares it, only helps choose the meaning. **Save** puts it into Memory as a phrase card: first review
+tomorrow, then the usual schedule, so it can come back as a due check-in and in Eva's questions. An
+existing card says "Already in Memory." With nothing selected the panel offers a field to type the
+word. Reading the selection needs macOS Accessibility access: the panel and Settings explain it and
+ask only after the learner turns the feature on or presses Allow access.
+
 ### 9.8 Write for work
 
 Practice for the written English of the learner's job, then the same message aloud. The Start screen has a **Write for work** tile
@@ -556,7 +588,7 @@ is sent to Slack or GitHub, and nothing is saved.
 Microphone choice with a short record/playback check; conversation provider and API key; voice
 (natural local voice or a system voice) and rate; personal glossary and profile; hands-free pause
 length; local data and privacy notes; native language for on-demand word translation; check-in
-nudges (§9.7).
+nudges and words from other apps (§9.7).
 
 ## 11. Later
 

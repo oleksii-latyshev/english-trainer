@@ -30,6 +30,7 @@ function aDialogue(overrides: Partial<WriteSpeakDialogue> = {}): WriteSpeakDialo
     debrief_wins: [],
     habits: [],
     focus_rule: null,
+    role_play: null,
     ...overrides,
   };
 }

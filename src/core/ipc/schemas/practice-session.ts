@@ -5,12 +5,17 @@ import type { DebriefWord } from '../bindings/DebriefWord';
 import type { FocusFeedback } from '../bindings/FocusFeedback';
 import type { FocusRule } from '../bindings/FocusRule';
 import type { Gap } from '../bindings/Gap';
+import type { GoalCoverage } from '../bindings/GoalCoverage';
+import type { GoalPointCheck } from '../bindings/GoalPointCheck';
+import type { GoalStatus } from '../bindings/GoalStatus';
 import type { Habit } from '../bindings/Habit';
 import type { PhraseCheck } from '../bindings/PhraseCheck';
 import type { PracticeDialogue } from '../bindings/PracticeDialogue';
 import type { PracticeMode } from '../bindings/PracticeMode';
 import type { PracticePhase } from '../bindings/PracticePhase';
 import type { PracticeSession } from '../bindings/PracticeSession';
+import type { RolePlayBrief } from '../bindings/RolePlayBrief';
+import type { RolePlayDebrief } from '../bindings/RolePlayDebrief';
 import type { StarCheck } from '../bindings/StarCheck';
 import type { StarPart } from '../bindings/StarPart';
 import type { StoredTurn } from '../bindings/StoredTurn';
@@ -49,6 +54,41 @@ export const AttemptComparisonSchema = bindingSchema<AttemptComparison>()(
   }),
 );
 
+const RolePlayBriefSchema = bindingSchema<RolePlayBrief>()(
+  Schema.Struct({
+    title: Schema.String,
+    eva_role: Schema.String,
+    situation: Schema.String,
+    goal: Schema.String,
+    points: Schema.Array(Schema.String),
+  }),
+);
+
+const GoalStatusSchema = bindingSchema<GoalStatus>()(
+  Schema.Literals(['checking', 'reached', 'not_reached']),
+);
+
+const GoalPointCheckSchema = bindingSchema<GoalPointCheck>()(
+  Schema.Struct({
+    label: Schema.String,
+    is_met: Schema.Boolean,
+    phrases: Schema.Array(Schema.String),
+  }),
+);
+
+const RolePlayDebriefSchema = bindingSchema<RolePlayDebrief>()(
+  Schema.Struct({
+    title: Schema.String,
+    goal: Schema.String,
+    status: GoalStatusSchema,
+    points: Schema.Array(GoalPointCheckSchema),
+  }),
+);
+
+const GoalCoverageSchema = bindingSchema<GoalCoverage>()(
+  Schema.Struct({ met: Schema.Array(Schema.String) }),
+);
+
 export const PracticeSessionSchema = bindingSchema<PracticeSession>()(
   Schema.Struct({
     session_id: Identifier,
@@ -69,6 +109,7 @@ export const PracticeSessionSchema = bindingSchema<PracticeSession>()(
     spoken_turn_count: Count,
     is_mistake_practice: Schema.Boolean,
     interview: Schema.NullOr(InterviewProgressSchema),
+    role_play: Schema.NullOr(RolePlayBriefSchema),
   }),
 );
 
@@ -168,6 +209,7 @@ export const TurnFeedbackSchema = bindingSchema<TurnFeedback>()(
     gaps: Schema.Array(GapSchema),
     words_to_take: Schema.Array(WordToTakeSchema),
     star: Schema.optionalKey(StarCheckSchema),
+    goal: Schema.optionalKey(GoalCoverageSchema),
   }),
 );
 
@@ -194,6 +236,7 @@ export const PracticeDialogueSchema = bindingSchema<PracticeDialogue>()(
     debrief_wins: Schema.Array(DebriefWinSchema),
     habits: Schema.Array(HabitSchema),
     focus_rule: Schema.NullOr(FocusRuleSchema),
+    role_play: Schema.NullOr(RolePlayDebriefSchema),
   }),
 );
 

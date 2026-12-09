@@ -67,11 +67,13 @@ function stageSuffix(session: SessionDetails): string {
   return ` · ${phase} · ${spoken} of ${session.writtenTurnCount}`;
 }
 
-function interviewProgress(interview: InterviewState) {
+function interviewProgress(interview: InterviewState, isRolePlay: boolean) {
   const { questionNumber, questionTotal, isFinished } = interview;
   const shown = isFinished ? questionTotal : questionNumber;
+  const done = isRolePlay ? 'Role-play complete' : 'Interview complete';
+  const step = isRolePlay ? 'Step' : 'Question';
   return {
-    label: isFinished ? 'Interview complete' : `Question ${questionNumber} of ${questionTotal}`,
+    label: isFinished ? done : `${step} ${questionNumber} of ${questionTotal}`,
     value: shown,
     percent: (shown / questionTotal) * 100,
   };
@@ -79,7 +81,7 @@ function interviewProgress(interview: InterviewState) {
 
 export function sessionProgress(session: SessionDetails, elapsedMs: number): SessionProgress {
   if (session.interview) {
-    const interview = interviewProgress(session.interview);
+    const interview = interviewProgress(session.interview, session.rolePlay !== null);
     return {
       label: interview.label,
       bar: {

@@ -12,6 +12,7 @@ export class WrapupPage {
   readonly debrief: Locator;
   readonly progress: Locator;
   readonly summary: Locator;
+  readonly goalCheck: Locator;
   readonly reopenedHeading: Locator;
   readonly leaveButton: Locator;
   readonly undoButton: Locator;
@@ -20,6 +21,7 @@ export class WrapupPage {
   readonly rehearseAnswers: Locator;
   readonly continueLockIn: Locator;
   readonly notNow: Locator;
+  readonly crutchCard: Locator;
 
   constructor(private readonly page: Page) {
     this.heading = page.getByRole('heading', { name: 'Nice session. Here’s what to keep.' });
@@ -30,11 +32,13 @@ export class WrapupPage {
     this.noSpokenAnswers = page.getByText('no spoken answers to time', { exact: true });
     this.debrief = page.getByRole('region', { name: 'Debrief', exact: true });
     this.progress = this.debrief.getByRole('status').filter({ hasText: /^\d+ \/ \d+$/ });
+    this.goalCheck = this.debrief.getByRole('region', { name: 'Role-play goal' });
     this.summary = this.debrief.getByRole('region', { name: 'Debrief summary' });
     this.practiseRule = this.summary.getByRole('button', { name: 'Practise this rule' });
     this.lockItIn = this.summary.getByRole('button', { name: 'Lock it in', exact: true });
     this.continueLockIn = this.summary.getByRole('button', { name: 'Continue', exact: true });
     this.rehearseAnswers = this.summary.getByRole('button', { name: 'Rehearse phrases' });
+    this.crutchCard = this.summary.getByRole('region', { name: 'Phrase of the week' });
     this.notNow = this.summary.getByRole('button', { name: 'Not now', exact: true });
     this.reopenedHeading = page.getByRole('heading', { name: 'Your conversation' });
     this.leaveButton = page.locator('header').getByRole('button', { name: 'Back' });

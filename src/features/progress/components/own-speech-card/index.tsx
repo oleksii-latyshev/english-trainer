@@ -1,5 +1,5 @@
+import { shortDate } from '@/shared/helpers/short-date';
 import { GlassPanel } from '@/shared/ui/glass-panel';
-import { shortDate } from '../../helpers/progress-copy';
 import type { ProgressSnapshot } from '../../types';
 import { TrendBlock } from '../trend-block';
 

@@ -16,6 +16,7 @@ import { SayBetterPage } from '../pages/say-better-page';
 import { SettingsPage } from '../pages/settings-page';
 import { StartPage } from '../pages/start-page';
 import { TalkPage } from '../pages/talk-page';
+import { WordCapturePage } from '../pages/word-capture-page';
 import { WrapupPage } from '../pages/wrapup-page';
 import { WriteForWorkPage } from '../pages/write-for-work-page';
 import { FakeBackend } from './tauri';
@@ -41,6 +42,7 @@ type Fixtures = {
   review: ReviewPage;
   settings: SettingsPage;
   firstRun: FirstRunPage;
+  wordPanel: WordCapturePage;
 };
 
 export const test = base.extend<Fixtures>({
@@ -55,6 +57,9 @@ export const test = base.extend<Fixtures>({
   },
   start: async ({ page }, use) => {
     await use(new StartPage(page));
+  },
+  wordPanel: async ({ page, tauri }, use) => {
+    await use(new WordCapturePage(page, tauri));
   },
   panel: async ({ page, tauri }, use) => {
     await use(new CheckInPanelPage(page, tauri));

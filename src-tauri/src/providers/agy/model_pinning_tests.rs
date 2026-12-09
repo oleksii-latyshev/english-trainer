@@ -42,6 +42,7 @@ fn every_agy_entry_point_passes_a_gemini_model() {
             transcript: "I work.".into(),
             habits: Vec::new(),
             is_star_checked: false,
+            goal_points: Vec::new(),
         }],
     );
     assert_every_call_is_gemini(&dir, 1);

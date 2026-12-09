@@ -21,6 +21,7 @@ export function emptyDialogue(session: PracticeSession): PracticeDialogue {
     debrief_wins: [],
     habits: [],
     focus_rule: null,
+    role_play: null,
     coaching: [],
   };
 }
@@ -44,6 +45,7 @@ export const initialSession: PracticeSession = {
   spoken_turn_count: 0,
   is_mistake_practice: false,
   interview: null,
+  role_play: null,
 };
 
 export const finishedSession: FinishedPracticeSession = {

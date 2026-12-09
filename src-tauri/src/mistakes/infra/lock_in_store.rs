@@ -100,8 +100,10 @@ fn read_candidates(connection: &Connection, session_id: i64) -> rusqlite::Result
             review_explanation: review,
             lesson,
             contrast: from_json(&contrast.unwrap_or_default()),
+            is_target_phrase: false,
         });
     }
+    candidates.extend(read_target_candidate(connection, session_id)?);
     let mut statement =
         connection.prepare("SELECT DISTINCT rule_key FROM rule_relapses WHERE session_id = ?1")?;
     let relapsed: Vec<String> = statement
@@ -114,6 +116,66 @@ fn read_candidates(connection: &Connection, session_id: i64) -> rusqlite::Result
             .filter_map(|rule| RuleKey::parse(rule))
             .collect(),
     })
+}
+
+fn read_target_candidate(
+    connection: &Connection,
+    session_id: i64,
+) -> rusqlite::Result<Option<LockInCandidate>> {
+    let target: Option<(String, i64, String, String)> = connection
+        .query_row(
+            "SELECT t.phrase, t.mistake_id, v.why, v.replacements
+             FROM crutch_targets t JOIN crutch_verdicts v ON v.phrase = t.phrase
+             WHERE t.mistake_id IS NOT NULL AND v.is_crutch = 1 AND t.from_session_id <= ?1
+               AND (t.done_session_id IS NULL OR ?1 <= t.done_session_id)
+             ORDER BY t.done_session_id = ?1 DESC, t.id DESC LIMIT 1",
+            [session_id],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
+        )
+        .optional()?;
+    let Some((phrase, mistake_id, why, replacements)) = target else {
+        return Ok(None);
+    };
+    let replacements: Vec<String> = from_json(&replacements);
+    let Some((first, others)) = replacements.split_first() else {
+        return Ok(None);
+    };
+    let mut statement = connection.prepare(
+        "SELECT sequence, user_transcript FROM turns WHERE session_id = ?1 ORDER BY sequence",
+    )?;
+    let answers: Vec<(i64, String)> = statement
+        .query_map([session_id], |row| Ok((row.get(0)?, row.get(1)?)))?
+        .collect::<Result<_, _>>()?;
+    let texts: Vec<String> = answers.iter().map(|(_, text)| text.clone()).collect();
+    let Some(example) = crate::crutches::example_in(&texts, &phrase) else {
+        return Ok(None);
+    };
+    let (sequence, answer) = answers[example.answer_index].clone();
+    let question = question_for(
+        connection,
+        &Occurrence {
+            session_id,
+            sequence,
+        },
+    )?;
+    Ok(Some(LockInCandidate {
+        mistake_id: to_id(mistake_id),
+        rule_key: Some(RuleKey::WordChoice),
+        sequence,
+        question,
+        said: example.sentence(),
+        corrected: example.with(first),
+        answer,
+        review_explanation: why.clone(),
+        lesson: Some(CandidateLesson {
+            explanation: why,
+            gaps: Vec::new(),
+            accepted: others.iter().map(|other| example.with(other)).collect(),
+            situations: Vec::new(),
+        }),
+        contrast: Vec::new(),
+        is_target_phrase: true,
+    }))
 }
 
 fn read_attempts(connection: &Connection, lock_in_id: i64) -> rusqlite::Result<Vec<LockInAttempt>> {

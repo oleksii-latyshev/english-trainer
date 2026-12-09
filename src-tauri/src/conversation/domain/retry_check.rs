@@ -84,6 +84,7 @@ mod tests {
                 },
             ],
             star: None,
+            goal: None,
         }
     }
 

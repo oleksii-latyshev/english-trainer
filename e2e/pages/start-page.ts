@@ -19,6 +19,7 @@ export class StartPage {
   readonly otherPractice: Locator;
   readonly retell: Locator;
   readonly mockInterview: Locator;
+  readonly rolePlays: Locator;
   readonly rehearse: Locator;
   private readonly continueButton: Locator;
 
@@ -40,6 +41,7 @@ export class StartPage {
     this.otherPractice = page.getByRole('region', { name: /^Other practice/ });
     this.retell = page.getByRole('region', { name: 'Retell 4/3/2' });
     this.mockInterview = page.getByRole('region', { name: 'Mock interview' });
+    this.rolePlays = page.getByRole('region', { name: 'Work role-plays' });
     this.rehearse = page.getByRole('region', { name: 'Rehearse', exact: true });
     this.topicField = page.getByLabel('What would you like to talk about?');
     this.continueButton = page.getByRole('button', { name: 'Continue', exact: true });
@@ -124,6 +126,12 @@ export class StartPage {
 
   async startInterview(kind: 'HR' | 'Behavioural' | 'Technical'): Promise<void> {
     await this.mockInterview.getByRole('button', { name: kind }).click();
+  }
+
+  async startRolePlay(
+    kind: 'Standup' | 'Architecture' | 'Estimate' | 'Incident' | 'Small talk',
+  ): Promise<void> {
+    await this.rolePlays.getByRole('button', { name: kind }).click();
   }
 
   async continueSession(): Promise<void> {

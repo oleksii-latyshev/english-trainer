@@ -8,6 +8,7 @@ import { Notice } from '@/shared/ui/notice';
 import { rangeNote } from '../../helpers/progress-copy';
 import { progressAtom } from '../../model/atoms';
 import type { ProgressSnapshot } from '../../types';
+import { CrutchesCard } from '../crutches-card';
 import { HabitsCard } from '../habits-card';
 import { MistakesCard } from '../mistakes-card';
 import { OwnSpeechCard } from '../own-speech-card';
@@ -25,6 +26,7 @@ function ProgressBody({ progress }: { progress: ProgressSnapshot }) {
         </div>
       </div>
       <HabitsCard progress={progress} />
+      <CrutchesCard progress={progress} />
     </>
   );
 }

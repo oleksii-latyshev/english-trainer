@@ -47,6 +47,7 @@ mindmap
     Menu bar
       Check-in panel
       Nudges
+      Words from other apps
     Memory
       Practice cards
       Spoken review
@@ -94,6 +95,7 @@ Screen: [`screens/talk-start`](src/screens/talk-start/flow.md).
 | Retell 4/3/2 (Other practice tile) | — | One story told in 4, 3 and 2 minutes, with a local result card of pace, pauses, fillers and kept content | [retell-drill](src/features/retell-drill/flow.md) |
 | Write for work (Other practice tile) | — | Write a Slack reply, PR comment, incident update, client email or standup for a realistic situation, get feedback on correctness, tone, concision and phrasing with the corrected diff and why, then say the better message aloud in parts | [work-writing](src/features/work-writing/flow.md) |
 | Mock interview (Other practice tile) | — | HR, behavioural or technical interview of six planned questions with at most one follow-up each, "Question N of 6", a closing line, and a STAR check on behavioural answers | [mock-interview](src/features/mock-interview/flow.md) |
+| Work role-plays (Other practice tile) | — | Five work situations (standup, architecture, estimate pushback, incident call, conference small talk) with Eva in character, a goal of three points, "Step N of 4", and a goal check with helpful phrases in the Debrief | [role-play](src/features/role-play/flow.md) |
 | Last conversation and Lock it in pill | F9 | One line naming the latest finished conversation with Open its Debrief and See all (a list of all of them; a row reopens its wrap-up and Debrief, [`screens/conversations`](src/screens/conversations/flow.md)), and a pill when its mistakes are not locked in yet | [conversation-history](src/features/conversation-history/flow.md) |
 | Continue | — | Resumes a conversation that is still open, also after a restart | [session-resume](src/features/session-resume/flow.md) |
 
@@ -120,7 +122,7 @@ The page after Finish. Screen: [`screens/wrap-up`](src/screens/wrap-up/flow.md).
 | Feature | ID | What it does | Flow |
 | :--- | :---: | :--- | :--- |
 | Session summary | F9 | Numbers, the still-checking line and Take for the words of the Debrief, with undo | [wrap-up](src/features/wrap-up/flow.md) |
-| Debrief | F5 | One card per answer: the better version with changed words marked, why, Fix / Better / Missing word, up to five words to take per session, Hear it and Say it again; the summary offers Lock it in | [coaching-note](src/features/coaching-note/flow.md) |
+| Debrief | F5 | One card per answer: the better version with changed words marked, why, Fix / Better / Missing word, up to five words to take per session, Hear it and Say it again; the summary offers Lock it in and shows the Phrase of the week, a recurring crutch phrase or calque with its trend, replacements and your own sentence | [coaching-note](src/features/coaching-note/flow.md) |
 
 ## Mistakes
 
@@ -143,7 +145,7 @@ The last eight weeks compared, counted in Rust from local sessions. Screen:
 
 | Feature | ID | What it does | Flow |
 | :--- | :---: | :--- | :--- |
-| Progress | — | Mistakes per 100 words, the rule that eased and the one that keeps coming back, saved words used, minutes spoken | [progress](src/features/progress/flow.md) |
+| Progress | — | Mistakes per 100 words, the rule that eased and the one that keeps coming back, saved words used, phrases you lean on, minutes spoken | [progress](src/features/progress/flow.md) |
 | Speaking activity | — | A 26-week grid of the days spoken on Progress, and the "Last 30 days" block in the sidebar (10 × 3 days, this week's minutes, mistake rate, own words), from local sessions only | [speaking-activity](src/features/speaking-activity/flow.md) |
 
 ## Menu bar
@@ -154,6 +156,7 @@ that loads the same app with `?window=check-in`. Screen: [`screens/check-in-pane
 | Feature | ID | What it does | Flow |
 | :--- | :---: | :--- | :--- |
 | Desktop widget | — | macOS widget with today's construction or a due phrase, Practise now (opens the panel) and Next; reads a snapshot the app writes | [architecture §3.2](docs/ARCHITECTURE.md#32-desktop-widget) |
+| Words from other apps | — | A shortcut in any app opens a small panel next to the pointer with the selected words' meaning, translation and an example; Save adds them to Memory. A third window, `?window=word-capture` | [word-capture-panel](src/features/word-capture-panel/flow.md) · [core](src/core/word-capture/flow.md) |
 | Check-in panel | — | One list of small talk (about two minutes with Eva), today's construction (say a sentence of your own), the first due phrase or mistake, and your focus rule; every result counts in Memory and Progress | [check-in-panel](src/features/check-in-panel/flow.md) · [core](src/core/check-in/flow.md) |
 
 ## Memory
@@ -187,6 +190,7 @@ Screen: [`screens/settings`](src/screens/settings/flow.md).
 | Conversation AI | F1 | Provider, Eva's style, Test AI response | [ai-provider](src/features/ai-provider/flow.md) · [ai-settings](src/core/ai-settings/flow.md) |
 | Gemini key | F1 | The key goes to an encrypted file; only its status comes back | [gemini-key](src/features/gemini-key/flow.md) |
 | Usage | — | Requests counted and limit errors noted for Gemini and `agy` | [api-usage](src/features/api-usage/flow.md) |
+| Words from other apps | — | Opt-in switch, the shortcut and Accessibility access; off by default | [word-capture-settings](src/features/word-capture-settings/flow.md) · [core](src/core/word-capture/flow.md) |
 | Check-ins | — | Opt-in nudges: how often, quiet hours, weekdays only; off by default | [check-in-settings](src/features/check-in-settings/flow.md) · [core](src/core/check-in/flow.md) |
 | Conversation flow | F2 | Hands-free, listening after Eva, interrupting by voice, end-of-turn pause, auto-send | [conversation-flow-settings](src/features/conversation-flow-settings/flow.md) · [core](src/core/conversation-flow/flow.md) |
 | Microphone | F2 | Input device, live level, ten-second check | [microphone-settings](src/features/microphone-settings/flow.md) · [audio](src/core/audio/flow.md) |

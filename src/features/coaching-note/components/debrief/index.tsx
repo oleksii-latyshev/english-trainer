@@ -17,6 +17,7 @@ import { conversationAtom, conversationUpdatesAtom, debriefStepAtom } from '../.
 import type { DebriefWord, ReviewedConversation, RuleKey } from '../../types';
 import { DebriefCardView } from '../debrief-card';
 import { DebriefSummary } from '../debrief-summary';
+import { GoalCheck } from '../goal-check';
 
 type Props = {
   sessionId: number;
@@ -49,6 +50,7 @@ function Walk({
   }
   return (
     <div className="flex flex-col gap-3">
+      {conversation.role_play && <GoalCheck debrief={conversation.role_play} />}
       {card && !isSummary(step, cards.length) ? (
         <>
           <div className="flex items-center gap-3">

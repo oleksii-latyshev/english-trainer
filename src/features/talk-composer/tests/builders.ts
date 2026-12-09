@@ -21,6 +21,7 @@ export function aSessionDetails(overrides: Partial<SessionDetails> = {}): Sessio
     spokenTurnCount: 1,
     isMistakePractice: false,
     interview: null,
+    rolePlay: null,
     ...overrides,
   };
 }

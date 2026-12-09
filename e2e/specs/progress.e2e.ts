@@ -32,6 +32,11 @@ test('Progress shows the weekly trends with real examples and leaves empty weeks
   await expect(progress.speaking).toContainText('23.5');
   await expect(progress.everydayWords).toContainText('“really”');
   await expect(progress.everydayWords).toContainText('“very”');
+  await expect(progress.crutches).toContainText('“when we speak about”');
+  await expect(progress.crutches).toContainText('This week');
+  await expect(progress.crutches).toContainText('1 of 3 calm conversations so far');
+  await expect(progress.crutches).toContainText('“a little bit”');
+  await expect(progress.crutches).toContainText('Done 3 Nov');
 
   const mistakeLine = progress.sparkline(progress.mistakes, 'Mistakes per 100 words, week by week');
   await expect(mistakeLine.locator('[data-point="true"]')).toHaveCount(6);

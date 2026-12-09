@@ -9,6 +9,7 @@ pub enum SteeringKind {
     Phrase,
     Mistake,
     Rule,
+    Crutch,
 }
 
 impl SteeringKind {
@@ -17,6 +18,7 @@ impl SteeringKind {
             Self::Phrase => "phrase",
             Self::Mistake => "mistake",
             Self::Rule => "rule",
+            Self::Crutch => "crutch",
         }
     }
 }
@@ -43,6 +45,12 @@ impl SessionDatabase {
         prefer_rule: bool,
     ) -> rusqlite::Result<Option<DueLearningTarget>> {
         let rule_used = used.iter().any(|(kind, _)| *kind == SteeringKind::Rule);
+        let crutch_used = used.iter().any(|(kind, _)| *kind == SteeringKind::Crutch);
+        if !prefer_rule && !crutch_used {
+            if let Some(crutch) = self.crutch_target()? {
+                return Ok(Some(crutch));
+            }
+        }
         if prefer_rule && !rule_used {
             if let Some(rule) = self.rule_target(current_session_id)? {
                 return Ok(Some(rule));
@@ -53,6 +61,27 @@ impl SessionDatabase {
             return Ok(due);
         }
         self.rule_target(current_session_id)
+    }
+
+    fn crutch_target(&self) -> rusqlite::Result<Option<DueLearningTarget>> {
+        let row: Option<(i64, String, String)> = self
+            .connection
+            .query_row(
+                "SELECT t.id, v.situation, t.phrase FROM crutch_targets t
+                 JOIN crutch_verdicts v ON v.phrase = t.phrase
+                 WHERE t.done_at IS NULL AND v.is_crutch = 1 AND v.situation != ''",
+                [],
+                read_row,
+            )
+            .optional()?;
+        Ok(row.map(|(id, situation, phrase)| DueLearningTarget {
+            key: (SteeringKind::Crutch, id as u64),
+            prompt: LearningPromptTarget {
+                kind: "crutch".into(),
+                cue: bounded(situation),
+                target: bounded(phrase),
+            },
+        }))
     }
 
     pub fn current_rule_target(&self) -> rusqlite::Result<Option<LearningPromptTarget>> {
@@ -329,6 +358,107 @@ mod tests {
 
         assert!(db
             .next_learning_target(current, &[], true)
+            .unwrap()
+            .is_none());
+    }
+
+    fn crutch_target(db: &SessionDatabase, phrase: &str, done: bool) -> u64 {
+        db.connection
+            .execute(
+                "INSERT INTO crutch_verdicts (phrase, is_crutch, why, situation, replacements, judged_at)
+                 VALUES (?1, 1, 'why', 'when you introduce a topic', '[\"a\", \"b\"]', 1)",
+                [phrase],
+            )
+            .unwrap();
+        db.connection
+            .execute(
+                "INSERT INTO crutch_targets (phrase, from_session_id, started_at, done_session_id, done_at)
+                 VALUES (?1, 1, 1, ?2, ?3)",
+                params![phrase, done.then_some(5), done.then_some(9)],
+            )
+            .unwrap();
+        db.connection.last_insert_rowid() as u64
+    }
+
+    #[test]
+    fn the_crutch_target_comes_first_with_its_situation_as_the_cue() {
+        let mut db = SessionDatabase::open_in_memory().unwrap();
+        let earlier = finished_session(&mut db);
+        answer(&mut db, earlier, 1);
+        db.save_phrase_card("take care", "meaning", Some(earlier), Some(1))
+            .unwrap();
+        db.connection
+            .execute("UPDATE phrase_cards SET next_review_at = 0", [])
+            .unwrap();
+        let id = crutch_target(&db, "when we speak about", false);
+        let current = db.create_session("Q?").unwrap();
+
+        let target = db
+            .next_learning_target(current, &[], false)
+            .unwrap()
+            .unwrap();
+
+        assert_eq!(target.key, (SteeringKind::Crutch, id));
+        assert_eq!(target.prompt.kind, "crutch");
+        assert_eq!(target.prompt.cue, "when you introduce a topic");
+        assert_eq!(target.prompt.target, "when we speak about");
+    }
+
+    #[test]
+    fn the_crutch_target_steers_only_once_per_conversation() {
+        let mut db = SessionDatabase::open_in_memory().unwrap();
+        let earlier = finished_session(&mut db);
+        answer(&mut db, earlier, 1);
+        db.save_phrase_card("take care", "meaning", Some(earlier), Some(1))
+            .unwrap();
+        db.connection
+            .execute("UPDATE phrase_cards SET next_review_at = 0", [])
+            .unwrap();
+        let id = crutch_target(&db, "when we speak about", false);
+        let current = db.create_session("Q?").unwrap();
+
+        let next = db
+            .next_learning_target(current, &[(SteeringKind::Crutch, id)], false)
+            .unwrap()
+            .unwrap();
+
+        assert_eq!(next.prompt.kind, "phrase");
+    }
+
+    #[test]
+    fn a_preferred_rule_goes_before_the_crutch_and_a_finished_target_is_not_steered() {
+        let mut db = SessionDatabase::open_in_memory().unwrap();
+        let earlier = finished_session(&mut db);
+        broken_in(&mut db, earlier, "a", "articles");
+        crutch_target(&db, "when we speak about", false);
+        let current = db.create_session("Q?").unwrap();
+
+        let rule = db.next_learning_target(current, &[], true).unwrap();
+        assert_eq!(rule.unwrap().prompt.kind, "rule");
+
+        db.connection
+            .execute(
+                "UPDATE crutch_targets SET done_session_id = 5, done_at = 9",
+                [],
+            )
+            .unwrap();
+        let after = db.next_learning_target(current, &[], false).unwrap();
+        assert_eq!(after.unwrap().prompt.kind, "rule");
+    }
+
+    #[test]
+    fn a_target_without_a_verdict_is_not_steered() {
+        let mut db = SessionDatabase::open_in_memory().unwrap();
+        let current = db.create_session("Q?").unwrap();
+        db.connection
+            .execute(
+                "INSERT INTO crutch_targets (phrase, from_session_id, started_at) VALUES ('a b c', 1, 1)",
+                [],
+            )
+            .unwrap();
+
+        assert!(db
+            .next_learning_target(current, &[], false)
             .unwrap()
             .is_none());
     }

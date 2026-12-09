@@ -25,6 +25,7 @@ type Props = {
 };
 
 function progressBarLabel(session: SessionDetails): string {
+  if (session.rolePlay) return 'Role-play steps';
   if (session.interview) return 'Interview questions';
   return session.isMistakePractice ? 'Mistake practice questions' : 'Suggested session time';
 }
@@ -84,9 +85,16 @@ export function SessionHeader({ session, isFinishing, isFinishBlocked, leading, 
       {leading}
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <div className="flex items-baseline gap-3">
-          <span className="text-body truncate font-bold">{session.topicLabel}</span>
+          <span className="text-body truncate font-bold">
+            {session.rolePlay?.title ?? session.topicLabel}
+          </span>
           <span className="text-caption text-muted truncate">{progress.label}</span>
         </div>
+        {session.rolePlay && (
+          <span className="text-caption text-muted truncate">
+            Eva plays {session.rolePlay.eva_role}
+          </span>
+        )}
         {progress.bar && (
           <div
             aria-label={progressBarLabel(session)}

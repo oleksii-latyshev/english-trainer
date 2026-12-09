@@ -13,6 +13,23 @@ use crate::learning::focus_rule::{pick_focus_rule, FocusRule};
 use crate::learning::habits::{top_habits, Habit};
 use std::time::Instant;
 
+fn stored_plan(state: &State, session_id: u64) -> Option<InterviewPlan> {
+    if let Some(active) = state
+        .active
+        .as_ref()
+        .filter(|active| active.id == session_id)
+    {
+        return active.interview.clone();
+    }
+    state
+        .database
+        .session_metadata(session_id)
+        .ok()
+        .flatten()
+        .and_then(|stored| stored.interview_plan)
+        .and_then(|json| serde_json::from_str::<InterviewPlan>(&json).ok())
+}
+
 impl SessionStore {
     pub(crate) fn habits(&self, state: &State, session_id: u64) -> Vec<Habit> {
         state
@@ -38,16 +55,9 @@ impl SessionStore {
             .collect()
     }
 
-    pub(crate) fn is_behavioural_interview(&self, session_id: u64) -> bool {
+    pub(crate) fn interview_kind(&self, session_id: u64) -> Option<InterviewKind> {
         let state = self.lock();
-        state
-            .database
-            .session_metadata(session_id)
-            .ok()
-            .flatten()
-            .and_then(|stored| stored.interview_plan)
-            .and_then(|json| serde_json::from_str::<InterviewPlan>(&json).ok())
-            .is_some_and(|plan| plan.kind == InterviewKind::Behavioural)
+        stored_plan(&state, session_id).map(|plan| plan.kind)
     }
 
     pub fn dialogue(&self, session_id: u64) -> Result<PracticeDialogue, ConversationError> {
@@ -71,6 +81,9 @@ impl SessionStore {
         let coaching = self.turn_coaching(&state, session_id, turns.len())?;
         let habits = self.habits(&state, session_id);
         let debrief_words = pick_debrief_words(&coaching, &habits);
+        let role_play = stored_plan(&state, session_id)
+            .and_then(|plan| plan.kind.role_play())
+            .map(|pack| pack.check_goal(&coaching));
         Ok(PracticeDialogue {
             session_id,
             opening_question,
@@ -83,6 +96,7 @@ impl SessionStore {
             debrief_wins: state.database.session_wins(session_id)?,
             habits,
             focus_rule: self.focus_rule(&state, session_id),
+            role_play,
             turns,
         })
     }
@@ -189,6 +203,10 @@ impl SessionStore {
                     .as_ref()
                     .map_or(DAILY_TARGET_TURNS, InterviewPlan::total)
             },
+            role_play: active
+                .interview
+                .as_ref()
+                .and_then(InterviewPlan::role_play_brief),
             retry_evidence: state.database.comparisons(active.id)?,
             topic_id: active.topic_id.clone(),
             topic_label: active.topic_label.clone(),

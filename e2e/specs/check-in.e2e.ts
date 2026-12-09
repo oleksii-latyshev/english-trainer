@@ -137,6 +137,7 @@ test('small talk does not start while a conversation is open in the app', async 
     spoken_turn_count: 1,
     is_mistake_practice: false,
     interview: null,
+    role_play: null,
   });
   await panel.open();
   await panel.smallTalk.click();

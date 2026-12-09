@@ -6,16 +6,19 @@ type Props = {
   unit: string;
   series: readonly (number | null)[];
   weekStarts: readonly string[];
+  status?: string;
 };
 
-export function TrendBlock({ name, unit, series, weekStarts }: Props) {
+export function TrendBlock({ name, unit, series, weekStarts, status }: Props) {
   const latest = latestValue(series);
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex flex-wrap items-baseline gap-x-2">
         <h3 className="text-caption text-faint font-semibold">{name}</h3>
         {latest !== null && (
-          <span className="text-caption text-faint ml-auto">{whichWeek(latest, weekStarts)}</span>
+          <span className="text-caption text-faint ml-auto">
+            {status ?? whichWeek(latest, weekStarts)}
+          </span>
         )}
       </div>
       {latest === null ? (

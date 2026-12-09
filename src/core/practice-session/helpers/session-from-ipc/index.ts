@@ -38,5 +38,6 @@ export function sessionDetailsFrom(session: PracticeSession, nowMs: number): Ses
     spokenTurnCount: session.spoken_turn_count,
     isMistakePractice: session.is_mistake_practice,
     interview: interviewStateFrom(session.interview),
+    rolePlay: session.role_play,
   };
 }
