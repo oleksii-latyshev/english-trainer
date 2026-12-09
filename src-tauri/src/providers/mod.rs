@@ -213,6 +213,7 @@ pub struct CoachingAnswer {
     pub transcript: String,
     pub habits: Vec<String>,
     pub is_star_checked: bool,
+    pub goal_points: Vec<GoalPointPrompt>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -245,6 +246,28 @@ pub struct TurnFeedback {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub star: Option<StarCheck>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub goal: Option<GoalCoverage>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ts_rs::TS)]
+#[serde(deny_unknown_fields)]
+#[ts(export)]
+pub struct GoalCoverage {
+    pub met: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct GoalPointPrompt {
+    pub id: String,
+    pub label: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct RolePlayScene {
+    pub role: String,
+    pub situation: String,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ts_rs::TS)]
@@ -375,6 +398,8 @@ pub struct InterviewDirective {
     pub question: String,
     pub question_number: usize,
     pub question_total: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub scene: Option<RolePlayScene>,
 }
 
 pub const MAX_LEARNING_TARGETS: usize = 1;

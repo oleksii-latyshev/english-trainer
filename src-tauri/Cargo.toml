@@ -35,15 +35,17 @@ ts-rs = "12"
 tar = { version = "0.4", default-features = false }
 bzip2 = "0.6"
 
-# The Dock icon choice (src/dock_icon.rs) and menu-bar check-ins (src/check_in); all crates are already in the tree through tauri.
+# The Dock icon choice (src/dock_icon.rs), menu-bar check-ins (src/check_in) and word capture (src/word_capture).
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
-objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSApplication", "NSImage", "NSResponder"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSApplication", "NSImage", "NSPasteboard", "NSPasteboardItem", "NSResponder", "NSRunningApplication", "NSWorkspace", "libc"] }
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSData", "NSArray", "NSBundle", "NSDictionary", "NSError", "NSString", "NSValue"] }
-objc2-core-graphics = { version = "0.3", default-features = false, features = ["std", "CGDirectDisplay", "CGError", "CGWindow"] }
+objc2-core-graphics = { version = "0.3", default-features = false, features = ["std", "CGDirectDisplay", "CGError", "CGEvent", "CGEventTypes", "CGRemoteOperation", "CGWindow"] }
 objc2-user-notifications = { version = "0.3", default-features = false, features = ["std", "block2", "bitflags", "UNNotification", "UNNotificationContent", "UNNotificationRequest", "UNNotificationResponse", "UNNotificationTrigger", "UNUserNotificationCenter"] }
 block2 = "0.6"
-objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFArray"] }
+objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFArray", "CFDictionary", "CFNumber", "CFString"] }
+objc2-application-services = { version = "0.3", default-features = false, features = ["std", "AXError", "AXUIElement", "HIServices"] }
+tauri-plugin-global-shortcut = "2"
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration

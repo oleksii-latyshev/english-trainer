@@ -78,6 +78,7 @@ export function coachedConversation(
     debrief_wins: debriefWins,
     habits,
     focus_rule: focusRule,
+    role_play: null,
   };
   return { session, dialogue };
 }

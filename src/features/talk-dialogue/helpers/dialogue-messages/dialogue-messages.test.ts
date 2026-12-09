@@ -21,6 +21,7 @@ function aDialogue(input: DialogueInput): PracticeDialogue {
     debrief_wins: [],
     habits: [],
     focus_rule: null,
+    role_play: null,
     ...input,
     turns: input.turns.map((turn) => ({ answered_by: null, ...turn })),
   };

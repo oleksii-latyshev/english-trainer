@@ -520,7 +520,8 @@ answers instead. Typical latency is 1.5 to 3 s.
 - Commands: `get_translation_settings`, `save_translation_settings(settings)`,
   `get_translation_status`, `prepare_translation_languages`, `translate_text(request)`,
   `explain_text(request)`. All fail with `IpcError` (`download_required` tells the UI to offer
-  "Prepare languages").
+  "Prepare languages"). `explain_text` also returns an optional `example` sentence; one that is empty,
+  over 300 characters or not English is dropped without failing the explanation.
 - Both lookup commands take English `text` and optional surrounding English `context` (up to 500).
   `text` is a word or a short phrase of up to 8 whitespace-separated words and 120 characters; outer
   punctuation is trimmed, whitespace collapsed, internal punctuation (`,.;:!?"()`, apostrophes,
@@ -862,6 +863,9 @@ practice left out). A week without such a session is a gap (`null`), never a zer
   success as in §9.2), counted once per phrase per week, and the latest three with their date.
 - **Everyday words**: the habit words of `top_habits`, each with its weekly rate; a week under 50 words
   is a gap.
+- **Phrases you lean on**: the active `crutch_targets` row and the latest done ones (at most three,
+  active first), each with its weekly uses per 100 words of the learner's answers; a week under 50
+  words is a gap.
 - **Speaking**: whole minutes of `active_duration_ms` (text chat excluded) and the average answer length
   of the wrap-up stats.
 
@@ -958,6 +962,11 @@ Synthetic benchmarks record timings and error categories only, never personal tr
 ## 13. Privacy and permissions
 
 - Required: microphone. Not required: Screen Recording, Accessibility, notifications, autostart.
+- Accessibility is asked for only when the learner turns on Words from other apps (or presses Allow
+  access). With it, the app reads the focused element's selected text and value only when the word
+  shortcut is pressed; when an app shares no selection it posts ⌘C, reads the plain text and puts
+  every previous clipboard item back at once. The capture stays in memory until the next one;
+  nothing is written unless the learner presses Save, which stores only the phrase and its meaning.
 - Audio is transcribed locally and discarded by default; failed transient attempts stay in memory for
   retry until reset or close. Kept answers (Settings > Privacy) and speech-check recordings are the
   only stored audio: local, opt-in, deletable.

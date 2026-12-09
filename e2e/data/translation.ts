@@ -30,6 +30,7 @@ export const wordDialogue: PracticeDialogue = {
   debrief_wins: [],
   habits: [],
   focus_rule: null,
+  role_play: null,
   coaching: [
     {
       state: 'ready',

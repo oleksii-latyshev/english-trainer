@@ -1,8 +1,11 @@
 use super::{
     pace::{pace_trend, week_pace},
     rules::rule_changes,
-    HabitTrend, MistakeTrend, OwnSpeechExample, OwnSpeechTrend, Progress, ProgressData,
-    ProgressSession, SpeakingTrend, LATEST_OWN_USES, WEEKS,
+    CrutchTargetRow, CrutchTrend, HabitTrend, MistakeTrend, OwnSpeechExample, OwnSpeechTrend,
+    Progress, ProgressData, ProgressSession, SpeakingTrend, LATEST_OWN_USES, MAX_CRUTCHES, WEEKS,
+};
+use crate::crutches::{
+    calm_streak, uses_in_answers, words_in_answers, CALM_NEEDED, MIN_WORDS as MIN_WEEK_WORDS,
 };
 use crate::learning::habits::{one_decimal, rate, top_habits};
 use crate::learning::session_stats::{count_words, AnswerSample, SessionStats};
@@ -172,6 +175,64 @@ fn habit_trends(data: &ProgressData, weeks: &[Week]) -> Vec<HabitTrend> {
         .collect()
 }
 
+fn shown_crutches(data: &ProgressData) -> Vec<&CrutchTargetRow> {
+    let (mut done, active): (Vec<&CrutchTargetRow>, Vec<&CrutchTargetRow>) =
+        data.crutches.iter().partition(|row| row.done_on.is_some());
+    done.sort_by(|a, b| {
+        b.done_on
+            .cmp(&a.done_on)
+            .then_with(|| b.from_session_id.cmp(&a.from_session_id))
+    });
+    active.into_iter().chain(done).take(MAX_CRUTCHES).collect()
+}
+
+fn calm_conversations(data: &ProgressData, row: &CrutchTargetRow) -> u32 {
+    if row.done_on.is_some() {
+        return CALM_NEEDED;
+    }
+    let mut after: Vec<&ProgressSession> = data
+        .sessions
+        .iter()
+        .filter(|session| session.id > row.from_session_id)
+        .collect();
+    after.sort_by_key(|session| session.id);
+    let counts: Vec<(u32, usize)> = after
+        .iter()
+        .map(|session| {
+            (
+                uses_in_answers(&session.answers, &row.phrase),
+                words_in_answers(&session.answers),
+            )
+        })
+        .collect();
+    calm_streak(&counts)
+}
+
+fn crutch_trends(data: &ProgressData, weeks: &[Week]) -> Vec<CrutchTrend> {
+    let week_answers: Vec<Vec<String>> = weeks
+        .iter()
+        .map(|week| week.answers().cloned().collect())
+        .collect();
+    shown_crutches(data)
+        .into_iter()
+        .map(|row| CrutchTrend {
+            phrase: row.phrase.clone(),
+            replacement: row.replacement.clone(),
+            per_100_words: series(weeks, |index, _| {
+                let words = words_in_answers(&week_answers[index]);
+                (words >= MIN_WEEK_WORDS).then(|| {
+                    let uses = uses_in_answers(&week_answers[index], &row.phrase);
+                    one_decimal(rate(uses as usize, words))
+                })
+            }),
+            is_done: row.done_on.is_some(),
+            done_on: row.done_on.clone(),
+            calm_conversations: calm_conversations(data, row),
+            calm_needed: CALM_NEEDED,
+        })
+        .collect()
+}
+
 pub fn summarise(data: &ProgressData) -> Progress {
     let weeks = weeks(data);
     let week_of = week_index_by_session(&weeks);
@@ -194,6 +255,7 @@ pub fn summarise(data: &ProgressData) -> Progress {
             series(&weeks, |_, week| week_pace(week)),
             data.pace_target,
         ),
+        crutches: crutch_trends(data, &weeks),
     }
 }
 
@@ -236,6 +298,7 @@ mod tests {
             own_uses: Vec::new(),
             correct_uses: Vec::new(),
             pace_target: 120,
+            crutches: Vec::new(),
         }
     }
 
@@ -396,5 +459,116 @@ mod tests {
         assert_eq!(trend.per_100_words[WEEKS - 2], Some(1.0));
         assert_eq!(trend.per_100_words[WEEKS - 1], None);
         assert_eq!(trend.per_100_words[0], None);
+    }
+
+    fn row(phrase: &str, from: u64, done_on: Option<&str>) -> CrutchTargetRow {
+        CrutchTargetRow {
+            phrase: phrase.into(),
+            replacement: format!("instead of {phrase}"),
+            from_session_id: from,
+            done_on: done_on.map(str::to_string),
+        }
+    }
+
+    fn crutch_data(sessions: Vec<ProgressSession>, rows: Vec<CrutchTargetRow>) -> ProgressData {
+        ProgressData {
+            crutches: rows,
+            ..data(sessions, Vec::new())
+        }
+    }
+
+    fn saying(id: u64, weeks_ago: usize, uses: usize, words: usize) -> ProgressSession {
+        let mut answers = vec!["a little bit".to_string(); uses];
+        answers.push(words_of(words.saturating_sub(uses * 3)));
+        session(
+            id,
+            weeks_ago,
+            &answers.iter().map(String::as_str).collect::<Vec<_>>(),
+        )
+    }
+
+    fn words_of(count: usize) -> String {
+        (0..count)
+            .map(|n| format!("w{n}"))
+            .collect::<Vec<_>>()
+            .join(" ")
+    }
+
+    #[test]
+    fn a_crutch_is_counted_per_hundred_words_of_the_week_and_thin_weeks_are_gaps() {
+        let sessions = vec![
+            saying(1, 2, 6, 100),
+            saying(2, 1, 2, 40),
+            saying(3, 0, 3, 120),
+            saying(4, 0, 1, 80),
+        ];
+
+        let progress = summarise(&crutch_data(sessions, vec![row("a little bit", 0, None)]));
+
+        let trend = &progress.crutches[0];
+        assert_eq!(trend.phrase, "a little bit");
+        assert_eq!(trend.replacement, "instead of a little bit");
+        assert_eq!(trend.per_100_words[WEEKS - 3], Some(6.0));
+        assert_eq!(trend.per_100_words[WEEKS - 2], None);
+        assert_eq!(trend.per_100_words[WEEKS - 1], Some(2.0));
+        assert_eq!(trend.per_100_words[0], None);
+        assert!(!trend.is_done);
+        assert_eq!(trend.done_on, None);
+        assert_eq!(trend.calm_needed, 3);
+    }
+
+    #[test]
+    fn the_calm_conversations_of_the_active_target_count_after_it_was_chosen() {
+        let sessions = vec![
+            saying(1, 2, 6, 100),
+            saying(2, 1, 0, 100),
+            saying(3, 1, 1, 100),
+            saying(4, 0, 0, 20),
+        ];
+
+        let progress = summarise(&crutch_data(sessions, vec![row("a little bit", 1, None)]));
+
+        assert_eq!(progress.crutches[0].calm_conversations, 2);
+    }
+
+    #[test]
+    fn a_done_target_shows_a_full_streak_and_its_date() {
+        let sessions = vec![saying(1, 0, 6, 100)];
+
+        let progress = summarise(&crutch_data(
+            sessions,
+            vec![row("a little bit", 0, Some("2026-11-20"))],
+        ));
+
+        let trend = &progress.crutches[0];
+        assert!(trend.is_done);
+        assert_eq!(trend.done_on.as_deref(), Some("2026-11-20"));
+        assert_eq!(trend.calm_conversations, 3);
+    }
+
+    #[test]
+    fn the_active_target_comes_first_then_done_ones_newest_first_three_at_most() {
+        let rows = vec![
+            row("one", 1, Some("2026-10-01")),
+            row("two", 2, Some("2026-11-01")),
+            row("three", 3, Some("2026-09-01")),
+            row("four", 4, None),
+        ];
+
+        let progress = summarise(&crutch_data(Vec::new(), rows));
+
+        let phrases: Vec<&str> = progress
+            .crutches
+            .iter()
+            .map(|trend| trend.phrase.as_str())
+            .collect();
+        assert_eq!(phrases, ["four", "two", "one"]);
+    }
+
+    #[test]
+    fn without_targets_there_are_no_crutch_trends() {
+        assert!(summarise(&data(vec![saying(1, 0, 6, 100)], Vec::new()))
+            .crutches
+            .is_empty());
     }
 }

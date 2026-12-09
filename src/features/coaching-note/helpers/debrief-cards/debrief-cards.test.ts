@@ -31,6 +31,7 @@ const conversation: ReviewedConversation = {
   debrief_wins: [{ sequence: 3, phrase: 'look into' }],
   habits: [],
   focus_rule: null,
+  role_play: null,
 };
 
 describe('debriefCards', () => {

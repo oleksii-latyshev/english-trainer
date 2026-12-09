@@ -254,6 +254,7 @@ mod tests {
             own_uses: Vec::new(),
             correct_uses: Vec::new(),
             pace_target: 120,
+            crutches: Vec::new(),
         }
     }
 

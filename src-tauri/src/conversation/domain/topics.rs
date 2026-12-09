@@ -12,6 +12,11 @@ pub const TOPIC_PLANS_STORIES: &str = "plans_stories";
 pub const TOPIC_JOB_INTERVIEW_HR: &str = "job_interview_hr";
 pub const TOPIC_JOB_INTERVIEW_BEHAVIOURAL: &str = "job_interview_behavioural";
 pub const TOPIC_JOB_INTERVIEW_TECHNICAL: &str = "job_interview_technical";
+pub const TOPIC_ROLE_PLAY_STANDUP: &str = "role_play_standup";
+pub const TOPIC_ROLE_PLAY_ARCHITECTURE: &str = "role_play_architecture";
+pub const TOPIC_ROLE_PLAY_ESTIMATE: &str = "role_play_estimate";
+pub const TOPIC_ROLE_PLAY_INCIDENT: &str = "role_play_incident";
+pub const TOPIC_ROLE_PLAY_SMALL_TALK: &str = "role_play_small_talk";
 pub const TOPIC_FREE_TOPIC: &str = "free_topic";
 pub const TOPIC_FREE_CONVERSATION: &str = "free_conversation";
 
@@ -110,6 +115,11 @@ pub fn topic_label(topic_id: &str) -> &'static str {
         TOPIC_JOB_INTERVIEW_HR => "Job interview (HR)",
         TOPIC_JOB_INTERVIEW_BEHAVIOURAL => "Job interview (Behavioural)",
         TOPIC_JOB_INTERVIEW_TECHNICAL => "Job interview (Technical)",
+        TOPIC_ROLE_PLAY_STANDUP => "Role-play: Daily standup",
+        TOPIC_ROLE_PLAY_ARCHITECTURE => "Role-play: Explain your architecture",
+        TOPIC_ROLE_PLAY_ESTIMATE => "Role-play: Push back on an estimate",
+        TOPIC_ROLE_PLAY_INCIDENT => "Role-play: Incident call",
+        TOPIC_ROLE_PLAY_SMALL_TALK => "Role-play: Small talk at a conference",
         TOPIC_FREE_TOPIC => "Free topic",
         TOPIC_FREE_CONVERSATION => "Free conversation",
         _ => "Free conversation",
@@ -126,6 +136,11 @@ pub fn is_valid_topic_id(topic_id: &str) -> bool {
             | TOPIC_JOB_INTERVIEW_HR
             | TOPIC_JOB_INTERVIEW_BEHAVIOURAL
             | TOPIC_JOB_INTERVIEW_TECHNICAL
+            | TOPIC_ROLE_PLAY_STANDUP
+            | TOPIC_ROLE_PLAY_ARCHITECTURE
+            | TOPIC_ROLE_PLAY_ESTIMATE
+            | TOPIC_ROLE_PLAY_INCIDENT
+            | TOPIC_ROLE_PLAY_SMALL_TALK
             | TOPIC_FREE_TOPIC
             | TOPIC_FREE_CONVERSATION
             | "random"

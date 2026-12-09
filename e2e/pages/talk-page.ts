@@ -101,6 +101,10 @@ export class TalkPage {
     this.preparingQuestions = page.getByText('Preparing five questions…');
   }
 
+  stepProgress(current: number, total: number): Locator {
+    return this.page.getByText(`Step ${current} of ${total}`, { exact: true });
+  }
+
   questionProgress(current: number, total: number): Locator {
     return this.page.getByText(new RegExp(`Question ${current} of ${total}`));
   }

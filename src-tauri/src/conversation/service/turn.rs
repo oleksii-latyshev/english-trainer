@@ -93,8 +93,8 @@ impl SessionStore {
             .ok_or(ConversationError::InvalidSession)?;
         let mut scripted = scripted_reply(session)?;
         let interview = interview_step(session, transcript)?;
-        if matches!(&interview, Some((InterviewStep::Close, _))) {
-            scripted = Some(ScriptedReply::interview_closing());
+        if let (Some((InterviewStep::Close, _)), Some(plan)) = (&interview, &session.interview) {
+            scripted = Some(ScriptedReply::interview_closing(plan.closing_line()));
         }
         let directive = interview.and_then(|(_, directive)| directive);
         let steering = if !session.is_mistake_practice

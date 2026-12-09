@@ -9,6 +9,7 @@ export class ProgressPage {
   readonly paceTarget: (wordsPerMinute: number) => Locator;
   readonly tryRetell: Locator;
   readonly everydayWords: Locator;
+  readonly crutches: Locator;
   readonly activity: Locator;
   readonly thisWeek: Locator;
 
@@ -25,6 +26,7 @@ export class ProgressPage {
     this.tryRetell = this.pace.getByRole('button', { name: 'Try Retell 4/3/2' });
     this.activity = page.getByRole('region', { name: 'Speaking activity' });
     this.thisWeek = this.activity.getByText(/This week \d of 7 days/);
+    this.crutches = page.getByRole('region', { name: 'Phrases you lean on' });
     this.everydayWords = page.getByRole('region', { name: 'Everyday words' });
   }
 

@@ -53,6 +53,22 @@ fn prompt_asks_for_a_question_that_needs_a_rule_target_without_naming_it() {
     assert!(prompt.contains("Past Simple vs Present Perfect"));
 }
 
+#[test]
+fn prompt_asks_for_the_situation_of_a_crutch_target_without_naming_the_phrase() {
+    let mut request = context("I think when we speak about food.");
+    request
+        .learning_targets
+        .push(crate::providers::LearningPromptTarget {
+            kind: "crutch".into(),
+            cue: "when you introduce a topic".into(),
+            target: "when we speak about".into(),
+        });
+    let prompt = make_prompt(&request, false);
+    assert!(prompt.contains("If the target kind is \"crutch\""));
+    assert!(prompt.contains("never say, quote or hint at the target phrase or any alternative"));
+    assert!(prompt.contains("when you introduce a topic"));
+}
+
 struct TestDirectory(PathBuf);
 
 impl TestDirectory {

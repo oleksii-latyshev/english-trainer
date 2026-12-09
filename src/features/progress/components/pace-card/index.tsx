@@ -1,11 +1,11 @@
 import { useAtomSet, useAtomValue } from '@effect/atom-react';
 import { AsyncResult } from 'effect/reactivity';
+import { shortDate } from '@/shared/helpers/short-date';
 import { Button } from '@/shared/ui/button';
 import { GlassPanel } from '@/shared/ui/glass-panel';
 import { SegmentedControl } from '@/shared/ui/segmented-control';
 import { Sparkline } from '@/shared/ui/sparkline';
 import { paceTargetOptions, paceVerdict } from '../../helpers/pace-copy';
-import { shortDate } from '../../helpers/progress-copy';
 import { setPaceTargetAtom } from '../../model/atoms';
 import type { ProgressSnapshot } from '../../types';
 import { TrendBlock } from '../trend-block';

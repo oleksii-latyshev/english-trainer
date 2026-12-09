@@ -85,9 +85,6 @@ pub(crate) fn validate_answer_source(
     }
 }
 
-const INTERVIEW_CLOSING_LINE: &str =
-    "Thank you, that was my last question. You did well, so let's look at how it went.";
-
 pub(crate) struct ScriptedReply {
     reply: &'static str,
     next_question: Option<String>,
@@ -96,9 +93,9 @@ pub(crate) struct ScriptedReply {
 }
 
 impl ScriptedReply {
-    pub(crate) fn interview_closing() -> Self {
+    pub(crate) fn interview_closing(line: &'static str) -> Self {
         Self {
-            reply: INTERVIEW_CLOSING_LINE,
+            reply: line,
             next_question: None,
             is_final: true,
             phase: "interview",

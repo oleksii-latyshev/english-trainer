@@ -1,8 +1,9 @@
-import { Context, Effect, Layer, Stream } from 'effect';
+import { Context, Effect, Layer, Schema, Stream } from 'effect';
 import {
   AttemptComparisonSchema,
   COACHING_UPDATED_EVENT,
   CoachingUpdatedSchema,
+  CrutchCardSchema,
   Ipc,
   IpcDecodeError,
   IpcEvents,
@@ -10,12 +11,20 @@ import {
   invokeUnitCommand,
   PracticeDialogueSchema,
 } from '@/core/ipc';
-import type { AttemptComparison, CoachingNoteFailure, ReviewedConversation } from '../types';
+import type {
+  AttemptComparison,
+  CoachingNoteFailure,
+  CrutchCard,
+  ReviewedConversation,
+} from '../types';
 
 type CoachingNoteServiceShape = {
   readonly readConversation: (
     sessionId: number,
   ) => Effect.Effect<ReviewedConversation, CoachingNoteFailure>;
+  readonly readCrutchCard: (
+    sessionId: number,
+  ) => Effect.Effect<CrutchCard | null, CoachingNoteFailure>;
   readonly compareSecondTry: (
     sessionId: number,
     sequence: number,
@@ -49,6 +58,8 @@ export class CoachingNoteService extends Context.Service<
                 }),
             ),
           ),
+        readCrutchCard: (sessionId) =>
+          invokeCommand(ipc, 'get_crutch_card', Schema.NullOr(CrutchCardSchema), { sessionId }),
         compareSecondTry: (sessionId, sequence, transcript) =>
           invokeCommand(ipc, 'retry_practice_turn', AttemptComparisonSchema, {
             sessionId,

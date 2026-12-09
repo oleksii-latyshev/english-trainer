@@ -46,6 +46,7 @@ export function savedMistakePractice(answered: number): {
     debrief_wins: [],
     habits: [],
     focus_rule: null,
+    role_play: null,
     coaching: Array.from({ length: answered }, () => ({ state: 'pending' })),
   };
   return { session, dialogue };
@@ -79,6 +80,7 @@ export function longConversation(turns: number): {
     debrief_wins: [],
     habits: [],
     focus_rule: null,
+    role_play: null,
     coaching: Array.from({ length: turns }, () => ({ state: 'pending' })),
   };
   return { session, dialogue };
@@ -118,6 +120,7 @@ export function restoredSpeakingReview(): { session: PracticeSession; dialogue: 
     debrief_wins: [],
     habits: [],
     focus_rule: null,
+    role_play: null,
     coaching: [
       {
         state: 'ready',

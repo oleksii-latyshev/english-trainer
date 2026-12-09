@@ -42,7 +42,7 @@ export async function installTauriCommands(page: Page): Promise<void> {
         'free_topic',
         'free_conversation',
         'random',
-      ].some((topicId) => topicId === value);
+      ].some((topicId) => topicId === value || `${value}`.startsWith('role_play_'));
     const isPracticeMode = (value: unknown): value is PracticeMode =>
       value === 'voice' || value === 'text_chat' || value === 'write_then_speak';
     const isPhase = (value: unknown): value is PracticePhase =>

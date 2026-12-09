@@ -51,7 +51,10 @@ export type SessionDetails = {
   readonly spokenTurnCount: number;
   readonly isMistakePractice: boolean;
   readonly interview: InterviewState | null;
+  readonly rolePlay: RolePlayBrief | null;
 };
+
+export type RolePlayBrief = NonNullable<PracticeSession['role_play']>;
 
 export type InterviewState = {
   readonly questionNumber: number;

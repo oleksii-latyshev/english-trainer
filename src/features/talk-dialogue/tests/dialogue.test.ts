@@ -52,6 +52,7 @@ function dialogueOf(sessionId: number, turns: number) {
     debrief_wins: [],
     habits: [],
     focus_rule: null,
+    role_play: null,
   };
 }
 

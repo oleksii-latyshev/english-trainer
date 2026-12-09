@@ -13,6 +13,7 @@ pub const WEEKS: usize = 8;
 pub const MIN_RECURRING_WEEKS: usize = 3;
 pub const MIN_EARLIER_MISTAKES: usize = 2;
 pub const LATEST_OWN_USES: usize = 3;
+pub const MAX_CRUTCHES: usize = 3;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TimedAnswer {
@@ -60,6 +61,14 @@ pub struct CorrectUse {
     pub text: String,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CrutchTargetRow {
+    pub phrase: String,
+    pub replacement: String,
+    pub from_session_id: u64,
+    pub done_on: Option<String>,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ProgressData {
     pub week_starts: Vec<String>,
@@ -68,6 +77,7 @@ pub struct ProgressData {
     pub own_uses: Vec<OwnUse>,
     pub correct_uses: Vec<CorrectUse>,
     pub pace_target: u32,
+    pub crutches: Vec<CrutchTargetRow>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
@@ -127,6 +137,18 @@ pub struct HabitTrend {
 
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[ts(export)]
+pub struct CrutchTrend {
+    pub phrase: String,
+    pub replacement: String,
+    pub per_100_words: Vec<Option<f64>>,
+    pub is_done: bool,
+    pub done_on: Option<String>,
+    pub calm_conversations: u32,
+    pub calm_needed: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[ts(export)]
 pub struct SpeakingTrend {
     pub minutes: Vec<Option<u32>>,
     pub average_answer_words: Vec<Option<f64>>,
@@ -141,4 +163,5 @@ pub struct Progress {
     pub habits: Vec<HabitTrend>,
     pub speaking: SpeakingTrend,
     pub pace: PaceTrend,
+    pub crutches: Vec<CrutchTrend>,
 }

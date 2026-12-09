@@ -17,7 +17,7 @@ TalkStartScreen
                         LockInPill        when the latest finished conversation has open mistakes
                         StartError        when starting failed
   Other practice        RetellCard, DrillCard (only when there are phrases to drill) and
-                        MockInterviewCard as tiles; hidden while a conversation is open
+                        MockInterviewCard and RolePlayCard (five work role-plays) as tiles; hidden while a conversation is open
   LastConversation      "Last: today · topic · Open its Debrief" and See all
 ```
 
@@ -69,4 +69,5 @@ request and it is cut short when Talk opens. Under reduced motion it is a plain 
 | Open Retell 4/3/2 | `/retell` (the retell-drill feature) |
 | Open Rehearse | `/rehearse` (the phrase-drill feature) |
 | HR, Behavioural, Technical | `startPractice` with the interview topic and `mock_interview`, then `/conversation` (mock-interview feature) |
+| Standup, Architecture, Estimate, Incident, Small talk | `startPractice` with topic `role_play_<kind>` and `mock_interview`, then `/conversation` (role-play feature) |
 | Open its Debrief, See all | `/conversations/$sessionId`, `/conversations` |

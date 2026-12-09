@@ -40,5 +40,6 @@ export type {
   PracticeMode,
   PracticePhase,
   PracticeState,
+  RolePlayBrief,
   SessionDetails,
 } from './types';
