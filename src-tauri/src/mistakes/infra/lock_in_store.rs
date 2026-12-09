@@ -14,7 +14,7 @@ use rusqlite::{params, Connection, OptionalExtension};
 const CANDIDATES: &str = "SELECT m.id, m.rule_key, o.sequence, m.original_example,
         m.corrected_example, m.explanation,
         l.state, l.explanation, l.gaps_json, l.accepted_json, l.situations_json,
-        l.contrast_json, (SELECT t.user_transcript FROM turns t
+        l.contrast_json, l.calque_json, (SELECT t.user_transcript FROM turns t
                           WHERE t.session_id = o.session_id AND t.sequence = o.sequence)
      FROM mistake_occurrences o
      JOIN mistakes m ON m.id = o.mistake_id
@@ -29,6 +29,7 @@ type CandidateRow = (
     String,
     String,
     String,
+    Option<String>,
     Option<String>,
     Option<String>,
     Option<String>,
@@ -56,6 +57,7 @@ fn read_candidates(connection: &Connection, session_id: i64) -> rusqlite::Result
                 row.get(10)?,
                 row.get(11)?,
                 row.get(12)?,
+                row.get(13)?,
             ))
         })?
         .collect::<Result<_, _>>()?;
@@ -74,6 +76,7 @@ fn read_candidates(connection: &Connection, session_id: i64) -> rusqlite::Result
             accepted,
             situations,
             contrast,
+            calque,
             answer,
         ) = row;
         let question = question_for(
@@ -100,6 +103,7 @@ fn read_candidates(connection: &Connection, session_id: i64) -> rusqlite::Result
             review_explanation: review,
             lesson,
             contrast: from_json(&contrast.unwrap_or_default()),
+            calque: from_json(&calque.unwrap_or_default()),
             is_target_phrase: false,
         });
     }
@@ -122,18 +126,26 @@ fn read_target_candidate(
     connection: &Connection,
     session_id: i64,
 ) -> rusqlite::Result<Option<LockInCandidate>> {
-    let target: Option<(String, i64, String, String)> = connection
+    let target: Option<(String, i64, String, String, Option<String>)> = connection
         .query_row(
-            "SELECT t.phrase, t.mistake_id, v.why, v.replacements
+            "SELECT t.phrase, t.mistake_id, v.why, v.replacements, v.calque_json
              FROM crutch_targets t JOIN crutch_verdicts v ON v.phrase = t.phrase
              WHERE t.mistake_id IS NOT NULL AND v.is_crutch = 1 AND t.from_session_id <= ?1
                AND (t.done_session_id IS NULL OR ?1 <= t.done_session_id)
              ORDER BY t.done_session_id = ?1 DESC, t.id DESC LIMIT 1",
             [session_id],
-            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
+            |row| {
+                Ok((
+                    row.get(0)?,
+                    row.get(1)?,
+                    row.get(2)?,
+                    row.get(3)?,
+                    row.get(4)?,
+                ))
+            },
         )
         .optional()?;
-    let Some((phrase, mistake_id, why, replacements)) = target else {
+    let Some((phrase, mistake_id, why, replacements, calque)) = target else {
         return Ok(None);
     };
     let replacements: Vec<String> = from_json(&replacements);
@@ -174,6 +186,7 @@ fn read_target_candidate(
             situations: Vec::new(),
         }),
         contrast: Vec::new(),
+        calque: from_json(&calque.unwrap_or_default()),
         is_target_phrase: true,
     }))
 }

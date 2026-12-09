@@ -196,16 +196,17 @@ fn save_lesson(
         return Ok(false);
     }
     let word = lesson.word.as_ref().map(json).transpose()?;
+    let calque = lesson.calque.as_ref().map(json).transpose()?;
     connection.execute(
         "INSERT INTO mistake_lessons (mistake_id, state, explanation, contrast_json, examples_json,
                                       word_json, gaps_json, accepted_json, situations_json,
-                                      failures, updated_at)
-         VALUES (?1, 'ready', ?2, ?3, ?4, ?5, ?6, ?7, ?8, 0, ?9)
+                                      calque_json, failures, updated_at)
+         VALUES (?1, 'ready', ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 0, ?10)
          ON CONFLICT(mistake_id) DO UPDATE SET state = 'ready', explanation = excluded.explanation,
             contrast_json = excluded.contrast_json, examples_json = excluded.examples_json,
             word_json = excluded.word_json, gaps_json = excluded.gaps_json,
             accepted_json = excluded.accepted_json, situations_json = excluded.situations_json,
-            failures = 0, updated_at = excluded.updated_at",
+            calque_json = excluded.calque_json, failures = 0, updated_at = excluded.updated_at",
         params![
             id,
             lesson.explanation,
@@ -215,6 +216,7 @@ fn save_lesson(
             json(&lesson.gaps)?,
             json(&lesson.accepted)?,
             json(&lesson.situations)?,
+            calque,
             now_ms
         ],
     )?;
@@ -298,6 +300,16 @@ impl LessonStore for SessionMistakeStore {
 
     fn missing_card_keys(&self) -> Result<Vec<RuleKey>, MistakesError> {
         self.run("read", |connection| read_missing_card_keys(connection))
+    }
+
+    fn native_language(&self) -> Result<String, MistakesError> {
+        self.sessions
+            .translation_settings()
+            .map(|settings| settings.native_language)
+            .map_err(|source| MistakesError::Storage {
+                operation: "read",
+                source: Box::new(source),
+            })
     }
 
     fn save(&self, outcome: &LessonOutcome, now_ms: i64) -> Result<SavedOutcome, MistakesError> {

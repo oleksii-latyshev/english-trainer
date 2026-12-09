@@ -98,7 +98,7 @@ impl ScriptedJudge {
 }
 
 impl CrutchJudge for ScriptedJudge {
-    fn judge(&self, requests: &[JudgeRequest]) -> Result<Value, CrutchError> {
+    fn judge(&self, requests: &[JudgeRequest], _: &str) -> Result<Value, CrutchError> {
         if let Ok(mut asked) = self.asked.lock() {
             asked.push(requests.to_vec());
         }

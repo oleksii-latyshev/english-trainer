@@ -31,6 +31,7 @@ pub fn build_card(
     Some(CrutchCard {
         phrase: target.phrase.clone(),
         why: verdict.why.clone(),
+        calque: verdict.calque.clone(),
         replacements: verdict.replacements.clone(),
         in_session,
         trend: uses[uses.len().saturating_sub(RECENT)..].to_vec(),
@@ -69,6 +70,7 @@ mod tests {
             why: "It sounds unsure.".into(),
             situation: "describing a feeling".into(),
             replacements: vec!["slightly".into(), "somewhat".into()],
+            calque: None,
         }
     }
 

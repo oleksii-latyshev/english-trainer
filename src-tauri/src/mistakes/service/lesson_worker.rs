@@ -40,6 +40,7 @@ impl LessonWorker {
         }
         let request = LessonBatchRequest {
             missing_card_keys: self.store.missing_card_keys()?,
+            native_language: self.store.native_language()?,
             mistakes,
         };
         let outcome = match self.provider.prepare(&request) {

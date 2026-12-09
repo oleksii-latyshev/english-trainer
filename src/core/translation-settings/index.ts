@@ -8,3 +8,4 @@ export {
   setNativeLanguageAtom,
   translationAvailabilityAtom,
 } from './model/atoms';
+export { useShownCalque } from './model/use-shown-calque';

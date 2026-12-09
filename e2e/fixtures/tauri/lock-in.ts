@@ -146,6 +146,7 @@ export class LockInBackend {
             corrected: item.corrected,
             explanation: item.explanation,
             contrast: item.contrast,
+            calque: null,
           };
           if (found) found.lines.push(line);
           else {
@@ -233,6 +234,7 @@ export class LockInBackend {
             typed: card.round === 3 && !passed ? diff(text, card.item.corrected) : null,
             explanation: card.item.explanation,
             contrast: card.item.contrast,
+            calque: null,
             retry_queued: card.tryNumber === 1 && !passed,
           },
           view: view(),

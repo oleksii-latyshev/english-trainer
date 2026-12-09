@@ -3,6 +3,7 @@ import type { CrutchCard } from '@/core/ipc/bindings/CrutchCard';
 export const crutchCard: CrutchCard = {
   phrase: 'when we speak about',
   why: 'It opens almost every answer. A native speaker would just name the topic, or say "on the topic of".',
+  calque: { phrase: 'когда речь идёт о', language: 'ru' },
   replacements: ['on the topic of', 'as for', 'about'],
   in_session: 6,
   trend: [13, 15, 12, 7, 6],

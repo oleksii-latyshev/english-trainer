@@ -94,7 +94,7 @@ Ordered by expected value; start only with real usage data.
 
 | Topic | Decision |
 | :--- | :--- |
-| Practice language | English only. One exception: on-demand translation of a selected word or short phrase into the native language (F13), on device; Russian is the default native language. |
+| Practice language | Practice content is English only. Two exceptions: on-demand translation of a selected word or short phrase into the native language (F13), on device; and a one-line calque note naming the native-language phrase a calque copies, shown under the why only when the native language is set (owner approved 2026-12-06). Russian is the default native language. |
 | Conversation provider | Gemini API (default, free tier) and Apple Foundation Models (on-device fallback), both streaming behind one trait. Default chosen by measured time to first spoken word. |
 | Background AI | Coaching (batches of ≤ 5 answers), wrap-up, review material and rescue run through the Claude Code CLI (`claude`) on Sonnet; legacy `agy` only when Claude Code is missing. The Gemini API free quota is reserved for conversation and the F6 planner. Background AI never runs on the real-time path. |
 | Speech | Local Whisper (`small.en` when installed). Local natural voice (Supertonic 3) with macOS system voices as fallback. |

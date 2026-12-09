@@ -827,6 +827,17 @@ pub(super) fn migrate(connection: &Connection) -> rusqlite::Result<()> {
                 words_per_minute INTEGER NOT NULL
             );",
         )?;
+        transaction.pragma_update(None, "user_version", 36)?;
+        transaction.commit()?;
+    }
+    if version < 37 {
+        let transaction = connection.unchecked_transaction()?;
+        for table in ["mistake_lessons", "crutch_verdicts"] {
+            if !has_column(&transaction, table, "calque_json")? {
+                transaction
+                    .execute_batch(&format!("ALTER TABLE {table} ADD COLUMN calque_json TEXT;"))?;
+            }
+        }
         transaction.pragma_update(None, "user_version", SCHEMA_VERSION)?;
         transaction.commit()?;
     }

@@ -220,7 +220,8 @@ At the end of a session:
   repeats across the last 30 conversations, and the background coaching (never the turn path)
   judges each new chunk once as a crutch, a calque (a word-for-word translation) or natural. One
   crutch or calque is the target at a time. The summary shows it above the other blocks: the
-  phrase, since when, its uses in this conversation and in the last five, why it sounds odd, two or
+  phrase, since when, its uses in this conversation and in the last five, why it sounds odd (for a
+  calque, one muted line under it names the native-language phrase it copies), two or
   three **Say instead** replacements and one sentence from the learner's own answer with the
   phrase and then the first replacement marked. With at most one use today a calm line says how
   many more calm conversations finish it. The target is done after three conversations in a row,
@@ -257,8 +258,8 @@ recognising the version to keep to saying it aloud.
   changed words marked) and offers one primary action, **Lock it in**, and a quiet **Not now**.
   Beside it, "Look at these first. They make the rounds easy." is a cheat sheet with one entry per
   rule of the chosen mistakes (its title, its one-line summary and each chosen version with its
-  changed words marked and "— not" what was said, with that mistake's explanation and its Use / Not
-  pair underneath), then "Words to remember" with the words taken
+  changed words marked and "— not" what was said, with that mistake's explanation, the calque note
+  when the mistake is a calque, and its Use / Not pair underneath), then "Words to remember" with the words taken
   so far, each with its meaning, its example and Hear it. While Lock it in is offered, the summary
   has no **Practise this rule** button. **Not now** only folds the card; the mistakes stay in the
   Mistakes queue and nothing waits for it. With no open mistakes the summary stays as it is. It
@@ -304,8 +305,10 @@ recognising the version to keep to saying it aloud.
   intact. Everything is checked on this Mac, with no AI call.
 - **The run** is a full page: a header with the round bar (Choose · Fill the gap · Write it · Say
   it) and Finish later, then one card per exercise. After an answer the card says "Right." or "Not
-  quite — here is the version to keep." with the version to keep, Hear it, the explanation with its
-  Use / Not pair and **Next**. A miss adds "This one comes back once more at the end of the round." and the
+  quite — here is the version to keep." with the version to keep, Hear it, the explanation, the
+  calque note when the mistake is a calque, its Use / Not pair and **Next**. The calque note is one
+  muted line, "Copies Russian “когда речь идёт о”", in the native language set in Settings; it
+  is hidden when that language is not known or differs from the one the note was written in. A miss adds "This one comes back once more at the end of the round." and the
   second try says "Once more. Practice only, it does not change your schedule."
 - **End summary:** "Locked in. They come back tomorrow." lists each mistake (what was said, the version
   to keep), four dots for the rounds passed on the first try and "Moves to step N of 4 in Mistakes ·
