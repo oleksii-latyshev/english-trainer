@@ -24,6 +24,7 @@ mod speech_recognition;
 mod translation;
 mod translation_settings;
 mod voice;
+mod word_capture;
 
 pub use conversation::ports::ReplyEngine;
 pub use conversation::{
@@ -148,13 +149,72 @@ fn install_check_ins(
     Ok(())
 }
 
+fn install_word_capture(
+    app: &tauri::App,
+    app_data: &std::path::Path,
+    learning: learning::LearningService,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let store = std::sync::Arc::new(word_capture::infra::FileSettingsStore::new(
+        app_data.join("word-capture.json"),
+    ));
+    let phrases = std::sync::Arc::new(word_capture::infra::LearningPhraseBook::new(learning));
+    #[cfg(target_os = "macos")]
+    let ports = {
+        word_capture::infra::panel::install(app.handle())?;
+        word_capture::WordCapturePorts {
+            store,
+            selection: std::sync::Arc::new(word_capture::infra::AccessibilitySelection),
+            hotkey: std::sync::Arc::new(word_capture::infra::GlobalHotkey::new(
+                app.handle().clone(),
+            )),
+            panel: std::sync::Arc::new(word_capture::infra::WindowPanel::new(app.handle().clone())),
+            phrases,
+        }
+    };
+    #[cfg(not(target_os = "macos"))]
+    let ports = word_capture::WordCapturePorts {
+        store,
+        selection: std::sync::Arc::new(word_capture::infra::Unsupported),
+        hotkey: std::sync::Arc::new(word_capture::infra::Unsupported),
+        panel: std::sync::Arc::new(word_capture::infra::Unsupported),
+        phrases,
+    };
+    let service = word_capture::WordCaptureService::new(ports);
+    if let Err(error) = service.start() {
+        diagnostics::log(
+            "word-capture",
+            format_args!("Could not turn on the word shortcut: {error}"),
+        );
+    }
+    app.manage(service);
+    Ok(())
+}
+
+#[cfg(target_os = "macos")]
+fn word_capture_shortcuts() -> tauri::plugin::TauriPlugin<tauri::Wry> {
+    tauri_plugin_global_shortcut::Builder::new()
+        .with_handler(|app, _shortcut, event| {
+            if event.state() != tauri_plugin_global_shortcut::ShortcutState::Released {
+                return;
+            }
+            if let Some(service) = app.try_state::<word_capture::WordCaptureService>() {
+                let service = service.inner().clone();
+                std::thread::spawn(move || service.capture());
+            }
+        })
+        .build()
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 #[allow(
     clippy::expect_used,
     reason = "the app cannot start when the Tauri builder fails, so aborting is the only outcome"
 )]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    #[cfg(target_os = "macos")]
+    let builder = builder.plugin(word_capture_shortcuts());
+    builder
         .setup(|app| {
             if let Ok(log_folder) = app.path().app_log_dir() {
                 let diagnostics = diagnostics::Diagnostics::new(
@@ -300,7 +360,8 @@ pub fn run() {
                 learning::SessionLearningStore::new(sessions.clone()),
             );
             app.manage(learning_service.clone());
-            install_check_ins(app, &app_data, &sessions, learning_service)?;
+            install_check_ins(app, &app_data, &sessions, learning_service.clone())?;
+            install_word_capture(app, &app_data, learning_service)?;
             app.manage(learning::ReviewService::new(
                 learning::SessionLearningStore::new(sessions.clone()),
             ));
@@ -508,6 +569,12 @@ pub fn run() {
             check_in::commands::try_construction,
             check_in::commands::hide_check_in_panel,
             check_in::commands::open_in_main_window,
+            word_capture::commands::get_word_capture_overview,
+            word_capture::commands::save_word_capture_settings,
+            word_capture::commands::request_word_capture_access,
+            word_capture::commands::current_word_capture,
+            word_capture::commands::save_captured_word,
+            word_capture::commands::hide_word_capture_panel,
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")

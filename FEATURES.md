@@ -46,6 +46,7 @@ mindmap
     Menu bar
       Check-in panel
       Nudges
+      Words from other apps
     Memory
       Practice cards
       Spoken review
@@ -152,6 +153,7 @@ that loads the same app with `?window=check-in`. Screen: [`screens/check-in-pane
 | Feature | ID | What it does | Flow |
 | :--- | :---: | :--- | :--- |
 | Desktop widget | — | macOS widget with today's construction or a due phrase, Practise now (opens the panel) and Next; reads a snapshot the app writes | [architecture §3.2](docs/ARCHITECTURE.md#32-desktop-widget) |
+| Words from other apps | — | A shortcut in any app opens a small panel next to the pointer with the selected words' meaning, translation and an example; Save adds them to Memory. A third window, `?window=word-capture` | [word-capture-panel](src/features/word-capture-panel/flow.md) · [core](src/core/word-capture/flow.md) |
 | Check-in panel | — | One list of small talk (about two minutes with Eva), today's construction (say a sentence of your own), the first due phrase or mistake, and your focus rule; every result counts in Memory and Progress | [check-in-panel](src/features/check-in-panel/flow.md) · [core](src/core/check-in/flow.md) |
 
 ## Memory
@@ -185,6 +187,7 @@ Screen: [`screens/settings`](src/screens/settings/flow.md).
 | Conversation AI | F1 | Provider, Eva's style, Test AI response | [ai-provider](src/features/ai-provider/flow.md) · [ai-settings](src/core/ai-settings/flow.md) |
 | Gemini key | F1 | The key goes to an encrypted file; only its status comes back | [gemini-key](src/features/gemini-key/flow.md) |
 | Usage | — | Requests counted and limit errors noted for Gemini and `agy` | [api-usage](src/features/api-usage/flow.md) |
+| Words from other apps | — | Opt-in switch, the shortcut and Accessibility access; off by default | [word-capture-settings](src/features/word-capture-settings/flow.md) · [core](src/core/word-capture/flow.md) |
 | Check-ins | — | Opt-in nudges: how often, quiet hours, weekdays only; off by default | [check-in-settings](src/features/check-in-settings/flow.md) · [core](src/core/check-in/flow.md) |
 | Conversation flow | F2 | Hands-free, listening after Eva, interrupting by voice, end-of-turn pause, auto-send | [conversation-flow-settings](src/features/conversation-flow-settings/flow.md) · [core](src/core/conversation-flow/flow.md) |
 | Microphone | F2 | Input device, live level, ten-second check | [microphone-settings](src/features/microphone-settings/flow.md) · [audio](src/core/audio/flow.md) |

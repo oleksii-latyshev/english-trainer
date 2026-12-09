@@ -12,5 +12,9 @@ export const TextTranslationSchema = bindingSchema<TextTranslation>()(
 );
 
 export const TextExplanationSchema = bindingSchema<TextExplanation>()(
-  Schema.Struct({ text: Schema.String, english_explanation: Schema.String }),
+  Schema.Struct({
+    text: Schema.String,
+    english_explanation: Schema.String,
+    example: Schema.optionalKey(Schema.String),
+  }),
 );

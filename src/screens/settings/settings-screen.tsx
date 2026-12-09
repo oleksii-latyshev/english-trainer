@@ -15,6 +15,7 @@ import { SetupDetails } from '@/features/setup-details';
 import { SpeechRecognitionSettings } from '@/features/speech-recognition-settings';
 import { TranslationSettings } from '@/features/translation-settings';
 import { SystemVoices, VoiceSettings } from '@/features/voice-settings';
+import { WordCaptureSettings } from '@/features/word-capture-settings';
 import { GroupCard } from '@/shared/ui/group-card';
 import { EvaLink } from './eva-link';
 import type { SettingsScreenProps } from './types';
@@ -54,6 +55,7 @@ export function SettingsScreen({
       <EvaLink onOpen={onOpenEva} />
       <ConversationFlowSettings />
       <CheckInSettings />
+      <WordCaptureSettings />
       <TranslationSettings />
       <GroupCard id="personalisation" title="Personalisation">
         <AboutYou />
