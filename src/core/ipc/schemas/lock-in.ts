@@ -13,6 +13,7 @@ import type { LockInSheetLine } from '../bindings/LockInSheetLine';
 import type { LockInSummaryItem } from '../bindings/LockInSummaryItem';
 import type { LockInView } from '../bindings/LockInView';
 import { bindingSchema } from './binding-schema';
+import { CalqueSourceSchema } from './calque';
 import { ContrastLineSchema, GapSentenceViewSchema, RuleKeySchema } from './mistakes';
 
 const Count = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
@@ -46,6 +47,7 @@ const LockInSheetLineSchema = bindingSchema<LockInSheetLine>()(
     corrected: Schema.String,
     explanation: Schema.String,
     contrast: Schema.Array(ContrastLineSchema),
+    calque: Schema.NullOr(CalqueSourceSchema),
   }),
 );
 
@@ -114,6 +116,7 @@ const LockInResultSchema = bindingSchema<LockInResult>()(
     typed: Schema.NullOr(Schema.Array(DiffWordSchema)),
     explanation: Schema.String,
     contrast: Schema.Array(ContrastLineSchema),
+    calque: Schema.NullOr(CalqueSourceSchema),
     retry_queued: Schema.Boolean,
   }),
 );

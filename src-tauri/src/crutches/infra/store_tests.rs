@@ -30,6 +30,7 @@ fn verdict(phrase: &str) -> Verdict {
         why: "Why.".into(),
         situation: "When.".into(),
         replacements: vec!["one".into(), "two".into()],
+        calque: None,
     }
 }
 
@@ -83,6 +84,20 @@ fn verdicts_are_kept_once_per_phrase() {
     assert_eq!(saved.len(), 2);
     assert_eq!(saved[0], verdict("a b c"));
     assert_eq!(saved[0].replacements, ["one", "two"]);
+}
+
+#[test]
+fn a_calque_source_and_the_native_language_are_read_back() {
+    let (_, store) = store();
+    let mut calque = verdict("most part of");
+    calque.calque = Some(crate::learning::calque::CalqueSource {
+        phrase: "большая часть".into(),
+        language: "ru".into(),
+    });
+    store.save_verdicts(&[calque.clone()], NOW).unwrap();
+
+    assert_eq!(store.verdicts().unwrap(), [calque]);
+    assert_eq!(store.native_language().unwrap(), "ru");
 }
 
 #[test]

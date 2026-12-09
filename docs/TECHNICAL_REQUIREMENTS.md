@@ -715,7 +715,7 @@ title and a one-line summary: `past_simple_vs_present_perfect`, `past_perfect`, 
 | Table | Holds |
 | :--- | :--- |
 | `mistakes` + columns | `rule_key` (null until the lesson is ready), `ladder_step` 1–4 (default 1), `fixed_at`, `step4_pass_days` |
-| `mistake_lessons` | `mistake_id` PK, `state` `pending · ready · failed`, `explanation`, `contrast_json`, `examples_json`, `word_json` (nullable), `gaps_json` (word ranges of the corrected sentence), `accepted_json` (up to 4 accepted rewrites), `situations_json` (2 new questions for step 4), `failures`, `updated_at` |
+| `mistake_lessons` | `mistake_id` PK, `state` `pending · ready · failed`, `explanation`, `contrast_json`, `examples_json`, `word_json` (nullable), `gaps_json` (word ranges of the corrected sentence), `accepted_json` (up to 4 accepted rewrites), `situations_json` (2 new questions for step 4), `calque_json` (nullable `{ phrase, language }`), `failures`, `updated_at` |
 | `rule_cards` | `rule_key` PK, `title`, `summary`, `body`, `examples_json`; prepared once per rule, reused |
 | `mistake_attempts` | `id`, `mistake_id`, `run_id`, `step` (0 = Choose, 1–4 = ladder), `input` `typed · spoken`, `answer`, `outcome` `pass · miss · checking · retry`, `checked_by` `local · ai`, `created_at` |
 | `mistake_runs` | practice runs: `id`, `kind` `due · one · rule`, `rule_key`, items snapshot, `finished_at`; an open run resumes intact; one opened 7 days or more after it was created is closed and planned afresh |
@@ -739,7 +739,10 @@ and the rule list. Output per mistake: `rule_key` from the list, explanation (�
 contrast (two labelled sentences), two examples (≤ 120 characters each), optional word
 `{ word, meaning }`, gap ranges that cover the changed words (kept when they add at most 3 other words; otherwise the
 gaps are the changed words found by a local word diff), up to 4 accepted rewrites,
-two step-4 questions that need the rule and do not contain the corrected wording. Each mistake is
+two step-4 questions that need the rule and do not contain the corrected wording, and an optional
+`calque_source` (the native-language phrase a calque copies; kept only in the native language's
+script, 1–8 words, ≤ 60 characters, and never for a tense or agreement rule; the crutch judge returns
+the same field for `calque` verdicts only, stored in `crutch_verdicts.calque_json`). Each mistake is
 validated alone; a bad entry costs only its own lesson. Missing `rule_cards` rows for returned keys
 are prepared in the same call. Quota pause and retry follow coaching (§6.1). Lessons never block
 Talk, the wrap-up or a practice run.

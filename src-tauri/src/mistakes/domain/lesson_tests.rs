@@ -15,6 +15,7 @@ fn batch(mistakes: Vec<LessonRequest>) -> LessonBatchRequest {
     LessonBatchRequest {
         mistakes,
         missing_card_keys: vec![RuleKey::PastSimpleVsPresentPerfect, RuleKey::Articles],
+        native_language: "ru".into(),
     }
 }
 
@@ -332,4 +333,31 @@ fn a_bad_rule_card_is_skipped_without_costing_the_lesson() {
     );
     assert_eq!(result.lessons.len(), 1);
     assert!(result.cards.is_empty());
+}
+
+#[test]
+fn a_calque_source_is_kept_in_the_native_script_for_a_word_choice_lesson() {
+    let mut lesson = changed("rule_key", json!("word_choice"));
+    lesson["calque_source"] = json!("«когда речь идёт о»");
+    let result = validated(lesson);
+    assert_eq!(
+        result.lessons[0].1.calque,
+        Some(crate::learning::calque::CalqueSource {
+            phrase: "когда речь идёт о".into(),
+            language: "ru".into(),
+        })
+    );
+}
+
+#[test]
+fn a_calque_source_is_dropped_for_a_tense_rule_or_english_text_without_losing_the_lesson() {
+    let mut tense = good_lesson(4);
+    tense["calque_source"] = json!("когда речь идёт о");
+    let mut english = changed("rule_key", json!("word_choice"));
+    english["calque_source"] = json!("when we speak about");
+    for lesson in [tense, english] {
+        let result = validated(lesson);
+        assert!(result.rejected.is_empty());
+        assert_eq!(result.lessons[0].1.calque, None);
+    }
 }

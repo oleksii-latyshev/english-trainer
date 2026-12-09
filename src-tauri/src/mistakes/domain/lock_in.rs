@@ -7,6 +7,7 @@ use super::practice::{
 };
 use super::rules::RuleKey;
 use super::words::{changed_word_indexes, sentence_words};
+use crate::learning::calque::CalqueSource;
 use serde::{Deserialize, Serialize};
 use std::cmp::Reverse;
 use std::collections::{BTreeSet, HashMap, HashSet};
@@ -30,6 +31,8 @@ pub struct LockInItem {
     pub contrast: Vec<ContrastLine>,
     #[serde(default)]
     pub context: Option<AnswerContext>,
+    #[serde(default)]
+    pub calque: Option<CalqueSource>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -44,6 +47,7 @@ pub struct LockInCandidate {
     pub review_explanation: String,
     pub lesson: Option<CandidateLesson>,
     pub contrast: Vec<ContrastLine>,
+    pub calque: Option<CalqueSource>,
     pub is_target_phrase: bool,
 }
 
@@ -140,6 +144,7 @@ fn item_of(candidate: LockInCandidate) -> LockInItem {
         } else {
             Vec::new()
         },
+        calque: candidate.calque.filter(|_| lesson_ready),
         said: candidate.said,
         corrected: candidate.corrected,
         accepted: candidate
@@ -329,6 +334,7 @@ mod tests {
             review_explanation: "Use the perfect. Then more.".into(),
             lesson: None,
             contrast: Vec::new(),
+            calque: None,
             is_target_phrase: false,
         }
     }
