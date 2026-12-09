@@ -6,8 +6,6 @@ export type PathStep = {
   readonly state: 'done' | 'current' | 'next';
 };
 
-const ROUNDS = 4;
-
 function mistakesLabel(count: number): string {
   return count === 1 ? '1 mistake' : `${count} mistakes`;
 }
@@ -16,7 +14,8 @@ function lockInLabel(offer: LockInOffer): string {
   const count = mistakesLabel(offer.mistakes.length);
   if (offer.phase === 'done') return `Locked in ${count}`;
   if (offer.phase === 'in_progress' && offer.round !== null) {
-    return `Lock in ${count} · round ${offer.round} of ${ROUNDS}`;
+    const number = offer.has_fix_round ? offer.round + 1 : offer.round;
+    return `Lock in ${count} · round ${number} of ${offer.has_fix_round ? 5 : 4}`;
   }
   return `Lock in ${count} · ~${offer.minutes} min`;
 }

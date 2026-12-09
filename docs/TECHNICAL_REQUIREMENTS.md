@@ -567,7 +567,7 @@ SQLite at `<app data>/english-trainer.sqlite3`. Tables:
 | Group | Tables |
 | :--- | :--- |
 | Sessions | `sessions`, `turns`, `turn_input_sources`, `answer_help_uses`, `turn_feedback`, `attempt_comparisons`, `session_cue_exposures`, `session_phrase_recalls`, `mistake_practice_questions`, `coaching_failures`, `turn_steering` |
-| Mistakes | `mistake_lessons`, `rule_cards`, `mistake_attempts`, `mistake_runs`, `rule_relapses`, `lock_ins`, `lock_in_attempts` (§9.4) |
+| Mistakes | `mistake_lessons`, `rule_cards`, `mistake_attempts`, `mistake_runs`, `rule_relapses`, `lock_ins`, `lock_in_attempts`, `debrief_self_fixes` (§9.4) |
 | Phrase drill | `phrase_drills`, `phrase_drill_attempts` (migration 34, §9.4) |
 | Memory | `mistakes`, `mistake_occurrences`, `phrase_cards`, `review_events`, `memory_review_runs`, `memory_review_items` (with `is_cued`), `review_material_preparations` |
 | Usage evidence | `turn_usage_assessments`, `learning_usage_events`, `learning_usage_counter_baselines` |
@@ -721,7 +721,8 @@ title and a one-line summary: `past_simple_vs_present_perfect`, `past_perfect`, 
 | `mistake_runs` | practice runs: `id`, `kind` `due · one · rule`, `rule_key`, items snapshot, `finished_at`; an open run resumes intact; one opened 7 days or more after it was created is closed and planned afresh |
 | `rule_relapses` | `rule_key`, `session_id`, `sequence`, `created_at` |
 | `lock_ins` | one per conversation: `id`, `session_id` UNIQUE, `items_json` (snapshot of up to five items: `mistake_id`, `rule_key`, `question`, `said`, `corrected`, `gaps`, `accepted`, `lesson_line`), `created_at`, `finished_at` |
-| `lock_in_attempts` | `id`, `lock_in_id`, `round` 1–4, `mistake_id`, `try_number` 1 or 2, `input` `typed · spoken`, `answer`, `passed`, `created_at`; UNIQUE per `(lock_in_id, round, mistake_id, try_number)` |
+| `lock_in_attempts` | `id`, `lock_in_id`, `round` 0–4 (0 = Fix it), `mistake_id`, `try_number` 1 or 2, `input` `typed · spoken · shown` (`shown` = Show me, `answer` empty), `answer`, `passed`, `created_at`; UNIQUE per `(lock_in_id, round, mistake_id, try_number)` |
+| `debrief_self_fixes` | the Debrief's Fix it yourself first, one per answer: `session_id`, `sequence`, `mistake_id`, `input` `typed · spoken · shown`, `answer`, `passed`, `new_step` (null unless a hit moved the ladder), `created_at`; PRIMARY KEY `(session_id, sequence)`; the first row is final |
 
 Existing `mistakes.times_seen` and the dedupe by `normalized_key` stay; the Memory eligibility rule
 (`times_seen >= 2`, §9.1) no longer applies to Mistakes, which lists every non-archived mistake.
@@ -781,7 +782,10 @@ the Mistakes run's. Commands: `get_lock_in(session_id)` returns the offer (`null
 mistakes) with the previews, the cheat sheet per rule, the phase `not_started · in_progress · done`,
 the round and the minutes; `start_lock_in(session_id)` creates or resumes the one lock-in of that
 conversation and returns the card to answer; `answer_lock_in(lock_in_id, answer, input)` returns the
-result of that answer and the next card, or the summary after the last one.
+result of that answer and the next card, or the summary after the last one;
+`show_lock_in_answer(lock_in_id)` is Show me: valid only while the next card is the Fix it round, it
+records a failed attempt with `input` `shown` and returns the same shape as `answer_lock_in`.
+The offer and the view carry `has_fix_round` and the round may be 0.
 
 - *Selection:* mistakes with an occurrence in the conversation, not archived and not fixed, at most
   five, ordered by a rule with more than one mistake in the conversation, then a rule with a
@@ -794,13 +798,35 @@ result of that answer and the next card, or the summary after the last one.
   version to keep.
 - *Gaps:* the changed words of `words::changed_word_indexes(said, corrected)`; for a pure deletion
   the corrected word where the two sentences first differ.
-- *Cards:* round r takes every item once in order, then a second try for each item whose first
-  try missed; the order is computed from the attempts, so resume needs no cursor. Checks reuse
+- *Fix it:* `domain/self_fix` builds the prompt from a snapshotted item: the said fragment split on
+  whitespace with the words that `changed_word_indexes(corrected, said)` flags (for a pure
+  insertion the words on both sides of the gap), and a hint kind (`HintKind`) from the rule
+  (tense, agreement, article, preposition, word order, word form, verb form, word choice,
+  collocation) or, without a rule, from the word diff (same words in another order, only
+  articles, only prepositions, a tense auxiliary or `-ed`, else grammar). Each kind has one label
+  and one line that never holds the answer. `is_self_fixed` passes `same_sentence` with the
+  version to keep or an accepted variant; spoken input also passes `said_in_order`. A record has
+  the fix round when it has no attempts or an attempt with round 0, so a lock-in already in
+  progress never goes back to it.
+- *Cards:* round 0 takes every item once with no second try; round r from 1 takes every item once
+  in order, then a second try for each item whose first try missed; the order is computed from the attempts, so resume needs no cursor. Checks reuse
   `domain::answer` (Choose and Fill by sentence or gap words, Write by sentence or accepted
   variant, Say by `said_in_order`); no AI.
 - *Finishing,* in the transaction that saves the last attempt: each unfixed item's `ladder_step`
-  becomes `max(current, 1 + consecutive first-try passes of rounds 2, 3, 4)` capped at 4 and
+  becomes `max(current, 1 + consecutive first-try passes of rounds 2, 3, 4 + 1 for a first-try
+  pass of round 0)` capped at 4 and
   `next_review_at` the next local day start; fixed mistakes are untouched.
+
+**Fix it yourself first in the Debrief** (PRODUCT_SPEC §7) is `service/self_fix_service` over the same
+`LockInStore`. The turn's mistake is the open, non-target candidate of the lock-in loader whose
+occurrence sequence matches, built with the same item (explanation, contrast, accepted variants,
+context) as Lock it in; without one every command returns `null` and the card is unchanged.
+`get_debrief_self_fix(session_id, sequence)` returns `{ prompt, result }` (`result` `null` until
+answered) and `answer_debrief_self_fix(session_id, sequence, answer?, input)` stores the first
+answer (`answer` absent is Show me) and returns the same shape; answering again returns the stored
+result unchanged. The check is local with no provider call. A correct first answer applies
+`ladder::schedule(progress, progress.ladder_step, true, …)` in the transaction that stores the row,
+saves the new step, and emits `mistakes-updated`; a miss or Show me changes no schedule.
 
 **Rehearse** (PRODUCT_SPEC §7.2) is the `phrase_drill` context (`domain · ports · service · infra ·
 commands · error`). It drills the conversation's Debrief words one phrase at a time. It keeps its

@@ -1,8 +1,9 @@
 use super::domain::lock_in_view::{LockInAnswered, LockInOffer, LockInView};
 use super::domain::practice::{ExerciseView, InputKind, RunKind, RunView};
 use super::domain::rules::RuleKey;
+use super::domain::self_fix::DebriefSelfFix;
 use super::domain::view::{MistakeDetail, MistakeGroups, RuleCardView};
-use super::{LockInService, MistakesService, PracticeService};
+use super::{LockInService, MistakesService, PracticeService, SelfFixService};
 use crate::core::IpcError;
 
 #[tauri::command]
@@ -209,4 +210,46 @@ pub async fn answer_lock_in(
         .await
         .map_err(IpcError::task_failed("Could not save your answer."))?
         .map_err(IpcError::from)
+}
+
+#[tauri::command]
+pub async fn show_lock_in_answer(
+    service: tauri::State<'_, LockInService>,
+    lock_in_id: u64,
+) -> Result<LockInAnswered, IpcError> {
+    let service = service.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || service.show(lock_in_id))
+        .await
+        .map_err(IpcError::task_failed("Could not show the answer."))?
+        .map_err(IpcError::from)
+}
+
+#[tauri::command]
+pub async fn get_debrief_self_fix(
+    service: tauri::State<'_, SelfFixService>,
+    session_id: u64,
+    sequence: u32,
+) -> Result<Option<DebriefSelfFix>, IpcError> {
+    let service = service.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || service.get(session_id, i64::from(sequence)))
+        .await
+        .map_err(IpcError::task_failed("Could not read the fix-it step."))?
+        .map_err(IpcError::from)
+}
+
+#[tauri::command]
+pub async fn answer_debrief_self_fix(
+    service: tauri::State<'_, SelfFixService>,
+    session_id: u64,
+    sequence: u32,
+    answer: Option<String>,
+    input: InputKind,
+) -> Result<Option<DebriefSelfFix>, IpcError> {
+    let service = service.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        service.answer(session_id, i64::from(sequence), answer.as_deref(), input)
+    })
+    .await
+    .map_err(IpcError::task_failed("Could not save your answer."))?
+    .map_err(IpcError::from)
 }

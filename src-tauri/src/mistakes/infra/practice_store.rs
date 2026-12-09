@@ -215,7 +215,7 @@ fn start(
     Ok(run)
 }
 
-fn apply(
+pub(super) fn apply(
     connection: &Connection,
     mistake_id: u64,
     update: &ScheduleUpdate,

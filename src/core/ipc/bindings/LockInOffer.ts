@@ -3,4 +3,4 @@ import type { LockInPhase } from "./LockInPhase";
 import type { LockInPreview } from "./LockInPreview";
 import type { LockInSheet } from "./LockInSheet";
 
-export type LockInOffer = { session_id: number, phase: LockInPhase, round: number | null, minutes: number, mistakes: Array<LockInPreview>, sheets: Array<LockInSheet>, };
+export type LockInOffer = { session_id: number, phase: LockInPhase, has_fix_round: boolean, round: number | null, minutes: number, mistakes: Array<LockInPreview>, sheets: Array<LockInSheet>, };

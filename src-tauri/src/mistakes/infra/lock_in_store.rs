@@ -1,15 +1,19 @@
-use super::practice_store::{local_offset_ms, read_progress};
+use super::practice_store::{apply, local_offset_ms, read_progress};
 use super::sqlite_store::{
     from_json, json, question_for, sql_id, to_id, Occurrence, SessionMistakeStore,
 };
-use crate::mistakes::domain::ladder::Progress;
+use crate::mistakes::domain::ladder::{Progress, ScheduleUpdate};
 use crate::mistakes::domain::lesson::WordRange;
 use crate::mistakes::domain::lock_in::{LockInAttempt, LockInCandidate, LockInItem, LockInRecord};
-use crate::mistakes::domain::practice::CandidateLesson;
+use crate::mistakes::domain::practice::{CandidateLesson, InputKind};
 use crate::mistakes::domain::rules::RuleKey;
 use crate::mistakes::error::MistakesError;
-use crate::mistakes::ports::{LockInCandidates, LockInFinish, LockInStore, NewLockInAttempt};
+use crate::mistakes::ports::{
+    LockInCandidates, LockInFinish, LockInStore, NewLockInAttempt, NewSelfFix, StoredSelfFix,
+};
 use rusqlite::{params, Connection, OptionalExtension};
+
+const SHOWN: &str = "shown";
 
 const CANDIDATES: &str = "SELECT m.id, m.rule_key, o.sequence, m.original_example,
         m.corrected_example, m.explanation,
@@ -301,7 +305,7 @@ impl LockInStore for SessionMistakeStore {
                     i64::from(attempt.round),
                     sql_id(attempt.mistake_id),
                     i64::from(attempt.try_number),
-                    attempt.input.as_str(),
+                    attempt.input.map_or(SHOWN, InputKind::as_str),
                     attempt.answer,
                     i64::from(attempt.passed),
                     attempt.created_at
@@ -334,5 +338,62 @@ impl LockInStore for SessionMistakeStore {
 
     fn local_offset_ms(&self, at_ms: i64) -> Result<i64, MistakesError> {
         self.run("read", |connection| local_offset_ms(connection, at_ms))
+    }
+
+    fn self_fix(
+        &self,
+        session_id: u64,
+        sequence: i64,
+    ) -> Result<Option<StoredSelfFix>, MistakesError> {
+        self.run("read", |connection| {
+            connection
+                .query_row(
+                    "SELECT mistake_id, input, answer, passed, new_step
+                     FROM debrief_self_fixes WHERE session_id = ?1 AND sequence = ?2",
+                    params![sql_id(session_id), sequence],
+                    |row| {
+                        Ok(StoredSelfFix {
+                            mistake_id: to_id(row.get(0)?),
+                            input: InputKind::parse(&row.get::<_, String>(1)?),
+                            answer: row.get(2)?,
+                            passed: row.get::<_, i64>(3)? != 0,
+                            new_step: row
+                                .get::<_, Option<i64>>(4)?
+                                .and_then(|step| u8::try_from(step).ok()),
+                        })
+                    },
+                )
+                .optional()
+        })
+    }
+
+    fn save_self_fix(
+        &self,
+        fix: &NewSelfFix,
+        update: Option<ScheduleUpdate>,
+    ) -> Result<bool, MistakesError> {
+        self.run("save", |connection| {
+            let transaction = connection.transaction()?;
+            let inserted = transaction.execute(
+                "INSERT OR IGNORE INTO debrief_self_fixes
+                    (session_id, sequence, mistake_id, input, answer, passed, new_step, created_at)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+                params![
+                    sql_id(fix.session_id),
+                    fix.sequence,
+                    sql_id(fix.mistake_id),
+                    fix.input.map_or(SHOWN, InputKind::as_str),
+                    fix.answer,
+                    i64::from(fix.passed),
+                    fix.new_step.map(i64::from),
+                    fix.created_at
+                ],
+            )? > 0;
+            if let (true, Some(update)) = (inserted, update) {
+                apply(&transaction, fix.mistake_id, &update)?;
+            }
+            transaction.commit()?;
+            Ok(inserted)
+        })
     }
 }

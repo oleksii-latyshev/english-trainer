@@ -13,9 +13,11 @@ export {
 export { runtime as mistakesRuntime } from './model/runtime';
 export { MistakesService } from './services/mistakes-service';
 export type {
+  DebriefSelfFix,
   ExerciseResult,
   ExerciseView,
   InputKind,
+  LockInAnswered,
   LockInCard,
   LockInOffer,
   LockInResult,
@@ -25,7 +27,10 @@ export type {
   MistakeGroup,
   MistakeGroups,
   MistakeSummary,
+  MistakesFailure,
   RuleKey,
   RunTarget,
   RunView,
+  SelfFixPrompt,
+  SelfFixResult,
 } from './types';

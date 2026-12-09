@@ -1,18 +1,23 @@
-import { RegistryContext } from '@effect/atom-react';
+import { RegistryContext, useAtomMount, useAtomValue } from '@effect/atom-react';
+import { AsyncResult } from 'effect/reactivity';
 import { Volume2 } from 'lucide-react';
 import { type ReactNode, useContext } from 'react';
 import { createPlayback } from '@/core/speech';
 import { Button } from '@/shared/ui/button';
 import { MarkedRewrite } from '@/shared/ui/marked-rewrite';
+import { answerKey } from '../../helpers/answer-key';
 import type { DebriefCard } from '../../helpers/debrief-cards';
 import { findingGroups, reasonLine } from '../../helpers/debrief-findings';
 import { offeredWord } from '../../helpers/offered-word';
 import { reviewView } from '../../helpers/review-view';
 import { starLine } from '../../helpers/star-line';
 import { winLine } from '../../helpers/win-line';
+import { selfFixAtom, selfFixLoadAtom, selfFixSpeechEffectsAtom } from '../../model/self-fix';
 import type { DebriefWord, TurnFeedback } from '../../types';
 import { AnswerReview } from '../answer-review';
 import { SayAgain } from '../say-again';
+import { SelfFix } from '../self-fix';
+import { SelfFixOutcome } from '../self-fix-outcome';
 
 type Props = {
   card: DebriefCard;
@@ -155,6 +160,25 @@ function ReadyBody({ card, feedback, renderTake }: Props & { feedback: TurnFeedb
   );
 }
 
+function ReviewAfterFix({ card, feedback, renderTake }: Props & { feedback: TurnFeedback }) {
+  useAtomMount(selfFixSpeechEffectsAtom);
+  const key = answerKey(card.target);
+  const load = useAtomValue(selfFixLoadAtom(key));
+  const fix = useAtomValue(selfFixAtom(key));
+  if (fix === null) {
+    return AsyncResult.isInitial(load) ? null : (
+      <ReadyBody card={card} feedback={feedback} renderTake={renderTake} />
+    );
+  }
+  if (fix.result === null) return <SelfFix prompt={fix.prompt} target={card.target} />;
+  return (
+    <>
+      <SelfFixOutcome result={fix.result} said={fix.prompt.prefill} />
+      <ReadyBody card={card} feedback={feedback} renderTake={renderTake} />
+    </>
+  );
+}
+
 function Wins({ phrases }: { phrases: readonly string[] }) {
   if (phrases.length === 0) return null;
   return (
@@ -175,7 +199,7 @@ export function DebriefCardView({ card, renderTake }: Props) {
       <Exchange card={card} />
       <Wins phrases={card.wins} />
       {view.tag === 'ready' ? (
-        <ReadyBody card={card} feedback={view.feedback} renderTake={renderTake} />
+        <ReviewAfterFix card={card} feedback={view.feedback} renderTake={renderTake} />
       ) : (
         <AnswerReview coaching={card.coaching} target={card.target} transcript={card.said} />
       )}

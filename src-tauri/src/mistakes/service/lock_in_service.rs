@@ -1,5 +1,6 @@
 use crate::mistakes::domain::lock_in::{
-    finishing_moves, is_right, next_card, select_items, LockInAttempt, LockInRecord,
+    attempt_passes, finishing_moves, next_card, select_items, LockInAttempt, LockInRecord,
+    FIX_ROUND,
 };
 use crate::mistakes::domain::lock_in_view::{
     offer_of, result_of, view_of, LockInAnswered, LockInOffer, LockInView,
@@ -71,21 +72,37 @@ impl LockInService {
         answer: &str,
         input: InputKind,
     ) -> Result<LockInAnswered, MistakesError> {
+        if answer.trim().is_empty() {
+            return Err(MistakesError::Rejected(Rejection::EmptyAnswer));
+        }
+        self.record(lock_in_id, answer, Some(input))
+    }
+
+    pub fn show(&self, lock_in_id: u64) -> Result<LockInAnswered, MistakesError> {
+        self.record(lock_in_id, "", None)
+    }
+
+    fn record(
+        &self,
+        lock_in_id: u64,
+        answer: &str,
+        input: Option<InputKind>,
+    ) -> Result<LockInAnswered, MistakesError> {
         let _gate = lock(&self.gate);
         let record = self.open_record(lock_in_id)?;
         if record.finished_at.is_some() {
             return Err(MistakesError::LockInFinished);
         }
-        if answer.trim().is_empty() {
-            return Err(MistakesError::Rejected(Rejection::EmptyAnswer));
-        }
         let card =
             next_card(&record.items, &record.attempts).ok_or(MistakesError::LockInFinished)?;
+        if input.is_none() && card.round != FIX_ROUND {
+            return Err(MistakesError::Rejected(Rejection::AlreadyAnswered));
+        }
         let item = record
             .items
             .get(card.index)
             .ok_or(MistakesError::LockInFinished)?;
-        let passed = is_right(item, card.round, answer);
+        let passed = attempt_passes(item, card.round, answer, input);
         let now = self.clock.now_ms();
         let attempt = NewLockInAttempt {
             lock_in_id,
@@ -117,7 +134,7 @@ impl LockInService {
         if is_last {
             self.notifier.updated(0);
         }
-        let result = result_of(item, card, passed, &attempt.answer);
+        let result = result_of(item, card, passed, &attempt.answer, input);
         let view = self.view(&self.open_record(lock_in_id)?)?;
         Ok(LockInAnswered { result, view })
     }

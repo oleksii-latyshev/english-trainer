@@ -5,6 +5,7 @@ import { lockInButtonLabel, pathSteps } from './index';
 const OFFER: LockInOffer = {
   session_id: 4,
   phase: 'not_started',
+  has_fix_round: false,
   round: null,
   minutes: 3,
   mistakes: [
@@ -32,6 +33,14 @@ it('shows the round while it is in progress and offers Continue', () => {
     state: 'current',
   });
   expect(lockInButtonLabel(started)).toBe('Continue');
+});
+
+it('counts the fix round as the first of five rounds', () => {
+  const started: LockInOffer = { ...OFFER, phase: 'in_progress', round: 0, has_fix_round: true };
+  expect(pathSteps(started, 3)[0]?.label).toBe('Lock in 3 mistakes · round 1 of 5');
+  expect(pathSteps({ ...started, round: 2 }, 3)[0]?.label).toBe(
+    'Lock in 3 mistakes · round 3 of 5',
+  );
 });
 
 it('moves the path to step two when it is done', () => {

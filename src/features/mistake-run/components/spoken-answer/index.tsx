@@ -18,6 +18,7 @@ type Props = {
   question: string;
   blockedReason: string | null;
   isSaving: boolean;
+  recordLabel?: string;
 };
 
 const PROGRESS: Partial<Record<SpokenView['tag'], string>> = {
@@ -49,7 +50,13 @@ function Status({ view }: { view: SpokenView }) {
   ) : null;
 }
 
-export function SpokenAnswer({ target, question, blockedReason, isSaving }: Props) {
+export function SpokenAnswer({
+  target,
+  question,
+  blockedReason,
+  isSaving,
+  recordLabel = 'Record answer',
+}: Props) {
   const registry = useContext(RegistryContext);
   const view = useAtomValue(spokenViewAtom(target.key));
   const isRecording = view.tag === 'requesting' || view.tag === 'recording';
@@ -78,7 +85,7 @@ export function SpokenAnswer({ target, question, blockedReason, isSaving }: Prop
             tone="primary"
           >
             <Mic aria-hidden="true" />
-            Record answer
+            {recordLabel}
           </Button>
         )}
         {(isWorking || view.tag === 'failed') && view.tag !== 'saving' && (

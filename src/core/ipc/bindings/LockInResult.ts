@@ -3,4 +3,4 @@ import type { CalqueSource } from "./CalqueSource";
 import type { ContrastLine } from "./ContrastLine";
 import type { DiffWord } from "./DiffWord";
 
-export type LockInResult = { passed: boolean, is_retry: boolean, note: string, keep: string, typed: Array<DiffWord> | null, explanation: string, contrast: Array<ContrastLine>, calque: CalqueSource | null, retry_queued: boolean, };
+export type LockInResult = { passed: boolean, shown: boolean, is_retry: boolean, note: string, keep: string, typed: Array<DiffWord> | null, explanation: string, contrast: Array<ContrastLine>, calque: CalqueSource | null, retry_queued: boolean, };

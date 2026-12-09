@@ -15,7 +15,8 @@ pub use infra::{
     TauriMistakesNotifier,
 };
 pub use service::{
-    LessonQueue, LessonWorker, LockInService, MistakesService, PracticeService, QUOTA_PAUSE,
+    LessonQueue, LessonWorker, LockInService, MistakesService, PracticeService, SelfFixService,
+    QUOTA_PAUSE,
 };
 
 #[cfg(test)]
