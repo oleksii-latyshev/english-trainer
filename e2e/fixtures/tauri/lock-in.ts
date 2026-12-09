@@ -174,6 +174,7 @@ export class LockInBackend {
             corrected: item.corrected,
             explanation: item.explanation,
             contrast: item.contrast,
+            calque: null,
           };
           if (found) found.lines.push(line);
           else {
@@ -237,6 +238,7 @@ export class LockInBackend {
                 : null,
             explanation: card.item.explanation,
             contrast: card.item.contrast,
+            calque: null,
             retry_queued: card.round !== 0 && card.tryNumber === 1 && !passed,
           },
           view: view(),

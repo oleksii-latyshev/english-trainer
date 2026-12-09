@@ -114,6 +114,7 @@ pub fn ready_lesson(rule: RuleKey) -> Lesson {
         gaps: vec![WordRange { start: 0, end: 1 }],
         accepted: vec![],
         situations: vec![],
+        calque: None,
     }
 }
 

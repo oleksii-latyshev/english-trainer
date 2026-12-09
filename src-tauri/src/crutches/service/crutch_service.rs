@@ -129,9 +129,10 @@ impl CrutchService {
             .iter()
             .map(|request| request.phrase.clone())
             .collect();
-        match self.judge.judge(&requests) {
+        let native_language = self.store.native_language()?;
+        match self.judge.judge(&requests, &native_language) {
             Ok(raw) => {
-                let fresh = validate(&asked, raw);
+                let fresh = validate(&asked, raw, &native_language);
                 self.store.save_verdicts(&fresh, (self.now_ms)())?;
                 verdicts.extend(fresh);
             }

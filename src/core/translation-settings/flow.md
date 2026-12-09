@@ -107,3 +107,24 @@ sequenceDiagram
         Atoms-->>Component: "ready on this Mac"
     end
 ```
+
+## Show a calque note
+
+`useShownCalque(calque)` turns a `CalqueSource` from a lesson, a Lock it in result or the crutch card
+into a note only when its `language` is the native language read through `nativeLanguageAtom`; while
+that atom is loading, failed or holds another language, the note is hidden.
+
+```mermaid
+sequenceDiagram
+    participant Component as Cheat sheet / Lock it in result / crutch card
+    participant Hook as useShownCalque
+    participant Atoms as nativeLanguageAtom
+    Component->>Hook: calque { phrase, language } or null
+    Hook->>Atoms: read native language
+    alt same language
+        Hook-->>Component: { phrase, language, languageName }
+        Component-->>Component: CalqueNote "Copies Russian “…”"
+    else unknown or other language
+        Hook-->>Component: null
+    end
+```

@@ -71,7 +71,7 @@ fn read_conversations(
 
 fn read_verdicts(connection: &Connection) -> rusqlite::Result<Vec<Verdict>> {
     let mut statement = connection.prepare(
-        "SELECT phrase, is_crutch, why, situation, replacements FROM crutch_verdicts
+        "SELECT phrase, is_crutch, why, situation, replacements, calque_json FROM crutch_verdicts
          ORDER BY phrase",
     )?;
     let rows = statement.query_map([], |row| {
@@ -82,6 +82,9 @@ fn read_verdicts(connection: &Connection) -> rusqlite::Result<Vec<Verdict>> {
             why: row.get(2)?,
             situation: row.get(3)?,
             replacements: serde_json::from_str(&replacements).unwrap_or_default(),
+            calque: row
+                .get::<_, Option<String>>(5)?
+                .and_then(|text| serde_json::from_str(&text).ok()),
         })
     })?;
     rows.collect()
@@ -144,22 +147,39 @@ impl CrutchStore for SessionCrutchStore {
         self.run("read", |connection| read_verdicts(connection))
     }
 
+    fn native_language(&self) -> Result<String, CrutchError> {
+        self.sessions
+            .translation_settings()
+            .map(|settings| settings.native_language)
+            .map_err(|source| CrutchError::Storage {
+                operation: "read",
+                source: Box::new(source),
+            })
+    }
+
     fn save_verdicts(&self, verdicts: &[Verdict], now_ms: i64) -> Result<(), CrutchError> {
         self.run("save", |connection| {
             let transaction = connection.transaction()?;
             for verdict in verdicts {
                 let replacements = serde_json::to_string(&verdict.replacements)
                     .map_err(|error| rusqlite::Error::ToSqlConversionFailure(Box::new(error)))?;
+                let calque = verdict
+                    .calque
+                    .as_ref()
+                    .map(serde_json::to_string)
+                    .transpose()
+                    .map_err(|error| rusqlite::Error::ToSqlConversionFailure(Box::new(error)))?;
                 transaction.execute(
                     "INSERT OR IGNORE INTO crutch_verdicts
-                         (phrase, is_crutch, why, situation, replacements, judged_at)
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                         (phrase, is_crutch, why, situation, replacements, calque_json, judged_at)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
                     params![
                         verdict.phrase,
                         i64::from(verdict.is_crutch),
                         verdict.why,
                         verdict.situation,
                         replacements,
+                        calque,
                         now_ms
                     ],
                 )?;

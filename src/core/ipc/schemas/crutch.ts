@@ -3,6 +3,7 @@ import type { CrutchCard } from '../bindings/CrutchCard';
 import type { CrutchExample } from '../bindings/CrutchExample';
 import type { CrutchTrend } from '../bindings/CrutchTrend';
 import { bindingSchema } from './binding-schema';
+import { CalqueSourceSchema } from './calque';
 
 const Count = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
 const Rate = Schema.Number.check(Schema.isGreaterThanOrEqualTo(0));
@@ -20,6 +21,7 @@ export const CrutchCardSchema = bindingSchema<CrutchCard>()(
   Schema.Struct({
     phrase: Schema.String,
     why: Schema.String,
+    calque: Schema.NullOr(CalqueSourceSchema),
     replacements: Schema.Array(Schema.String),
     in_session: Count,
     trend: Schema.Array(Count),

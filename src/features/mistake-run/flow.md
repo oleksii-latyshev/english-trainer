@@ -170,7 +170,7 @@ sequenceDiagram
         Service->>Rust: answer_lock_in, checked locally
     end
     Rust-->>State: result and the next card
-    Run-->>Learner: Right., You fixed it yourself. or Not quite, your typed words marked on a Fix it or Write it miss, version to keep, Hear it, explanation and Use / Not pair
+    Run-->>Learner: Right., You fixed it yourself. or Not quite, your typed words marked on a Fix it or Write it miss, version to keep, Hear it, explanation, calque note when the native language matches, and Use / Not pair
     alt first try missed after Fix it
         Run-->>Learner: comes back once more at the end of the round
     end

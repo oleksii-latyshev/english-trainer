@@ -900,7 +900,7 @@ fn version_thirty_three_adds_the_lock_in_tables_to_a_version_thirty_two_database
 }
 
 #[test]
-fn version_thirty_seven_allows_the_fix_round_and_shown_answers_and_keeps_old_attempts() {
+fn version_thirty_eight_allows_the_fix_round_and_shown_answers_and_keeps_old_attempts() {
     let path = test_database_path();
     let db = SessionDatabase::open(&path).unwrap();
     db.connection
@@ -921,7 +921,7 @@ fn version_thirty_seven_allows_the_fix_round_and_shown_answers_and_keeps_old_att
              );
              INSERT INTO lock_in_attempts (lock_in_id, round, mistake_id, try_number, input, answer, passed, created_at)
              VALUES (1, 1, 1, 1, 'typed', 'kept', 1, 5);
-             PRAGMA user_version = 36;",
+             PRAGMA user_version = 37;",
         )
         .unwrap();
     drop(db);
@@ -1056,4 +1056,31 @@ fn a_crutch_steering_row_is_saved_with_the_turn() {
         .unwrap();
 
     assert_eq!(saved, ("crutch".to_owned(), 3));
+}
+
+#[test]
+fn migrates_version_thirty_six_adding_calque_sources_to_lessons_and_verdicts() {
+    let path = test_database_path();
+    let db = SessionDatabase::open(&path).unwrap();
+    db.connection
+        .execute_batch(
+            "ALTER TABLE mistake_lessons DROP COLUMN calque_json;
+             ALTER TABLE crutch_verdicts DROP COLUMN calque_json;
+             PRAGMA user_version = 36;",
+        )
+        .unwrap();
+    drop(db);
+
+    let db = SessionDatabase::open(&path).unwrap();
+
+    let version: i64 = db
+        .connection
+        .pragma_query_value(None, "user_version", |row| row.get(0))
+        .unwrap();
+    assert_eq!(version, SCHEMA_VERSION);
+    db.connection
+        .execute_batch(
+            "SELECT calque_json FROM mistake_lessons; SELECT calque_json FROM crutch_verdicts;",
+        )
+        .unwrap();
 }

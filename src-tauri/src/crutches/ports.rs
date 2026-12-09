@@ -17,6 +17,7 @@ pub struct NewTarget {
 pub trait CrutchStore: Send + Sync {
     fn conversations(&self, up_to_session_id: u64) -> Result<Vec<ConversationText>, CrutchError>;
     fn verdicts(&self) -> Result<Vec<Verdict>, CrutchError>;
+    fn native_language(&self) -> Result<String, CrutchError>;
     fn save_verdicts(&self, verdicts: &[Verdict], now_ms: i64) -> Result<(), CrutchError>;
     fn targets(&self) -> Result<Vec<TargetRecord>, CrutchError>;
     fn start_target(&self, target: &NewTarget, now_ms: i64) -> Result<(), CrutchError>;
@@ -29,5 +30,6 @@ pub trait CrutchStore: Send + Sync {
 }
 
 pub trait CrutchJudge: Send + Sync {
-    fn judge(&self, requests: &[JudgeRequest]) -> Result<Value, CrutchError>;
+    fn judge(&self, requests: &[JudgeRequest], native_language: &str)
+        -> Result<Value, CrutchError>;
 }

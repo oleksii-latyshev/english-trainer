@@ -277,6 +277,7 @@ mod tests {
             explanation: "Because.".into(),
             contrast: Vec::new(),
             context: None,
+            calque: None,
         }
     }
 

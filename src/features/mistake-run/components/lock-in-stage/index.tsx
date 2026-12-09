@@ -4,7 +4,9 @@ import { Volume2 } from 'lucide-react';
 import { useContext } from 'react';
 import type { LockInCard, LockInView } from '@/core/mistakes';
 import { createPlayback } from '@/core/speech';
+import { useShownCalque } from '@/core/translation-settings';
 import { Button } from '@/shared/ui/button';
+import { CalqueNote } from '@/shared/ui/calque-note';
 import { ContrastPair } from '@/shared/ui/contrast-pair';
 import { GlassPanel } from '@/shared/ui/glass-panel';
 import { MarkedRewrite } from '@/shared/ui/marked-rewrite';
@@ -109,6 +111,7 @@ function Outcome({ view, shown }: { view: LockInView; shown: LockInShown }) {
   const { card, result } = shown;
   const key = cardKey(view.lock_in_id, card.round, card.mistake_id, card.is_retry);
   const heard = useAtomValue(heardAtom(key));
+  const calque = useShownCalque(result.calque);
   return (
     <>
       {card.round === 2 && card.sentence && (
@@ -137,6 +140,7 @@ function Outcome({ view, shown }: { view: LockInView; shown: LockInShown }) {
             {result.explanation}
           </p>
         )}
+        {calque && <CalqueNote {...calque} />}
         <ContrastPair lines={result.contrast} />
         {result.retry_queued && <span className="text-muted">{RETRY_QUEUED_NOTE}</span>}
         <div>

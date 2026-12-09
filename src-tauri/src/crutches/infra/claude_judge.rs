@@ -7,7 +7,12 @@ use serde_json::Value;
 pub struct ClaudeCrutchJudge;
 
 impl CrutchJudge for ClaudeCrutchJudge {
-    fn judge(&self, requests: &[JudgeRequest]) -> Result<Value, CrutchError> {
-        run_background_json(&judge_prompt(requests), SCHEMA).map_err(|_| CrutchError::JudgeFailed)
+    fn judge(
+        &self,
+        requests: &[JudgeRequest],
+        native_language: &str,
+    ) -> Result<Value, CrutchError> {
+        run_background_json(&judge_prompt(requests, native_language), SCHEMA)
+            .map_err(|_| CrutchError::JudgeFailed)
     }
 }

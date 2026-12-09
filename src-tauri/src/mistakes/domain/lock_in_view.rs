@@ -11,6 +11,7 @@ use super::practice::{
 use super::rules::RuleKey;
 use super::self_fix::{fix_note, prompt_of, typed_miss, SelfFixPrompt};
 use super::typed_diff::{typed_diff, DiffWord};
+use crate::learning::calque::CalqueSource;
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -39,6 +40,7 @@ pub struct LockInSheetLine {
     pub corrected: String,
     pub explanation: String,
     pub contrast: Vec<ContrastLine>,
+    pub calque: Option<CalqueSource>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
@@ -112,6 +114,7 @@ pub struct LockInResult {
     pub typed: Option<Vec<DiffWord>>,
     pub explanation: String,
     pub contrast: Vec<ContrastLine>,
+    pub calque: Option<CalqueSource>,
     pub retry_queued: bool,
 }
 
@@ -153,6 +156,7 @@ pub fn result_of(
         typed,
         explanation: item.explanation.clone(),
         contrast: item.contrast.clone(),
+        calque: item.calque.clone(),
         retry_queued: card.round != FIX_ROUND && !is_retry && !passed,
     }
 }
@@ -176,6 +180,7 @@ fn sheets_of(items: &[LockInItem]) -> Vec<LockInSheet> {
             corrected: item.corrected.clone(),
             explanation: item.explanation.clone(),
             contrast: item.contrast.clone(),
+            calque: item.calque.clone(),
         };
         match sheets.iter_mut().find(|sheet| sheet.rule_key == rule) {
             Some(sheet) => sheet.lines.push(line),
@@ -297,6 +302,7 @@ mod tests {
             review_explanation: "Looks takes an adjective.".into(),
             lesson: None,
             contrast: Vec::new(),
+            calque: None,
             is_target_phrase: false,
         }
     }

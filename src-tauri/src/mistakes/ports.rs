@@ -27,6 +27,7 @@ pub struct SavedOutcome {
 pub trait LessonStore: Send + Sync {
     fn pending(&self, limit: usize) -> Result<Vec<LessonRequest>, MistakesError>;
     fn missing_card_keys(&self) -> Result<Vec<RuleKey>, MistakesError>;
+    fn native_language(&self) -> Result<String, MistakesError>;
     fn save(&self, outcome: &LessonOutcome, now_ms: i64) -> Result<SavedOutcome, MistakesError>;
 }
 

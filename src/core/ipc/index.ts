@@ -4,6 +4,7 @@ export type { AnsweredBy } from './bindings/AnsweredBy';
 export type { AnswerPlan } from './bindings/AnswerPlan';
 
 export type { ApiUsageOverview } from './bindings/ApiUsageOverview';
+export type { CalqueSource } from './bindings/CalqueSource';
 export type { ComponentCheck } from './bindings/ComponentCheck';
 export type { ComponentStatus } from './bindings/ComponentStatus';
 export type { ConversationProvider } from './bindings/ConversationProvider';
