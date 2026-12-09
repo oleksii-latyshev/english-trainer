@@ -1,8 +1,8 @@
 # Check-in panel
 
 The small window that opens from Eva in the menu bar. Everything it does is practice the app already
-has, shortened: a two-minute talk, today's construction, one due phrase or mistake, and the current
-focus rule. Results go through the same commands as the main app, so Memory, the review schedule and
+has, shortened: a two-minute talk, today's construction, a minute of self-talk, one due phrase or
+mistake, and the current focus rule. Results go through the same commands as the main app, so Memory, the review schedule and
 Progress see them. The panel has no streaks and nothing to catch up on.
 
 The panel is a second webview (label `check-in`) that loads `index.html?window=check-in`;
@@ -22,7 +22,7 @@ sequenceDiagram
 
     Home->>Overview: construction, focus rule, snoozed until
     Home->>Memory: due count
-    Home-->>Learner: Small talk, A construction, Due today (only when something is due), Your focus (only when there is a rule)
+    Home-->>Learner: Small talk, A construction, Self-talk, Due today (only when something is due), Your focus (only when there is a rule)
     Learner->>View: picks a row, the view opens and any capture or speech stops
     Learner->>Home: Open English Trainer or the gear
     Home->>Home: open_in_main_window(none or /settings#check-ins)
@@ -98,6 +98,47 @@ sequenceDiagram
         View-->>Learner: Not quite, try once more with the construction, the mic again
     end
 ```
+
+## Self-talk
+
+```mermaid
+sequenceDiagram
+    actor Learner
+    participant View as SelfTalkView
+    participant Capture as core/answer-capture
+    participant Limit as selfTalkLimitAtom
+    participant Find as findFixesAtom
+    participant Rust as self_talk_check_in
+    participant Claude as Claude Code (background provider)
+    participant Mistakes as mistakes table and lesson worker
+
+    View-->>Learner: Say it out loud: what you are doing right now
+    Learner->>Capture: mic (stops it by hand)
+    Capture-->>View: countdown from 1:00
+    opt the minute is up
+        Limit->>Capture: stopListening
+    end
+    Capture-->>Find: transcript, the recording is discarded
+    Find->>Rust: transcript
+    View-->>Learner: Eva is picking one or two fixes, the panel may close
+    Rust->>Claude: transcript as data, native language for the calque source
+    Claude-->>Rust: up to two fixes
+    Rust->>Rust: keep fixes whose words are in the transcript and that change something
+    Rust->>Mistakes: save each as a self_talk mistake, kick the lesson worker
+    Rust->>Rust: counts as practice, the nudge interval restarts
+    alt fixes
+        Rust-->>View: said, better, why, Use/Not contrast, calque source
+        View-->>Learner: Fix 1, Fix 2, "Saved to Mistakes for review.", Open Mistakes
+    else nothing to fix
+        View-->>Learner: Nothing to fix
+    else Claude Code failed
+        Rust-->>View: IpcError
+        View-->>Learner: the message and Try again with the same words
+    end
+```
+
+The transcript lives only in the panel's memory and the request; Rust stores the fixes, not the
+minute of speech.
 
 ## Due today
 

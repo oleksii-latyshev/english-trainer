@@ -1,6 +1,7 @@
 use super::{
     domain::CheckInSettings,
     error::CheckInError,
+    self_talk::SelfTalkResult,
     service::{CheckInOverview, ConstructionAttempt},
     CheckInService,
 };
@@ -70,6 +71,19 @@ pub async fn try_construction(
     run(service, "Could not check your sentence.", move |service| {
         service.try_construction(&construction_id, &sentence)
     })
+    .await
+}
+
+#[tauri::command]
+pub async fn self_talk_check_in(
+    service: tauri::State<'_, CheckInService>,
+    transcript: String,
+) -> Result<SelfTalkResult, IpcError> {
+    run(
+        service,
+        "Could not look at your self-talk.",
+        move |service| service.self_talk(&transcript),
+    )
     .await
 }
 

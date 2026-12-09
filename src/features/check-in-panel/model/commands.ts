@@ -5,6 +5,7 @@ import type { TalkKind } from '../types';
 import { startConstruction } from './construction';
 import { askNextDue, leaveDueAtom, startDue } from './due';
 import { panelViewAtom, showView } from './navigation';
+import { startSelfTalk } from './self-talk';
 import { startTalkAtom } from './talk';
 
 export const hidePanelAtom = checkInRuntime.fn(
@@ -38,6 +39,11 @@ export function goHome(registry: AtomRegistry.AtomRegistry) {
 export function openConstruction(registry: AtomRegistry.AtomRegistry) {
   showView(registry, 'construction');
   startConstruction(registry);
+}
+
+export function openSelfTalk(registry: AtomRegistry.AtomRegistry) {
+  showView(registry, 'self-talk');
+  startSelfTalk(registry);
 }
 
 export function openDue(registry: AtomRegistry.AtomRegistry) {

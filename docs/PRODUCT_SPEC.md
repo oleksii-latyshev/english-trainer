@@ -564,7 +564,7 @@ once the lesson is done; a new lesson is ready the next day.
 ### 9.7 Check-ins from the menu bar
 
 Practice comes to the learner while they work, so it does not depend on opening the app. Eva sits
-in the menu bar whenever the app runs; a click opens a small panel with four kinds of check-in:
+in the menu bar whenever the app runs; a click opens a small panel with five kinds of check-in:
 
 - **Small talk** — a spoken conversation of about two minutes, the usual voice session with a
   two-minute goal. Its answers get the usual Debrief, minutes and Progress.
@@ -572,6 +572,12 @@ in the menu bar whenever the app runs; a click opens a small panel with four kin
   when it is used and an example; then the learner says a sentence of their own with it. Rust checks
   that the sentence uses one of the construction's forms; a sentence that does saves the phrase to
   Memory, where it enters the review schedule.
+- **Self-talk** — the learner says for up to a minute what they are doing right now; the recording
+  stops itself at 60 seconds. The local transcript goes to Claude Code in the background, which picks
+  one or two fixes in the Debrief lesson shape: what they said, the better version, why, a Use/Not
+  contrast and, for a word-for-word copy, the native-language source. The fixes are saved to
+  Mistakes, where they get their lesson and enter the review ladder; nothing to fix says so. The
+  audio is discarded after transcription and the transcript itself is not stored.
 - **Due today** — the first due phrase or mistake as a one-item spoken review; the answer moves its
   review date as in Memory.
 - **Your focus** — the rule from the latest Debrief with open mistakes; it starts the two-minute
@@ -582,7 +588,7 @@ learner there.
 
 **Nudges** are opt-in and off by default (Settings › Check-ins): how often (every hour, two or three
 hours), quiet hours (default 19:00–09:00) and weekdays only. A nudge is an ordinary macOS
-notification naming today's construction, plus a dot on Eva in the menu bar; clicking it opens the
+notification that alternately names today's construction and offers a minute of self-talk, plus a dot on Eva in the menu bar; clicking it opens the
 panel. It is never sent while a full-screen app is in front, macOS holds it back during Focus, and
 it is withdrawn after 20 minutes: nothing piles up and nothing is counted against the learner.
 Finishing any check-in restarts the interval; Snooze holds nudges for an hour; Not now closes the

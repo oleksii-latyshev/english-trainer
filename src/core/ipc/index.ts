@@ -81,6 +81,7 @@ export {
   CheckInOverviewSchema,
   CheckInSettingsSchema,
   ConstructionAttemptSchema,
+  SelfTalkResultSchema,
 } from './schemas/check-in';
 export { ConversationTurnSchema } from './schemas/conversation-turn';
 export { CrutchCardSchema } from './schemas/crutch';

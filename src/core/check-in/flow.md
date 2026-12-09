@@ -36,7 +36,7 @@ sequenceDiagram
 `finishCheckInAtom` calls `finish_check_in`: Rust resets the nudge interval, withdraws a shown
 notification and clears the menu-bar dot. A missed nudge is never counted; there is nothing to catch
 up on. The panel's own commands (`hide_check_in_panel`, `snooze_check_ins`, `try_construction`,
-`open_in_main_window`) are on `CheckInService` and are called by the panel feature.
+`self_talk_check_in`, `open_in_main_window`) are on `CheckInService` and are called by the panel feature.
 
 ## Open a page from the panel
 

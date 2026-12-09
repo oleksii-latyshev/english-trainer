@@ -4,6 +4,7 @@ mod domain;
 mod error;
 pub mod infra;
 pub mod ports;
+mod self_talk;
 mod service;
 mod widget;
 

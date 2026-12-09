@@ -64,11 +64,27 @@ impl CheckInSettings {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum NudgeKind {
+    Construction,
+    SelfTalk,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct NudgeState {
     pub last_nudge_ms: Option<i64>,
     pub last_practice_ms: Option<i64>,
     pub snoozed_until_ms: Option<i64>,
+    #[serde(default)]
+    pub last_nudge_kind: Option<NudgeKind>,
+}
+
+pub fn next_nudge_kind(state: &NudgeState) -> NudgeKind {
+    match state.last_nudge_kind {
+        Some(NudgeKind::Construction) => NudgeKind::SelfTalk,
+        Some(NudgeKind::SelfTalk) | None => NudgeKind::Construction,
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -124,6 +140,18 @@ pub fn decide_nudge(
         None
     };
     hold.map_or(NudgeDecision::Nudge, NudgeDecision::Hold)
+}
+
+pub fn nudge_body(kind: NudgeKind, construction_phrase: &str) -> String {
+    match kind {
+        NudgeKind::Construction => format!(
+            "Today's construction is \u{201c}{construction_phrase}\u{201d}. A quick check-in is ready in the menu bar."
+        ),
+        NudgeKind::SelfTalk => {
+            "One minute of self-talk: say what you're doing right now. It's ready in the menu bar."
+                .to_string()
+        }
+    }
 }
 
 pub fn nudge_has_expired(state: &NudgeState, now_ms: i64) -> bool {
@@ -345,6 +373,43 @@ mod tests {
         assert!(!nudge_has_expired(&state, 1_000 + NUDGE_SHELF_LIFE_MS - 1));
         assert!(nudge_has_expired(&state, 1_000 + NUDGE_SHELF_LIFE_MS));
         assert!(!nudge_has_expired(&NudgeState::default(), i64::MAX));
+    }
+
+    #[test]
+    fn nudges_alternate_between_the_construction_and_self_talk() {
+        let mut state = NudgeState::default();
+        let mut kinds = Vec::new();
+        for _ in 0..4 {
+            let kind = next_nudge_kind(&state);
+            kinds.push(kind);
+            state.last_nudge_kind = Some(kind);
+        }
+        assert_eq!(
+            kinds,
+            vec![
+                NudgeKind::Construction,
+                NudgeKind::SelfTalk,
+                NudgeKind::Construction,
+                NudgeKind::SelfTalk
+            ]
+        );
+    }
+
+    #[test]
+    fn each_kind_of_nudge_says_what_is_waiting() {
+        assert!(nudge_body(NudgeKind::Construction, "It turns out")
+            .contains("\u{201c}It turns out\u{201d}"));
+        assert!(nudge_body(NudgeKind::SelfTalk, "It turns out").contains("self-talk"));
+    }
+
+    #[test]
+    fn a_state_saved_before_self_talk_existed_still_reads() {
+        let state: NudgeState = serde_json::from_str(
+            r#"{"last_nudge_ms":5,"last_practice_ms":null,"snoozed_until_ms":null}"#,
+        )
+        .unwrap();
+        assert_eq!(state.last_nudge_kind, None);
+        assert_eq!(next_nudge_kind(&state), NudgeKind::Construction);
     }
 
     #[test]

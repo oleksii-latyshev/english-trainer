@@ -1,10 +1,15 @@
 use super::{
     constructions::{construction_for_day, find_construction, uses_construction, ConstructionCard},
-    domain::{decide_nudge, nudge_has_expired, snooze_until, CheckInSettings, NudgeDecision},
+    domain::{
+        decide_nudge, next_nudge_kind, nudge_has_expired, snooze_until, CheckInSettings,
+        NudgeDecision,
+    },
     error::CheckInError,
     ports::{
-        CheckInStore, FocusSource, LocalClock, Nudger, PhraseMemory, SurroundingsProbe, WidgetShelf,
+        CheckInStore, FocusSource, LocalClock, Nudger, PhraseMemory, ReviewShelf, SelfTalkCoach,
+        SurroundingsProbe, WidgetShelf,
     },
+    self_talk::{spoken_part, validate_fixes, SelfTalkResult},
     widget::{widget_snapshot, WidgetSnapshot},
 };
 use serde::Serialize;
@@ -44,6 +49,8 @@ pub struct CheckInPorts {
     pub memory: Arc<dyn PhraseMemory>,
     pub focus: Arc<dyn FocusSource>,
     pub widget: Arc<dyn WidgetShelf>,
+    pub coach: Arc<dyn SelfTalkCoach>,
+    pub review: Arc<dyn ReviewShelf>,
 }
 
 #[derive(Clone)]
@@ -145,6 +152,18 @@ impl CheckInService {
         Ok(ConstructionAttempt { used, saved: used })
     }
 
+    pub fn self_talk(&self, transcript: &str) -> Result<SelfTalkResult, CheckInError> {
+        let transcript = spoken_part(transcript).ok_or(CheckInError::EmptyAnswer)?;
+        let native_language = self.ports.review.native_language()?;
+        let raw = self.ports.coach.find_fixes(&transcript, &native_language)?;
+        let fixes = validate_fixes(raw, &transcript, &native_language);
+        self.ports
+            .review
+            .keep(&fixes, self.ports.clock.now()?.epoch_ms)?;
+        self.practised()?;
+        Ok(SelfTalkResult { fixes })
+    }
+
     pub fn refresh_widget(&self) -> Result<bool, CheckInError> {
         let moment = self.ports.clock.now()?;
         let snapshot = widget_snapshot(
@@ -174,8 +193,12 @@ impl CheckInService {
             let decision =
                 decide_nudge(&settings, &state, moment, ports.surroundings.surroundings());
             if decision == NudgeDecision::Nudge {
-                ports.nudger.nudge(construction_for_day(moment.local_day));
+                let kind = next_nudge_kind(&state);
+                ports
+                    .nudger
+                    .nudge(kind, construction_for_day(moment.local_day));
                 state.last_nudge_ms = Some(moment.epoch_ms);
+                state.last_nudge_kind = Some(kind);
                 ports.store.save_state(&state)?;
             }
             Ok(decision)
@@ -187,8 +210,12 @@ impl CheckInService {
 mod tests {
     use super::*;
     use crate::check_in::constructions::{Construction, CONSTRUCTIONS};
-    use crate::check_in::domain::{Hold, Moment, NudgeState, Surroundings, NUDGE_SHELF_LIFE_MS};
+    use crate::check_in::domain::{
+        Hold, Moment, NudgeKind, NudgeState, Surroundings, NUDGE_SHELF_LIFE_MS,
+    };
+    use crate::check_in::self_talk::SelfTalkFix;
     use crate::check_in::widget::{DueMemory, DuePhrase};
+    use serde_json::{json, Value};
 
     const HOUR: i64 = 60 * 60 * 1000;
 
@@ -198,12 +225,15 @@ mod tests {
         state: Mutex<NudgeState>,
         now: Mutex<i64>,
         full_screen: Mutex<bool>,
-        nudges: Mutex<Vec<String>>,
+        nudges: Mutex<Vec<(NudgeKind, String)>>,
         permission_asks: Mutex<u32>,
         withdrawals: Mutex<u32>,
         remembered: Mutex<Vec<(String, String)>>,
         due: Mutex<DueMemory>,
         widget_shows: Mutex<Vec<WidgetSnapshot>>,
+        coach_reply: Mutex<Option<Value>>,
+        coached: Mutex<Vec<(String, String)>>,
+        kept: Mutex<Vec<(SelfTalkFix, i64)>>,
     }
 
     impl CheckInStore for Fake {
@@ -247,8 +277,11 @@ mod tests {
         fn ask_permission(&self) {
             *self.permission_asks.lock().unwrap() += 1;
         }
-        fn nudge(&self, construction: &Construction) {
-            self.nudges.lock().unwrap().push(construction.id.into());
+        fn nudge(&self, kind: NudgeKind, construction: &Construction) {
+            self.nudges
+                .lock()
+                .unwrap()
+                .push((kind, construction.id.into()));
         }
         fn withdraw(&self) {
             *self.withdrawals.lock().unwrap() += 1;
@@ -275,6 +308,37 @@ mod tests {
         }
     }
 
+    impl SelfTalkCoach for Fake {
+        fn find_fixes(
+            &self,
+            transcript: &str,
+            native_language: &str,
+        ) -> Result<Value, CheckInError> {
+            self.coached
+                .lock()
+                .unwrap()
+                .push((transcript.into(), native_language.into()));
+            self.coach_reply
+                .lock()
+                .unwrap()
+                .clone()
+                .ok_or(CheckInError::CoachFailed)
+        }
+    }
+
+    impl ReviewShelf for Fake {
+        fn native_language(&self) -> Result<String, CheckInError> {
+            Ok("ru".into())
+        }
+        fn keep(&self, fixes: &[SelfTalkFix], now_ms: i64) -> Result<(), CheckInError> {
+            self.kept
+                .lock()
+                .unwrap()
+                .extend(fixes.iter().cloned().map(|fix| (fix, now_ms)));
+            Ok(())
+        }
+    }
+
     impl FocusSource for Fake {
         fn current_focus(&self) -> Result<Option<FocusCard>, CheckInError> {
             Ok(Some(FocusCard {
@@ -295,6 +359,8 @@ mod tests {
             memory: fake.clone(),
             focus: fake.clone(),
             widget: fake.clone(),
+            coach: fake.clone(),
+            review: fake.clone(),
         });
         (service, fake)
     }
@@ -323,7 +389,7 @@ mod tests {
     }
 
     #[test]
-    fn a_nudge_names_todays_construction_and_waits_out_the_interval() {
+    fn nudges_wait_out_the_interval_and_alternate_the_construction_with_self_talk() {
         let (service, fake) = service();
         turn_on(&service);
         assert_eq!(service.tick().unwrap(), NudgeDecision::Nudge);
@@ -331,8 +397,109 @@ mod tests {
         assert_eq!(service.tick().unwrap(), NudgeDecision::Hold(Hold::TooSoon));
         advance(&fake, HOUR);
         assert_eq!(service.tick().unwrap(), NudgeDecision::Nudge);
-        let today = construction_for_day(1_002 / 24).id.to_string();
-        assert_eq!(*fake.nudges.lock().unwrap(), vec![today.clone(), today]);
+        advance(&fake, 2 * HOUR);
+        assert_eq!(service.tick().unwrap(), NudgeDecision::Nudge);
+        let today = construction_for_day(1_004 / 24).id.to_string();
+        assert_eq!(
+            *fake.nudges.lock().unwrap(),
+            vec![
+                (NudgeKind::Construction, today.clone()),
+                (NudgeKind::SelfTalk, today.clone()),
+                (NudgeKind::Construction, today)
+            ]
+        );
+    }
+
+    #[test]
+    fn a_held_self_talk_nudge_waits_for_full_screen_and_snooze_to_pass() {
+        let (service, fake) = service();
+        turn_on(&service);
+        service.tick().unwrap();
+        advance(&fake, 2 * HOUR);
+        *fake.full_screen.lock().unwrap() = true;
+        assert_eq!(
+            service.tick().unwrap(),
+            NudgeDecision::Hold(Hold::FullScreen)
+        );
+        *fake.full_screen.lock().unwrap() = false;
+        service.snooze().unwrap();
+        assert_eq!(service.tick().unwrap(), NudgeDecision::Hold(Hold::Snoozed));
+        advance(&fake, HOUR);
+        assert_eq!(service.tick().unwrap(), NudgeDecision::Nudge);
+        assert_eq!(
+            fake.nudges.lock().unwrap().last().map(|nudge| nudge.0),
+            Some(NudgeKind::SelfTalk)
+        );
+    }
+
+    fn coach_says(fake: &Fake, reply: Value) {
+        *fake.coach_reply.lock().unwrap() = Some(reply);
+    }
+
+    fn one_fix() -> Value {
+        json!({ "fixes": [{
+            "said": "I explain the team what changed",
+            "better": "I explain to the team what changed",
+            "why": "Explain takes to before the person. You explain something to someone.",
+            "contrast": [
+                {"label": "Use", "sentence": "I explain to the team what changed."},
+                {"label": "Not", "sentence": "I explain the team what changed."}
+            ],
+            "calque_source": "объясняю команде"
+        }]})
+    }
+
+    #[test]
+    fn self_talk_keeps_the_checked_fixes_for_review_and_counts_as_practice() {
+        let (service, fake) = service();
+        turn_on(&service);
+        coach_says(&fake, one_fix());
+        let result = service
+            .self_talk("  So now   I explain the team what changed in the API. ")
+            .unwrap();
+        assert_eq!(result.fixes.len(), 1);
+        assert_eq!(result.fixes[0].better, "I explain to the team what changed");
+        assert_eq!(
+            *fake.coached.lock().unwrap(),
+            vec![(
+                "So now I explain the team what changed in the API.".to_string(),
+                "ru".to_string()
+            )]
+        );
+        let kept = fake.kept.lock().unwrap();
+        assert_eq!(kept.len(), 1);
+        assert_eq!(kept[0], (result.fixes[0].clone(), 1_000 * HOUR));
+        assert_eq!(
+            fake.state.lock().unwrap().last_practice_ms,
+            Some(1_000 * HOUR)
+        );
+        assert_eq!(service.tick().unwrap(), NudgeDecision::Hold(Hold::TooSoon));
+    }
+
+    #[test]
+    fn self_talk_with_nothing_to_fix_saves_nothing_and_still_counts() {
+        let (service, fake) = service();
+        coach_says(&fake, json!({ "fixes": [] }));
+        let result = service.self_talk("I am fixing a flaky test.").unwrap();
+        assert!(result.fixes.is_empty());
+        assert!(fake.kept.lock().unwrap().is_empty());
+        assert!(fake.state.lock().unwrap().last_practice_ms.is_some());
+    }
+
+    #[test]
+    fn empty_self_talk_is_rejected_and_a_failed_review_keeps_nothing() {
+        let (service, fake) = service();
+        assert!(matches!(
+            service.self_talk("   "),
+            Err(CheckInError::EmptyAnswer)
+        ));
+        assert!(fake.coached.lock().unwrap().is_empty());
+        assert!(matches!(
+            service.self_talk("I am writing a migration."),
+            Err(CheckInError::CoachFailed)
+        ));
+        assert!(fake.kept.lock().unwrap().is_empty());
+        assert_eq!(fake.state.lock().unwrap().last_practice_ms, None);
     }
 
     #[test]

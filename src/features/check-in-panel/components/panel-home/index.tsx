@@ -1,7 +1,7 @@
 import { useAtomValue } from '@effect/atom-react';
 import { Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
-import { MessageCircle, Quote, Repeat, Settings, Target } from 'lucide-react';
+import { AudioLines, MessageCircle, Quote, Repeat, Settings, Target } from 'lucide-react';
 import { checkInOverviewAtom } from '@/core/check-in';
 import { dueMemory, learningMemoryAtom } from '@/core/learning-memory';
 import { Button } from '@/shared/ui/button';
@@ -48,6 +48,16 @@ export function PanelHome() {
             onClick={commands.openConstruction}
             subtitle={overview.construction.text}
             title="A construction"
+          />
+          <ListLinkRow
+            icon={
+              <IconTile tone="grey">
+                <AudioLines />
+              </IconTile>
+            }
+            onClick={commands.openSelfTalk}
+            subtitle="One minute on what you're doing now"
+            title="Self-talk"
           />
           {dueCount > 0 && (
             <ListLinkRow
