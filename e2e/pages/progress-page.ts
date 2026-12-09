@@ -6,6 +6,7 @@ export class ProgressPage {
   readonly ownSpeech: Locator;
   readonly speaking: Locator;
   readonly everydayWords: Locator;
+  readonly crutches: Locator;
   readonly activity: Locator;
   readonly thisWeek: Locator;
 
@@ -16,6 +17,7 @@ export class ProgressPage {
     this.speaking = page.getByRole('region', { name: 'Speaking', exact: true });
     this.activity = page.getByRole('region', { name: 'Speaking activity' });
     this.thisWeek = this.activity.getByText(/This week \d of 7 days/);
+    this.crutches = page.getByRole('region', { name: 'Phrases you lean on' });
     this.everydayWords = page.getByRole('region', { name: 'Everyday words' });
   }
 

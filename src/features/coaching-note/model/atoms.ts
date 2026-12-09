@@ -19,11 +19,18 @@ export const conversationAtom = Atom.family((sessionId: number) =>
     .pipe(Atom.runtime.withReactivity(MISTAKES)),
 );
 
+export const crutchCardAtom = Atom.family((sessionId: number) =>
+  runtime.atom(Effect.flatMap(CoachingNoteService, (service) => service.readCrutchCard(sessionId))),
+);
+
 export const conversationUpdatesAtom = Atom.family((sessionId: number) =>
   runtime.atom((get) =>
     Effect.flatMap(CoachingNoteService, (service) =>
       Stream.runForEach(service.coachingUpdates(sessionId), () =>
-        Effect.sync(() => get.registry.refresh(conversationAtom(sessionId))),
+        Effect.sync(() => {
+          get.registry.refresh(conversationAtom(sessionId));
+          get.registry.refresh(crutchCardAtom(sessionId));
+        }),
       ),
     ),
   ),

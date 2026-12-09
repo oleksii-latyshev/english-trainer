@@ -1,0 +1,169 @@
+use super::SessionCrutchStore;
+use crate::conversation::SessionStore;
+use crate::crutches::domain::verdict::Verdict;
+use crate::crutches::ports::{CrutchStore, NewTarget};
+use crate::crutches::test_support::{filler, seed_session, NOW};
+
+fn store() -> (SessionStore, SessionCrutchStore) {
+    let sessions = SessionStore::default();
+    (sessions.clone(), SessionCrutchStore::new(sessions))
+}
+
+fn answers(text: &str) -> Vec<String> {
+    vec![text.to_string(), filler(3)]
+}
+
+fn new_target(phrase: &str, from_session_id: u64) -> NewTarget {
+    NewTarget {
+        phrase: phrase.into(),
+        from_session_id,
+        original_example: format!("I say {phrase} often"),
+        corrected_example: "I say it better often".into(),
+        explanation: "Why.".into(),
+    }
+}
+
+fn verdict(phrase: &str) -> Verdict {
+    Verdict {
+        phrase: phrase.into(),
+        is_crutch: true,
+        why: "Why.".into(),
+        situation: "When.".into(),
+        replacements: vec!["one".into(), "two".into()],
+    }
+}
+
+#[test]
+fn only_finished_conversations_come_back_oldest_first() {
+    let (sessions, store) = store();
+    let first = seed_session(&sessions, &answers("first"), "conversation", false, true);
+    seed_session(&sessions, &answers("open"), "conversation", false, false);
+    seed_session(&sessions, &answers("drill"), "conversation", true, true);
+    seed_session(&sessions, &answers("retold"), "retelling", false, true);
+    let last = seed_session(&sessions, &answers("last"), "conversation", false, true);
+
+    let found = store.conversations(u64::MAX).unwrap();
+
+    assert_eq!(
+        found.iter().map(|c| c.session_id).collect::<Vec<_>>(),
+        [first, last]
+    );
+    assert_eq!(found[0].answers[0], "first");
+    assert_eq!(found[0].answers.len(), 2);
+}
+
+#[test]
+fn the_last_thirty_up_to_a_conversation_are_read() {
+    let (sessions, store) = store();
+    let ids: Vec<u64> = (0..35)
+        .map(|_| seed_session(&sessions, &answers("said"), "conversation", false, true))
+        .collect();
+
+    let latest = store.conversations(u64::MAX).unwrap();
+    let earlier = store.conversations(ids[9]).unwrap();
+
+    assert_eq!(latest.len(), 30);
+    assert_eq!(latest[0].session_id, ids[5]);
+    assert_eq!(earlier.len(), 10);
+    assert_eq!(earlier.last().map(|c| c.session_id), Some(ids[9]));
+}
+
+#[test]
+fn verdicts_are_kept_once_per_phrase() {
+    let (_, store) = store();
+    store.save_verdicts(&[verdict("a b c")], NOW).unwrap();
+    let mut changed = verdict("a b c");
+    changed.why = "Other.".into();
+    store
+        .save_verdicts(&[changed, verdict("d e f")], NOW)
+        .unwrap();
+
+    let saved = store.verdicts().unwrap();
+
+    assert_eq!(saved.len(), 2);
+    assert_eq!(saved[0], verdict("a b c"));
+    assert_eq!(saved[0].replacements, ["one", "two"]);
+}
+
+#[test]
+fn starting_a_target_adds_the_mistake_and_remembers_when_and_where() {
+    let (sessions, store) = store();
+    let session = seed_session(&sessions, &answers("x"), "conversation", false, true);
+
+    store
+        .start_target(&new_target("a b c", session), NOW)
+        .unwrap();
+
+    let targets = store.targets().unwrap();
+    assert_eq!(targets.len(), 1);
+    assert_eq!(targets[0].phrase, "a b c");
+    assert_eq!(targets[0].from_session_id, session);
+    assert_eq!(targets[0].done_session_id, None);
+    assert_eq!(targets[0].done_at, None);
+    assert_eq!(targets[0].since.len(), 10);
+    let (status, next_review_at, last_seen_at): (String, i64, i64) = sessions
+        .with_connection(|connection| {
+            connection.query_row(
+                "SELECT status, next_review_at, last_seen_at FROM mistakes WHERE id = ?1",
+                [i64::try_from(targets[0].mistake_id.unwrap()).unwrap()],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            )
+        })
+        .unwrap();
+    assert_eq!(
+        (status.as_str(), next_review_at, last_seen_at),
+        ("new", NOW, NOW)
+    );
+}
+
+#[test]
+fn completing_a_target_fixes_its_mistake_and_frees_the_slot() {
+    let (sessions, store) = store();
+    store.start_target(&new_target("a b c", 1), NOW).unwrap();
+    let id = store.targets().unwrap()[0].id;
+
+    store.complete_target(id, 7, NOW + 5).unwrap();
+
+    let done = &store.targets().unwrap()[0];
+    assert_eq!(done.done_session_id, Some(7));
+    assert_eq!(done.done_at, Some(NOW + 5));
+    let fixed_at: Option<i64> = sessions
+        .with_connection(|connection| {
+            connection.query_row(
+                "SELECT fixed_at FROM mistakes WHERE normalized_key = 'crutch:a b c'",
+                [],
+                |row| row.get(0),
+            )
+        })
+        .unwrap();
+    assert_eq!(fixed_at, Some(NOW + 5));
+    store.start_target(&new_target("d e f", 7), NOW).unwrap();
+    assert_eq!(store.targets().unwrap().len(), 2);
+}
+
+#[test]
+fn only_one_target_is_active_and_a_phrase_is_targeted_once() {
+    let (_, store) = store();
+    store.start_target(&new_target("a b c", 1), NOW).unwrap();
+
+    assert!(store.start_target(&new_target("d e f", 2), NOW).is_err());
+    let id = store.targets().unwrap()[0].id;
+    store.complete_target(id, 3, NOW).unwrap();
+    assert!(store.start_target(&new_target("a b c", 4), NOW).is_err());
+    assert_eq!(store.targets().unwrap().len(), 1);
+}
+
+#[test]
+fn a_failed_start_leaves_no_mistake_behind() {
+    let (sessions, store) = store();
+    store.start_target(&new_target("a b c", 1), NOW).unwrap();
+
+    assert!(store.start_target(&new_target("d e f", 2), NOW).is_err());
+
+    let rows: i64 = sessions
+        .with_connection(|connection| {
+            connection.query_row("SELECT COUNT(*) FROM mistakes", [], |row| row.get(0))
+        })
+        .unwrap();
+    assert_eq!(rows, 1);
+}

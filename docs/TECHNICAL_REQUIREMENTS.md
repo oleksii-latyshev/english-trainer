@@ -862,6 +862,9 @@ practice left out). A week without such a session is a gap (`null`), never a zer
   success as in §9.2), counted once per phrase per week, and the latest three with their date.
 - **Everyday words**: the habit words of `top_habits`, each with its weekly rate; a week under 50 words
   is a gap.
+- **Phrases you lean on**: the active `crutch_targets` row and the latest done ones (at most three,
+  active first), each with its weekly uses per 100 words of the learner's answers; a week under 50
+  words is a gap.
 - **Speaking**: whole minutes of `active_duration_ms` (text chat excluded) and the average answer length
   of the wrap-up stats.
 

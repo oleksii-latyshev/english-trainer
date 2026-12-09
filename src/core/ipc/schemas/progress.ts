@@ -9,6 +9,7 @@ import type { RuleChange } from '../bindings/RuleChange';
 import type { RuleExample } from '../bindings/RuleExample';
 import type { SpeakingTrend } from '../bindings/SpeakingTrend';
 import { bindingSchema } from './binding-schema';
+import { CrutchTrendSchema } from './crutch';
 
 const Count = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
 const Rate = Schema.Number.check(Schema.isGreaterThanOrEqualTo(0));
@@ -68,6 +69,7 @@ export const ProgressSchema = bindingSchema<Progress>()(
     mistakes: MistakeTrendSchema,
     own_speech: OwnSpeechTrendSchema,
     habits: Schema.Array(HabitTrendSchema),
+    crutches: Schema.Array(CrutchTrendSchema),
     speaking: SpeakingTrendSchema,
   }),
 );

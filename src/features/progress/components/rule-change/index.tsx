@@ -1,4 +1,5 @@
-import { formatRate, plural, shortDate } from '../../helpers/progress-copy';
+import { shortDate } from '@/shared/helpers/short-date';
+import { formatRate, plural } from '../../helpers/progress-copy';
 import type { ProgressSnapshot } from '../../types';
 
 type RuleChangeData = NonNullable<ProgressSnapshot['mistakes']['improved']>;

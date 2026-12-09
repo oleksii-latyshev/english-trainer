@@ -252,6 +252,7 @@ mod tests {
             mistakes,
             own_uses: Vec::new(),
             correct_uses: Vec::new(),
+            crutches: Vec::new(),
         }
     }
 

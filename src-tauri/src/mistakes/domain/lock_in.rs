@@ -44,6 +44,7 @@ pub struct LockInCandidate {
     pub review_explanation: String,
     pub lesson: Option<CandidateLesson>,
     pub contrast: Vec<ContrastLine>,
+    pub is_target_phrase: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -168,6 +169,7 @@ pub fn select_items(mut candidates: Vec<LockInCandidate>, relapsed: &[RuleKey]) 
     let came_back = |rule: Option<RuleKey>| rule.is_some_and(|rule| relapsed.contains(&rule));
     candidates.sort_by_key(|candidate| {
         (
+            Reverse(candidate.is_target_phrase),
             Reverse(repeated(candidate.rule_key)),
             Reverse(came_back(candidate.rule_key)),
             rule_position(candidate.rule_key),
@@ -248,6 +250,11 @@ pub fn is_right(item: &LockInItem, round: u8, answer: &str) -> bool {
         2 => {
             same_sentence(&item.corrected, answer)
                 || same_sentence(&gap_words_of(&item.corrected, &item.gaps).join(" "), answer)
+                || item.accepted.iter().any(|kept| {
+                    let gaps = gaps_for(&item.said, kept);
+                    same_sentence(kept, answer)
+                        || same_sentence(&gap_words_of(kept, &gaps).join(" "), answer)
+                })
         }
         3 => {
             same_sentence(&item.corrected, answer)
@@ -322,6 +329,7 @@ mod tests {
             review_explanation: "Use the perfect. Then more.".into(),
             lesson: None,
             contrast: Vec::new(),
+            is_target_phrase: false,
         }
     }
 
@@ -358,6 +366,22 @@ mod tests {
         ];
         let items = select_items(candidates, &[RuleKey::PastPerfect]);
         assert_eq!(ids(&items), [3, 7, 2, 5, 4]);
+    }
+
+    #[test]
+    fn the_target_phrase_comes_first_whatever_its_rule_or_place() {
+        let mut target = candidate(9, Some(RuleKey::WordChoice), 9);
+        target.is_target_phrase = true;
+        let candidates = vec![
+            candidate(1, Some(RuleKey::Articles), 1),
+            candidate(2, Some(RuleKey::Articles), 2),
+            candidate(3, Some(RuleKey::Prepositions), 3),
+            candidate(4, Some(RuleKey::Prepositions), 4),
+            candidate(5, Some(RuleKey::PastPerfect), 5),
+            target,
+        ];
+        let items = select_items(candidates, &[RuleKey::PastPerfect]);
+        assert_eq!(ids(&items), [9, 1, 2, 3, 4]);
     }
 
     #[test]
@@ -533,6 +557,22 @@ mod tests {
             "well I have been there since May really"
         ));
         assert!(!is_right(&item, 4, "I was there since May"));
+    }
+
+    #[test]
+    fn the_gap_round_accepts_the_changed_words_of_any_accepted_sentence() {
+        let mut item = item(1);
+        item.said = "I am a little bit tired".into();
+        item.corrected = "I am slightly tired".into();
+        item.gaps = gaps_for(&item.said, &item.corrected);
+        item.accepted = vec!["I am somewhat tired".into(), "I am rather tired".into()];
+        assert!(is_right(&item, 2, "slightly"));
+        assert!(is_right(&item, 2, "somewhat"));
+        assert!(is_right(&item, 2, "Rather."));
+        assert!(is_right(&item, 2, "I am somewhat tired"));
+        assert!(!is_right(&item, 2, "a little bit"));
+        assert!(!is_right(&item, 2, "very"));
+        assert!(is_right(&item, 3, "I am rather tired"));
     }
 
     #[test]

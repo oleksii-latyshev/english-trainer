@@ -269,6 +269,7 @@ mod tests {
             review_explanation: "Looks takes an adjective.".into(),
             lesson: None,
             contrast: Vec::new(),
+            is_target_phrase: false,
         }
     }
 

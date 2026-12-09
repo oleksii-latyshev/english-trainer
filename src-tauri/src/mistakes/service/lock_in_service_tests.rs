@@ -280,3 +280,112 @@ fn an_unknown_lock_in_is_not_found() {
         Err(MistakesError::LockInNotFound(99))
     ));
 }
+
+fn start_target(f: &Fixture, session: u64) -> u64 {
+    f.sessions
+        .with_connection(|connection| {
+            connection.execute(
+                "INSERT INTO crutch_verdicts (phrase, is_crutch, why, situation, replacements, judged_at)
+                 VALUES ('when we speak about', 1, 'It sounds like a script.', 'when you introduce a topic',
+                         '[\"talking about\", \"when it comes to\"]', 1)",
+                [],
+            )?;
+            connection.execute(
+                "INSERT INTO mistakes (normalized_key, category, original_example, corrected_example,
+                                       explanation, last_seen_at, next_review_at, rule_key)
+                 VALUES ('crutch:when we speak about', 'crutch', 'x', 'y', 'z', 1, 1, 'word_choice')",
+                [],
+            )?;
+            let mistake = connection.last_insert_rowid();
+            connection.execute(
+                "INSERT INTO crutch_targets (phrase, mistake_id, from_session_id, started_at)
+                 VALUES ('when we speak about', ?1, ?2, 1)",
+                rusqlite::params![mistake, i64::try_from(session).unwrap()],
+            )?;
+            Ok::<i64, rusqlite::Error>(mistake)
+        })
+        .map(|id| u64::try_from(id).unwrap())
+        .unwrap()
+}
+
+#[test]
+fn a_conversation_that_used_the_target_phrase_offers_it_first_with_the_replacements() {
+    let mut f = fixture();
+    f.mistake("I go there", "I went there", Some(RuleKey::Articles));
+    add_turn(
+        &f.sessions,
+        &mut f.seeded,
+        "Well. I think when we speak about food, I get hungry.",
+        "What do you eat?",
+    );
+    let target = start_target(&f, 1);
+
+    let candidates = f.store.candidates(f.session()).unwrap().candidates;
+    let found = candidates
+        .iter()
+        .find(|candidate| candidate.is_target_phrase)
+        .unwrap();
+
+    assert_eq!(found.mistake_id, target);
+    assert_eq!(found.rule_key, Some(RuleKey::WordChoice));
+    assert_eq!(found.question, "Where were you?");
+    assert_eq!(found.said, "I think when we speak about food, I get hungry");
+    assert_eq!(found.corrected, "I think talking about food, I get hungry");
+    assert_eq!(found.review_explanation, "It sounds like a script.");
+    let lesson = found.lesson.as_ref().unwrap();
+    assert_eq!(
+        lesson.accepted,
+        ["I think when it comes to food, I get hungry"]
+    );
+    assert_eq!(candidates.iter().filter(|c| c.is_target_phrase).count(), 1);
+
+    let view = f.service.start(f.session()).unwrap();
+    assert_eq!(card_of(&view).1, target);
+}
+
+#[test]
+fn the_gap_and_write_rounds_accept_any_replacement_of_the_target() {
+    let mut f = fixture();
+    let other = f.mistake("I go there", "I went there", None);
+    add_turn(
+        &f.sessions,
+        &mut f.seeded,
+        "I think when we speak about food, I get hungry.",
+        "What do you eat?",
+    );
+    let target = start_target(&f, 1);
+    let view = f.service.start(f.session()).unwrap();
+    let round_one = f
+        .answer(&view, "I think talking about food, I get hungry")
+        .unwrap();
+    let round_one = f.answer(&round_one.view, "I went there").unwrap();
+    assert_eq!(card_of(&round_one.view), (2, target, false));
+
+    let gap = f.answer(&round_one.view, "it comes to").unwrap();
+
+    assert!(gap.result.passed);
+    assert_eq!(card_of(&gap.view), (2, other, false));
+    let gap_other = f.answer(&gap.view, "went").unwrap();
+    assert!(gap_other.result.passed);
+    let write = f
+        .answer(
+            &gap_other.view,
+            "I think when it comes to food, I get hungry",
+        )
+        .unwrap();
+    assert!(write.result.passed);
+}
+
+#[test]
+fn a_conversation_without_the_target_phrase_gets_no_target_item() {
+    let mut f = fixture();
+    f.mistake("I go there", "I went there", None);
+    add_turn(&f.sessions, &mut f.seeded, "Nothing special.", "Why?");
+    start_target(&f, 1);
+
+    let candidates = f.store.candidates(f.session()).unwrap().candidates;
+
+    assert!(candidates
+        .iter()
+        .all(|candidate| !candidate.is_target_phrase));
+}

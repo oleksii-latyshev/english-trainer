@@ -11,6 +11,7 @@ feature only words the numbers; `progressHighlights` gives the sidebar's "Last 3
 | Easier lately, Still comes back | the rule with the largest drop between the first and last four weeks (at least 2 earlier mistakes), and the rule seen in most weeks (at least 3), each with one real wording and its more natural form; Easier lately shows a Before / After pair when a later answer of the learner's own used the rule correctly (a coached answer Eva steered toward the rule with no mistake of it, else a passed spoken rule-practice attempt), else the more natural form |
 | Words in your own speech | taken phrases the usage review saw used without help (`independent_sessions_by_phrase`), per week; the latest three |
 | Everyday words | the top three habit words of `top_habits`, weekly rate via `Habit::rate_in` (weeks under 50 words are gaps) |
+| Phrases you lean on | the active crutch phrase and up to two done ones (`crutches`, active first), weekly uses per 100 words over the week's answers (weeks under 50 words are gaps); status "This week" or "Done <date>", and the calm conversations so far for the active one. The card is absent while there are none |
 | Speaking | whole minutes of `active_duration_ms` (text chat left out) and the average answer length of the wrap-up stats |
 
 A week without a finished conversation is a gap in every line, never a zero.

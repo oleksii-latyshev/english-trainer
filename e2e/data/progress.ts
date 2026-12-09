@@ -10,6 +10,15 @@ export type ProgressSeed = {
     latest: { phrase: string; date: string }[];
   };
   habits: { word: string; per_100_words: (number | null)[] }[];
+  crutches: {
+    phrase: string;
+    replacement: string;
+    per_100_words: (number | null)[];
+    is_done: boolean;
+    done_on: string | null;
+    calm_conversations: number;
+    calm_needed: number;
+  }[];
   speaking: { minutes: (number | null)[]; average_answer_words: (number | null)[] };
 };
 
@@ -40,6 +49,7 @@ export const emptyProgress: ProgressSeed = {
   mistakes: { per_100_words: noWeeks, improved: null, recurring: null },
   own_speech: { per_week: noWeeks, latest: [] },
   habits: [],
+  crutches: [],
   speaking: { minutes: noWeeks, average_answer_words: noWeeks },
 };
 
@@ -83,6 +93,26 @@ export const steadyProgress: ProgressSeed = {
   habits: [
     { word: 'really', per_100_words: [4.1, 3.6, null, 3.0, 2.8, null, 2.2, 1.9] },
     { word: 'very', per_100_words: [3.0, null, null, 2.5, 2.4, null, 2.0, 1.5] },
+  ],
+  crutches: [
+    {
+      phrase: 'when we speak about',
+      replacement: 'on the topic of',
+      per_100_words: [4.2, 3.8, null, 2.9, 2.1, null, 1.4, 0.8],
+      is_done: false,
+      done_on: null,
+      calm_conversations: 1,
+      calm_needed: 3,
+    },
+    {
+      phrase: 'a little bit',
+      replacement: 'slightly',
+      per_100_words: [2.2, 1.8, null, 0.9, 0.2, null, null, null],
+      is_done: true,
+      done_on: '2026-11-03',
+      calm_conversations: 3,
+      calm_needed: 3,
+    },
   ],
   speaking: {
     minutes: [8, 12, null, 15, 18, null, 20, 24],

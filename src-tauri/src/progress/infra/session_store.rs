@@ -2,7 +2,8 @@ use crate::conversation::SessionStore;
 use crate::learning::infra::sqlite::independent_sessions_by_phrase;
 use crate::progress::{
     domain::{
-        CorrectUse, CorrectUseSource, MistakeEvent, OwnUse, ProgressData, ProgressSession, WEEKS,
+        CorrectUse, CorrectUseSource, CrutchTargetRow, MistakeEvent, OwnUse, ProgressData,
+        ProgressSession, WEEKS,
     },
     error::ProgressError,
     ports::ProgressStore,
@@ -208,6 +209,27 @@ fn read_correct_uses(connection: &Connection) -> rusqlite::Result<Vec<CorrectUse
     Ok(uses)
 }
 
+fn read_crutches(connection: &Connection) -> rusqlite::Result<Vec<CrutchTargetRow>> {
+    let mut statement = connection.prepare(
+        "SELECT t.phrase, COALESCE(v.replacements, '[]'), t.from_session_id,
+                CASE WHEN t.done_at IS NULL THEN NULL
+                     ELSE date(t.done_at / 1000, 'unixepoch', 'localtime') END
+         FROM crutch_targets t LEFT JOIN crutch_verdicts v ON v.phrase = t.phrase
+         ORDER BY t.id",
+    )?;
+    let rows = statement.query_map([], |row| {
+        let replacements: Vec<String> =
+            serde_json::from_str(&row.get::<_, String>(1)?).unwrap_or_default();
+        Ok(CrutchTargetRow {
+            phrase: row.get(0)?,
+            replacement: replacements.into_iter().next().unwrap_or_default(),
+            from_session_id: u64::try_from(row.get::<_, i64>(2)?).unwrap_or(0),
+            done_on: row.get(3)?,
+        })
+    })?;
+    rows.collect()
+}
+
 fn read_progress(connection: &Connection, now_ms: i64) -> rusqlite::Result<ProgressData> {
     let mut sessions = read_sessions(connection, now_ms)?;
     sessions.retain(|session| session.weeks_ago < WEEKS);
@@ -218,6 +240,7 @@ fn read_progress(connection: &Connection, now_ms: i64) -> rusqlite::Result<Progr
         mistakes: read_mistakes(connection)?,
         own_uses: read_own_uses(connection)?,
         correct_uses: read_correct_uses(connection)?,
+        crutches: read_crutches(connection)?,
     })
 }
 
@@ -421,5 +444,35 @@ mod tests {
         assert_eq!(uses.len(), 1);
         assert_eq!(uses[0].text, "I bought a car.");
         assert_eq!(uses[0].rule_key, "articles");
+    }
+
+    #[test]
+    fn crutch_targets_come_back_with_their_first_replacement_and_done_date() {
+        let mut database = SessionDatabase::open_in_memory().unwrap();
+        let connection = database.connection_mut();
+        connection
+            .execute(
+                "INSERT INTO crutch_verdicts (phrase, is_crutch, why, situation, replacements, judged_at)
+                 VALUES ('a little bit', 1, 'w', 's', '[\"slightly\", \"somewhat\"]', 1)",
+                [],
+            )
+            .unwrap();
+        connection
+            .execute(
+                "INSERT INTO crutch_targets (phrase, from_session_id, started_at, done_session_id, done_at)
+                 VALUES ('a little bit', 3, 1, 9, ?1), ('no verdict yet', 9, 2, NULL, NULL)",
+                [NOW],
+            )
+            .unwrap();
+
+        let rows = read_crutches(connection).unwrap();
+
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0].phrase, "a little bit");
+        assert_eq!(rows[0].replacement, "slightly");
+        assert_eq!(rows[0].from_session_id, 3);
+        assert_eq!(rows[0].done_on.as_deref(), Some("2026-10-08"));
+        assert_eq!(rows[1].replacement, "");
+        assert_eq!(rows[1].done_on, None);
     }
 }

@@ -3,6 +3,7 @@ import { type AiSettingsOptions, installAiSettings } from './ai-settings';
 import { installBase } from './base';
 import { CheckInBackend } from './check-in';
 import { CoachingBackend } from './coaching';
+import { CrutchBackend } from './crutch';
 import { EvaGrowthBackend } from './eva-growth';
 import type { IpcCall } from './harness';
 import { HistoryBackend } from './history';
@@ -39,6 +40,7 @@ export class FakeBackend {
   readonly mistakes: MistakesBackend;
   readonly mistakeRun: MistakeRunBackend;
   readonly lockIn: LockInBackend;
+  readonly crutch: CrutchBackend;
   readonly sayBetter: SayBetterBackend;
   readonly phraseDrill: PhraseDrillBackend;
   readonly activity: SpeakingActivityBackend;
@@ -73,6 +75,7 @@ export class FakeBackend {
     this.mistakes = new MistakesBackend(page);
     this.mistakeRun = new MistakeRunBackend(page);
     this.lockIn = new LockInBackend(page);
+    this.crutch = new CrutchBackend(page);
     this.sayBetter = new SayBetterBackend(page);
     this.phraseDrill = new PhraseDrillBackend(page);
     this.activity = new SpeakingActivityBackend(page);
@@ -131,6 +134,7 @@ export class FakeBackend {
     await this.wrapup.install();
     await this.coaching.install();
     await this.lockIn.install();
+    await this.crutch.install();
     await this.phraseDrill.install();
     await this.spokenRecall.install();
     await this.streaming.install();

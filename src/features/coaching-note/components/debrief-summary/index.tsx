@@ -8,6 +8,7 @@ import { focusRuleLine } from '../../helpers/focus-rule-line';
 import { habitLine } from '../../helpers/habit-line';
 import { wonPhrases } from '../../helpers/win-line';
 import type { DebriefWin, DebriefWord, FocusRule, Habit, RuleKey } from '../../types';
+import { CrutchCardBlock } from '../crutch-card';
 import { LockInOffer } from '../lock-in-offer';
 import { SummaryWords } from '../summary-words';
 
@@ -119,6 +120,7 @@ export function DebriefSummary({
       ) : (
         <SummaryWords isRich={false} taken={taken} title="Words you took" words={words} />
       )}
+      <CrutchCardBlock sessionId={sessionId} />
       <Wins wins={wins} />
       <Habits habits={habits} />
       {!offer && !isOfferPending && focusRule && (

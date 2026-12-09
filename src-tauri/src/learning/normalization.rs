@@ -11,6 +11,43 @@ pub fn normalize_phrase(text: &str) -> String {
     words.join(" ")
 }
 
+pub struct WordSpan {
+    pub start: usize,
+    pub end: usize,
+    pub text: String,
+}
+
+const APOSTROPHES: [char; 2] = ['\'', '\u{2019}'];
+
+pub fn word_spans(text: &str) -> Vec<WordSpan> {
+    let is_word = |c: char| c.is_alphanumeric() || APOSTROPHES.contains(&c);
+    let mut spans = Vec::new();
+    let mut start = None;
+    for (index, c) in text
+        .char_indices()
+        .chain(std::iter::once((text.len(), ' ')))
+    {
+        match (start, is_word(c)) {
+            (None, true) => start = Some(index),
+            (Some(from), false) => {
+                start = None;
+                let raw = &text[from..index];
+                let trimmed = raw.trim_matches(APOSTROPHES);
+                if !trimmed.is_empty() {
+                    let begin = from + raw.len() - raw.trim_start_matches(APOSTROPHES).len();
+                    spans.push(WordSpan {
+                        start: begin,
+                        end: begin + trimmed.len(),
+                        text: trimmed.replace('\u{2019}', "'").to_lowercase(),
+                    });
+                }
+            }
+            _ => {}
+        }
+    }
+    spans
+}
+
 pub fn contains_phrase(haystack: &str, needle: &str) -> bool {
     let needle = normalize_phrase(needle);
     !needle.is_empty()
