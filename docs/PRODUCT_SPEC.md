@@ -208,7 +208,21 @@ At the end of a session:
   make: the exact word or phrase and a short plain-English meaning; at most two). Each card offers
   one or two **words to take**, each with its meaning and an example from the better version.
   Actions: **Hear it**, **Say it again** (record, transcribe locally, compare with the first try;
-  days later the same comparison runs in **Say it better**, §9.5) and **Take** per word. After the
+  days later the same comparison runs in **Say it better**, §9.5) and **Take** per word.
+  **Fix it yourself first:** when the answer holds a stored mistake that is still open, the card
+  opens with the learner's own sentence, the wrong words highlighted and the rest of the sentence
+  dimmed, and a one-line hint of the kind of problem (tense, word order, preposition, article,
+  agreement, verb form, word form, collocation, word choice) that never gives the answer. A field
+  holds the said fragment. The learner types a fix and presses **Check**, says it with **Say it**
+  (transcribed locally, checked as spoken), or presses the quiet **Show me**. Only then the
+  outcome shows on top: "You fixed it yourself.", "Not quite — here is the version to keep." (a
+  typed miss first shows "You wrote:" with the wrong and missing words marked, then "Keep:") or
+  "Here is the version to keep.", the version to keep with the changed words marked, the
+  explanation and the Use / Not pair; the usual card (better version, findings, words to take, Say
+  it again) follows below it and stays hidden until then. The first answer is final and is checked
+  on this Mac, with no AI call. A correct first answer moves the mistake one step up the Mistakes
+  ladder (§9.3), says "Counts as a stronger pass · moves to step N of 4 in Mistakes", and a miss or
+  Show me changes nothing. Without a stored mistake the card works as before. After the
   last card a short summary lists the words taken and, once two
   conversations have been saved, **Your habits**: up to three plain words the learner says again
   and again, each with its trend, for example "very 3.4 → 1.2 per 100 words" (the rate in the
@@ -265,7 +279,7 @@ recognising the version to keep to saying it aloud.
   works the same from an earlier conversation. The offer is read again while background coaching
   lands, so a mistake found late joins it until the lock-in is started.
 - **Progress:** once started, the button reads **Continue** and the path shows the round. When all
-  four rounds are done the card says "Locked in. They come back tomorrow." and the path moves to
+  five rounds are done the card says "Locked in. They come back tomorrow." and the path moves to
   step 2.
 - **Which mistakes:** up to five from this conversation, chosen in Rust in this order:
   1. a rule broken more than once in the conversation;
@@ -274,17 +288,22 @@ recognising the version to keep to saying it aloud.
   4. the order of the answers.
 
   Fixed and archived mistakes are skipped.
-- **Four rounds, easy to hard.** Each round takes every chosen mistake once, so one sentence never
-  comes four times in a row:
+- **Five rounds.** Each round takes every chosen mistake once, so one sentence never comes five
+  times in a row:
 
 | Round | Exercise | Checked by |
 | :--- | :--- | :--- |
+| 0 (**Fix it**) | the learner's own sentence with the wrong words highlighted and a one-line hint of the kind of problem; type a fix (**Check**), say it (**Say it**) or press **Show me**; one try, then the version to keep appears | this Mac against the version to keep and the accepted variants after normalising; spoken input also passes with extra words around the right wording |
 | 1 | **Choose**: two versions of the sentence, what was said and the version to keep, in a fixed order for each mistake; pick the one to keep | this Mac |
 | 2 | **Fill the gap**: the version to keep with the changed words hidden; type them | this Mac, exact after normalising case, punctuation and contractions |
 | 3 | **Write it**: what was said; type the whole version to keep | this Mac against the version to keep and the lesson's accepted variants, after the same normalising |
 | 4 | **Say it**: what was said; say the version to keep aloud | local transcript, the corrected wording in order |
 
 - The hidden words are the changed words the Debrief marks, so no exercise waits for the lesson.
+- **Fix it** has one try and no second try: the version to keep, its explanation and, after a
+  typed miss, the typed diff show right after the answer. **Show me** gives the version to keep
+  without a check and counts as a miss. A lock-in already in progress from before this round
+  continues without it.
 - **Every card** shows Eva's question and the sentence the learner said. In Choose, the card shows
   the learner's own sentence from the conversation with a blank where the mistake was, and the two
   versions, centred under it, fill the blank; when the sentence cannot be found it shows the two
@@ -295,20 +314,21 @@ recognising the version to keep to saying it aloud.
   learner's version does not work. A miss says "Not quite — here is the version to keep". A missed
   Write it first shows "You wrote:" with the wrong and extra words struck and the missing words
   marked.
-- **A miss** puts the card once more at the end of the same round. That second try is practice.
+- **A miss** in Choose, Fill the gap, Write it or Say it puts the card once more at the end of the same round. That second try is practice.
 - **Result:** the summary lists each mistake with the rounds passed on the first try. Rounds 2–4
   stand for steps 1–3 of the Mistakes ladder (§9.3). A mistake moves past each of those steps it
-  passed on the first try, counting from step 1 and stopping at the first miss. Its step never goes
-  down. It is due the next day and then follows the ladder.
+  passed on the first try, counting from step 1 and stopping at the first miss. A correct first
+  try in Fix it adds one more step, a stronger pass than choosing or typing from the answer; Show
+  me or a miss adds nothing. The step is capped at 4 and never goes down. It is due the next day and then follows the ladder.
 - **Finish later** keeps the progress. Opening the conversation or its Debrief resumes the lock-in
   intact. Everything is checked on this Mac, with no AI call.
-- **The run** is a full page: a header with the round bar (Choose · Fill the gap · Write it · Say
-  it) and Finish later, then one card per exercise. After an answer the card says "Right." or "Not
+- **The run** is a full page: a header with the round bar (Fix it · Choose · Fill the gap · Write it
+  · Say it) and Finish later, then one card per exercise. After an answer the card says "Right." or "Not
   quite — here is the version to keep." with the version to keep, Hear it, the explanation with its
   Use / Not pair and **Next**. A miss adds "This one comes back once more at the end of the round." and the
   second try says "Once more. Practice only, it does not change your schedule."
 - **End summary:** "Locked in. They come back tomorrow." lists each mistake (what was said, the version
-  to keep), four dots for the rounds passed on the first try and "Moves to step N of 4 in Mistakes ·
+  to keep), five dots for the rounds passed on the first try (four for a lock-in without Fix it) and "Moves to step N of 4 in Mistakes ·
   back tomorrow". **Rehearse phrases** (primary, §7.2) opens Rehearse on the same conversation;
   **Done** returns to the Debrief.
 

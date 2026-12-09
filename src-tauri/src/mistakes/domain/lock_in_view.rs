@@ -2,10 +2,14 @@ use super::answer_context::AnswerContext;
 use super::lesson::ContrastLine;
 use super::lock_in::retry_note;
 use super::lock_in::{
-    first_try_passes, next_card, round_position, Card, LockInItem, LockInRecord, ROUNDS,
+    first_try_passes, has_fix_round, next_card, round_position, self_fixed, Card, LockInItem,
+    LockInRecord, FIX_ROUND, ROUNDS,
 };
-use super::practice::{choose_pair, sentence_view_of, GapSentenceView, MISS_NOTE, PASS_NOTE};
+use super::practice::{
+    choose_pair, sentence_view_of, GapSentenceView, InputKind, MISS_NOTE, PASS_NOTE,
+};
 use super::rules::RuleKey;
+use super::self_fix::{fix_note, prompt_of, typed_miss, SelfFixPrompt};
 use super::typed_diff::{typed_diff, DiffWord};
 use serde::Serialize;
 use ts_rs::TS;
@@ -51,6 +55,7 @@ pub struct LockInSheet {
 pub struct LockInOffer {
     pub session_id: u64,
     pub phase: LockInPhase,
+    pub has_fix_round: bool,
     pub round: Option<u8>,
     pub minutes: u32,
     pub mistakes: Vec<LockInPreview>,
@@ -68,6 +73,7 @@ pub struct LockInCardView {
     pub context: Option<AnswerContext>,
     pub options: Vec<String>,
     pub sentence: Option<GapSentenceView>,
+    pub fix: Option<SelfFixPrompt>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
@@ -77,6 +83,7 @@ pub struct LockInSummaryItem {
     pub said: String,
     pub corrected: String,
     pub first_try: Vec<bool>,
+    pub self_fixed: Option<bool>,
     pub step: u8,
 }
 
@@ -86,6 +93,7 @@ pub struct LockInView {
     pub lock_in_id: u64,
     pub session_id: u64,
     pub finished: bool,
+    pub has_fix_round: bool,
     pub round: u8,
     pub position: u32,
     pub round_total: u32,
@@ -97,6 +105,7 @@ pub struct LockInView {
 #[ts(export)]
 pub struct LockInResult {
     pub passed: bool,
+    pub shown: bool,
     pub is_retry: bool,
     pub note: String,
     pub keep: String,
@@ -115,22 +124,36 @@ pub struct LockInAnswered {
 
 const WRITE_ROUND: u8 = 3;
 
-pub fn result_of(item: &LockInItem, card: Card, passed: bool, answer: &str) -> LockInResult {
+pub fn result_of(
+    item: &LockInItem,
+    card: Card,
+    passed: bool,
+    answer: &str,
+    input: Option<InputKind>,
+) -> LockInResult {
     let is_retry = card.try_number == 2;
-    let note = match (is_retry, passed) {
-        (true, _) => retry_note(passed),
-        (false, true) => PASS_NOTE,
-        (false, false) => MISS_NOTE,
+    let shown = input.is_none();
+    let note = match (card.round, is_retry, passed) {
+        (FIX_ROUND, _, _) => fix_note(passed, shown),
+        (_, true, _) => retry_note(passed),
+        (_, false, true) => PASS_NOTE,
+        (_, false, false) => MISS_NOTE,
+    };
+    let typed = match card.round {
+        FIX_ROUND => typed_miss(item, answer, input, passed),
+        WRITE_ROUND => (!passed).then(|| typed_diff(answer, &item.corrected)),
+        _ => None,
     };
     LockInResult {
         passed,
+        shown,
         is_retry,
         note: note.to_string(),
         keep: item.corrected.clone(),
-        typed: (card.round == WRITE_ROUND && !passed).then(|| typed_diff(answer, &item.corrected)),
+        typed,
         explanation: item.explanation.clone(),
         contrast: item.contrast.clone(),
-        retry_queued: !is_retry && !passed,
+        retry_queued: card.round != FIX_ROUND && !is_retry && !passed,
     }
 }
 
@@ -183,6 +206,7 @@ pub fn offer_of(
     LockInOffer {
         session_id,
         phase,
+        has_fix_round: record.is_none_or(|record| has_fix_round(&record.attempts)),
         round,
         minutes: minutes_for(items),
         mistakes: items
@@ -212,6 +236,7 @@ fn card_view(item: &LockInItem, card: Card) -> LockInCardView {
             Vec::new()
         },
         sentence: (card.round == 2).then(|| sentence_view_of(&item.corrected, &item.gaps)),
+        fix: (card.round == FIX_ROUND).then(|| prompt_of(item)),
     }
 }
 
@@ -220,10 +245,12 @@ pub fn view_of(record: &LockInRecord, steps: &[(u64, u8)]) -> LockInView {
     let finished = record.finished_at.is_some() || card.is_none();
     let round = card.map_or(ROUNDS, |card| card.round);
     let position = round_position(&record.items, &record.attempts, round);
+    let has_fix_round = has_fix_round(&record.attempts);
     LockInView {
         lock_in_id: record.id,
         session_id: record.session_id,
         finished,
+        has_fix_round,
         round,
         position: position.number,
         round_total: position.total,
@@ -242,6 +269,7 @@ pub fn view_of(record: &LockInRecord, steps: &[(u64, u8)]) -> LockInView {
                     said: item.said.clone(),
                     corrected: item.corrected.clone(),
                     first_try: first_try_passes(item, &record.attempts).to_vec(),
+                    self_fixed: has_fix_round.then(|| self_fixed(item, &record.attempts)),
                     step: steps
                         .iter()
                         .find(|(id, _)| *id == item.mistake_id)
@@ -308,6 +336,7 @@ mod tests {
         let items = record(vec![], None).items;
         let offer = offer_of(9, &items, None);
         assert_eq!(offer.phase, LockInPhase::NotStarted);
+        assert!(offer.has_fix_round);
         assert_eq!(offer.minutes, 3);
         assert_eq!(offer.mistakes.len(), 3);
         assert_eq!(offer.mistakes[2].rule_title, None);
@@ -323,6 +352,7 @@ mod tests {
             (offer.phase, offer.round),
             (LockInPhase::InProgress, Some(1))
         );
+        assert!(!offer.has_fix_round);
         let done = record(vec![attempt(1, 1, true)], Some(5));
         let offer = offer_of(9, &done.items, Some(&done));
         assert_eq!((offer.phase, offer.round), (LockInPhase::Done, None));
@@ -330,9 +360,11 @@ mod tests {
 
     #[test]
     fn a_card_carries_only_what_its_round_needs() {
-        let view = view_of(&record(vec![], None), &[]);
+        let fixes = (1..=3).map(|id| attempt(0, id, false)).collect();
+        let view = view_of(&record(fixes, None), &[]);
         let card = view.card.unwrap();
         assert_eq!(card.round, 1);
+        assert!(card.fix.is_none());
         assert_eq!(card.options.len(), 2);
         assert!(card.sentence.is_none());
         let second = view_of(
@@ -346,6 +378,7 @@ mod tests {
             ),
             &[],
         );
+        assert!(!second.has_fix_round);
         let card = second.card.unwrap();
         assert_eq!(card.round, 2);
         assert!(card.options.is_empty());
@@ -354,6 +387,34 @@ mod tests {
             [Some("it".into()), Some("looks".into()), None]
         );
         assert_eq!((second.position, second.round_total), (1, 3));
+    }
+
+    #[test]
+    fn the_first_card_asks_the_learner_to_fix_their_own_sentence() {
+        let view = view_of(&record(vec![], None), &[]);
+        assert!(view.has_fix_round);
+        assert_eq!((view.round, view.position, view.round_total), (0, 1, 3));
+        let card = view.card.unwrap();
+        assert_eq!(card.round, 0);
+        assert!(card.options.is_empty() && card.sentence.is_none());
+        let fix = card.fix.unwrap();
+        assert_eq!(fix.prefill, "it looks like nice");
+        assert_eq!(fix.said_words.iter().filter(|word| word.flagged).count(), 1);
+        assert_eq!(fix.hint_label, "Article");
+    }
+
+    #[test]
+    fn the_summary_shows_the_fix_round_only_when_the_lock_in_had_one() {
+        let mut attempts = Vec::new();
+        for round in 0..=ROUNDS {
+            for id in 1..=3 {
+                attempts.push(attempt(round, id, round == 0 && id == 1 || round != 0));
+            }
+        }
+        let summary = view_of(&record(attempts, None), &[]).summary.unwrap();
+        assert_eq!(summary[0].self_fixed, Some(true));
+        assert_eq!(summary[1].self_fixed, Some(false));
+        assert_eq!(summary[0].first_try, [true; 4]);
     }
 
     #[test]
@@ -372,18 +433,42 @@ mod tests {
             index: 0,
             try_number: 1,
         };
-        let missed = result_of(&item, card(3), false, "it looks like");
+        let typed_in = Some(InputKind::Typed);
+        let missed = result_of(&item, card(3), false, "it looks like", typed_in);
         let typed = missed.typed.unwrap();
         assert_eq!(typed.len(), 4);
         assert_eq!(
             typed[2].mark,
             crate::mistakes::domain::typed_diff::DiffMark::Wrong
         );
-        assert!(result_of(&item, card(3), true, "it looks nice")
+        assert!(result_of(&item, card(3), true, "it looks nice", typed_in)
             .typed
             .is_none());
-        assert!(result_of(&item, card(2), false, "x").typed.is_none());
+        assert!(result_of(&item, card(2), false, "x", typed_in)
+            .typed
+            .is_none());
         assert_eq!(missed.explanation, "Looks takes an adjective.");
+    }
+
+    #[test]
+    fn a_missed_fix_it_diffs_what_was_typed_and_shows_no_second_try() {
+        let item = record(vec![], None).items.remove(0);
+        let card = Card {
+            round: 0,
+            index: 0,
+            try_number: 1,
+        };
+        let typed = Some(InputKind::Typed);
+        let missed = result_of(&item, card, false, "it looks like", typed);
+        assert!(missed.typed.is_some() && !missed.retry_queued && !missed.shown);
+        assert_eq!(missed.note, MISS_NOTE);
+        let spoken = result_of(&item, card, false, "it looks like", Some(InputKind::Spoken));
+        assert!(spoken.typed.is_none());
+        let shown = result_of(&item, card, false, "", None);
+        assert!(shown.shown && shown.typed.is_none());
+        assert_eq!(shown.note, "Here is the version to keep.");
+        let fixed = result_of(&item, card, true, "it looks nice", typed);
+        assert_eq!(fixed.note, "You fixed it yourself.");
     }
 
     #[test]

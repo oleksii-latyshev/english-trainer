@@ -3,9 +3,10 @@ use super::answer_context::{context_of, AnswerContext};
 use super::ladder::{next_local_day_start, Progress, TOP_STEP};
 use super::lesson::{ContrastLine, WordRange};
 use super::practice::{
-    gap_words_of, rule_position, CandidateLesson, RETRY_MATCH_NOTE, RETRY_MISS_NOTE,
+    gap_words_of, rule_position, CandidateLesson, InputKind, RETRY_MATCH_NOTE, RETRY_MISS_NOTE,
 };
 use super::rules::RuleKey;
+use super::self_fix::is_self_fixed;
 use super::words::{changed_word_indexes, sentence_words};
 use serde::{Deserialize, Serialize};
 use std::cmp::Reverse;
@@ -13,6 +14,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 
 pub const MAX_ITEMS: usize = 5;
 pub const ROUNDS: u8 = 4;
+pub const FIX_ROUND: u8 = 0;
 const MAX_GAP_RANGES: usize = 4;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -96,7 +98,7 @@ fn merged_ranges(indexes: &BTreeSet<usize>) -> Vec<WordRange> {
     ranges
 }
 
-fn first_difference(said: &str, corrected: &str) -> usize {
+pub(super) fn first_difference(said: &str, corrected: &str) -> usize {
     let before = sentence_words(said);
     let after = sentence_words(corrected);
     before
@@ -121,7 +123,7 @@ pub fn gaps_for(said: &str, corrected: &str) -> Vec<WordRange> {
         .collect()
 }
 
-fn item_of(candidate: LockInCandidate) -> LockInItem {
+pub(super) fn item_of(candidate: LockInCandidate) -> LockInItem {
     let lesson_explanation = candidate
         .lesson
         .as_ref()
@@ -148,6 +150,18 @@ fn item_of(candidate: LockInCandidate) -> LockInItem {
             .unwrap_or_default(),
         explanation: explanation.split_whitespace().collect::<Vec<_>>().join(" "),
     }
+}
+
+pub fn item_at(candidates: Vec<LockInCandidate>, sequence: i64) -> Option<LockInItem> {
+    candidates
+        .into_iter()
+        .find(|candidate| {
+            !candidate.is_target_phrase
+                && candidate.sequence == sequence
+                && !candidate.said.trim().is_empty()
+                && !candidate.corrected.trim().is_empty()
+        })
+        .map(item_of)
 }
 
 pub fn select_items(mut candidates: Vec<LockInCandidate>, relapsed: &[RuleKey]) -> Vec<LockInItem> {
@@ -194,8 +208,17 @@ fn find(
     })
 }
 
+pub fn has_fix_round(attempts: &[LockInAttempt]) -> bool {
+    attempts.is_empty() || attempts.iter().any(|attempt| attempt.round == FIX_ROUND)
+}
+
 pub fn next_card(items: &[LockInItem], attempts: &[LockInAttempt]) -> Option<Card> {
-    for round in 1..=ROUNDS {
+    let first_round = if has_fix_round(attempts) {
+        FIX_ROUND
+    } else {
+        1
+    };
+    for round in first_round..=ROUNDS {
         let first = items
             .iter()
             .enumerate()
@@ -206,6 +229,9 @@ pub fn next_card(items: &[LockInItem], attempts: &[LockInAttempt]) -> Option<Car
                 index,
                 try_number: 1,
             });
+        }
+        if round == FIX_ROUND {
+            continue;
         }
         let again = items.iter().enumerate().find(|(_, item)| {
             find(attempts, round, item.mistake_id, 1).is_some_and(|attempt| !attempt.passed)
@@ -236,7 +262,7 @@ pub fn round_position(
     let in_round = attempts.iter().filter(|attempt| attempt.round == round);
     let answered = in_round.clone().count();
     let missed = in_round
-        .filter(|attempt| attempt.try_number == 1 && !attempt.passed)
+        .filter(|attempt| round != FIX_ROUND && attempt.try_number == 1 && !attempt.passed)
         .count();
     RoundPosition {
         number: u32::try_from(answered + 1).unwrap_or(u32::MAX),
@@ -264,6 +290,19 @@ pub fn is_right(item: &LockInItem, round: u8, answer: &str) -> bool {
     }
 }
 
+pub fn attempt_passes(
+    item: &LockInItem,
+    round: u8,
+    answer: &str,
+    input: Option<InputKind>,
+) -> bool {
+    match (round, input) {
+        (FIX_ROUND, Some(input)) => is_self_fixed(item, answer, input),
+        (FIX_ROUND, None) => false,
+        _ => is_right(item, round, answer),
+    }
+}
+
 pub fn retry_note(passed: bool) -> &'static str {
     if passed {
         RETRY_MATCH_NOTE
@@ -281,9 +320,13 @@ pub fn first_try_passes(item: &LockInItem, attempts: &[LockInAttempt]) -> [bool;
     passes
 }
 
-pub fn ladder_step_after(current: u8, passes: [bool; 4]) -> u8 {
+pub fn self_fixed(item: &LockInItem, attempts: &[LockInAttempt]) -> bool {
+    find(attempts, FIX_ROUND, item.mistake_id, 1).is_some_and(|attempt| attempt.passed)
+}
+
+pub fn ladder_step_after(current: u8, passes: [bool; 4], self_fixed: bool) -> u8 {
     let consecutive = passes[1..].iter().take_while(|passed| **passed).count();
-    let earned = u8::try_from(consecutive + 1).unwrap_or(1);
+    let earned = u8::try_from(consecutive + 1 + usize::from(self_fixed)).unwrap_or(1);
     current.max(earned).min(TOP_STEP)
 }
 
@@ -304,6 +347,7 @@ pub fn finishing_moves(
                 ladder_step: ladder_step_after(
                     current.ladder_step,
                     first_try_passes(item, attempts),
+                    self_fixed(item, attempts),
                 ),
                 next_review_at,
             })
@@ -484,7 +528,7 @@ mod tests {
     #[test]
     fn cards_go_round_by_round_with_a_second_try_at_the_end_of_the_round() {
         let items = vec![item(1), item(2), item(3)];
-        let mut attempts = Vec::new();
+        let mut attempts: Vec<LockInAttempt> = (1..=3).map(|id| attempt(0, id, 1, true)).collect();
         let mut seen = Vec::new();
         let script = [(1, 1, true), (1, 2, false), (1, 3, true), (1, 2, true)];
         for (round, id, passed) in script {
@@ -577,13 +621,88 @@ mod tests {
 
     #[test]
     fn rounds_two_to_four_move_the_ladder_by_their_first_try_passes_and_never_down() {
-        assert_eq!(ladder_step_after(1, [true, true, true, true]), 4);
-        assert_eq!(ladder_step_after(1, [true, true, true, false]), 3);
-        assert_eq!(ladder_step_after(1, [true, true, false, true]), 2);
-        assert_eq!(ladder_step_after(1, [false, false, true, true]), 1);
-        assert_eq!(ladder_step_after(1, [true, false, true, true]), 1);
-        assert_eq!(ladder_step_after(3, [true, true, false, false]), 3);
-        assert_eq!(ladder_step_after(4, [false; 4]), 4);
+        assert_eq!(ladder_step_after(1, [true, true, true, true], false), 4);
+        assert_eq!(ladder_step_after(1, [true, true, true, false], false), 3);
+        assert_eq!(ladder_step_after(1, [true, true, false, true], false), 2);
+        assert_eq!(ladder_step_after(1, [false, false, true, true], false), 1);
+        assert_eq!(ladder_step_after(1, [true, false, true, true], false), 1);
+        assert_eq!(ladder_step_after(3, [true, true, false, false], false), 3);
+        assert_eq!(ladder_step_after(4, [false; 4], false), 4);
+    }
+
+    #[test]
+    fn a_first_try_fix_it_adds_one_step_up_to_the_top_and_a_miss_adds_nothing() {
+        assert_eq!(ladder_step_after(1, [false; 4], true), 2);
+        assert_eq!(ladder_step_after(1, [true, true, false, false], true), 3);
+        assert_eq!(ladder_step_after(1, [true, true, true, true], true), 4);
+        assert_eq!(ladder_step_after(3, [false; 4], true), 3);
+        assert_eq!(ladder_step_after(1, [true, true, false, false], false), 2);
+    }
+
+    #[test]
+    fn the_fix_round_comes_first_with_one_try_and_no_retry() {
+        let items = vec![item(1), item(2)];
+        let card = |round, index, try_number| Card {
+            round,
+            index,
+            try_number,
+        };
+        assert_eq!(next_card(&items, &[]), Some(card(0, 0, 1)));
+        let missed = [attempt(0, 1, 1, false)];
+        assert_eq!(next_card(&items, &missed), Some(card(0, 1, 1)));
+        let both = [attempt(0, 1, 1, false), attempt(0, 2, 1, true)];
+        assert_eq!(next_card(&items, &both), Some(card(1, 0, 1)));
+        assert_eq!(
+            round_position(&items, &missed, 0),
+            RoundPosition {
+                number: 2,
+                total: 2
+            }
+        );
+    }
+
+    #[test]
+    fn a_lock_in_already_in_progress_without_the_fix_round_never_goes_back_to_it() {
+        let items = vec![item(1), item(2)];
+        let legacy = [attempt(1, 1, 1, true)];
+        assert!(!has_fix_round(&legacy));
+        assert_eq!(
+            next_card(&items, &legacy),
+            Some(Card {
+                round: 1,
+                index: 1,
+                try_number: 1
+            })
+        );
+        assert!(has_fix_round(&[]));
+        assert!(has_fix_round(&[
+            attempt(0, 1, 1, true),
+            attempt(1, 1, 1, true)
+        ]));
+    }
+
+    #[test]
+    fn the_fix_round_is_passed_by_a_fix_and_never_by_show_me() {
+        let item = item(1);
+        assert!(attempt_passes(
+            &item,
+            0,
+            "I have been there since May",
+            Some(InputKind::Typed)
+        ));
+        assert!(!attempt_passes(&item, 0, "", None));
+        assert!(!attempt_passes(
+            &item,
+            0,
+            "I was there since May",
+            Some(InputKind::Typed)
+        ));
+        assert!(attempt_passes(
+            &item,
+            1,
+            "I have been there since May",
+            Some(InputKind::Typed)
+        ));
     }
 
     fn progress(step: u8, fixed_at: Option<i64>) -> Progress {

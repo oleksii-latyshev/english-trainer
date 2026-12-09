@@ -94,7 +94,9 @@ function Card({ offer, onLockIn, onRehearse }: Pick<Props, 'offer' | 'onLockIn' 
     <GlassPanel aria-label="Lock in today's mistakes" className="flex flex-col gap-3 px-5 py-4">
       <h4 className="text-body m-0 font-semibold">Lock in today’s mistakes</h4>
       <p className="text-caption text-muted leading-copy m-0">
-        Four short rounds on each: pick the right version, fill the gap, write it, say it.
+        {offer.has_fix_round
+          ? 'Five short rounds on each: fix it yourself, pick the right version, fill the gap, write it, say it.'
+          : 'Four short rounds on each: pick the right version, fill the gap, write it, say it.'}
       </p>
       <Previews offer={offer} />
       <div className="flex flex-wrap items-center gap-3">

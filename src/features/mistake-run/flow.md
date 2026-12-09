@@ -125,13 +125,16 @@ sequenceDiagram
 
 ## Lock it in
 
-The same feature runs Lock it in (PRODUCT_SPEC §7.1) for one conversation: four rounds on its main
-mistakes, planned and checked in Rust (`get_lock_in`, `start_lock_in`, `answer_lock_in`). The
+The same feature runs Lock it in (PRODUCT_SPEC §7.1) for one conversation: five rounds on its main
+mistakes (Fix it first), planned and checked in Rust (`get_lock_in`, `start_lock_in`,
+`answer_lock_in`, `show_lock_in_answer`). The
 screen `screens/lock-in` mounts `LockInRun` for `/lock-in/:sessionId`. Opening it calls
 `start_lock_in`, which creates the lock-in or resumes it at the next card, so Finish later and
 Continue need no client state. `lockInRunAtom` holds the current view and, after an answer, the
 card with its result until Next. The inputs are the ones of the Mistakes run (`ChooseAnswer`,
-`GapAnswer`, `FixAnswer`, `SpokenAnswer`); `SpokenAnswer` hands the local transcript back through
+`GapAnswer`, `FixAnswer`, `SpokenAnswer`) plus `FixItAnswer` for round 0: the learner's own sentence
+(`MarkedSentence`, wrong words highlighted), the hint (`HintPill`), the field prefilled with the said
+fragment and Check, Say it and Show me. A lock-in without `has_fix_round` shows four rounds; `SpokenAnswer` hands the local transcript back through
 `onTranscript`, so both runs share the recording path of `core/answer-capture`. The offer in the
 Debrief (`features/coaching-note`) reads the same data through `lockInOfferAtom`; leaving the run
 refreshes it so the Debrief shows Continue or the done line at once.
@@ -152,12 +155,23 @@ sequenceDiagram
     Service->>Rust: start_lock_in
     Rust-->>State: card of the next round, or the summary
     Run-->>Learner: header with the round bar, card
-    Learner->>Run: pick, type, write or say the answer
-    Run->>Service: answerLockIn(lockInId, answer, input)
-    Service->>Rust: answer_lock_in, checked locally
+    alt Fix it (round 0)
+        Run-->>Learner: own sentence with the wrong part marked and a hint, no answer
+        alt Check or Say it
+            Run->>Service: answerLockIn(lockInId, fix, typed or spoken)
+            Service->>Rust: answer_lock_in, checked locally
+        else Show me
+            Run->>Service: showLockInAnswer(lockInId)
+            Service->>Rust: show_lock_in_answer, stored as a miss
+        end
+    else other rounds
+        Learner->>Run: pick, type, write or say the answer
+        Run->>Service: answerLockIn(lockInId, answer, input)
+        Service->>Rust: answer_lock_in, checked locally
+    end
     Rust-->>State: result and the next card
-    Run-->>Learner: Right. or Not quite, your typed words marked on a Write it miss, version to keep, Hear it, explanation and Use / Not pair
-    alt first try missed
+    Run-->>Learner: Right., You fixed it yourself. or Not quite, your typed words marked on a Fix it or Write it miss, version to keep, Hear it, explanation and Use / Not pair
+    alt first try missed after Fix it
         Run-->>Learner: comes back once more at the end of the round
     end
     Learner->>Run: Next

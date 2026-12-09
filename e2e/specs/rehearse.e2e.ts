@@ -203,6 +203,7 @@ test('Lock it in ends with Rehearse phrases, which opens the drill for that conv
   await expect(wrapup.summary).toContainText('Rehearse 5 phrases');
   await wrapup.lockItIn.click();
 
+  for (const _item of lockInItems) await lockIn.skipFix();
   for (const round of [1, 2, 3, 4]) {
     for (const item of lockInItems) {
       if (round === 1) await lockIn.choose(item.corrected);

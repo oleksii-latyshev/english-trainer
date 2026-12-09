@@ -1,3 +1,4 @@
+import type { CaptureView } from '@/core/answer-capture';
 import type {
   AttemptComparisonSchema,
   CrutchCardSchema,
@@ -54,3 +55,5 @@ export type SayAgainView =
     };
 
 export type LockInOffer = MistakesLockInOffer;
+
+export type SelfFixSpeechView = CaptureView | { readonly tag: 'busy' };

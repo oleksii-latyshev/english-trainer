@@ -1,4 +1,5 @@
 import type {
+  DebriefSelfFixSchema,
   ExerciseViewSchema,
   InputKindSchema,
   IpcDecodeError,
@@ -50,3 +51,9 @@ export type RunTarget =
   | { readonly kind: 'due' }
   | { readonly kind: 'one'; readonly id: number }
   | { readonly kind: 'rule'; readonly ruleKey: RuleKey };
+
+export type DebriefSelfFix = typeof DebriefSelfFixSchema.Type;
+
+export type SelfFixPrompt = DebriefSelfFix['prompt'];
+
+export type SelfFixResult = NonNullable<DebriefSelfFix['result']>;

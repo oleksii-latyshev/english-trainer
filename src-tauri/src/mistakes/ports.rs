@@ -125,9 +125,30 @@ pub struct NewLockInAttempt {
     pub round: u8,
     pub mistake_id: u64,
     pub try_number: u8,
-    pub input: InputKind,
+    pub input: Option<InputKind>,
     pub answer: String,
     pub passed: bool,
+    pub created_at: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StoredSelfFix {
+    pub mistake_id: u64,
+    pub input: Option<InputKind>,
+    pub answer: String,
+    pub passed: bool,
+    pub new_step: Option<u8>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NewSelfFix {
+    pub session_id: u64,
+    pub sequence: i64,
+    pub mistake_id: u64,
+    pub input: Option<InputKind>,
+    pub answer: String,
+    pub passed: bool,
+    pub new_step: Option<u8>,
     pub created_at: i64,
 }
 
@@ -154,6 +175,16 @@ pub trait LockInStore: Send + Sync {
     ) -> Result<(), MistakesError>;
     fn ladder_progress(&self, mistake_id: u64) -> Result<Option<Progress>, MistakesError>;
     fn local_offset_ms(&self, at_ms: i64) -> Result<i64, MistakesError>;
+    fn self_fix(
+        &self,
+        session_id: u64,
+        sequence: i64,
+    ) -> Result<Option<StoredSelfFix>, MistakesError>;
+    fn save_self_fix(
+        &self,
+        fix: &NewSelfFix,
+        update: Option<ScheduleUpdate>,
+    ) -> Result<bool, MistakesError>;
 }
 
 pub trait AnswerChecker: Send + Sync {

@@ -2,4 +2,4 @@
 import type { LockInCardView } from "./LockInCardView";
 import type { LockInSummaryItem } from "./LockInSummaryItem";
 
-export type LockInView = { lock_in_id: number, session_id: number, finished: boolean, round: number, position: number, round_total: number, card: LockInCardView | null, summary: Array<LockInSummaryItem> | null, };
+export type LockInView = { lock_in_id: number, session_id: number, finished: boolean, has_fix_round: boolean, round: number, position: number, round_total: number, card: LockInCardView | null, summary: Array<LockInSummaryItem> | null, };

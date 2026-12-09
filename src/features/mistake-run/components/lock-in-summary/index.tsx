@@ -2,7 +2,7 @@ import type { LockInSummaryItem } from '@/core/mistakes';
 import { Button } from '@/shared/ui/button';
 import { GlassPanel } from '@/shared/ui/glass-panel';
 import { MarkedRewrite } from '@/shared/ui/marked-rewrite';
-import { ROUND_NAMES, stepLine } from '../../helpers/lock-in-copy';
+import { roundNames, stepLine } from '../../helpers/lock-in-copy';
 
 type Props = {
   items: readonly LockInSummaryItem[];
@@ -10,13 +10,20 @@ type Props = {
   onRehearse: () => void;
 };
 
-function Dots({ firstTry }: { firstTry: readonly boolean[] }) {
+function Dots({
+  firstTry,
+  selfFixed,
+}: {
+  firstTry: readonly boolean[];
+  selfFixed: boolean | null;
+}) {
+  const results = selfFixed === null ? firstTry : [selfFixed, ...firstTry];
   return (
     <ul className="m-0 flex list-none gap-1.5 p-0">
-      {ROUND_NAMES.map((name, index) => (
+      {roundNames(selfFixed !== null).map((name, index) => (
         <li
-          aria-label={`${name}: ${firstTry[index] ? 'right on the first try' : 'needed another try'}`}
-          className={`size-2.5 rounded-full ${firstTry[index] ? 'bg-ok' : 'bg-quiet-line'}`}
+          aria-label={`${name}: ${results[index] ? 'right on the first try' : 'needed another try'}`}
+          className={`size-2.5 rounded-full ${results[index] ? 'bg-ok' : 'bg-quiet-line'}`}
           key={name}
           role="img"
         />
@@ -44,7 +51,7 @@ export function LockInSummary({ items, onLeave, onRehearse }: Props) {
               <MarkedRewrite rewrite={item.corrected} transcript={item.said} />
             </div>
             <div className="flex flex-wrap items-center gap-3">
-              <Dots firstTry={item.first_try} />
+              <Dots firstTry={item.first_try} selfFixed={item.self_fixed} />
               <span className="text-caption text-muted">{stepLine(item.step)}</span>
             </div>
           </li>

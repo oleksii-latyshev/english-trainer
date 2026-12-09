@@ -1,5 +1,5 @@
 import { useAtom } from '@effect/atom-react';
-import type { FormEvent } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 import { Button } from '@/shared/ui/button';
 import { Textarea } from '@/shared/ui/textarea';
 import { draftAtom } from '../../model/atoms';
@@ -9,9 +9,18 @@ type Props = {
   draftKey: string;
   isSaving: boolean;
   onSubmit: (answer: string) => void;
+  submitLabel?: string;
+  extra?: ReactNode;
 };
 
-export function FixAnswer({ said, draftKey, isSaving, onSubmit }: Props) {
+export function FixAnswer({
+  said,
+  draftKey,
+  isSaving,
+  onSubmit,
+  submitLabel = 'Submit',
+  extra,
+}: Props) {
   const [draft, setDraft] = useAtom(draftAtom(draftKey));
   const value = draft[0] ?? said;
 
@@ -29,14 +38,17 @@ export function FixAnswer({ said, draftKey, isSaving, onSubmit }: Props) {
         rows={3}
         value={value}
       />
-      <Button
-        disabled={value.trim() === '' || isSaving}
-        pending={isSaving}
-        tone="primary"
-        type="submit"
-      >
-        Submit
-      </Button>
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        <Button
+          disabled={value.trim() === '' || isSaving}
+          pending={isSaving}
+          tone="primary"
+          type="submit"
+        >
+          {submitLabel}
+        </Button>
+        {extra}
+      </div>
     </form>
   );
 }
