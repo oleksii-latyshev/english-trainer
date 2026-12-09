@@ -177,3 +177,7 @@ sequenceDiagram
         Run->>Learner: onRehearse(sessionId), /rehearse/sessionId replaces the page
     end
 ```
+
+`LockInRun` takes an optional `onDone`. The summary's Done calls it (falling back to `onLeave`), so the
+lesson of the day can tell Done (the step is complete) from Finish later (the learner leaves the
+lesson). See `features/lesson-of-the-day/flow.md`.

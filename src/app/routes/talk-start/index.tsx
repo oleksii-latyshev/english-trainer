@@ -20,6 +20,7 @@ import { learnerNameAtom } from '@/features/personal-profile';
 import type { PracticeOptions, StartStatus } from '@/features/practice-setup';
 import type { RolePlayKind } from '@/features/role-play';
 import { useReviewCommands, useWarmupHandoff } from '@/features/spoken-review';
+import { LESSON_PATH } from '@/screens/lesson';
 import { RETELL_PATH } from '@/screens/retell';
 import { SpokenReviewScreen } from '@/screens/spoken-review';
 import { TalkStartScreen } from '@/screens/talk-start';
@@ -97,6 +98,7 @@ export function TalkStartRoute() {
       onContinue={() =>
         startOrResumePractice(registry, () => void navigate({ to: '/conversation' }))
       }
+      onOpenLesson={() => void navigate({ to: LESSON_PATH })}
       onOpenLockIn={(sessionId) =>
         void navigate({ to: '/lock-in/$sessionId', params: { sessionId: String(sessionId) } })
       }

@@ -1,0 +1,61 @@
+import { describe, expect, test } from 'bun:test';
+import { lessonView } from '../../tests/builders';
+import { stepNumber, stripItems } from './index';
+
+describe('step strip', () => {
+  test('shows six steps in order with their numbers', () => {
+    const items = stripItems(lessonView());
+    expect(items.map((item) => item.label)).toEqual([
+      'Warm-up',
+      'Talk',
+      'Debrief',
+      'Lock it in',
+      'Retell',
+      'Result',
+    ]);
+    expect(items.map((item) => item.number)).toEqual([1, 2, 3, 4, 5, 6]);
+  });
+
+  test('marks done, skipped and not needed steps and the current one', () => {
+    const items = stripItems(
+      lessonView({
+        current: 'retell',
+        statuses: {
+          warmup: 'not_needed',
+          talk: 'done',
+          debrief: 'done',
+          lock_in: 'skipped',
+          retell: 'pending',
+        },
+      }),
+    );
+    expect(items.map((item) => item.state)).toEqual([
+      'skipped',
+      'done',
+      'done',
+      'skipped',
+      'current',
+      'pending',
+    ]);
+  });
+
+  test('the result is the current step once every real step is settled', () => {
+    const items = stripItems(
+      lessonView({
+        current: 'result',
+        statuses: {
+          warmup: 'done',
+          talk: 'done',
+          debrief: 'done',
+          lock_in: 'done',
+          retell: 'done',
+        },
+      }),
+    );
+    expect(items[items.length - 1]?.state).toBe('current');
+  });
+
+  test('numbers a step by its place', () => {
+    expect(stepNumber('lock_in')).toBe(4);
+  });
+});

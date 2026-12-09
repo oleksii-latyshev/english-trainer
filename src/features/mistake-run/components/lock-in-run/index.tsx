@@ -14,14 +14,25 @@ type Props = {
   sessionId: number;
   micBlockedReason: string | null;
   onLeave: () => void;
+  onDone?: () => void;
   onRehearse: (sessionId: number) => void;
 };
 
-export function LockInRun({ sessionId, micBlockedReason, onLeave: leave, onRehearse }: Props) {
+export function LockInRun({
+  sessionId,
+  micBlockedReason,
+  onLeave: leave,
+  onDone: done,
+  onRehearse,
+}: Props) {
   const registry = useContext(RegistryContext);
   function onLeave() {
     registry.refresh(lockInOfferAtom(sessionId));
     leave();
+  }
+  function onDone() {
+    registry.refresh(lockInOfferAtom(sessionId));
+    (done ?? leave)();
   }
   function rehearse() {
     registry.refresh(lockInOfferAtom(sessionId));
@@ -62,7 +73,7 @@ export function LockInRun({ sessionId, micBlockedReason, onLeave: leave, onRehea
     <>
       <LockInHeader isDone={isDone} onLeave={onLeave} view={view} />
       {isDone && view.summary ? (
-        <LockInSummary items={view.summary} onLeave={onLeave} onRehearse={() => rehearse()} />
+        <LockInSummary items={view.summary} onLeave={onDone} onRehearse={() => rehearse()} />
       ) : (
         <LockInStage micBlockedReason={micBlockedReason} shown={shown} view={view} />
       )}

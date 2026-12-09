@@ -1,6 +1,7 @@
 import { useAtom } from '@effect/atom-react';
 import { useEffect, useId, useState } from 'react';
 import { LastConversation, LockInPill } from '@/features/conversation-history';
+import { LessonCard } from '@/features/lesson-of-the-day';
 import { type InterviewKind, MockInterviewCard } from '@/features/mock-interview';
 import { DrillCard } from '@/features/phrase-drill';
 import {
@@ -35,6 +36,7 @@ export function TalkStartScreen({
   onStartRolePlay,
   onStartWarmup,
   onContinue,
+  onOpenLesson,
   onOpenLockIn,
   onOpenRetell,
   onOpenWriteForWork,
@@ -122,6 +124,7 @@ export function TalkStartScreen({
             )}
           </>
         )}
+        {!openSession && <LessonCard onOpen={onOpenLesson} />}
         {isWarmupOffered && review && (
           <WarmupLine
             disabled={!isIdle}
