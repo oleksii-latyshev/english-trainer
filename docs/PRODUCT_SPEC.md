@@ -519,6 +519,25 @@ minutes. **Another prompt** moves to the next one, and a field takes the learner
 - **Review round 3** is optional: it adds only the last round as one answer to the session, queues
   the usual background coaching for it and opens its Debrief. That review does not create Mistakes.
 
+### 9.6a Lesson of the day
+
+One button on Start runs a lesson of about 15 minutes in a fixed order: the spoken warm-up on the due phrases
+(at most two minutes), a conversation with Eva, its Debrief, Lock it in, a short retell of the same topic, and a
+one-screen result. The card on Start says "Start lesson", then "Continue lesson" with the next step, then "See result"
+once the lesson is done; a new lesson is ready the next day.
+
+- Every step has Skip this step, and Finish later leaves the lesson; Continue lesson returns to the same step. With no
+  phrase due the warm-up is not needed and the lesson starts at Talk.
+- Skipping Talk leaves nothing to debrief or lock in, so those two steps are not needed and the lesson moves on to the
+  retell.
+- Lock it in starts only once the Debrief is ready. While Eva still reviews the answers it says so; when the
+  conversation left nothing to lock in it says that and moves on.
+- The retell asks for the conversation's opening question as the story. When the speaking pace is below target it is
+  three rounds of 2:00, 1:30 and 1:00; otherwise one round of 2:00. The result card shows the pace of the last round.
+- The result lists each step as Done, Skipped or Nothing due, with Open its Debrief for the conversation and the
+  retell pace against the target.
+- The conversation never waits for the lesson; the lesson only follows what the learner finishes.
+
 ### 9.7 Check-ins from the menu bar
 
 Practice comes to the learner while they work, so it does not depend on opening the app. Eva sits

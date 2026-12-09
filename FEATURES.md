@@ -17,6 +17,7 @@ mindmap
     Start
       Practice setup
       Greeting by name
+      Lesson of the day
       Warm-up line
       Lock it in pill
       Other practice
@@ -92,6 +93,7 @@ Screen: [`screens/talk-start`](src/screens/talk-start/flow.md).
 | Practice setup | F8 | The Talk to Eva button and, under Change, Speak, Text chat or Write, then speak; a topic; a suggested length or No limit; the choice is remembered | [practice-setup](src/features/practice-setup/flow.md) |
 | Greeting by name | F8 | "Good afternoon, Alex" from the saved profile | [personal-profile](src/features/personal-profile/flow.md) |
 | Warm-up line | F10 | One switch line to start with a spoken warm-up on the due phrases, or skip it | [review-warmup](src/features/review-warmup/flow.md) |
+| Lesson of the day | — | One button runs a warm-up on the due phrases, a conversation, its Debrief, Lock it in and a short retell of the same topic, then a one-screen result; every step can be skipped and Finish later resumes at the same step | [lesson-of-the-day](src/features/lesson-of-the-day/flow.md) |
 | Retell 4/3/2 (Other practice tile) | — | One story told in 4, 3 and 2 minutes, with a local result card of pace, pauses, fillers and kept content | [retell-drill](src/features/retell-drill/flow.md) |
 | Write for work (Other practice tile) | — | Write a Slack reply, PR comment, incident update, client email or standup for a realistic situation, get feedback on correctness, tone, concision and phrasing with the corrected diff and why, then say the better message aloud in parts | [work-writing](src/features/work-writing/flow.md) |
 | Mock interview (Other practice tile) | — | HR, behavioural or technical interview of six planned questions with at most one follow-up each, "Question N of 6", a closing line, and a STAR check on behavioural answers | [mock-interview](src/features/mock-interview/flow.md) |
