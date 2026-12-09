@@ -815,9 +815,20 @@ pub(super) fn migrate(connection: &Connection) -> rusqlite::Result<()> {
             DROP TABLE turn_steering;
             ALTER TABLE turn_steering_next RENAME TO turn_steering;",
         )?;
-        transaction.pragma_update(None, "user_version", SCHEMA_VERSION)?;
+        transaction.pragma_update(None, "user_version", 35)?;
         transaction.commit()?;
         connection.pragma_update(None, "foreign_keys", "ON")?;
+    }
+    if version < 36 {
+        let transaction = connection.unchecked_transaction()?;
+        transaction.execute_batch(
+            "CREATE TABLE IF NOT EXISTS pace_target (
+                id INTEGER PRIMARY KEY CHECK(id = 1),
+                words_per_minute INTEGER NOT NULL
+            );",
+        )?;
+        transaction.pragma_update(None, "user_version", SCHEMA_VERSION)?;
+        transaction.commit()?;
     }
     Ok(())
 }

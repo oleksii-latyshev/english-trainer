@@ -232,6 +232,7 @@ mod tests {
             active_ms: 0,
             is_text_chat: false,
             answers: vec![vec!["word"; word_count].join(" ")],
+            timed_answers: Vec::new(),
         }
     }
 
@@ -252,6 +253,7 @@ mod tests {
             mistakes,
             own_uses: Vec::new(),
             correct_uses: Vec::new(),
+            pace_target: 120,
             crutches: Vec::new(),
         }
     }

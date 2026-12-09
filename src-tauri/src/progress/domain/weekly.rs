@@ -1,7 +1,8 @@
 use super::{
-    rules::rule_changes, CrutchTargetRow, CrutchTrend, HabitTrend, MistakeTrend, OwnSpeechExample,
-    OwnSpeechTrend, Progress, ProgressData, ProgressSession, SpeakingTrend, LATEST_OWN_USES,
-    MAX_CRUTCHES, WEEKS,
+    pace::{pace_trend, week_pace},
+    rules::rule_changes,
+    CrutchTargetRow, CrutchTrend, HabitTrend, MistakeTrend, OwnSpeechExample, OwnSpeechTrend,
+    Progress, ProgressData, ProgressSession, SpeakingTrend, LATEST_OWN_USES, MAX_CRUTCHES, WEEKS,
 };
 use crate::crutches::{
     calm_streak, uses_in_answers, words_in_answers, CALM_NEEDED, MIN_WORDS as MIN_WEEK_WORDS,
@@ -249,6 +250,11 @@ pub fn summarise(data: &ProgressData) -> Progress {
             minutes: series(&weeks, |_, week| Some(rounded_minutes(week.spoken_ms()))),
             average_answer_words: series(&weeks, |_, week| week.average_answer_words()),
         },
+        pace: pace_trend(
+            &data.sessions,
+            series(&weeks, |_, week| week_pace(week)),
+            data.pace_target,
+        ),
         crutches: crutch_trends(data, &weeks),
     }
 }
@@ -266,6 +272,7 @@ mod tests {
             active_ms: 300_000,
             is_text_chat: false,
             answers: answers.iter().map(|answer| (*answer).to_string()).collect(),
+            timed_answers: Vec::new(),
         }
     }
 
@@ -290,6 +297,7 @@ mod tests {
             mistakes,
             own_uses: Vec::new(),
             correct_uses: Vec::new(),
+            pace_target: 120,
             crutches: Vec::new(),
         }
     }

@@ -1,8 +1,10 @@
 import { Schema } from 'effect';
+import type { ConversationPace } from '../bindings/ConversationPace';
 import type { HabitTrend } from '../bindings/HabitTrend';
 import type { MistakeTrend } from '../bindings/MistakeTrend';
 import type { OwnSpeechExample } from '../bindings/OwnSpeechExample';
 import type { OwnSpeechTrend } from '../bindings/OwnSpeechTrend';
+import type { PaceTrend } from '../bindings/PaceTrend';
 import type { Progress } from '../bindings/Progress';
 import type { RuleAfter } from '../bindings/RuleAfter';
 import type { RuleChange } from '../bindings/RuleChange';
@@ -63,6 +65,20 @@ const SpeakingTrendSchema = bindingSchema<SpeakingTrend>()(
   }),
 );
 
+const ConversationPaceSchema = bindingSchema<ConversationPace>()(
+  Schema.Struct({ session_id: Count, date: Schema.String, words_per_minute: Count }),
+);
+
+const PaceTrendSchema = bindingSchema<PaceTrend>()(
+  Schema.Struct({
+    per_week: Schema.Array(Schema.NullOr(Count)),
+    conversations: Schema.Array(ConversationPaceSchema),
+    recent: Schema.NullOr(Count),
+    target: Count,
+    is_below_target: Schema.Boolean,
+  }),
+);
+
 export const ProgressSchema = bindingSchema<Progress>()(
   Schema.Struct({
     week_starts: Schema.Array(Schema.String),
@@ -71,5 +87,6 @@ export const ProgressSchema = bindingSchema<Progress>()(
     habits: Schema.Array(HabitTrendSchema),
     crutches: Schema.Array(CrutchTrendSchema),
     speaking: SpeakingTrendSchema,
+    pace: PaceTrendSchema,
   }),
 );

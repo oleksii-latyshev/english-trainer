@@ -15,10 +15,21 @@ export class ProgressBackend {
     await this.page.addInitScript((progress: ProgressSeed) => {
       const internals = window.__TAURI_INTERNALS__;
       const invoke = internals.invoke;
+      let current = progress;
       internals.invoke = async (command, args = {}) => {
+        if (command === 'set_pace_target') {
+          window.__ET_HARNESS__.calls.push({ command, args });
+          const target = Number(args.wordsPerMinute);
+          const { recent } = current.pace;
+          current = {
+            ...current,
+            pace: { ...current.pace, target, is_below_target: recent !== null && recent < target },
+          };
+          return null;
+        }
         if (command !== 'get_progress') return invoke(command, args);
         window.__ET_HARNESS__.calls.push({ command, args });
-        return progress;
+        return current;
       };
     }, this.seed);
   }

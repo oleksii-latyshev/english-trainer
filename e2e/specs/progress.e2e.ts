@@ -76,4 +76,58 @@ test('Progress with no conversations yet shows calm empty text, not zeros', asyn
   await expect(progress.mistakes).toContainText('No conversations in these weeks yet.');
   await expect(progress.mistakes.getByRole('img')).toHaveCount(0);
   await expect(progress.everydayWords).toContainText('No everyday word stands out yet');
+  await expect(progress.pace).toContainText('Your pace shows after a spoken conversation.');
+  await expect(progress.tryRetell).toHaveCount(0);
+});
+
+test('Progress shows the speaking pace against the target and offers Retell 4/3/2 while it is under', async ({
+  app,
+  progress,
+  retell,
+  tauri,
+}) => {
+  tauri.progress.with(steadyProgress);
+  tauri.retell.available();
+  await app.open();
+
+  await app.sidebar.openProgress();
+
+  await expect(progress.pace).toContainText('Recent pace');
+  await expect(progress.pace).toContainText('87');
+  await expect(progress.pace).toContainText('Median of your last 5 conversations · target 120');
+  await expect(progress.pace).toContainText('Latest 4 Nov');
+  await expect(progress.pace).toContainText('33 words per minute under your target');
+  await expect(
+    progress
+      .sparkline(progress.pace, 'Words per minute, conversation by conversation')
+      .locator('[data-point="true"]'),
+  ).toHaveCount(4);
+
+  await progress.paceTarget(100).click();
+
+  await expect(progress.pace).toContainText('13 words per minute under your target');
+  expect(await tauri.calls('set_pace_target')).toEqual([
+    { command: 'set_pace_target', args: { wordsPerMinute: 100 } },
+  ]);
+
+  await progress.tryRetell.click();
+
+  await expect(retell.heading).toBeVisible();
+});
+
+test('Progress drops the Retell offer once the pace reaches the target', async ({
+  app,
+  progress,
+  tauri,
+}) => {
+  tauri.progress.with({
+    ...steadyProgress,
+    pace: { ...steadyProgress.pace, target: 80, is_below_target: false },
+  });
+  await app.open();
+
+  await app.sidebar.openProgress();
+
+  await expect(progress.pace).toContainText('At your target. Keep talking.');
+  await expect(progress.tryRetell).toHaveCount(0);
 });

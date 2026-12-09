@@ -1,14 +1,15 @@
 use crate::conversation::SessionStore;
 use crate::learning::infra::sqlite::independent_sessions_by_phrase;
+use crate::learning::session_stats::count_words;
 use crate::progress::{
     domain::{
-        CorrectUse, CorrectUseSource, CrutchTargetRow, MistakeEvent, OwnUse, ProgressData,
-        ProgressSession, WEEKS,
+        is_valid_target, CorrectUse, CorrectUseSource, CrutchTargetRow, MistakeEvent, OwnUse,
+        ProgressData, ProgressSession, TimedAnswer, DEFAULT_PACE_TARGET, WEEKS,
     },
     error::ProgressError,
     ports::ProgressStore,
 };
-use rusqlite::Connection;
+use rusqlite::{Connection, OptionalExtension};
 use std::collections::HashMap;
 
 const MS_PER_WEEK: i64 = 7 * 86_400_000;
@@ -36,6 +37,15 @@ impl ProgressStore for SessionProgressStore {
                 source: Box::new(source),
             })
     }
+
+    fn save_pace_target(&self, words_per_minute: u32) -> Result<(), ProgressError> {
+        self.sessions
+            .with_connection(|connection| write_pace_target(connection, words_per_minute))
+            .map_err(|source| ProgressError::Storage {
+                operation: "save the pace target for",
+                source: Box::new(source),
+            })
+    }
 }
 
 fn week_starts(connection: &Connection, now_ms: i64) -> rusqlite::Result<Vec<String>> {
@@ -50,14 +60,18 @@ fn week_starts(connection: &Connection, now_ms: i64) -> rusqlite::Result<Vec<Str
         .collect()
 }
 
-fn read_sessions(connection: &Connection, now_ms: i64) -> rusqlite::Result<Vec<ProgressSession>> {
+fn read_sessions(
+    connection: &Connection,
+    now_ms: i64,
+) -> rusqlite::Result<Vec<(ProgressSession, bool)>> {
     let (now_monday, started_monday) = (monday_of("?1"), monday_of("started_at"));
     let sql = format!(
         "SELECT id,
                 date(started_at / 1000, 'unixepoch', 'localtime'),
                 CAST(ROUND((julianday({now_monday}) - julianday({started_monday})) / 7.0) AS INTEGER),
                 COALESCE(active_duration_ms, 0),
-                COALESCE(practice_mode, 'voice') = 'text_chat'
+                COALESCE(practice_mode, 'voice') = 'text_chat',
+                mode = 'retelling'
          FROM sessions
          WHERE ended_at IS NOT NULL AND is_mistake_practice = 0 AND started_at >= ?2
          ORDER BY id"
@@ -72,12 +86,14 @@ fn read_sessions(connection: &Connection, now_ms: i64) -> rusqlite::Result<Vec<P
                 row.get::<_, i64>(2)?,
                 u64::try_from(row.get::<_, i64>(3)?).unwrap_or(0),
                 row.get::<_, bool>(4)?,
+                row.get::<_, bool>(5)?,
             ))
         },
     )?;
     let mut sessions = Vec::new();
+    let mut is_paced = Vec::new();
     for row in rows {
-        let (id, started_on, weeks_ago, active_ms, is_text_chat) = row?;
+        let (id, started_on, weeks_ago, active_ms, is_text_chat, is_retelling) = row?;
         if let Ok(weeks_ago) = usize::try_from(weeks_ago).map(|weeks_ago| weeks_ago.min(WEEKS)) {
             sessions.push(ProgressSession {
                 id,
@@ -86,32 +102,71 @@ fn read_sessions(connection: &Connection, now_ms: i64) -> rusqlite::Result<Vec<P
                 active_ms,
                 is_text_chat,
                 answers: Vec::new(),
+                timed_answers: Vec::new(),
             });
+            is_paced.push(!is_retelling);
         }
     }
-    Ok(sessions)
+    Ok(sessions.into_iter().zip(is_paced).collect())
 }
 
-fn add_answers(connection: &Connection, sessions: &mut [ProgressSession]) -> rusqlite::Result<()> {
+fn add_answers(
+    connection: &Connection,
+    sessions: &mut [(ProgressSession, bool)],
+) -> rusqlite::Result<()> {
     let index_of: HashMap<u64, usize> = sessions
         .iter()
         .enumerate()
-        .map(|(index, session)| (session.id, index))
+        .map(|(index, (session, _))| (session.id, index))
         .collect();
-    let mut statement = connection
-        .prepare("SELECT session_id, user_transcript FROM turns ORDER BY session_id, sequence")?;
+    let mut statement = connection.prepare(
+        "SELECT session_id, user_transcript, answer_duration_ms FROM turns ORDER BY session_id, sequence",
+    )?;
     let rows = statement.query_map([], |row| {
         Ok((
             u64::try_from(row.get::<_, i64>(0)?).unwrap_or(0),
             row.get::<_, String>(1)?,
+            row.get::<_, Option<i64>>(2)?
+                .and_then(|duration_ms| u64::try_from(duration_ms).ok()),
         ))
     })?;
     for row in rows {
-        let (session_id, transcript) = row?;
-        if let Some(&index) = index_of.get(&session_id) {
-            sessions[index].answers.push(transcript);
+        let (session_id, transcript, duration_ms) = row?;
+        let Some(&index) = index_of.get(&session_id) else {
+            continue;
+        };
+        let (session, is_paced) = &mut sessions[index];
+        if let (true, Some(duration_ms)) = (*is_paced, duration_ms) {
+            session.timed_answers.push(TimedAnswer {
+                words: count_words(&transcript),
+                duration_ms,
+            });
         }
+        session.answers.push(transcript);
     }
+    Ok(())
+}
+
+fn read_pace_target(connection: &Connection) -> rusqlite::Result<u32> {
+    let stored: Option<i64> = connection
+        .query_row(
+            "SELECT words_per_minute FROM pace_target WHERE id = 1",
+            [],
+            |row| row.get(0),
+        )
+        .optional()?;
+    Ok(stored
+        .and_then(|value| u32::try_from(value).ok())
+        .filter(|&value| is_valid_target(value))
+        .unwrap_or(DEFAULT_PACE_TARGET))
+}
+
+fn write_pace_target(connection: &Connection, words_per_minute: u32) -> rusqlite::Result<()> {
+    connection.execute(
+        "INSERT INTO pace_target (id, words_per_minute) VALUES (1, ?1)
+         ON CONFLICT(id) DO UPDATE SET words_per_minute = excluded.words_per_minute",
+        [words_per_minute],
+    )?;
     Ok(())
 }
 
@@ -232,14 +287,15 @@ fn read_crutches(connection: &Connection) -> rusqlite::Result<Vec<CrutchTargetRo
 
 fn read_progress(connection: &Connection, now_ms: i64) -> rusqlite::Result<ProgressData> {
     let mut sessions = read_sessions(connection, now_ms)?;
-    sessions.retain(|session| session.weeks_ago < WEEKS);
+    sessions.retain(|(session, _)| session.weeks_ago < WEEKS);
     add_answers(connection, &mut sessions)?;
     Ok(ProgressData {
         week_starts: week_starts(connection, now_ms)?,
-        sessions,
+        sessions: sessions.into_iter().map(|(session, _)| session).collect(),
         mistakes: read_mistakes(connection)?,
         own_uses: read_own_uses(connection)?,
         correct_uses: read_correct_uses(connection)?,
+        pace_target: read_pace_target(connection)?,
         crutches: read_crutches(connection)?,
     })
 }
@@ -313,6 +369,54 @@ mod tests {
         assert_eq!(placed, [(this_week, 0, false), (last_week, 1, true)]);
         assert_eq!(data.sessions[0].answers, ["first answer", "second answer"]);
         assert_eq!(data.sessions[0].started_on, "2026-10-08");
+    }
+
+    #[test]
+    fn spoken_durations_become_timed_answers_except_in_retelling() {
+        let mut database = SessionDatabase::open_in_memory().unwrap();
+        let connection = database.connection_mut();
+        let talk = insert_session(connection, NOW, "voice", false);
+        let retell = insert_session(connection, NOW, "voice", false);
+        connection
+            .execute(
+                "UPDATE sessions SET mode = 'retelling' WHERE id = ?1",
+                [retell],
+            )
+            .unwrap();
+        insert_turn(connection, talk, 1, "one two three");
+        insert_turn(connection, talk, 2, "typed, no duration");
+        insert_turn(connection, retell, 1, "a long story");
+        connection
+            .execute(
+                "UPDATE turns SET answer_duration_ms = 6000 WHERE sequence = 1",
+                [],
+            )
+            .unwrap();
+
+        let data = read_progress(connection, NOW).unwrap();
+
+        assert_eq!(
+            data.sessions[0].timed_answers,
+            [TimedAnswer {
+                words: 3,
+                duration_ms: 6000
+            }]
+        );
+        assert_eq!(data.sessions[0].answers.len(), 2);
+        assert!(data.sessions[1].timed_answers.is_empty());
+        assert_eq!(data.sessions[1].answers, ["a long story"]);
+    }
+
+    #[test]
+    fn the_pace_target_defaults_to_one_hundred_twenty_and_keeps_the_saved_value() {
+        let mut database = SessionDatabase::open_in_memory().unwrap();
+        let connection = database.connection_mut();
+
+        assert_eq!(read_pace_target(connection).unwrap(), DEFAULT_PACE_TARGET);
+        write_pace_target(connection, 100).unwrap();
+        write_pace_target(connection, 140).unwrap();
+
+        assert_eq!(read_progress(connection, NOW).unwrap().pace_target, 140);
     }
 
     #[test]

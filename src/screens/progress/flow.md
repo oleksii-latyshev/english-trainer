@@ -6,7 +6,7 @@ Rust. Navigation is locked while recording or a reply runs, like every other sid
 
 ```
 ProgressScreen
-  ProgressSection   heading, eight-week note, Mistakes, Words in your own speech, Speaking, Everyday words
+  ProgressSection   heading, eight-week note, Mistakes, Words in your own speech, Speaking, Speaking pace, Everyday words
   ActivityCard      the speaking-activity grid (moved here from the Start screen)
 ```
 
@@ -24,6 +24,8 @@ sequenceDiagram
         Shell->>Router: navigate("/progress")
         Router->>Screen: render ProgressSection
     end
+    Learner->>Screen: Try Retell 4/3/2 (pace under target)
+    Screen->>Router: onOpenRetell, navigate("/retell")
     Learner->>Shell: picks Talk, Memory or Settings
     Shell->>Router: navigate away
 ```

@@ -13,6 +13,7 @@ feature only words the numbers; `progressHighlights` gives the sidebar's "Last 3
 | Everyday words | the top three habit words of `top_habits`, weekly rate via `Habit::rate_in` (weeks under 50 words are gaps) |
 | Phrases you lean on | the active crutch phrase and up to two done ones (`crutches`, active first), weekly uses per 100 words over the week's answers (weeks under 50 words are gaps); status "This week" or "Done <date>", and the calm conversations so far for the active one. The card is absent while there are none |
 | Speaking | whole minutes of `active_duration_ms` (text chat left out) and the average answer length of the wrap-up stats |
+| Speaking pace | words per minute of spoken answers: the words of `turns.user_transcript` over `turns.answer_duration_ms`, summed per week and per conversation; answers under 5 seconds, typed answers (no duration) and Retell sessions are left out. Recent pace is the median of the last five conversations with a pace; the last ten are drawn conversation by conversation. The target (default 120, 60–200, stored in `pace_target`) is picked from 100 / 120 / 140 / 160; below it the card offers Retell 4/3/2 (`/retell`) |
 
 A week without a finished conversation is a gap in every line, never a zero.
 
@@ -53,6 +54,47 @@ sequenceDiagram
         Service-->>Atom: AsyncResult.Success
         Atom-->>Screen: cards with sparklines, gaps drawn as quiet dots
     end
+```
+
+## Change the pace target
+
+```mermaid
+sequenceDiagram
+    actor Learner
+    participant Card as PaceCard
+    participant Atom as setPaceTargetAtom
+    participant Service as ProgressService
+    participant Command as set_pace_target
+    participant Rust as ProgressService (Rust)
+    participant Progress as progressAtom
+
+    Learner->>Card: picks 100, 120, 140 or 160
+    Card->>Atom: set(wordsPerMinute)
+    Atom->>Service: setPaceTarget
+    Service->>Command: invoke("set_pace_target", { wordsPerMinute })
+    Command->>Rust: set_pace_target on a blocking thread
+    alt outside 60–200
+        Rust-->>Card: IpcError invalid_request, "Could not save your pace target."
+    else saved
+        Rust-->>Atom: ok
+        Atom->>Progress: reactivity key "progress" re-reads get_progress
+        Progress-->>Card: new target, offer shown or hidden
+    end
+```
+
+## Practise pace
+
+```mermaid
+sequenceDiagram
+    actor Learner
+    participant Card as PaceCard
+    participant Route as ProgressRoute
+    participant Router
+
+    Card-->>Learner: recent pace under the target, "Try Retell 4/3/2"
+    Learner->>Card: Try Retell 4/3/2
+    Card->>Route: onOpenRetell
+    Route->>Router: navigate("/retell")
 ```
 
 ## Retry

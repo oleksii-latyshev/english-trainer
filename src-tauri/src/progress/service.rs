@@ -1,5 +1,5 @@
 use super::{
-    domain::{summarise, Progress},
+    domain::{is_valid_target, summarise, Progress},
     error::ProgressError,
     ports::ProgressStore,
 };
@@ -27,6 +27,13 @@ impl ProgressService {
     pub fn progress(&self) -> Result<Progress, ProgressError> {
         Ok(summarise(&self.store.read((self.now_ms)())?))
     }
+
+    pub fn set_pace_target(&self, words_per_minute: u32) -> Result<(), ProgressError> {
+        if !is_valid_target(words_per_minute) {
+            return Err(ProgressError::PaceTargetOutOfRange { words_per_minute });
+        }
+        self.store.save_pace_target(words_per_minute)
+    }
 }
 
 fn now_ms() -> i64 {
@@ -42,8 +49,10 @@ mod tests {
     use super::*;
     use crate::progress::domain::{ProgressData, WEEKS};
 
+    #[derive(Default)]
     struct FakeStore {
         failing: bool,
+        saved: Arc<std::sync::Mutex<Vec<u32>>>,
     }
 
     impl ProgressStore for FakeStore {
@@ -59,11 +68,18 @@ mod tests {
                 ..ProgressData::default()
             })
         }
+
+        fn save_pace_target(&self, words_per_minute: u32) -> Result<(), ProgressError> {
+            if let Ok(mut saved) = self.saved.lock() {
+                saved.push(words_per_minute);
+            }
+            Ok(())
+        }
     }
 
     #[test]
     fn the_store_is_read_at_the_clock_time() {
-        let service = ProgressService::with_clock(FakeStore { failing: false }, || 42);
+        let service = ProgressService::with_clock(FakeStore::default(), || 42);
 
         let progress = service.progress().unwrap();
 
@@ -73,11 +89,35 @@ mod tests {
 
     #[test]
     fn a_failing_store_is_reported_as_a_storage_error() {
-        let service = ProgressService::with_clock(FakeStore { failing: true }, || 42);
+        let service = ProgressService::with_clock(
+            FakeStore {
+                failing: true,
+                ..FakeStore::default()
+            },
+            || 42,
+        );
 
         assert!(matches!(
             service.progress(),
             Err(ProgressError::Storage { .. })
         ));
+    }
+
+    #[test]
+    fn a_pace_target_in_range_is_saved_and_one_outside_is_refused() {
+        let store = FakeStore::default();
+        let saved = store.saved.clone();
+        let service = ProgressService::with_clock(store, || 42);
+
+        service.set_pace_target(140).unwrap();
+        let refused = service.set_pace_target(400);
+
+        assert!(matches!(
+            refused,
+            Err(ProgressError::PaceTargetOutOfRange {
+                words_per_minute: 400
+            })
+        ));
+        assert_eq!(*saved.lock().unwrap(), vec![140]);
     }
 }
