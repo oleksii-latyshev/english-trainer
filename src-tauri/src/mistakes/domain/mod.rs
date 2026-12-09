@@ -8,6 +8,7 @@ pub mod lock_in_view;
 pub mod practice;
 pub mod prompt;
 pub mod rules;
+pub mod self_fix;
 pub mod typed_diff;
 pub mod view;
 pub mod words;

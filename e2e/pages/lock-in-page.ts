@@ -22,6 +22,11 @@ export class LockInPage {
   readonly recordAnswer: Locator;
   readonly stopRecording: Locator;
   readonly blank: Locator;
+  readonly check: Locator;
+  readonly showMe: Locator;
+  readonly sayFixButton: Locator;
+  readonly fixed: Locator;
+  readonly shownNote: Locator;
 
   constructor(private readonly page: Page) {
     this.heading = page.getByRole('heading', { name: 'Lock it in', exact: true });
@@ -41,6 +46,11 @@ export class LockInPage {
     this.recordAnswer = page.getByRole('button', { name: 'Record answer' });
     this.stopRecording = page.getByRole('button', { name: 'Stop recording' });
     this.blank = page.getByRole('img', { name: 'blank' });
+    this.check = page.getByRole('button', { name: 'Check', exact: true });
+    this.showMe = page.getByRole('button', { name: 'Show me', exact: true });
+    this.sayFixButton = page.getByRole('button', { name: 'Say it', exact: true });
+    this.fixed = page.getByText('You fixed it yourself.', { exact: true });
+    this.shownNote = page.getByText('Here is the version to keep.', { exact: true });
   }
 
   position(text: string): Locator {
@@ -67,6 +77,23 @@ export class LockInPage {
   async write(sentence: string): Promise<void> {
     await this.writeField.fill(sentence);
     await this.submit.click();
+  }
+
+  async fix(sentence: string): Promise<void> {
+    await this.writeField.fill(sentence);
+    await this.check.click();
+  }
+
+  async sayFix(): Promise<void> {
+    await this.sayFixButton.click();
+    await expect(this.stopRecording).toBeEnabled();
+    await this.page.waitForTimeout(CAPTURE_BUFFER_MS);
+    await this.stopRecording.click();
+  }
+
+  async skipFix(): Promise<void> {
+    await this.showMe.click();
+    await this.next.click();
   }
 
   async sayIt(): Promise<void> {

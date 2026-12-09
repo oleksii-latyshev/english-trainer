@@ -16,11 +16,13 @@ import { heardAtom } from '../../model/atoms';
 import {
   type LockInShown,
   saveLockInAnswer,
+  showLockInAnswerAtom,
   showNextCard,
   submitLockInAnswerAtom,
 } from '../../model/lock-in';
 import { ChooseAnswer } from '../choose-answer';
 import { FixAnswer } from '../fix-answer';
+import { FixItAnswer } from '../fix-it-answer';
 import { GapAnswer } from '../gap-answer';
 import { SpokenAnswer } from '../spoken-answer';
 
@@ -44,11 +46,37 @@ function AnswerInput({
 }) {
   const registry = useContext(RegistryContext);
   const [submitted, submit] = useAtom(submitLockInAnswerAtom);
-  const isSaving = AsyncResult.isWaiting(submitted);
+  const [showing, show] = useAtom(showLockInAnswerAtom);
+  const isSaving = AsyncResult.isWaiting(submitted) || AsyncResult.isWaiting(showing);
   const key = cardKey(view.lock_in_id, card.round, card.mistake_id, card.is_retry);
   const base = { sessionId: view.session_id, lockInId: view.lock_in_id, card };
   function send(answer: string) {
     submit({ ...base, answer, input: 'typed' });
+  }
+  const speech = (
+    <SpokenAnswer
+      blockedReason={micBlockedReason}
+      isSaving={isSaving}
+      question={card.question}
+      recordLabel={card.round === 0 ? 'Say it' : undefined}
+      target={{
+        key,
+        onTranscript: (transcript) =>
+          saveLockInAnswer(registry, { ...base, answer: transcript, input: 'spoken' }),
+      }}
+    />
+  );
+  if (card.round === 0 && card.fix) {
+    return (
+      <FixItAnswer
+        draftKey={key}
+        isSaving={isSaving}
+        onShow={() => show(base)}
+        onSubmit={send}
+        prompt={card.fix}
+        speech={speech}
+      />
+    );
   }
   if (card.round === 1) {
     return (
@@ -75,18 +103,7 @@ function AnswerInput({
   if (card.round === 3) {
     return <FixAnswer draftKey={key} isSaving={isSaving} onSubmit={send} said={card.said} />;
   }
-  return (
-    <SpokenAnswer
-      blockedReason={micBlockedReason}
-      isSaving={isSaving}
-      question={card.question}
-      target={{
-        key,
-        onTranscript: (transcript) =>
-          saveLockInAnswer(registry, { ...base, answer: transcript, input: 'spoken' }),
-      }}
-    />
-  );
+  return speech;
 }
 
 function Outcome({ view, shown }: { view: LockInView; shown: LockInShown }) {

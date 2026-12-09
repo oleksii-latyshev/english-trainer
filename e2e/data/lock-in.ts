@@ -13,6 +13,7 @@ export type LockInItemSeed = {
   context: { before: string; after: string };
   accepted: string[];
   gaps: { start: number; end: number }[];
+  hint: { kind: string; label: string; line: string };
 };
 
 export const LOCK_IN_SESSION_ID = 1;
@@ -35,6 +36,11 @@ export const lockInItems: LockInItemSeed[] = [
     context: { before: 'In my opinion,', after: 'because he is tired.' },
     accepted: [],
     gaps: [{ start: 1, end: 2 }],
+    hint: {
+      kind: 'agreement',
+      label: 'Agreement',
+      line: 'Does the verb match who or what does it?',
+    },
   },
   {
     mistake_id: 12,
@@ -53,6 +59,11 @@ export const lockInItems: LockInItemSeed[] = [
     context: { before: 'Honestly,', after: 'because it is bitter.' },
     accepted: [],
     gaps: [{ start: 1, end: 2 }],
+    hint: {
+      kind: 'agreement',
+      label: 'Agreement',
+      line: 'Does the verb match who or what does it?',
+    },
   },
   {
     mistake_id: 13,
@@ -71,6 +82,7 @@ export const lockInItems: LockInItemSeed[] = [
     context: { before: 'Yesterday', after: 'because the bus was late.' },
     accepted: [],
     gaps: [{ start: 2, end: 3 }],
+    hint: { kind: 'preposition', label: 'Preposition', line: 'Check the small linking word.' },
   },
 ];
 

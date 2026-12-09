@@ -900,6 +900,71 @@ fn version_thirty_three_adds_the_lock_in_tables_to_a_version_thirty_two_database
 }
 
 #[test]
+fn version_thirty_eight_allows_the_fix_round_and_shown_answers_and_keeps_old_attempts() {
+    let path = test_database_path();
+    let db = SessionDatabase::open(&path).unwrap();
+    db.connection
+        .execute_batch(
+            "PRAGMA foreign_keys = OFF;
+             DROP TABLE lock_in_attempts; DROP TABLE debrief_self_fixes;
+             CREATE TABLE lock_in_attempts (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                lock_in_id INTEGER NOT NULL REFERENCES lock_ins(id) ON DELETE CASCADE,
+                round INTEGER NOT NULL CHECK(round BETWEEN 1 AND 4),
+                mistake_id INTEGER NOT NULL REFERENCES mistakes(id) ON DELETE CASCADE,
+                try_number INTEGER NOT NULL CHECK(try_number IN (1, 2)),
+                input TEXT NOT NULL CHECK(input IN ('typed', 'spoken')),
+                answer TEXT NOT NULL,
+                passed INTEGER NOT NULL CHECK(passed IN (0, 1)),
+                created_at INTEGER NOT NULL,
+                UNIQUE(lock_in_id, round, mistake_id, try_number)
+             );
+             INSERT INTO lock_in_attempts (lock_in_id, round, mistake_id, try_number, input, answer, passed, created_at)
+             VALUES (1, 1, 1, 1, 'typed', 'kept', 1, 5);
+             PRAGMA user_version = 37;",
+        )
+        .unwrap();
+    drop(db);
+    let db = SessionDatabase::open(&path).unwrap();
+    db.connection
+        .execute_batch("PRAGMA foreign_keys = OFF;")
+        .unwrap();
+    let kept: String = db
+        .connection
+        .query_row(
+            "SELECT answer FROM lock_in_attempts WHERE round = 1",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(kept, "kept");
+    db.connection
+        .execute(
+            "INSERT INTO lock_in_attempts (lock_in_id, round, mistake_id, try_number, input, answer, passed, created_at)
+             VALUES (1, 0, 1, 1, 'shown', '', 0, 6)",
+            [],
+        )
+        .unwrap();
+    db.connection
+        .execute(
+            "INSERT INTO debrief_self_fixes (session_id, sequence, mistake_id, input, answer, passed, created_at)
+             VALUES (1, 1, 1, 'shown', '', 0, 6)",
+            [],
+        )
+        .unwrap();
+    assert!(db
+        .connection
+        .execute(
+            "INSERT INTO lock_in_attempts (lock_in_id, round, mistake_id, try_number, input, answer, passed, created_at)
+             VALUES (1, 5, 1, 1, 'typed', 'x', 0, 6)",
+            [],
+        )
+        .is_err());
+    drop(db);
+    let _ = std::fs::remove_file(path);
+}
+
+#[test]
 fn migrates_version_thirty_four_keeping_steering_and_allowing_crutch_steering() {
     let path = test_database_path();
     let mut db = SessionDatabase::open(&path).unwrap();

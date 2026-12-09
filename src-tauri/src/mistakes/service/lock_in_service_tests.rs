@@ -87,6 +87,13 @@ impl Fixture {
         )
     }
 
+    fn past_fix(&self, mut view: LockInView) -> LockInView {
+        while view.card.as_ref().is_some_and(|card| card.round == 0) {
+            view = self.service.show(view.lock_in_id).unwrap().view;
+        }
+        view
+    }
+
     fn answer(&self, view: &LockInView, text: &str) -> Result<LockInAnswered, MistakesError> {
         self.service.answer(view.lock_in_id, text, InputKind::Typed)
     }
@@ -134,7 +141,7 @@ fn starting_creates_one_lock_in_and_reopening_resumes_it() {
     let first = f.service.start(f.session()).unwrap();
     assert_eq!(
         card_of(&first),
-        (1, first.card.as_ref().unwrap().mistake_id, false)
+        (0, first.card.as_ref().unwrap().mistake_id, false)
     );
     assert!(!first.finished);
     f.mistake("she go home", "she goes home", None);
@@ -159,7 +166,7 @@ fn a_miss_comes_back_once_at_the_end_of_its_round_and_resuming_keeps_the_progres
     let mut f = fixture();
     let first = f.mistake("I go there", "I went there", None);
     let second = f.mistake("she go home", "she goes home", None);
-    let view = f.service.start(f.session()).unwrap();
+    let view = f.past_fix(f.service.start(f.session()).unwrap());
     let a = f.answer(&view, "I went there").unwrap();
     assert!(a.result.passed && !a.result.retry_queued);
     assert_eq!(a.result.note, "Right.");
@@ -194,7 +201,7 @@ fn an_empty_answer_is_rejected_and_nothing_is_saved() {
         f.answer(&view, "   "),
         Err(MistakesError::Rejected(_))
     ));
-    assert_eq!(card_of(&f.service.start(f.session()).unwrap()).0, 1);
+    assert_eq!(card_of(&f.service.start(f.session()).unwrap()).0, 0);
 }
 
 fn run_to_the_end(
@@ -210,6 +217,10 @@ fn run_to_the_end(
             .iter()
             .find(|item| item.mistake_id == card.mistake_id)
             .unwrap();
+        if card.round == 0 {
+            view = f.service.show(view.lock_in_id).unwrap().view;
+            continue;
+        }
         let text = if right(card.round, card.mistake_id) && !card.is_retry {
             item.corrected.clone()
         } else {
@@ -354,7 +365,7 @@ fn the_gap_and_write_rounds_accept_any_replacement_of_the_target() {
         "What do you eat?",
     );
     let target = start_target(&f, 1);
-    let view = f.service.start(f.session()).unwrap();
+    let view = f.past_fix(f.service.start(f.session()).unwrap());
     let round_one = f
         .answer(&view, "I think talking about food, I get hungry")
         .unwrap();
@@ -388,4 +399,85 @@ fn a_conversation_without_the_target_phrase_gets_no_target_item() {
     assert!(candidates
         .iter()
         .all(|candidate| !candidate.is_target_phrase));
+}
+
+#[test]
+fn a_first_try_fix_it_adds_one_step_and_show_me_or_a_miss_adds_nothing() {
+    let mut f = fixture();
+    let fixed = f.mistake("I go there", "I went there", None);
+    let missed = f.mistake("she go home", "she goes home", None);
+    let shown = f.mistake("he do it", "he does it", None);
+    let view = f.service.start(f.session()).unwrap();
+    assert!(view.has_fix_round);
+    let first = f.answer(&view, "I went there").unwrap();
+    assert!(first.result.passed && first.result.note == "You fixed it yourself.");
+    assert_eq!(card_of(&first.view), (0, missed, false));
+    let second = f.answer(&first.view, WRONG).unwrap();
+    assert!(!second.result.passed && !second.result.retry_queued);
+    assert!(second.result.typed.is_some());
+    assert_eq!(card_of(&second.view), (0, shown, false));
+    let third = f.service.show(second.view.lock_in_id).unwrap();
+    assert!(third.result.shown && !third.result.passed);
+    assert_eq!(card_of(&third.view), (1, fixed, false));
+
+    let end = run_to_the_end(&f, third.view, |round, _| round > 0);
+    assert_eq!(
+        end.summary
+            .unwrap()
+            .iter()
+            .map(|item| item.self_fixed)
+            .collect::<Vec<_>>(),
+        [Some(true), Some(false), Some(false)]
+    );
+    assert_eq!(f.ladder(fixed), 4);
+    assert_eq!(f.ladder(missed), 4);
+    assert_eq!(f.ladder(shown), 4);
+}
+
+#[test]
+fn a_fix_it_alone_moves_the_ladder_one_step() {
+    let mut f = fixture();
+    let id = f.mistake("I go there", "I went there", None);
+    let view = f.service.start(f.session()).unwrap();
+    let view = f.answer(&view, "I went there").unwrap().view;
+    let end = run_to_the_end(&f, view, |_, _| false);
+    assert_eq!(end.summary.unwrap()[0].self_fixed, Some(true));
+    assert_eq!(f.ladder(id), 2);
+}
+
+#[test]
+fn show_me_is_only_for_the_fix_round_and_is_stored_as_shown() {
+    let mut f = fixture();
+    f.mistake("I go there", "I went there", None);
+    let view = f.service.start(f.session()).unwrap();
+    let view = f.past_fix(view);
+    assert!(matches!(
+        f.service.show(view.lock_in_id),
+        Err(MistakesError::Rejected(_))
+    ));
+    let stored: String = single(
+        &f.sessions,
+        "SELECT input FROM lock_in_attempts WHERE lock_in_id = ?1 AND round = 0",
+        view.lock_in_id,
+    );
+    assert_eq!(stored, "shown");
+}
+
+#[test]
+fn a_lock_in_in_progress_from_before_the_fix_round_continues_without_it() {
+    let mut f = fixture();
+    f.mistake("I go there", "I went there", None);
+    let view = f.service.start(f.session()).unwrap();
+    f.sessions
+        .with_connection(|connection| {
+            connection.execute(
+                "INSERT INTO lock_in_attempts (lock_in_id, round, mistake_id, try_number, input, answer, passed, created_at)
+                 SELECT ?1, 1, mistake_id, 1, 'typed', 'I went there', 1, 5 FROM mistake_occurrences LIMIT 1",
+                [i64::try_from(view.lock_in_id).unwrap()],
+            )
+        })
+        .unwrap();
+    let resumed = f.service.start(f.session()).unwrap();
+    assert!(!resumed.has_fix_round);
+    assert_eq!(resumed.card.unwrap().round, 2);
 }

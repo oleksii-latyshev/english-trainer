@@ -34,6 +34,17 @@ sequenceDiagram
     Debrief->>Step: step 0
     Debrief->>Card: card 1 of N
     alt ready
+        Card->>Service: debriefSelfFix(session, sequence) via selfFixLoadAtom
+        alt the answer has an open stored mistake and no answer to it yet
+            Card-->>Learner: Fix it yourself: own sentence with the wrong words highlighted, a one-line hint, field with the said fragment, Check, Say it, Show me
+            Learner->>Card: Check, Say it or Show me
+            Card->>Service: answerDebriefSelfFix(session, sequence, answer or null, typed or spoken)
+            Service->>Rust: answer_debrief_self_fix, checked locally, the first answer is final
+            Rust-->>Card: result, and the ladder moved once on a first-try hit
+        end
+        opt answered
+            Card-->>Learner: outcome on top (note, You wrote and Keep after a typed miss, version to keep, explanation, Use / Not, stronger pass)
+        end
         Card-->>Learner: better version, why, findings, words to take
         Card->>Take: each word Rust offered for this answer
     else pending, paused or failed
@@ -48,6 +59,19 @@ sequenceDiagram
     Debrief->>Step: step - 1
 ```
 
+
+### Fix it yourself first
+
+When coaching is ready the card asks `get_debrief_self_fix` (`selfFixLoadAtom`, keyed by the answer
+like Say it again). With a stored mistake Rust returns the prompt: the learner's said fragment with
+the changed words flagged, the sentence around it, a hint kind with one line, and the fragment to
+prefill. Until the learner answers, `SelfFix` replaces the rest of the card (better version,
+findings, words to take, Say it again); a failed load or `null` shows the card as before. Check
+sends the typed fix, Say it records through `core/answer-capture` (`selfFixSpeechEffectsAtom`
+submits the local transcript as spoken), Show me sends no answer. Rust stores the first answer and
+returns the same result on every later call; `selfFixAtom` holds it, and the outcome
+(`SelfFixOutcome`) renders above the usual card. The check is local, with no AI call; a correct
+first answer moves the mistake one ladder step and `mistakes-updated` refreshes the Mistakes badge.
 
 ## Role-play goal
 

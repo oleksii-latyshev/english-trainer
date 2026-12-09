@@ -1,7 +1,10 @@
 import { Schema } from 'effect';
 import type { AnswerContext } from '../bindings/AnswerContext';
+import type { DebriefSelfFix } from '../bindings/DebriefSelfFix';
 import type { DiffMark } from '../bindings/DiffMark';
 import type { DiffWord } from '../bindings/DiffWord';
+import type { FlaggedWord } from '../bindings/FlaggedWord';
+import type { HintKind } from '../bindings/HintKind';
 import type { LockInAnswered } from '../bindings/LockInAnswered';
 import type { LockInCardView } from '../bindings/LockInCardView';
 import type { LockInOffer } from '../bindings/LockInOffer';
@@ -12,6 +15,8 @@ import type { LockInSheet } from '../bindings/LockInSheet';
 import type { LockInSheetLine } from '../bindings/LockInSheetLine';
 import type { LockInSummaryItem } from '../bindings/LockInSummaryItem';
 import type { LockInView } from '../bindings/LockInView';
+import type { SelfFixPrompt } from '../bindings/SelfFixPrompt';
+import type { SelfFixResult } from '../bindings/SelfFixResult';
 import { bindingSchema } from './binding-schema';
 import { CalqueSourceSchema } from './calque';
 import { ContrastLineSchema, GapSentenceViewSchema, RuleKeySchema } from './mistakes';
@@ -26,6 +31,58 @@ const DiffMarkSchema = bindingSchema<DiffMark>()(Schema.Literals(['kept', 'wrong
 
 export const DiffWordSchema = bindingSchema<DiffWord>()(
   Schema.Struct({ text: Schema.String, mark: DiffMarkSchema }),
+);
+
+const HintKindSchema = bindingSchema<HintKind>()(
+  Schema.Literals([
+    'tense',
+    'word_order',
+    'preposition',
+    'article',
+    'agreement',
+    'verb_form',
+    'word_form',
+    'collocation',
+    'word_choice',
+    'grammar',
+  ]),
+);
+
+const FlaggedWordSchema = bindingSchema<FlaggedWord>()(
+  Schema.Struct({ text: Schema.String, flagged: Schema.Boolean }),
+);
+
+const SelfFixPromptSchema = bindingSchema<SelfFixPrompt>()(
+  Schema.Struct({
+    mistake_id: Schema.Int,
+    question: Schema.String,
+    context: Schema.NullOr(AnswerContextSchema),
+    said_words: Schema.Array(FlaggedWordSchema),
+    hint_kind: HintKindSchema,
+    hint_label: Schema.String,
+    hint_line: Schema.String,
+    prefill: Schema.String,
+  }),
+);
+
+const SelfFixResultSchema = bindingSchema<SelfFixResult>()(
+  Schema.Struct({
+    passed: Schema.Boolean,
+    shown: Schema.Boolean,
+    note: Schema.String,
+    keep: Schema.String,
+    typed: Schema.NullOr(Schema.Array(DiffWordSchema)),
+    explanation: Schema.String,
+    contrast: Schema.Array(ContrastLineSchema),
+    new_step: Schema.NullOr(Count),
+  }),
+);
+
+export const DebriefSelfFixSchema = bindingSchema<DebriefSelfFix>()(
+  Schema.Struct({
+    prompt: SelfFixPromptSchema,
+    result: Schema.NullOr(SelfFixResultSchema),
+  }),
 );
 
 const LockInPhaseSchema = bindingSchema<LockInPhase>()(
@@ -64,6 +121,7 @@ export const LockInOfferSchema = bindingSchema<LockInOffer>()(
   Schema.Struct({
     session_id: Schema.Int,
     phase: LockInPhaseSchema,
+    has_fix_round: Schema.Boolean,
     round: Schema.NullOr(Count),
     minutes: Count,
     mistakes: Schema.Array(LockInPreviewSchema),
@@ -81,6 +139,7 @@ const LockInCardViewSchema = bindingSchema<LockInCardView>()(
     context: Schema.NullOr(AnswerContextSchema),
     options: Schema.Array(Schema.String),
     sentence: Schema.NullOr(GapSentenceViewSchema),
+    fix: Schema.NullOr(SelfFixPromptSchema),
   }),
 );
 
@@ -90,6 +149,7 @@ const LockInSummaryItemSchema = bindingSchema<LockInSummaryItem>()(
     said: Schema.String,
     corrected: Schema.String,
     first_try: Schema.Array(Schema.Boolean),
+    self_fixed: Schema.NullOr(Schema.Boolean),
     step: Count,
   }),
 );
@@ -99,6 +159,7 @@ export const LockInViewSchema = bindingSchema<LockInView>()(
     lock_in_id: Schema.Int,
     session_id: Schema.Int,
     finished: Schema.Boolean,
+    has_fix_round: Schema.Boolean,
     round: Count,
     position: Count,
     round_total: Count,
@@ -110,6 +171,7 @@ export const LockInViewSchema = bindingSchema<LockInView>()(
 const LockInResultSchema = bindingSchema<LockInResult>()(
   Schema.Struct({
     passed: Schema.Boolean,
+    shown: Schema.Boolean,
     is_retry: Schema.Boolean,
     note: Schema.String,
     keep: Schema.String,

@@ -1,6 +1,10 @@
 import type { LockInView } from '@/core/mistakes';
 
-export const ROUND_NAMES = ['Choose', 'Fill the gap', 'Write it', 'Say it'] as const;
+const FIX_ROUND_NAME = 'Fix it';
+
+const PRACTICE_ROUND_NAMES = ['Choose', 'Fill the gap', 'Write it', 'Say it'] as const;
+
+const FIX_INSTRUCTION = 'Change the marked part. Type it or say it.';
 
 const INSTRUCTIONS = [
   'Pick the version to keep.',
@@ -13,17 +17,31 @@ export const RETRY_INSTRUCTION = 'Once more. Practice only, it does not change y
 
 export const RETRY_QUEUED_NOTE = 'This one comes back once more at the end of the round.';
 
+export function roundNames(hasFixRound: boolean): readonly string[] {
+  return hasFixRound ? [FIX_ROUND_NAME, ...PRACTICE_ROUND_NAMES] : PRACTICE_ROUND_NAMES;
+}
+
 export function roundName(round: number): string {
-  return ROUND_NAMES[Math.min(Math.max(round, 1), ROUND_NAMES.length) - 1];
+  if (round === 0) return FIX_ROUND_NAME;
+  return PRACTICE_ROUND_NAMES[Math.min(round, PRACTICE_ROUND_NAMES.length) - 1];
 }
 
 export function instruction(round: number, isRetry: boolean): string {
+  if (round === 0) return FIX_INSTRUCTION;
   if (isRetry) return RETRY_INSTRUCTION;
-  return INSTRUCTIONS[Math.min(Math.max(round, 1), INSTRUCTIONS.length) - 1];
+  return INSTRUCTIONS[Math.min(round, INSTRUCTIONS.length) - 1];
+}
+
+export function roundNumber(view: Pick<LockInView, 'round' | 'has_fix_round'>): number {
+  return view.has_fix_round ? view.round + 1 : view.round;
+}
+
+export function allRoundsLine(hasFixRound: boolean): string {
+  return hasFixRound ? 'All five rounds' : 'All four rounds';
 }
 
 export function roundLine(view: LockInView): string {
-  return `${roundName(view.round)} · round ${view.round} of ${ROUND_NAMES.length} · ${view.position} of ${view.round_total}`;
+  return `${roundName(view.round)} · round ${roundNumber(view)} of ${roundNames(view.has_fix_round).length} · ${view.position} of ${view.round_total}`;
 }
 
 export function stepLine(step: number): string {

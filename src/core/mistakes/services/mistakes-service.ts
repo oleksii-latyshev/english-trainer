@@ -1,5 +1,6 @@
 import { Context, Effect, Layer, Schema, Stream } from 'effect';
 import {
+  DebriefSelfFixSchema,
   ExerciseViewSchema,
   Ipc,
   IpcEvents,
@@ -16,6 +17,7 @@ import {
   RunViewSchema,
 } from '@/core/ipc';
 import type {
+  DebriefSelfFix,
   ExerciseView,
   InputKind,
   LockInAnswered,
@@ -65,6 +67,17 @@ type MistakesServiceShape = {
     answer: string,
     input: InputKind,
   ) => Effect.Effect<LockInAnswered, MistakesFailure>;
+  readonly showLockInAnswer: (lockInId: number) => Effect.Effect<LockInAnswered, MistakesFailure>;
+  readonly debriefSelfFix: (
+    sessionId: number,
+    sequence: number,
+  ) => Effect.Effect<DebriefSelfFix | null, MistakesFailure>;
+  readonly answerDebriefSelfFix: (
+    sessionId: number,
+    sequence: number,
+    answer: string | null,
+    input: InputKind,
+  ) => Effect.Effect<DebriefSelfFix | null, MistakesFailure>;
   readonly updates: Stream.Stream<void>;
 };
 
@@ -102,6 +115,20 @@ export class MistakesService extends Context.Service<MistakesService, MistakesSe
           invokeCommand(ipc, 'start_lock_in', LockInViewSchema, { sessionId }),
         answerLockIn: (lockInId, answer, input) =>
           invokeCommand(ipc, 'answer_lock_in', LockInAnsweredSchema, { lockInId, answer, input }),
+        showLockInAnswer: (lockInId) =>
+          invokeCommand(ipc, 'show_lock_in_answer', LockInAnsweredSchema, { lockInId }),
+        debriefSelfFix: (sessionId, sequence) =>
+          invokeCommand(ipc, 'get_debrief_self_fix', Schema.NullOr(DebriefSelfFixSchema), {
+            sessionId,
+            sequence,
+          }),
+        answerDebriefSelfFix: (sessionId, sequence, answer, input) =>
+          invokeCommand(ipc, 'answer_debrief_self_fix', Schema.NullOr(DebriefSelfFixSchema), {
+            sessionId,
+            sequence,
+            answer,
+            input,
+          }),
         updates: events
           .listen(MISTAKES_UPDATED_EVENT, MistakesUpdatedSchema)
           .pipe(Stream.map(() => undefined)),

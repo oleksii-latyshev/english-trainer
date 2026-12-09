@@ -841,6 +841,43 @@ pub(super) fn migrate(connection: &Connection) -> rusqlite::Result<()> {
         transaction.pragma_update(None, "user_version", 37)?;
         transaction.commit()?;
     }
+    if version < 38 {
+        connection.pragma_update(None, "foreign_keys", "OFF")?;
+        let transaction = connection.unchecked_transaction()?;
+        transaction.execute_batch(
+            "CREATE TABLE lock_in_attempts_next (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                lock_in_id INTEGER NOT NULL REFERENCES lock_ins(id) ON DELETE CASCADE,
+                round INTEGER NOT NULL CHECK(round BETWEEN 0 AND 4),
+                mistake_id INTEGER NOT NULL REFERENCES mistakes(id) ON DELETE CASCADE,
+                try_number INTEGER NOT NULL CHECK(try_number IN (1, 2)),
+                input TEXT NOT NULL CHECK(input IN ('typed', 'spoken', 'shown')),
+                answer TEXT NOT NULL,
+                passed INTEGER NOT NULL CHECK(passed IN (0, 1)),
+                created_at INTEGER NOT NULL,
+                UNIQUE(lock_in_id, round, mistake_id, try_number)
+            );
+            INSERT INTO lock_in_attempts_next
+                SELECT id, lock_in_id, round, mistake_id, try_number, input, answer, passed, created_at
+                FROM lock_in_attempts;
+            DROP TABLE lock_in_attempts;
+            ALTER TABLE lock_in_attempts_next RENAME TO lock_in_attempts;
+            CREATE TABLE IF NOT EXISTS debrief_self_fixes (
+                session_id INTEGER NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+                sequence INTEGER NOT NULL,
+                mistake_id INTEGER NOT NULL REFERENCES mistakes(id) ON DELETE CASCADE,
+                input TEXT NOT NULL CHECK(input IN ('typed', 'spoken', 'shown')),
+                answer TEXT NOT NULL,
+                passed INTEGER NOT NULL CHECK(passed IN (0, 1)),
+                new_step INTEGER,
+                created_at INTEGER NOT NULL,
+                PRIMARY KEY(session_id, sequence)
+            );",
+        )?;
+        transaction.pragma_update(None, "user_version", 38)?;
+        transaction.commit()?;
+        connection.pragma_update(None, "foreign_keys", "ON")?;
+    }
     if version < 39 {
         let transaction = connection.unchecked_transaction()?;
         transaction.execute_batch(

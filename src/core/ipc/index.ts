@@ -99,7 +99,12 @@ export {
   PhraseCardRecordSchema,
 } from './schemas/learning';
 export { DailyLessonViewSchema } from './schemas/lesson';
-export { LockInAnsweredSchema, LockInOfferSchema, LockInViewSchema } from './schemas/lock-in';
+export {
+  DebriefSelfFixSchema,
+  LockInAnsweredSchema,
+  LockInOfferSchema,
+  LockInViewSchema,
+} from './schemas/lock-in';
 export {
   ExerciseViewSchema,
   InputKindSchema,

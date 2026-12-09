@@ -23,7 +23,7 @@ sequenceDiagram
     Debrief->>Route: navigate /lock-in/sessionId
     Route->>Screen: sessionId, micBlockedReason, onLeave
     Screen->>Feature: LockInRun starts or resumes the lock-in
-    Learner->>Feature: four rounds, or Finish later
+    Learner->>Feature: five rounds (Fix it first), or Finish later
     Feature->>Route: onLeave after refreshing the offer
     Route->>Debrief: history back, the Debrief shows Continue or the done line
     opt end summary
