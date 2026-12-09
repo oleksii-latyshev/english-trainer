@@ -123,6 +123,7 @@ mod tests {
             why: "why".into(),
             situation: "situation".into(),
             replacements: vec!["a".into(), "b".into()],
+            calque: None,
         }
     }
 

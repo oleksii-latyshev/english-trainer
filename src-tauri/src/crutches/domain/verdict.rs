@@ -1,3 +1,4 @@
+use crate::learning::calque::{calque_source, CalqueSource};
 use crate::learning::normalization::normalize_phrase;
 use serde_json::Value;
 use std::collections::HashSet;
@@ -16,6 +17,7 @@ pub struct Verdict {
     pub why: String,
     pub situation: String,
     pub replacements: Vec<String>,
+    pub calque: Option<CalqueSource>,
 }
 
 fn text_within(value: &Value, max_chars: usize) -> Option<String> {
@@ -49,7 +51,7 @@ fn replacements_of(value: &Value, phrase: &str) -> Option<Vec<String>> {
     is_valid.then_some(replacements)
 }
 
-fn verdict_of(asked: &[String], item: &Value) -> Option<Verdict> {
+fn verdict_of(asked: &[String], item: &Value, native_language: &str) -> Option<Verdict> {
     let named = normalize_phrase(item.get("phrase")?.as_str()?);
     let phrase = asked
         .iter()
@@ -68,9 +70,18 @@ fn verdict_of(asked: &[String], item: &Value) -> Option<Verdict> {
                 .and_then(|situation| text_within(situation, MAX_SITUATION_CHARS))
                 .unwrap_or_default(),
             replacements: Vec::new(),
+            calque: None,
         }),
-        "crutch" | "calque" => Some(Verdict {
+        kind @ ("crutch" | "calque") => Some(Verdict {
             is_crutch: true,
+            calque: (kind == "calque")
+                .then(|| {
+                    calque_source(
+                        item.get("calque_source").and_then(Value::as_str),
+                        native_language,
+                    )
+                })
+                .flatten(),
             why: text_within(item.get("why")?, MAX_WHY_CHARS)?,
             situation: text_within(item.get("situation")?, MAX_SITUATION_CHARS)?,
             replacements: replacements_of(item.get("replacements")?, &phrase)?,
@@ -80,12 +91,15 @@ fn verdict_of(asked: &[String], item: &Value) -> Option<Verdict> {
     }
 }
 
-pub fn validate(asked: &[String], raw: Value) -> Vec<Verdict> {
+pub fn validate(asked: &[String], raw: Value, native_language: &str) -> Vec<Verdict> {
     let Some(items) = raw.get("verdicts").and_then(Value::as_array) else {
         return Vec::new();
     };
     let mut verdicts: Vec<Verdict> = Vec::new();
-    for verdict in items.iter().filter_map(|item| verdict_of(asked, item)) {
+    for verdict in items
+        .iter()
+        .filter_map(|item| verdict_of(asked, item, native_language))
+    {
         if verdicts.iter().all(|kept| kept.phrase != verdict.phrase) {
             verdicts.push(verdict);
         }
@@ -113,7 +127,7 @@ mod tests {
     }
 
     fn validated(item: Value) -> Vec<Verdict> {
-        validate(&asked(), json!({ "verdicts": [item] }))
+        validate(&asked(), json!({ "verdicts": [item] }), "ru")
     }
 
     fn with(field: &str, value: Value) -> Value {
@@ -133,6 +147,7 @@ mod tests {
                 why: "It softens everything and sounds unsure.".into(),
                 situation: "when you describe how you feel".into(),
                 replacements: vec!["slightly".into(), "somewhat".into()],
+                calque: None,
             }]
         );
     }
@@ -141,6 +156,31 @@ mod tests {
     fn a_calque_counts_as_a_crutch_and_the_kind_ignores_case() {
         let verdicts = validated(with("kind", json!(" Calque ")));
         assert!(verdicts[0].is_crutch);
+    }
+
+    #[test]
+    fn a_calque_keeps_its_native_source_and_a_crutch_never_has_one() {
+        let mut calque = with("kind", json!("calque"));
+        calque["calque_source"] = json!("немного");
+        assert_eq!(
+            validated(calque)[0].calque,
+            Some(CalqueSource {
+                phrase: "немного".into(),
+                language: "ru".into(),
+            })
+        );
+        let mut crutch = crutch();
+        crutch["calque_source"] = json!("немного");
+        assert_eq!(validated(crutch)[0].calque, None);
+    }
+
+    #[test]
+    fn a_calque_with_an_invalid_source_is_kept_without_the_source() {
+        let mut calque = with("kind", json!("calque"));
+        calque["calque_source"] = json!("a little bit");
+        let verdicts = validated(calque);
+        assert_eq!(verdicts.len(), 1);
+        assert_eq!(verdicts[0].calque, None);
     }
 
     #[test]
@@ -162,8 +202,8 @@ mod tests {
     fn unknown_phrases_and_kinds_are_ignored() {
         assert!(validated(with("phrase", json!("something else"))).is_empty());
         assert!(validated(with("kind", json!("rude"))).is_empty());
-        assert!(validate(&asked(), json!({"other": 1})).is_empty());
-        assert!(validate(&asked(), json!("text")).is_empty());
+        assert!(validate(&asked(), json!({"other": 1}), "ru").is_empty());
+        assert!(validate(&asked(), json!("text"), "ru").is_empty());
     }
 
     #[test]
@@ -225,6 +265,7 @@ mod tests {
                 json!({"phrase": "i want to", "kind": "natural", "why": "", "situation": "", "replacements": []}),
                 json!({"phrase": "i want to", "kind": "crutch", "why": "w", "situation": "s", "replacements": ["I'd like to", "I plan to"]}),
             ]}),
+            "ru",
         );
         assert_eq!(verdicts.len(), 1);
         assert!(!verdicts[0].is_crutch);

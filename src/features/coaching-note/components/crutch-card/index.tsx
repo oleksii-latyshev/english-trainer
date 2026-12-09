@@ -1,6 +1,8 @@
 import { useAtomValue } from '@effect/atom-react';
 import { Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
+import { useShownCalque } from '@/core/translation-settings';
+import { CalqueNote } from '@/shared/ui/calque-note';
 import { Chip } from '@/shared/ui/chip';
 import { Sparkline } from '@/shared/ui/sparkline';
 import { calmLine, sinceLine, trendLine, usesLine } from '../../helpers/crutch-copy';
@@ -51,6 +53,7 @@ function Trend({ card }: { card: CrutchCard }) {
 
 function Card({ card }: { card: CrutchCard }) {
   const calm = calmLine(card);
+  const calque = useShownCalque(card.calque);
   return (
     <section
       aria-label="Phrase of the week"
@@ -72,6 +75,7 @@ function Card({ card }: { card: CrutchCard }) {
       {!card.is_done && (
         <>
           <p className="text-caption text-muted leading-copy m-0">{card.why}</p>
+          {calque && <CalqueNote {...calque} />}
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-caption text-faint">Say instead</span>
             {card.replacements.map((replacement) => (

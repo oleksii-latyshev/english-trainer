@@ -992,3 +992,30 @@ fn a_crutch_steering_row_is_saved_with_the_turn() {
 
     assert_eq!(saved, ("crutch".to_owned(), 3));
 }
+
+#[test]
+fn migrates_version_thirty_six_adding_calque_sources_to_lessons_and_verdicts() {
+    let path = test_database_path();
+    let db = SessionDatabase::open(&path).unwrap();
+    db.connection
+        .execute_batch(
+            "ALTER TABLE mistake_lessons DROP COLUMN calque_json;
+             ALTER TABLE crutch_verdicts DROP COLUMN calque_json;
+             PRAGMA user_version = 36;",
+        )
+        .unwrap();
+    drop(db);
+
+    let db = SessionDatabase::open(&path).unwrap();
+
+    let version: i64 = db
+        .connection
+        .pragma_query_value(None, "user_version", |row| row.get(0))
+        .unwrap();
+    assert_eq!(version, SCHEMA_VERSION);
+    db.connection
+        .execute_batch(
+            "SELECT calque_json FROM mistake_lessons; SELECT calque_json FROM crutch_verdicts;",
+        )
+        .unwrap();
+}

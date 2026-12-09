@@ -1,5 +1,7 @@
 import { useAtom } from '@effect/atom-react';
+import { useShownCalque } from '@/core/translation-settings';
 import { Button } from '@/shared/ui/button';
+import { CalqueNote } from '@/shared/ui/calque-note';
 import { ContrastPair } from '@/shared/ui/contrast-pair';
 import { GlassPanel } from '@/shared/ui/glass-panel';
 import { MarkedRewrite } from '@/shared/ui/marked-rewrite';
@@ -7,6 +9,8 @@ import { lockInButtonLabel, pathSteps } from '../../helpers/lock-in-path';
 import { lockInDismissedAtom } from '../../model/atoms';
 import type { DebriefWord, LockInOffer as Offer } from '../../types';
 import { SummaryWords } from '../summary-words';
+
+type SheetLine = Offer['sheets'][number]['lines'][number];
 
 type Props = {
   offer: Offer;
@@ -109,6 +113,23 @@ function Card({ offer, onLockIn, onRehearse }: Pick<Props, 'offer' | 'onLockIn' 
   );
 }
 
+function CheatSheetLine({ line }: { line: SheetLine }) {
+  const calque = useShownCalque(line.calque);
+  return (
+    <li className="flex flex-col gap-1">
+      <span className="flex flex-wrap items-baseline gap-x-2">
+        <MarkedRewrite rewrite={line.corrected} transcript={line.said} />
+        <span className="text-caption text-faint">— not “{line.said}”</span>
+      </span>
+      <p className="text-caption text-muted leading-copy m-0" data-word-lookup>
+        {line.explanation}
+      </p>
+      {calque && <CalqueNote {...calque} />}
+      <ContrastPair lines={line.contrast} />
+    </li>
+  );
+}
+
 function CheatSheet({ offer }: { offer: Offer }) {
   if (offer.sheets.length === 0) return null;
   return (
@@ -119,16 +140,7 @@ function CheatSheet({ offer }: { offer: Offer }) {
           <p className="text-caption text-muted leading-copy m-0">{sheet.summary}</p>
           <ul className="m-0 flex list-none flex-col gap-1 p-0">
             {sheet.lines.map((line) => (
-              <li className="flex flex-col gap-1" key={line.corrected}>
-                <span className="flex flex-wrap items-baseline gap-x-2">
-                  <MarkedRewrite rewrite={line.corrected} transcript={line.said} />
-                  <span className="text-caption text-faint">— not “{line.said}”</span>
-                </span>
-                <p className="text-caption text-muted leading-copy m-0" data-word-lookup>
-                  {line.explanation}
-                </p>
-                <ContrastPair lines={line.contrast} />
-              </li>
+              <CheatSheetLine key={line.corrected} line={line} />
             ))}
           </ul>
         </div>

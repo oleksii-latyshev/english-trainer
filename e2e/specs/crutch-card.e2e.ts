@@ -45,6 +45,7 @@ test('the summary shows the phrase of the week with its trend, replacements and 
   await expect(card).toContainText('“when we speak about”');
   await expect(card).toContainText('6 times today');
   await expect(card).toContainText('13 → 15 → 12 → 7 → 6 in your last five talks');
+  await expect(card).toContainText('Copies Russian “когда речь идёт о”');
   await expect(card).toContainText('Say instead');
   await expect(card).toContainText('on the topic of');
   await expect(card).toContainText('In your answer');

@@ -1,3 +1,4 @@
+use crate::learning::calque::CalqueSource;
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -15,6 +16,7 @@ pub struct CrutchExample {
 pub struct CrutchCard {
     pub phrase: String,
     pub why: String,
+    pub calque: Option<CalqueSource>,
     pub replacements: Vec<String>,
     pub in_session: u32,
     pub trend: Vec<u32>,

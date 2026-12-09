@@ -1,5 +1,6 @@
 use super::rules::RuleKey;
 use super::words::{changed_word_indexes, contains_wording, same_words, sentence_words};
+use crate::learning::calque::{calque_source, CalqueSource};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::BTreeSet;
@@ -31,6 +32,7 @@ pub struct LessonRequest {
 pub struct LessonBatchRequest {
     pub mistakes: Vec<LessonRequest>,
     pub missing_card_keys: Vec<RuleKey>,
+    pub native_language: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -63,6 +65,7 @@ pub struct Lesson {
     pub gaps: Vec<WordRange>,
     pub accepted: Vec<String>,
     pub situations: Vec<String>,
+    pub calque: Option<CalqueSource>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -104,6 +107,8 @@ struct RawLesson {
     #[serde(default)]
     accepted: Vec<String>,
     situations: Vec<String>,
+    #[serde(default)]
+    calque_source: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -154,7 +159,7 @@ pub fn validate_batch(request: &LessonBatchRequest, raw: RawLessonBatch) -> Vali
         if lessons.iter().any(|(id, _)| *id == mistake.mistake_id) {
             continue;
         }
-        if let Ok(lesson) = validate_lesson(entry, mistake) {
+        if let Ok(lesson) = validate_lesson(entry, mistake, &request.native_language) {
             lessons.push((mistake.mistake_id, lesson));
         }
     }
@@ -172,8 +177,26 @@ pub fn validate_batch(request: &LessonBatchRequest, raw: RawLessonBatch) -> Vali
     }
 }
 
-fn validate_lesson(entry: RawLesson, mistake: &LessonRequest) -> Result<Lesson, LessonRejection> {
+fn can_be_calque(rule: RuleKey) -> bool {
+    !matches!(
+        rule,
+        RuleKey::PastSimpleVsPresentPerfect
+            | RuleKey::PastPerfect
+            | RuleKey::PresentSimpleVsContinuous
+            | RuleKey::FutureForms
+            | RuleKey::Conditionals
+            | RuleKey::SubjectVerbAgreement
+    )
+}
+
+fn validate_lesson(
+    entry: RawLesson,
+    mistake: &LessonRequest,
+    native_language: &str,
+) -> Result<Lesson, LessonRejection> {
     let rule_key = RuleKey::parse(&entry.rule_key).ok_or(LessonRejection::UnknownRule)?;
+    let calque = calque_source(entry.calque_source.as_deref(), native_language)
+        .filter(|_| can_be_calque(rule_key));
     let explanation =
         clean(&entry.explanation, MAX_EXPLANATION_CHARS).ok_or(LessonRejection::Explanation)?;
     let contrast = validate_contrast(entry.contrast)?;
@@ -191,6 +214,7 @@ fn validate_lesson(entry: RawLesson, mistake: &LessonRequest) -> Result<Lesson, 
         gaps,
         accepted,
         situations,
+        calque,
     })
 }
 
