@@ -1,8 +1,8 @@
 use super::{
     constructions::{construction_for_day, find_construction, uses_construction, ConstructionCard},
     domain::{
-        decide_nudge, next_nudge_kind, nudge_has_expired, snooze_until, CheckInSettings,
-        NudgeDecision,
+        decide_nudge, next_nudge_kind, nudge_body, nudge_has_expired, snooze_until,
+        CheckInSettings, NudgeDecision,
     },
     error::CheckInError,
     ports::{
@@ -194,9 +194,8 @@ impl CheckInService {
                 decide_nudge(&settings, &state, moment, ports.surroundings.surroundings());
             if decision == NudgeDecision::Nudge {
                 let kind = next_nudge_kind(&state);
-                ports
-                    .nudger
-                    .nudge(kind, construction_for_day(moment.local_day));
+                let construction = construction_for_day(moment.local_day);
+                ports.nudger.nudge(&nudge_body(kind, construction.phrase));
                 state.last_nudge_ms = Some(moment.epoch_ms);
                 state.last_nudge_kind = Some(kind);
                 ports.store.save_state(&state)?;
@@ -209,7 +208,7 @@ impl CheckInService {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::check_in::constructions::{Construction, CONSTRUCTIONS};
+    use crate::check_in::constructions::CONSTRUCTIONS;
     use crate::check_in::domain::{
         Hold, Moment, NudgeKind, NudgeState, Surroundings, NUDGE_SHELF_LIFE_MS,
     };
@@ -225,7 +224,7 @@ mod tests {
         state: Mutex<NudgeState>,
         now: Mutex<i64>,
         full_screen: Mutex<bool>,
-        nudges: Mutex<Vec<(NudgeKind, String)>>,
+        nudges: Mutex<Vec<String>>,
         permission_asks: Mutex<u32>,
         withdrawals: Mutex<u32>,
         remembered: Mutex<Vec<(String, String)>>,
@@ -277,11 +276,8 @@ mod tests {
         fn ask_permission(&self) {
             *self.permission_asks.lock().unwrap() += 1;
         }
-        fn nudge(&self, kind: NudgeKind, construction: &Construction) {
-            self.nudges
-                .lock()
-                .unwrap()
-                .push((kind, construction.id.into()));
+        fn nudge(&self, body: &str) {
+            self.nudges.lock().unwrap().push(body.into());
         }
         fn withdraw(&self) {
             *self.withdrawals.lock().unwrap() += 1;
@@ -399,13 +395,13 @@ mod tests {
         assert_eq!(service.tick().unwrap(), NudgeDecision::Nudge);
         advance(&fake, 2 * HOUR);
         assert_eq!(service.tick().unwrap(), NudgeDecision::Nudge);
-        let today = construction_for_day(1_004 / 24).id.to_string();
+        let phrase = construction_for_day(1_004 / 24).phrase;
         assert_eq!(
             *fake.nudges.lock().unwrap(),
             vec![
-                (NudgeKind::Construction, today.clone()),
-                (NudgeKind::SelfTalk, today.clone()),
-                (NudgeKind::Construction, today)
+                nudge_body(NudgeKind::Construction, phrase),
+                nudge_body(NudgeKind::SelfTalk, phrase),
+                nudge_body(NudgeKind::Construction, phrase)
             ]
         );
     }
@@ -427,8 +423,11 @@ mod tests {
         advance(&fake, HOUR);
         assert_eq!(service.tick().unwrap(), NudgeDecision::Nudge);
         assert_eq!(
-            fake.nudges.lock().unwrap().last().map(|nudge| nudge.0),
-            Some(NudgeKind::SelfTalk)
+            fake.nudges.lock().unwrap().last().cloned(),
+            Some(nudge_body(
+                NudgeKind::SelfTalk,
+                construction_for_day(1_003 / 24).phrase
+            ))
         );
     }
 

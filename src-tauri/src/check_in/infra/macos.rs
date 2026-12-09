@@ -1,6 +1,5 @@
 use crate::check_in::{
-    constructions::Construction,
-    domain::{nudge_body, NudgeKind, Surroundings},
+    domain::Surroundings,
     ports::{Nudger, SurroundingsProbe},
 };
 use block2::RcBlock;
@@ -163,14 +162,14 @@ impl Nudger for NotificationNudger {
         );
     }
 
-    fn nudge(&self, kind: NudgeKind, construction: &Construction) {
+    fn nudge(&self, body: &str) {
         (self.on_nudge)(true);
         let Some(center) = center() else {
             return;
         };
         let content = UNMutableNotificationContent::new();
         content.setTitle(&NSString::from_str("Eva: got a minute?"));
-        content.setBody(&NSString::from_str(&nudge_body(kind, construction.phrase)));
+        content.setBody(&NSString::from_str(body));
         content.setInterruptionLevel(UNNotificationInterruptionLevel::Active);
         let request = UNNotificationRequest::requestWithIdentifier_content_trigger(
             &NSString::from_str(NUDGE_ID),

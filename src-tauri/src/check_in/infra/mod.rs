@@ -23,8 +23,7 @@ pub use widget_file::WidgetFile;
 #[cfg(not(target_os = "macos"))]
 mod elsewhere {
     use crate::check_in::{
-        constructions::Construction,
-        domain::{NudgeKind, Surroundings},
+        domain::Surroundings,
         error::CheckInError,
         ports::{Nudger, SurroundingsProbe, WidgetShelf},
         widget::WidgetSnapshot,
@@ -34,7 +33,7 @@ mod elsewhere {
 
     impl Nudger for NoNudges {
         fn ask_permission(&self) {}
-        fn nudge(&self, _kind: NudgeKind, _construction: &Construction) {}
+        fn nudge(&self, _body: &str) {}
         fn withdraw(&self) {}
     }
 

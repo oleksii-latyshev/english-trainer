@@ -1,6 +1,5 @@
 use super::{
-    constructions::Construction,
-    domain::{CheckInSettings, Moment, NudgeKind, NudgeState, Surroundings},
+    domain::{CheckInSettings, Moment, NudgeState, Surroundings},
     error::CheckInError,
     self_talk::SelfTalkFix,
     widget::{DueMemory, WidgetSnapshot},
@@ -24,7 +23,7 @@ pub trait SurroundingsProbe: Send + Sync {
 
 pub trait Nudger: Send + Sync {
     fn ask_permission(&self);
-    fn nudge(&self, kind: NudgeKind, construction: &Construction);
+    fn nudge(&self, body: &str);
     fn withdraw(&self);
 }
 
