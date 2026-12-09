@@ -5,3 +5,5 @@ export type ProgressSnapshot = typeof ProgressSchema.Type;
 export type ProgressFailure = IpcError | IpcDecodeError;
 
 export type CrutchProgress = ProgressSnapshot['crutches'][number];
+
+export type ConnectorProgress = ProgressSnapshot['connectors'][number];

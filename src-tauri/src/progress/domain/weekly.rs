@@ -1,11 +1,12 @@
 use super::{
     pace::{pace_trend, week_pace},
     rules::rule_changes,
-    CrutchTargetRow, CrutchTrend, HabitTrend, MistakeTrend, OwnSpeechExample, OwnSpeechTrend,
+    ConnectorTrend, CrutchTrend, HabitTrend, MistakeTrend, OwnSpeechExample, OwnSpeechTrend,
     Progress, ProgressData, ProgressSession, SpeakingTrend, LATEST_OWN_USES, MAX_CRUTCHES, WEEKS,
 };
 use crate::crutches::{
-    calm_streak, uses_in_answers, words_in_answers, CALM_NEEDED, MIN_WORDS as MIN_WEEK_WORDS,
+    calm_streak, is_calm_use, is_connector_hit, uses_in_answers, words_in_answers, CALM_NEEDED,
+    MIN_WORDS as MIN_WEEK_WORDS,
 };
 use crate::learning::habits::{one_decimal, rate, top_habits};
 use crate::learning::session_stats::{count_words, AnswerSample, SessionStats};
@@ -175,62 +176,107 @@ fn habit_trends(data: &ProgressData, weeks: &[Week]) -> Vec<HabitTrend> {
         .collect()
 }
 
-fn shown_crutches(data: &ProgressData) -> Vec<&CrutchTargetRow> {
-    let (mut done, active): (Vec<&CrutchTargetRow>, Vec<&CrutchTargetRow>) =
-        data.crutches.iter().partition(|row| row.done_on.is_some());
+fn shown<T>(
+    rows: &[T],
+    done_on: impl Fn(&T) -> Option<&str>,
+    from_session_id: impl Fn(&T) -> u64,
+) -> Vec<&T> {
+    let (mut done, active): (Vec<&T>, Vec<&T>) =
+        rows.iter().partition(|row| done_on(row).is_some());
     done.sort_by(|a, b| {
-        b.done_on
-            .cmp(&a.done_on)
-            .then_with(|| b.from_session_id.cmp(&a.from_session_id))
+        done_on(b)
+            .cmp(&done_on(a))
+            .then_with(|| from_session_id(b).cmp(&from_session_id(a)))
     });
     active.into_iter().chain(done).take(MAX_CRUTCHES).collect()
 }
 
-fn calm_conversations(data: &ProgressData, row: &CrutchTargetRow) -> u32 {
-    if row.done_on.is_some() {
-        return CALM_NEEDED;
-    }
+fn streak_after(
+    data: &ProgressData,
+    from_session_id: u64,
+    phrase: &str,
+    is_hit: impl Fn(u32) -> bool,
+) -> u32 {
     let mut after: Vec<&ProgressSession> = data
         .sessions
         .iter()
-        .filter(|session| session.id > row.from_session_id)
+        .filter(|session| session.id > from_session_id)
         .collect();
     after.sort_by_key(|session| session.id);
     let counts: Vec<(u32, usize)> = after
         .iter()
         .map(|session| {
             (
-                uses_in_answers(&session.answers, &row.phrase),
+                uses_in_answers(&session.answers, phrase),
                 words_in_answers(&session.answers),
             )
         })
         .collect();
-    calm_streak(&counts)
+    calm_streak(&counts, is_hit)
+}
+
+fn week_answers(weeks: &[Week]) -> Vec<Vec<String>> {
+    weeks
+        .iter()
+        .map(|week| week.answers().cloned().collect())
+        .collect()
+}
+
+fn rates_per_week(weeks: &[Week], week_answers: &[Vec<String>], phrase: &str) -> Vec<Option<f64>> {
+    series(weeks, |index, _| {
+        let words = words_in_answers(&week_answers[index]);
+        (words >= MIN_WEEK_WORDS).then(|| {
+            let uses = uses_in_answers(&week_answers[index], phrase);
+            one_decimal(rate(uses as usize, words))
+        })
+    })
 }
 
 fn crutch_trends(data: &ProgressData, weeks: &[Week]) -> Vec<CrutchTrend> {
-    let week_answers: Vec<Vec<String>> = weeks
-        .iter()
-        .map(|week| week.answers().cloned().collect())
-        .collect();
-    shown_crutches(data)
-        .into_iter()
-        .map(|row| CrutchTrend {
-            phrase: row.phrase.clone(),
-            replacement: row.replacement.clone(),
-            per_100_words: series(weeks, |index, _| {
-                let words = words_in_answers(&week_answers[index]);
-                (words >= MIN_WEEK_WORDS).then(|| {
-                    let uses = uses_in_answers(&week_answers[index], &row.phrase);
-                    one_decimal(rate(uses as usize, words))
-                })
-            }),
-            is_done: row.done_on.is_some(),
-            done_on: row.done_on.clone(),
-            calm_conversations: calm_conversations(data, row),
-            calm_needed: CALM_NEEDED,
-        })
-        .collect()
+    let answers = week_answers(weeks);
+    shown(
+        &data.crutches,
+        |row| row.done_on.as_deref(),
+        |row| row.from_session_id,
+    )
+    .into_iter()
+    .map(|row| CrutchTrend {
+        phrase: row.phrase.clone(),
+        replacement: row.replacement.clone(),
+        per_100_words: rates_per_week(weeks, &answers, &row.phrase),
+        is_done: row.done_on.is_some(),
+        done_on: row.done_on.clone(),
+        calm_conversations: if row.done_on.is_some() {
+            CALM_NEEDED
+        } else {
+            streak_after(data, row.from_session_id, &row.phrase, is_calm_use)
+        },
+        calm_needed: CALM_NEEDED,
+    })
+    .collect()
+}
+
+fn connector_trends(data: &ProgressData, weeks: &[Week]) -> Vec<ConnectorTrend> {
+    let answers = week_answers(weeks);
+    shown(
+        &data.connectors,
+        |row| row.done_on.as_deref(),
+        |row| row.from_session_id,
+    )
+    .into_iter()
+    .map(|row| ConnectorTrend {
+        word: row.word.clone(),
+        per_100_words: rates_per_week(weeks, &answers, &row.word),
+        is_done: row.done_on.is_some(),
+        done_on: row.done_on.clone(),
+        streak: if row.done_on.is_some() {
+            CALM_NEEDED
+        } else {
+            streak_after(data, row.from_session_id, &row.word, is_connector_hit)
+        },
+        needed: CALM_NEEDED,
+    })
+    .collect()
 }
 
 pub fn summarise(data: &ProgressData) -> Progress {
@@ -256,13 +302,14 @@ pub fn summarise(data: &ProgressData) -> Progress {
             data.pace_target,
         ),
         crutches: crutch_trends(data, &weeks),
+        connectors: connector_trends(data, &weeks),
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::progress::domain::{MistakeEvent, OwnUse};
+    use crate::progress::domain::{ConnectorTargetRow, CrutchTargetRow, MistakeEvent, OwnUse};
 
     fn session(id: u64, weeks_ago: usize, answers: &[&str]) -> ProgressSession {
         ProgressSession {
@@ -299,6 +346,7 @@ mod tests {
             correct_uses: Vec::new(),
             pace_target: 120,
             crutches: Vec::new(),
+            connectors: Vec::new(),
         }
     }
 
@@ -569,6 +617,90 @@ mod tests {
     fn without_targets_there_are_no_crutch_trends() {
         assert!(summarise(&data(vec![saying(1, 0, 6, 100)], Vec::new()))
             .crutches
+            .is_empty());
+    }
+
+    fn connector_row(word: &str, from: u64, done_on: Option<&str>) -> ConnectorTargetRow {
+        ConnectorTargetRow {
+            word: word.into(),
+            from_session_id: from,
+            done_on: done_on.map(str::to_string),
+        }
+    }
+
+    fn linking(id: u64, weeks_ago: usize, uses: usize, words: usize) -> ProgressSession {
+        let mut answers = vec!["However, it works".to_string(); uses];
+        answers.push(words_of(words.saturating_sub(uses * 3)));
+        session(
+            id,
+            weeks_ago,
+            &answers.iter().map(String::as_str).collect::<Vec<_>>(),
+        )
+    }
+
+    fn connector_data(
+        sessions: Vec<ProgressSession>,
+        rows: Vec<ConnectorTargetRow>,
+    ) -> ProgressData {
+        ProgressData {
+            connectors: rows,
+            ..data(sessions, Vec::new())
+        }
+    }
+
+    #[test]
+    fn a_connector_is_counted_per_hundred_words_and_its_streak_needs_two_uses() {
+        let sessions = vec![
+            linking(1, 2, 0, 100),
+            linking(2, 1, 2, 100),
+            linking(3, 0, 1, 100),
+            linking(4, 0, 2, 100),
+        ];
+
+        let progress = summarise(&connector_data(
+            sessions,
+            vec![connector_row("however", 1, None)],
+        ));
+
+        let trend = &progress.connectors[0];
+        assert_eq!(trend.word, "however");
+        assert_eq!(trend.per_100_words[WEEKS - 3], Some(0.0));
+        assert_eq!(trend.per_100_words[WEEKS - 2], Some(2.0));
+        assert_eq!(trend.per_100_words[WEEKS - 1], Some(1.5));
+        assert_eq!(trend.per_100_words[0], None);
+        assert_eq!(trend.streak, 1);
+        assert_eq!(trend.needed, 3);
+        assert!(!trend.is_done);
+    }
+
+    #[test]
+    fn done_connectors_show_a_full_streak_and_the_order_matches_crutches() {
+        let rows = vec![
+            connector_row("one", 1, Some("2026-10-01")),
+            connector_row("two", 2, Some("2026-11-01")),
+            connector_row("three", 3, Some("2026-09-01")),
+            connector_row("four", 4, None),
+        ];
+
+        let progress = summarise(&connector_data(Vec::new(), rows));
+
+        let words: Vec<&str> = progress
+            .connectors
+            .iter()
+            .map(|trend| trend.word.as_str())
+            .collect();
+        assert_eq!(words, ["four", "two", "one"]);
+        assert_eq!(progress.connectors[1].streak, 3);
+        assert_eq!(
+            progress.connectors[1].done_on.as_deref(),
+            Some("2026-11-01")
+        );
+    }
+
+    #[test]
+    fn without_connector_targets_there_are_no_connector_trends() {
+        assert!(summarise(&data(vec![linking(1, 0, 2, 100)], Vec::new()))
+            .connectors
             .is_empty());
     }
 }

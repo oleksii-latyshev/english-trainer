@@ -110,6 +110,7 @@ The conversation itself. Screen: [`screens/talk`](src/screens/talk/flow.md).
 | Streaming conversation | F1, F4 | Eva's reply streams in and is spoken sentence by sentence; the learner can interrupt | [practice-turn](src/core/practice-turn/flow.md) · [talk-dialogue](src/features/talk-dialogue/flow.md) |
 | Answer capture | F2, F3 | Warm microphone, push-to-talk or hands-free, turn detection, live transcript | [answer-capture](src/core/answer-capture/flow.md) · [talk-composer](src/features/talk-composer/flow.md) |
 | Session header and clock | F8 | Progress, the session clock and Finish | [talk-session](src/features/talk-session/flow.md) |
+| Planning pause | F6 | Opt-in 20 second pause after Eva's reply with the four-step answer frame and Speak now | [planning-pause](src/features/planning-pause/flow.md) |
 | Need help? | F6 | Frame, Phrases and a model Example, prepared before the learner starts | [answer-help](src/features/answer-help/flow.md) |
 | Stuck | F7 | Next step, a simpler way to say it or a missing word, without ending the recording | [rescue](src/features/rescue/flow.md) |
 | Quiet tip marker | F5 | An answer with a review waiting gets a marker; the review itself is on the wrap-up | [talk-dialogue](src/features/talk-dialogue/flow.md) |
@@ -124,7 +125,7 @@ The page after Finish. Screen: [`screens/wrap-up`](src/screens/wrap-up/flow.md).
 | Feature | ID | What it does | Flow |
 | :--- | :---: | :--- | :--- |
 | Session summary | F9 | Numbers, the still-checking line and Take for the words of the Debrief, with undo | [wrap-up](src/features/wrap-up/flow.md) |
-| Debrief | F5 | One card per answer: your own sentence to fix first when it holds an open mistake (wrong part marked, a hint, Check, Say it, Show me), then the better version with changed words marked, why, Fix / Better / Missing word, up to five words to take per session, Hear it and Say it again; the summary offers Lock it in and shows the Phrase of the week, a recurring crutch phrase or calque with its trend, replacements and your own sentence | [coaching-note](src/features/coaching-note/flow.md) |
+| Debrief | F5 | One card per answer: your own sentence to fix first when it holds an open mistake (wrong part marked, a hint, Check, Say it, Show me), then the better version with changed words marked, why, Fix / Better / Missing word, up to five words to take per session, Hear it and Say it again; the summary offers Lock it in and shows the Phrase of the week, a recurring crutch phrase or calque with its trend, replacements and your own sentence, the Linking word of the week with its count and an example, and the Shape of one answer: point, reason, example and wrap-up rated, then the same answer reshaped | [coaching-note](src/features/coaching-note/flow.md) |
 
 ## Mistakes
 
@@ -194,7 +195,7 @@ Screen: [`screens/settings`](src/screens/settings/flow.md).
 | Usage | — | Requests counted and limit errors noted for Gemini and `agy` | [api-usage](src/features/api-usage/flow.md) |
 | Words from other apps | — | Opt-in switch, the shortcut and Accessibility access; off by default | [word-capture-settings](src/features/word-capture-settings/flow.md) · [core](src/core/word-capture/flow.md) |
 | Check-ins | — | Opt-in nudges: how often, quiet hours, weekdays only; off by default | [check-in-settings](src/features/check-in-settings/flow.md) · [core](src/core/check-in/flow.md) |
-| Conversation flow | F2 | Hands-free, listening after Eva, interrupting by voice, end-of-turn pause, auto-send | [conversation-flow-settings](src/features/conversation-flow-settings/flow.md) · [core](src/core/conversation-flow/flow.md) |
+| Conversation flow | F2 | Hands-free, listening after Eva, interrupting by voice, end-of-turn pause, planning pause, auto-send | [conversation-flow-settings](src/features/conversation-flow-settings/flow.md) · [core](src/core/conversation-flow/flow.md) |
 | Microphone | F2 | Input device, live level, ten-second check | [microphone-settings](src/features/microphone-settings/flow.md) · [audio](src/core/audio/flow.md) |
 | Speech recognition | F3 | Whisper model, a speech check on the learner's own voice, live transcript | [speech-recognition-settings](src/features/speech-recognition-settings/flow.md) |
 | Personal glossary | F3 | Words and names Whisper should know | [glossary](src/features/glossary/flow.md) |

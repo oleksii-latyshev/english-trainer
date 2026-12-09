@@ -8,6 +8,7 @@ import { Notice } from '@/shared/ui/notice';
 import { rangeNote } from '../../helpers/progress-copy';
 import { progressAtom } from '../../model/atoms';
 import type { ProgressSnapshot } from '../../types';
+import { ConnectorsCard } from '../connectors-card';
 import { CrutchesCard } from '../crutches-card';
 import { HabitsCard } from '../habits-card';
 import { MistakesCard } from '../mistakes-card';
@@ -31,6 +32,7 @@ function ProgressBody({ progress, onOpenRetell }: Props & { progress: ProgressSn
       <PaceCard onOpenRetell={onOpenRetell} progress={progress} />
       <HabitsCard progress={progress} />
       <CrutchesCard progress={progress} />
+      <ConnectorsCard progress={progress} />
     </>
   );
 }

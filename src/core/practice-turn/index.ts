@@ -3,6 +3,11 @@ export { withContinuation } from './model/continuation';
 export { interruptReply } from './model/interrupt';
 export { pauseMicrophone, resumeMicrophone } from './model/microphone-controls';
 export { lockTurn, practiceTurnEffectsAtom, setPlanning } from './model/mounts';
+export {
+  endPlanningPause,
+  planningPauseSecondsAtom,
+  planningPauseStartAtom,
+} from './model/planning-pause';
 export { turnRuntime } from './model/runtime';
 export { sendTurn } from './model/send';
 export {

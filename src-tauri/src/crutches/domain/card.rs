@@ -1,5 +1,5 @@
 use super::counting::{example_in, uses_in_answers, words_in_answers, ConversationText};
-use super::target::{calm_streak, TargetRecord, CALM_NEEDED, RECENT};
+use super::target::{calm_streak, is_calm_use, TargetRecord, CALM_NEEDED, RECENT};
 use super::verdict::Verdict;
 use super::view::{CrutchCard, CrutchExample};
 
@@ -39,7 +39,7 @@ pub fn build_card(
         calm_conversations: if is_done {
             CALM_NEEDED
         } else {
-            calm_streak(&counts_after_start)
+            calm_streak(&counts_after_start, is_calm_use)
         },
         calm_needed: CALM_NEEDED,
         is_done,

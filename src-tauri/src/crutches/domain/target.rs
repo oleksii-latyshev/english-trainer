@@ -37,17 +37,17 @@ pub fn target_for(targets: &[TargetRecord], session_id: u64) -> Option<&TargetRe
         })
 }
 
-fn is_calm(uses: u32, words: usize) -> bool {
-    words >= MIN_WORDS && uses <= MAX_CALM_USES
+pub fn is_calm_use(uses: u32) -> bool {
+    uses <= MAX_CALM_USES
 }
 
-pub fn calm_streak(counts_after_start: &[(u32, usize)]) -> u32 {
+pub fn calm_streak(counts_after_start: &[(u32, usize)], is_hit: impl Fn(u32) -> bool) -> u32 {
     let mut streak = 0;
     for &(uses, words) in counts_after_start.iter().rev() {
         if words < MIN_WORDS {
             continue;
         }
-        if !is_calm(uses, words) {
+        if !is_hit(uses) {
             break;
         }
         streak += 1;
@@ -55,13 +55,16 @@ pub fn calm_streak(counts_after_start: &[(u32, usize)]) -> u32 {
     streak.min(CALM_NEEDED)
 }
 
-pub fn completed_at(after_start: &[(u64, u32, usize)]) -> Option<u64> {
+pub fn completed_at(
+    after_start: &[(u64, u32, usize)],
+    is_hit: impl Fn(u32) -> bool,
+) -> Option<u64> {
     let mut streak = 0;
     for &(session_id, uses, words) in after_start {
         if words < MIN_WORDS {
             continue;
         }
-        if is_calm(uses, words) {
+        if is_hit(uses) {
             streak += 1;
             if streak >= CALM_NEEDED {
                 return Some(session_id);
@@ -136,17 +139,17 @@ mod tests {
 
     #[test]
     fn answers_under_fifty_words_are_skipped_and_loud_ones_reset_the_streak() {
-        assert_eq!(calm_streak(&[]), 0);
-        assert_eq!(calm_streak(&[(0, 60), (1, 80)]), 2);
-        assert_eq!(calm_streak(&[(0, 60), (0, 10), (1, 80)]), 2);
-        assert_eq!(calm_streak(&[(0, 60), (2, 80)]), 0);
-        assert_eq!(calm_streak(&[(3, 60), (0, 80)]), 1);
-        assert_eq!(calm_streak(&[(0, 60), (9, 49), (0, 80)]), 2);
+        assert_eq!(calm_streak(&[], is_calm_use), 0);
+        assert_eq!(calm_streak(&[(0, 60), (1, 80)], is_calm_use), 2);
+        assert_eq!(calm_streak(&[(0, 60), (0, 10), (1, 80)], is_calm_use), 2);
+        assert_eq!(calm_streak(&[(0, 60), (2, 80)], is_calm_use), 0);
+        assert_eq!(calm_streak(&[(3, 60), (0, 80)], is_calm_use), 1);
+        assert_eq!(calm_streak(&[(0, 60), (9, 49), (0, 80)], is_calm_use), 2);
     }
 
     #[test]
     fn the_streak_is_capped_at_three() {
-        assert_eq!(calm_streak(&[(0, 60); 5]), CALM_NEEDED);
+        assert_eq!(calm_streak(&[(0, 60); 5], is_calm_use), CALM_NEEDED);
     }
 
     #[test]
@@ -160,21 +163,21 @@ mod tests {
             (6, 1, 55),
             (7, 0, 80),
         ];
-        assert_eq!(completed_at(&counts), Some(6));
-        assert_eq!(completed_at(&counts[..5]), None);
-        assert_eq!(completed_at(&counts[..4]), None);
+        assert_eq!(completed_at(&counts, is_calm_use), Some(6));
+        assert_eq!(completed_at(&counts[..5], is_calm_use), None);
+        assert_eq!(completed_at(&counts[..4], is_calm_use), None);
     }
 
     #[test]
     fn short_conversations_neither_complete_nor_break_a_streak() {
         let counts = [(1, 0, 60), (2, 0, 10), (3, 5, 10), (4, 0, 60), (5, 0, 60)];
-        assert_eq!(completed_at(&counts), Some(5));
+        assert_eq!(completed_at(&counts, is_calm_use), Some(5));
     }
 
     #[test]
     fn a_loud_conversation_restarts_the_count() {
         let counts = [(1, 0, 60), (2, 0, 60), (3, 2, 60), (4, 0, 60), (5, 0, 60)];
-        assert_eq!(completed_at(&counts), None);
+        assert_eq!(completed_at(&counts, is_calm_use), None);
     }
 
     #[test]
@@ -300,5 +303,17 @@ mod tests {
         let targets = [record(1, 3, Some(8)), record(2, 8, None)];
         assert_eq!(target_for(&targets, 8).map(|target| target.id), Some(1));
         assert_eq!(target_for(&targets, 9).map(|target| target.id), Some(2));
+    }
+
+    #[test]
+    fn the_same_streak_maths_counts_conversations_that_reach_a_minimum_of_uses() {
+        let reaches_two = |uses: u32| uses >= 2;
+
+        assert_eq!(calm_streak(&[(0, 60), (2, 80), (3, 80)], reaches_two), 2);
+        assert_eq!(calm_streak(&[(2, 60), (1, 80)], reaches_two), 0);
+        assert_eq!(calm_streak(&[(2, 60), (0, 10), (2, 80)], reaches_two), 2);
+        let counts = [(1, 2, 60), (2, 1, 60), (3, 2, 60), (4, 2, 60), (5, 2, 60)];
+        assert_eq!(completed_at(&counts, reaches_two), Some(5));
+        assert_eq!(completed_at(&counts[..4], reaches_two), None);
     }
 }

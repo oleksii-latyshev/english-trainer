@@ -33,6 +33,7 @@ sequenceDiagram
     Turn->>Voice: finish(reply and question)
     Voice-->>Turn: onEnd
     Turn->>Capture: auto-listen when allowed and not planning
+    Note over Turn,Capture: with the planning pause on, a 20 s pause with the answer frame comes first and listening starts when it ends or the learner presses Speak now ([planning-pause](../../features/planning-pause/flow.md))
     alt IpcError
         Rust-->>Turn: failure
         Turn-->>Composer: failed, the unfinished reply is dropped, the fix is chosen by code

@@ -1,26 +1,21 @@
 import { Effect } from 'effect';
-import { Atom, type AtomRegistry } from 'effect/reactivity';
+import { Atom } from 'effect/reactivity';
 import { prewarmConversationProviderAtom } from '@/core/ai-settings';
-import {
-  canChangeSession,
-  captureStateAtom,
-  resetCapture,
-  startListening,
-} from '@/core/answer-capture';
+import { resetCapture, startListening } from '@/core/answer-capture';
 import { preferredMicrophoneAtom, WarmMicrophone } from '@/core/audio';
 import { conversationFlowAtom } from '@/core/conversation-flow';
 import { isTauriRuntime } from '@/core/ipc';
 import {
-  canSendPracticeStage,
   practiceKeepsMicrophoneWarm,
-  practiceStageUsesAudio,
   practiceStateAtom,
   sessionDetails,
 } from '@/core/practice-session';
 import { createPlayback, SpeechRecognition } from '@/core/speech';
+import { autoListenReady } from './auto-listen-ready';
 import { discardPendingReply } from './interrupt';
+import { beginPlanningPause, cancelPlanningPause, wantsPlanningPause } from './planning-pause';
 import { turnRuntime } from './runtime';
-import { generationAtom, planningAtom, replyEndedAtom, turnLockAtom } from './state';
+import { generationAtom, planningAtom, replyEndedAtom } from './state';
 
 const micWantedAtom = Atom.make((get) => {
   const state = get(practiceStateAtom);
@@ -53,17 +48,6 @@ const warmsSpeechEngineAtom = Atom.make((get) => {
 
 const lastSessionKeyAtom = Atom.make<string | null | undefined>(undefined);
 
-function autoListenReady(registry: AtomRegistry.AtomRegistry): boolean {
-  const state = registry.get(practiceStateAtom);
-  if (state.tag !== 'active') return false;
-  return (
-    practiceStageUsesAudio(state) &&
-    canSendPracticeStage(state) &&
-    !registry.get(turnLockAtom) &&
-    canChangeSession(registry.get(captureStateAtom))
-  );
-}
-
 export const warmMicrophoneAtom = turnRuntime.atom((get) => {
   const wanted = get(micWantedAtom);
   return Effect.flatMap(WarmMicrophone, (warm) => warm.setActive(wanted));
@@ -90,6 +74,7 @@ export const stageResetAtom = Atom.make((get) => {
   if (previous === undefined || previous === key) return;
   createPlayback(get.registry).stop();
   discardPendingReply(get.registry);
+  cancelPlanningPause(get.registry);
   resetCapture(get.registry);
 });
 
@@ -111,5 +96,9 @@ export const autoListenAtom = Atom.make((get) => {
   const ended = get(replyEndedAtom);
   if (ended === 0 || ended !== registry.get(generationAtom)) return;
   if (registry.get(planningAtom) || !autoListenReady(registry)) return;
+  if (wantsPlanningPause(registry)) {
+    beginPlanningPause(registry);
+    return;
+  }
   startListening(registry, { mode: 'auto', discardPreRoll: false });
 });

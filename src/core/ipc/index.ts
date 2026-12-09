@@ -75,6 +75,7 @@ export { openChannel } from './open-channel';
 export { openReplyChannel } from './reply-channel';
 export { AiSettingsSchema } from './schemas/ai-settings';
 export { AnswerPlanSchema } from './schemas/answer-plan';
+export { AnswerShapeSchema } from './schemas/answer-shape';
 export { ApiUsageOverviewSchema } from './schemas/api-usage';
 
 export {
@@ -84,7 +85,7 @@ export {
   SelfTalkResultSchema,
 } from './schemas/check-in';
 export { ConversationTurnSchema } from './schemas/conversation-turn';
-export { CrutchCardSchema } from './schemas/crutch';
+export { ConnectorCardSchema, CrutchCardSchema } from './schemas/crutch';
 export { DiagnosticEventSchema } from './schemas/diagnostic-event';
 export { EvaGrowthSchema } from './schemas/eva-growth';
 export {

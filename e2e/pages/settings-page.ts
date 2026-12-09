@@ -18,6 +18,8 @@ export class SettingsPage {
   readonly showGrowth: Locator;
   readonly nameField: Locator;
   readonly nudgeMe: Locator;
+  readonly planningPause: Locator;
+  readonly listenAutomatically: Locator;
   readonly onlyWeekdays: Locator;
   readonly quietFrom: Locator;
   readonly quietTo: Locator;
@@ -27,6 +29,10 @@ export class SettingsPage {
 
   constructor(private readonly page: Page) {
     this.voiceDownload = new VoiceDownload(page);
+    this.planningPause = page.getByRole('switch', { name: 'Planning pause' });
+    this.listenAutomatically = page.getByRole('switch', {
+      name: 'Listen automatically after Eva speaks',
+    });
     this.nudgeMe = page.getByRole('switch', { name: 'Nudge me' });
     this.onlyWeekdays = page.getByRole('switch', { name: 'Only on weekdays' });
     this.quietFrom = page.getByLabel('Quiet hours from');

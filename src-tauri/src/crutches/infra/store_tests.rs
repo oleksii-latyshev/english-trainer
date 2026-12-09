@@ -1,6 +1,10 @@
 use super::SessionCrutchStore;
 use crate::conversation::SessionStore;
+use crate::crutches::domain::shape::ShapeSource;
 use crate::crutches::domain::verdict::Verdict;
+use crate::crutches::domain::view::{
+    AnswerShape, ShapeLine, ShapePartKind, ShapeRating, ShapeStatus,
+};
 use crate::crutches::ports::{CrutchStore, NewTarget};
 use crate::crutches::test_support::{filler, seed_session, NOW};
 
@@ -181,4 +185,118 @@ fn a_failed_start_leaves_no_mistake_behind() {
         })
         .unwrap();
     assert_eq!(rows, 1);
+}
+
+fn shape(sequence: u32) -> AnswerShape {
+    let parts = [
+        ShapePartKind::Point,
+        ShapePartKind::Reason,
+        ShapePartKind::Example,
+        ShapePartKind::WrapUp,
+    ];
+    AnswerShape {
+        sequence,
+        question: "Why?".into(),
+        answer: "Because.".into(),
+        ratings: parts
+            .iter()
+            .map(|part| ShapeRating {
+                part: *part,
+                status: ShapeStatus::Weak,
+            })
+            .collect(),
+        summary: "You can add an example.".into(),
+        reshaped: parts
+            .iter()
+            .map(|part| ShapeLine {
+                part: *part,
+                text: "Text.".into(),
+            })
+            .collect(),
+    }
+}
+
+#[test]
+fn connector_targets_start_complete_and_keep_one_active_and_each_word_once() {
+    let (_, store) = store();
+
+    store.start_connector_target("however", 4, NOW).unwrap();
+    assert!(store.start_connector_target("instead", 5, NOW).is_err());
+    let active = store.connector_targets().unwrap();
+    assert_eq!(active.len(), 1);
+    assert_eq!(active[0].phrase, "however");
+    assert_eq!(active[0].mistake_id, None);
+    assert_eq!(active[0].from_session_id, 4);
+    assert_eq!(active[0].done_at, None);
+
+    store
+        .complete_connector_target(active[0].id, 9, NOW)
+        .unwrap();
+    let done = store.connector_targets().unwrap();
+    assert_eq!(done[0].done_session_id, Some(9));
+    assert_eq!(done[0].done_at, Some(NOW));
+
+    assert!(store.start_connector_target("however", 10, NOW).is_err());
+    store.start_connector_target("instead", 10, NOW).unwrap();
+    assert_eq!(store.connector_targets().unwrap().len(), 2);
+}
+
+#[test]
+fn shape_sources_pair_each_answer_with_the_question_that_came_before_it() {
+    let (sessions, store) = store();
+    let id = seed_session(
+        &sessions,
+        &["first answer".to_string(), "second answer".to_string()],
+        "conversation",
+        false,
+        true,
+    );
+    seed_session(&sessions, &answers("other"), "conversation", false, true);
+
+    let sources = store.shape_sources(id).unwrap();
+
+    assert_eq!(
+        sources,
+        [
+            ShapeSource {
+                sequence: 1,
+                question: "Q?".into(),
+                answer: "first answer".into()
+            },
+            ShapeSource {
+                sequence: 2,
+                question: "Question 1?".into(),
+                answer: "second answer".into()
+            },
+        ]
+    );
+}
+
+#[test]
+fn turns_without_an_answer_are_not_shape_sources() {
+    let (sessions, store) = store();
+    let id = seed_session(
+        &sessions,
+        &["  ".to_string(), "said it".to_string()],
+        "conversation",
+        false,
+        true,
+    );
+
+    let sources = store.shape_sources(id).unwrap();
+
+    assert_eq!(sources.len(), 1);
+    assert_eq!(sources[0].sequence, 2);
+}
+
+#[test]
+fn an_answer_shape_is_saved_once_and_read_back_whole() {
+    let (sessions, store) = store();
+    let id = seed_session(&sessions, &answers("said"), "conversation", false, true);
+    assert_eq!(store.answer_shape(id).unwrap(), None);
+
+    store.save_answer_shape(id, &shape(1), NOW).unwrap();
+    store.save_answer_shape(id, &shape(2), NOW).unwrap();
+
+    assert_eq!(store.answer_shape(id).unwrap(), Some(shape(1)));
 }

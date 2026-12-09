@@ -549,6 +549,8 @@ pub fn run() {
             mistakes::commands::retry_mistake_check,
             mistakes::commands::finish_mistake_run,
             crutches::commands::get_crutch_card,
+            crutches::commands::get_connector_card,
+            crutches::commands::get_answer_shape,
             mistakes::commands::get_lock_in,
             mistakes::commands::start_lock_in,
             mistakes::commands::answer_lock_in,

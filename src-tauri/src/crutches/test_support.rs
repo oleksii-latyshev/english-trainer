@@ -1,4 +1,5 @@
 use super::domain::prompt::JudgeRequest;
+use super::domain::shape::ShapeSource;
 use super::error::CrutchError;
 use super::ports::CrutchJudge;
 use crate::conversation::SessionStore;
@@ -78,6 +79,8 @@ pub fn natural_json(phrase: &str) -> Value {
 pub struct ScriptedJudge {
     replies: Mutex<Vec<Result<Value, CrutchError>>>,
     pub asked: Mutex<Vec<Vec<JudgeRequest>>>,
+    shape_replies: Mutex<Vec<Result<Value, CrutchError>>>,
+    pub shaped: Mutex<Vec<ShapeSource>>,
 }
 
 impl ScriptedJudge {
@@ -85,7 +88,20 @@ impl ScriptedJudge {
         Self {
             replies: Mutex::new(replies),
             asked: Mutex::default(),
+            shape_replies: Mutex::default(),
+            shaped: Mutex::default(),
         }
+    }
+
+    pub fn shaping(self, replies: Vec<Result<Value, CrutchError>>) -> Self {
+        if let Ok(mut shape_replies) = self.shape_replies.lock() {
+            *shape_replies = replies;
+        }
+        self
+    }
+
+    pub fn shape_calls(&self) -> usize {
+        self.shaped.lock().map_or(0, |shaped| shaped.len())
     }
 
     pub fn answering(verdicts: Vec<Value>) -> Self {
@@ -108,4 +124,36 @@ impl CrutchJudge for ScriptedJudge {
         }
         replies.remove(0)
     }
+
+    fn shape(&self, source: &ShapeSource) -> Result<Value, CrutchError> {
+        if let Ok(mut shaped) = self.shaped.lock() {
+            shaped.push(source.clone());
+        }
+        let mut replies = self
+            .shape_replies
+            .lock()
+            .map_err(|_| CrutchError::JudgeFailed)?;
+        if replies.is_empty() {
+            return Err(CrutchError::JudgeFailed);
+        }
+        replies.remove(0)
+    }
+}
+
+pub fn shape_json() -> Value {
+    json!({
+        "ratings": [
+            {"part": "point", "status": "present"},
+            {"part": "reason", "status": "weak"},
+            {"part": "example", "status": "missing"},
+            {"part": "wrap_up", "status": "missing"}
+        ],
+        "summary": "You gave a clear point but no example.",
+        "reshaped": [
+            {"part": "point", "text": "I prefer mornings."},
+            {"part": "reason", "text": "I am calm, which helps me think."},
+            {"part": "example", "text": "Last week I finished a report by nine."},
+            {"part": "wrap_up", "text": "So mornings work best for me."}
+        ]
+    })
 }
