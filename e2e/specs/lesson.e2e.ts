@@ -8,6 +8,7 @@ import type { FakeBackend } from '../fixtures/tauri';
 import type { App } from '../pages/app';
 import type { RetellPage } from '../pages/retell-page';
 import type { TalkPage } from '../pages/talk-page';
+import { playRound, skipFixRound } from './lock-in-flow';
 
 const CHAIN_TIMEOUT_MS = 90_000;
 const SHORT_ROUND_MS = [120_000, 90_000, 60_000];
@@ -75,7 +76,8 @@ test('one button runs warm-up, talk, Debrief, Lock it in, a short retell and the
   await lesson.nextStep.click();
 
   await expect(lockIn.heading).toBeVisible();
-  for (const round of [1, 2, 3, 4]) await lockIn.playRound(round);
+  await skipFixRound(lockIn);
+  for (const round of [1, 2, 3, 4]) await playRound(lockIn, round);
   await expect(lockIn.summary).toBeVisible();
   await lockIn.done.click();
 
