@@ -12,4 +12,5 @@ export type {
   CheckInFailure,
   CheckInSettings,
   ConstructionCard,
+  SelfTalkFix,
 } from './types';

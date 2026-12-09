@@ -7,12 +7,14 @@ import {
   IpcEvents,
   invokeCommand,
   invokeUnitCommand,
+  SelfTalkResultSchema,
 } from '@/core/ipc';
 import type {
   CheckInFailure,
   CheckInOverview,
   CheckInSettings,
   ConstructionAttempt,
+  SelfTalkResult,
 } from '../types';
 
 const OPEN_IN_APP_EVENT = 'check-in-open-in-app';
@@ -28,6 +30,7 @@ type CheckInServiceShape = {
     constructionId: string,
     sentence: string,
   ) => Effect.Effect<ConstructionAttempt, CheckInFailure>;
+  readonly selfTalk: (transcript: string) => Effect.Effect<SelfTalkResult, CheckInFailure>;
   readonly hidePanel: Effect.Effect<void, CheckInFailure>;
   readonly openInApp: (path?: string) => Effect.Effect<void, CheckInFailure>;
   readonly openRequests: Stream.Stream<string>;
@@ -52,6 +55,8 @@ export class CheckInService extends Context.Service<CheckInService, CheckInServi
             construction_id: constructionId,
             sentence,
           }),
+        selfTalk: (transcript) =>
+          invokeCommand(ipc, 'self_talk_check_in', SelfTalkResultSchema, { transcript }),
         hidePanel: invokeUnitCommand(ipc, 'hide_check_in_panel'),
         openInApp: (path) =>
           invokeUnitCommand(ipc, 'open_in_main_window', path === undefined ? {} : { path }),

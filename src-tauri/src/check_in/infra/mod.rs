@@ -5,6 +5,7 @@ mod local_clock;
 mod macos;
 #[cfg(target_os = "macos")]
 pub mod panel;
+mod review_shelf;
 mod scheduler;
 #[cfg(target_os = "macos")]
 mod widget_file;
@@ -14,6 +15,7 @@ pub use file_store::FileCheckInStore;
 pub use local_clock::SystemLocalClock;
 #[cfg(target_os = "macos")]
 pub use macos::{listen_for_nudge_clicks, NotificationNudger, ScreenSurroundings};
+pub use review_shelf::{ClaudeSelfTalkCoach, SessionReviewShelf};
 pub use scheduler::start_scheduler;
 #[cfg(target_os = "macos")]
 pub use widget_file::WidgetFile;
@@ -21,7 +23,6 @@ pub use widget_file::WidgetFile;
 #[cfg(not(target_os = "macos"))]
 mod elsewhere {
     use crate::check_in::{
-        constructions::Construction,
         domain::Surroundings,
         error::CheckInError,
         ports::{Nudger, SurroundingsProbe, WidgetShelf},
@@ -32,7 +33,7 @@ mod elsewhere {
 
     impl Nudger for NoNudges {
         fn ask_permission(&self) {}
-        fn nudge(&self, _construction: &Construction) {}
+        fn nudge(&self, _body: &str) {}
         fn withdraw(&self) {}
     }
 

@@ -159,7 +159,7 @@ that loads the same app with `?window=check-in`. Screen: [`screens/check-in-pane
 | :--- | :---: | :--- | :--- |
 | Desktop widget | — | macOS widget with today's construction or a due phrase, Practise now (opens the panel) and Next; reads a snapshot the app writes | [architecture §3.2](docs/ARCHITECTURE.md#32-desktop-widget) |
 | Words from other apps | — | A shortcut in any app opens a small panel next to the pointer with the selected words' meaning, translation and an example; Save adds them to Memory. A third window, `?window=word-capture` | [word-capture-panel](src/features/word-capture-panel/flow.md) · [core](src/core/word-capture/flow.md) |
-| Check-in panel | — | One list of small talk (about two minutes with Eva), today's construction (say a sentence of your own), the first due phrase or mistake, and your focus rule; every result counts in Memory and Progress | [check-in-panel](src/features/check-in-panel/flow.md) · [core](src/core/check-in/flow.md) |
+| Check-in panel | — | One list of small talk (about two minutes with Eva), today's construction (say a sentence of your own), a minute of self-talk with one or two fixes saved to Mistakes, the first due phrase or mistake, and your focus rule; every result counts in Memory and Progress | [check-in-panel](src/features/check-in-panel/flow.md) · [core](src/core/check-in/flow.md) |
 
 ## Memory
 

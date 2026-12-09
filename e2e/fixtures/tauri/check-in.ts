@@ -1,12 +1,18 @@
 import type { Page } from '@playwright/test';
 import type { CheckInOverview } from '@/core/ipc/bindings/CheckInOverview';
+import type { SelfTalkResult } from '@/core/ipc/bindings/SelfTalkResult';
 import { quietOverview } from '../../data/check-in';
 
-type CheckInSeed = { overview: CheckInOverview; spoken: string | null };
+type CheckInSeed = {
+  overview: CheckInOverview;
+  spoken: string | null;
+  selfTalk: SelfTalkResult | null;
+};
 
 export class CheckInBackend {
   private overview: CheckInOverview = quietOverview;
   private spoken: string | null = null;
+  private selfTalk: SelfTalkResult | null = null;
 
   constructor(private readonly page: Page) {}
 
@@ -20,8 +26,17 @@ export class CheckInBackend {
     return this;
   }
 
+  findingFixes(result: SelfTalkResult): this {
+    this.selfTalk = result;
+    return this;
+  }
+
   async install(): Promise<void> {
-    const seed: CheckInSeed = { overview: this.overview, spoken: this.spoken };
+    const seed: CheckInSeed = {
+      overview: this.overview,
+      spoken: this.spoken,
+      selfTalk: this.selfTalk,
+    };
     await this.page.addInitScript((state: CheckInSeed) => {
       const harness = window.__ET_HARNESS__;
       const internals = window.__TAURI_INTERNALS__;
@@ -41,6 +56,16 @@ export class CheckInBackend {
         try_construction: (args) => {
           const used = String(args.sentence).toLowerCase().includes('turns out');
           return { used, saved: used };
+        },
+        self_talk_check_in: () => {
+          if (state.selfTalk === null) {
+            throw {
+              code: 'process_failed',
+              message:
+                "Eva couldn't look at this one. Check that Claude Code is installed, then try again.",
+            };
+          }
+          return state.selfTalk;
         },
       };
       if (state.spoken !== null) {

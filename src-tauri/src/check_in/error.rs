@@ -15,6 +15,8 @@ pub enum CheckInError {
     UnknownConstruction,
     #[error("empty answer")]
     EmptyAnswer,
+    #[error("self-talk review failed")]
+    CoachFailed,
 }
 
 impl CheckInError {
@@ -47,6 +49,10 @@ impl From<CheckInError> for IpcError {
             CheckInError::EmptyAnswer => Self::new(
                 IpcErrorCode::NoSpeech,
                 "Eva didn't catch a sentence. Try saying it again.",
+            ),
+            CheckInError::CoachFailed => Self::new(
+                IpcErrorCode::ProcessFailed,
+                "Eva couldn't look at this one. Check that Claude Code is installed, then try again.",
             ),
         }
     }

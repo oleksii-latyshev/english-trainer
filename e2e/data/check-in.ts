@@ -1,4 +1,5 @@
 import type { CheckInOverview } from '@/core/ipc/bindings/CheckInOverview';
+import type { SelfTalkResult } from '@/core/ipc/bindings/SelfTalkResult';
 
 export const quietOverview: CheckInOverview = {
   settings: {
@@ -25,4 +26,32 @@ export const focusOverview: CheckInOverview = {
     title: 'Subject-verb agreement',
     summary: 'The verb agrees with its subject in number and person.',
   },
+};
+
+export const selfTalkSpoken =
+  'Right now I review a pull request and I explain the team what changed before the deploy.';
+
+export const twoSelfTalkFixes: SelfTalkResult = {
+  fixes: [
+    {
+      said: 'I explain the team what changed',
+      better: 'I explain to the team what changed',
+      why: 'Explain takes to before the person: you explain something to someone.',
+      contrast: [
+        { label: 'Use', sentence: 'I explain to the team what changed.' },
+        { label: 'Not', sentence: 'I explain the team what changed.' },
+      ],
+      calque: { phrase: 'объясняю команде', language: 'ru' },
+    },
+    {
+      said: 'Right now I review a pull request',
+      better: "Right now I'm reviewing a pull request",
+      why: 'For something happening at this moment English uses the present continuous.',
+      contrast: [
+        { label: 'Use', sentence: "Right now I'm reviewing a pull request." },
+        { label: 'Not', sentence: 'Right now I review a pull request.' },
+      ],
+      calque: null,
+    },
+  ],
 };

@@ -8,9 +8,11 @@ import {
   openConstruction,
   openDue,
   openFocus,
+  openSelfTalk,
   openTalk,
   snoozeAndHideAtom,
 } from './commands';
+import { findFixesAtom } from './self-talk';
 import { finishTalkAtom, sendTalkAnswer } from './talk';
 
 export function usePanelCommands() {
@@ -23,10 +25,12 @@ export function usePanelCommands() {
     openTalk: () => openTalk(registry, 'talk'),
     openFocusTalk: () => openTalk(registry, 'focus'),
     openConstruction: () => openConstruction(registry),
+    openSelfTalk: () => openSelfTalk(registry),
     openDue: () => openDue(registry),
     openFocus: () => openFocus(registry),
     nextDue: () => nextDue(registry),
     finishTalk: () => registry.set(finishTalkAtom, undefined),
     retryTalk: (text: string) => sendTalkAnswer(registry, text),
+    retrySelfTalk: (transcript: string) => registry.set(findFixesAtom, transcript),
   };
 }

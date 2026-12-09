@@ -63,7 +63,11 @@ interruption level, which macOS itself holds back during Focus; time-sensitive i
 unanswered nudge is removed after 20 minutes. Notifications need the app bundle, so `bun run dev`
 (an unbundled binary) shows the menu-bar dot but sends none. Settings and nudge times live in
 `check-ins.json` in the app data folder, not in SQLite. Check-in results go through the existing
-paths: a voice session, `save_phrase` and the spoken-review run.
+paths: a voice session, `save_phrase` and the spoken-review run. Nudges alternate between the
+construction and self-talk (`next_nudge_kind`, the last kind kept in `check-ins.json`). Self-talk
+sends the local transcript to the background provider (`run_background_json`, Claude Code), validates
+at most two fixes against the transcript in Rust and saves them as `mistakes` rows (category
+`self_talk`); the lesson worker is kicked so each gets its lesson like a Debrief mistake.
 
 ### 3.2 Desktop widget
 

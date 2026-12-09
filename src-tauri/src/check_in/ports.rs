@@ -1,7 +1,7 @@
 use super::{
-    constructions::Construction,
     domain::{CheckInSettings, Moment, NudgeState, Surroundings},
     error::CheckInError,
+    self_talk::SelfTalkFix,
     widget::{DueMemory, WidgetSnapshot},
     FocusCard,
 };
@@ -23,7 +23,7 @@ pub trait SurroundingsProbe: Send + Sync {
 
 pub trait Nudger: Send + Sync {
     fn ask_permission(&self);
-    fn nudge(&self, construction: &Construction);
+    fn nudge(&self, body: &str);
     fn withdraw(&self);
 }
 
@@ -38,4 +38,17 @@ pub trait FocusSource: Send + Sync {
 
 pub trait WidgetShelf: Send + Sync {
     fn show(&self, snapshot: &WidgetSnapshot) -> Result<(), CheckInError>;
+}
+
+pub trait SelfTalkCoach: Send + Sync {
+    fn find_fixes(
+        &self,
+        transcript: &str,
+        native_language: &str,
+    ) -> Result<serde_json::Value, CheckInError>;
+}
+
+pub trait ReviewShelf: Send + Sync {
+    fn native_language(&self) -> Result<String, CheckInError>;
+    fn keep(&self, fixes: &[SelfTalkFix], now_ms: i64) -> Result<(), CheckInError>;
 }

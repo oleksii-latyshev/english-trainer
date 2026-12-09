@@ -105,6 +105,7 @@ fn install_check_ins(
     app_data: &std::path::Path,
     sessions: &conversation::SessionStore,
     learning: learning::LearningService,
+    lessons_due: std::sync::Arc<dyn Fn() + Send + Sync>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     #[cfg(target_os = "macos")]
     let (surroundings, nudger, widget): (
@@ -137,6 +138,11 @@ fn install_check_ins(
         memory: std::sync::Arc::new(check_in::infra::LearningMemory::new(learning)),
         focus: std::sync::Arc::new(check_in::infra::SessionFocus::new(sessions.clone())),
         widget,
+        coach: std::sync::Arc::new(check_in::infra::ClaudeSelfTalkCoach),
+        review: std::sync::Arc::new(check_in::infra::SessionReviewShelf::new(
+            sessions.clone(),
+            lessons_due,
+        )),
     });
     #[cfg(target_os = "macos")]
     {
@@ -283,6 +289,7 @@ pub fn run() {
                 std::sync::Arc::new(say_better::SystemClock),
             ));
             let lesson_kick = lessons.kicker();
+            let self_talk_lesson_kick = lessons.kicker();
             app.manage(lessons);
             let crutch_service = crutches::CrutchService::new(
                 std::sync::Arc::new(crutches::SessionCrutchStore::new(sessions.clone())),
@@ -367,7 +374,13 @@ pub fn run() {
                 learning::SessionLearningStore::new(sessions.clone()),
             );
             app.manage(learning_service.clone());
-            install_check_ins(app, &app_data, &sessions, learning_service.clone())?;
+            install_check_ins(
+                app,
+                &app_data,
+                &sessions,
+                learning_service.clone(),
+                std::sync::Arc::new(move || self_talk_lesson_kick.kick()),
+            )?;
             install_word_capture(app, &app_data, learning_service)?;
             app.manage(learning::ReviewService::new(
                 learning::SessionLearningStore::new(sessions.clone()),
@@ -595,6 +608,7 @@ pub fn run() {
             check_in::commands::snooze_check_ins,
             check_in::commands::finish_check_in,
             check_in::commands::try_construction,
+            check_in::commands::self_talk_check_in,
             check_in::commands::hide_check_in_panel,
             check_in::commands::open_in_main_window,
             word_capture::commands::get_word_capture_overview,

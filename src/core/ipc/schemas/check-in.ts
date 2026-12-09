@@ -5,7 +5,11 @@ import type { ConstructionAttempt } from '../bindings/ConstructionAttempt';
 import type { ConstructionCard } from '../bindings/ConstructionCard';
 import type { FocusCard } from '../bindings/FocusCard';
 import type { NudgeEvery } from '../bindings/NudgeEvery';
+import type { SelfTalkFix } from '../bindings/SelfTalkFix';
+import type { SelfTalkResult } from '../bindings/SelfTalkResult';
 import { bindingSchema } from './binding-schema';
+import { CalqueSourceSchema } from './calque';
+import { ContrastLineSchema } from './mistakes';
 
 const Minute = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 1439 }));
 
@@ -48,4 +52,18 @@ export const CheckInOverviewSchema = bindingSchema<CheckInOverview>()(
 
 export const ConstructionAttemptSchema = bindingSchema<ConstructionAttempt>()(
   Schema.Struct({ used: Schema.Boolean, saved: Schema.Boolean }),
+);
+
+const SelfTalkFixSchema = bindingSchema<SelfTalkFix>()(
+  Schema.Struct({
+    said: Schema.String,
+    better: Schema.String,
+    why: Schema.String,
+    contrast: Schema.Array(ContrastLineSchema),
+    calque: Schema.NullOr(CalqueSourceSchema),
+  }),
+);
+
+export const SelfTalkResultSchema = bindingSchema<SelfTalkResult>()(
+  Schema.Struct({ fixes: Schema.Array(SelfTalkFixSchema) }),
 );

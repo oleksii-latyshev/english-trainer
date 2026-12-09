@@ -112,7 +112,7 @@ struct RawLesson {
 }
 
 #[derive(Deserialize)]
-struct RawContrastLine {
+pub struct RawContrastLine {
     label: String,
     sentence: String,
 }
@@ -218,7 +218,7 @@ fn validate_lesson(
     })
 }
 
-fn clean(text: &str, max_chars: usize) -> Option<String> {
+pub fn clean(text: &str, max_chars: usize) -> Option<String> {
     let text = text.trim();
     let length = text.chars().count();
     let is_plain_english = !text
@@ -234,7 +234,9 @@ fn exactly_two(lines: &[String], max_chars: usize) -> Option<Vec<String>> {
     lines.iter().map(|line| clean(line, max_chars)).collect()
 }
 
-fn validate_contrast(lines: Vec<RawContrastLine>) -> Result<Vec<ContrastLine>, LessonRejection> {
+pub fn validate_contrast(
+    lines: Vec<RawContrastLine>,
+) -> Result<Vec<ContrastLine>, LessonRejection> {
     if lines.len() != 2 {
         return Err(LessonRejection::Contrast);
     }
