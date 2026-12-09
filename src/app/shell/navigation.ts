@@ -3,6 +3,7 @@ import type React from 'react';
 import { PROGRESS_PATH } from '@/screens/progress';
 import { RETELL_PATH } from '@/screens/retell';
 import { EVA_SETTINGS_PATH } from '@/screens/settings';
+import { WRITE_FOR_WORK_PATH } from '@/screens/write-for-work';
 
 export type NavEntry = {
   path: string;
@@ -21,7 +22,7 @@ export const NAVIGATION: NavEntry[] = [
     path: '/',
     label: 'Talk',
     icon: MessageCircle,
-    matches: ['/', '/conversation', '/summary', '/conversations', RETELL_PATH],
+    matches: ['/', '/conversation', '/summary', '/conversations', RETELL_PATH, WRITE_FOR_WORK_PATH],
   },
   { path: '/mistakes', label: 'Mistakes', icon: Sparkles, matches: ['/mistakes'], due: 'mistakes' },
   {

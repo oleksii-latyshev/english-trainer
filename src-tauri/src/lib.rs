@@ -25,6 +25,7 @@ mod translation;
 mod translation_settings;
 mod voice;
 mod word_capture;
+mod work_writing;
 
 pub use conversation::ports::ReplyEngine;
 pub use conversation::{
@@ -398,6 +399,10 @@ pub fn run() {
             app.manage(retelling::RetellingService::new(
                 retelling::SessionRetellStore::new(sessions.clone()),
             ));
+            app.manage(work_writing::WorkWritingService::new(
+                work_writing::SessionWorkStore::new(sessions.clone()),
+                work_writing::ClaudeFeedbackModel,
+            ));
             app.manage(eva_growth::EvaGrowthService::new(
                 eva_growth::SessionGrowthStore::new(sessions.clone()),
             ));
@@ -500,6 +505,9 @@ pub fn run() {
             retelling::commands::get_retell_prompt,
             retelling::commands::finish_retelling,
             retelling::commands::review_retell_round,
+            work_writing::commands::get_work_situation,
+            work_writing::commands::check_work_message,
+            work_writing::commands::check_work_spoken_part,
             mistakes::commands::list_mistake_groups,
             mistakes::commands::get_mistake,
             mistakes::commands::get_rule_card,

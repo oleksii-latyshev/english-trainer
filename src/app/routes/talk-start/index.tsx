@@ -23,6 +23,7 @@ import { useReviewCommands, useWarmupHandoff } from '@/features/spoken-review';
 import { RETELL_PATH } from '@/screens/retell';
 import { SpokenReviewScreen } from '@/screens/spoken-review';
 import { TalkStartScreen } from '@/screens/talk-start';
+import { WRITE_FOR_WORK_PATH } from '@/screens/write-for-work';
 import {
   interviewStartOptions,
   openSessionOf,
@@ -104,6 +105,7 @@ export function TalkStartRoute() {
       }
       onOpenRehearse={() => void navigate(rehearseLocation())}
       onOpenRetell={() => void navigate({ to: RETELL_PATH })}
+      onOpenWriteForWork={() => void navigate({ to: WRITE_FOR_WORK_PATH })}
       onSeeAllConversations={() => void navigate({ to: '/conversations' })}
       onStart={startPractice}
       onStartInterview={(kind: InterviewKind) => startPractice(interviewStartOptions(kind))}

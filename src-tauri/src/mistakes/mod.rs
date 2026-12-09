@@ -6,6 +6,10 @@ mod ports;
 mod service;
 
 pub use domain::rules::RuleKey;
+pub(crate) use domain::{
+    typed_diff::{typed_diff, DiffWord},
+    words::{contains_wording, sentence_words, tokens},
+};
 pub use infra::{
     turn_question, AgyAnswerChecker, AgyLessonProvider, SessionMistakeStore, SystemClock,
     TauriMistakesNotifier,

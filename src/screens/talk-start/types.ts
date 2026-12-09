@@ -22,6 +22,7 @@ export type TalkStartScreenProps = {
   readonly onContinue: () => void;
   readonly onOpenLockIn: (sessionId: number) => void;
   readonly onOpenRetell: () => void;
+  readonly onOpenWriteForWork: () => void;
   readonly onOpenRehearse: () => void;
   readonly onOpenConversation: (sessionId: number) => void;
   readonly onSeeAllConversations: () => void;

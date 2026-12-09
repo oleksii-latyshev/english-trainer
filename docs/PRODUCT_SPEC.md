@@ -115,7 +115,7 @@ Quiet extras sit under the summary and never compete with the button:
   streak and no copy about what was missed.
 
 **Other practice · not a conversation** is a row of tiles, each with an icon, one line and Open →:
-Retell 4/3/2 (§9.6), Rehearse (only while there are phrases to drill, §7.2), Mock interview (HR,
+Retell 4/3/2 (§9.6), Write for work (§9.8), Rehearse (only while there are phrases to drill, §7.2), Mock interview (HR,
 Behavioural or Technical buttons start it) and Work role-plays (Standup, Architecture, Estimate,
 Incident and Small talk buttons start it). Last, one line names the latest conversation ("Last:
 today · Daily life · Open its Debrief") with **See all**.
@@ -562,6 +562,26 @@ tomorrow, then the usual schedule, so it can come back as a due check-in and in 
 existing card says "Already in Memory." With nothing selected the panel offers a field to type the
 word. Reading the selection needs macOS Accessibility access: the panel and Settings explain it and
 ask only after the learner turns the feature on or presses Allow access.
+
+### 9.8 Write for work
+
+Practice for the written English of the learner's job, then the same message aloud. The Start screen has a **Write for work** tile
+under Other practice; it opens its own screen with the steps Write, Check and Say it. It is not a conversation, nothing
+is sent to Slack or GitHub, and nothing is saved.
+
+- **Kinds:** Slack reply, PR review comment, incident update, email to a client, written standup. Each gives one
+  realistic situation from a curated list (who writes, the message, what the learner knows, and what to write), with the
+  stack and role from About you filled in. **Another situation** moves to the next one.
+- **Check:** the learner types the message (at least three words) and the Claude Code CLI (Sonnet) reviews four things:
+  correctness, tone (polite, direct, fitting the kind), concision and natural phrasing. The screen shows a calm
+  "reading it" state for about 20 seconds; a failure keeps the draft and offers Try again.
+- **Feedback:** four boxes with a short note each, the learner's message corrected as a typed diff, and for each fix the
+  words the learner wrote, the better words and one plain sentence of why. **Hear it** reads the better message.
+- **Say it:** the better message is cut into at most four parts. For each part the learner reads it (or hears it), taps
+  **Hide it and say it**, and speaks it from memory; **Peek** shows it again. Local transcription and a local word
+  check mark each word said or missing; extra words are ignored. **Say it again** or **Next part**. The last screen lists
+  each part as "All said" or "N words missed".
+- Raw audio is discarded after transcription. The feedback is not part of Mistakes or Memory.
 
 ## 10. Settings
 

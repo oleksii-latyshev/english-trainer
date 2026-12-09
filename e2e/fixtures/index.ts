@@ -18,6 +18,7 @@ import { StartPage } from '../pages/start-page';
 import { TalkPage } from '../pages/talk-page';
 import { WordCapturePage } from '../pages/word-capture-page';
 import { WrapupPage } from '../pages/wrapup-page';
+import { WriteForWorkPage } from '../pages/write-for-work-page';
 import { FakeBackend } from './tauri';
 
 type Fixtures = {
@@ -35,6 +36,7 @@ type Fixtures = {
   mistakeRun: MistakeRunPage;
   lockIn: LockInPage;
   retell: RetellPage;
+  writeForWork: WriteForWorkPage;
   rehearse: RehearsePage;
   sayBetter: SayBetterPage;
   review: ReviewPage;
@@ -94,6 +96,9 @@ export const test = base.extend<Fixtures>({
   },
   retell: async ({ page }, use) => {
     await use(new RetellPage(page));
+  },
+  writeForWork: async ({ page }, use) => {
+    await use(new WriteForWorkPage(page));
   },
   sayBetter: async ({ page }, use) => {
     await use(new SayBetterPage(page));
