@@ -13,7 +13,7 @@ import {
   restorePracticeAtom,
 } from '@/core/practice-session';
 import { practiceTurnEffectsAtom } from '@/core/practice-turn';
-import { completeWaitingTalk } from '@/features/lesson-of-the-day';
+import { completeWaitingTalk, lessonAtom } from '@/features/lesson-of-the-day';
 import { LESSON_PATH } from '@/screens/lesson';
 import { ToastProvider } from '@/shared/ui/toast';
 import { router } from './router';
@@ -59,6 +59,7 @@ function useOpenInApp() {
 export function App() {
   useAtomMount(restorePracticeAtom);
   useAtomMount(practiceTurnEffectsAtom);
+  useAtomMount(lessonAtom);
   useFirstRunGate({
     isRestoring: useAtomValue(isRestoringAtom),
     hasSession: useAtomValue(isSessionOpenAtom),

@@ -1,8 +1,8 @@
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
-const FULL_RETELL_SECONDS: [u32; 3] = [120, 90, 60];
-const SHORT_RETELL_SECONDS: [u32; 1] = [120];
+const FOUR_THREE_TWO_SECONDS: [u32; 3] = [120, 90, 60];
+const ONE_ROUND_SECONDS: [u32; 1] = [120];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ts_rs::TS)]
 #[ts(export)]
@@ -178,9 +178,9 @@ impl Lesson {
 
 pub fn retell_rounds(pace_below_target: bool) -> Vec<u32> {
     if pace_below_target {
-        FULL_RETELL_SECONDS.to_vec()
+        FOUR_THREE_TWO_SECONDS.to_vec()
     } else {
-        SHORT_RETELL_SECONDS.to_vec()
+        ONE_ROUND_SECONDS.to_vec()
     }
 }
 
