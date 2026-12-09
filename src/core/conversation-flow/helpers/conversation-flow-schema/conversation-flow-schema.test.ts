@@ -16,17 +16,20 @@ describe('conversation flow schema', () => {
       endPauseMs: 2000,
       autoSendDelayMs: 'x',
       voiceInterrupt: true,
+      planningPause: true,
     });
     expect(decoded.autoListen).toBe(false);
     expect(decoded.handsFree).toBe(true);
     expect(decoded.endPauseMs).toBe(2000);
     expect(decoded.autoSendDelayMs).toBe(2000);
     expect(decoded.voiceInterrupt).toBe(true);
+    expect(decoded.planningPause).toBe(true);
   });
 
   it('fills fields a legacy value never stored', () => {
     const decoded = decodeConversationFlow({ autoListen: false, handsFree: false });
     expect(decoded.voiceInterrupt).toBe(false);
+    expect(decoded.planningPause).toBe(false);
     expect(decoded.autoSendVoice).toBe(true);
   });
 

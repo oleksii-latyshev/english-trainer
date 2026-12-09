@@ -1084,3 +1084,35 @@ fn migrates_version_thirty_six_adding_calque_sources_to_lessons_and_verdicts() {
         )
         .unwrap();
 }
+
+#[test]
+fn migrates_version_thirty_nine_adding_connector_targets_and_answer_shapes() {
+    let path = test_database_path();
+    let db = SessionDatabase::open(&path).unwrap();
+    db.connection
+        .execute_batch(
+            "DROP TABLE connector_targets; DROP TABLE answer_shapes; PRAGMA user_version = 39;",
+        )
+        .unwrap();
+    drop(db);
+
+    let db = SessionDatabase::open(&path).unwrap();
+
+    let version: i64 = db
+        .connection
+        .pragma_query_value(None, "user_version", |row| row.get(0))
+        .unwrap();
+    assert_eq!(version, SCHEMA_VERSION);
+    db.connection
+        .execute_batch(
+            "INSERT INTO connector_targets (word, from_session_id, started_at) VALUES ('however', 1, 1);
+             SELECT word, from_session_id, started_at, done_session_id, done_at FROM connector_targets;
+             SELECT session_id, sequence, shape_json, created_at FROM answer_shapes;",
+        )
+        .unwrap();
+    let second = db.connection.execute(
+        "INSERT INTO connector_targets (word, from_session_id, started_at) VALUES ('instead', 2, 2)",
+        [],
+    );
+    assert!(second.is_err());
+}

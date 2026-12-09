@@ -1,7 +1,9 @@
 use super::domain::counting::ConversationText;
 use super::domain::prompt::JudgeRequest;
+use super::domain::shape::ShapeSource;
 use super::domain::target::TargetRecord;
 use super::domain::verdict::Verdict;
+use super::domain::view::AnswerShape;
 use super::error::CrutchError;
 use serde_json::Value;
 
@@ -27,9 +29,31 @@ pub trait CrutchStore: Send + Sync {
         done_session_id: u64,
         now_ms: i64,
     ) -> Result<(), CrutchError>;
+    fn connector_targets(&self) -> Result<Vec<TargetRecord>, CrutchError>;
+    fn start_connector_target(
+        &self,
+        word: &str,
+        from_session_id: u64,
+        now_ms: i64,
+    ) -> Result<(), CrutchError>;
+    fn complete_connector_target(
+        &self,
+        target_id: u64,
+        done_session_id: u64,
+        now_ms: i64,
+    ) -> Result<(), CrutchError>;
+    fn shape_sources(&self, session_id: u64) -> Result<Vec<ShapeSource>, CrutchError>;
+    fn answer_shape(&self, session_id: u64) -> Result<Option<AnswerShape>, CrutchError>;
+    fn save_answer_shape(
+        &self,
+        session_id: u64,
+        shape: &AnswerShape,
+        now_ms: i64,
+    ) -> Result<(), CrutchError>;
 }
 
 pub trait CrutchJudge: Send + Sync {
     fn judge(&self, requests: &[JudgeRequest], native_language: &str)
         -> Result<Value, CrutchError>;
+    fn shape(&self, source: &ShapeSource) -> Result<Value, CrutchError>;
 }

@@ -50,6 +50,17 @@ export function ConversationFlowSettings() {
         />
       </FormRow>
       <FormRow
+        description="20 seconds to plan each answer, with the answer frame. The microphone opens when it ends."
+        title="Planning pause"
+      >
+        <Switch
+          checked={flow.planningPause}
+          isLabelHidden
+          label="Planning pause"
+          onCheckedChange={(planningPause) => setFlow({ ...flow, planningPause })}
+        />
+      </FormRow>
+      <FormRow
         description="With hands-free and auto-listen both on, answers are sent as soon as they are transcribed."
         title="Auto-send after review"
       >

@@ -19,6 +19,14 @@ export type ProgressSeed = {
     calm_conversations: number;
     calm_needed: number;
   }[];
+  connectors: {
+    word: string;
+    per_100_words: (number | null)[];
+    is_done: boolean;
+    done_on: string | null;
+    streak: number;
+    needed: number;
+  }[];
   speaking: { minutes: (number | null)[]; average_answer_words: (number | null)[] };
   pace: PaceSeed;
 };
@@ -59,6 +67,7 @@ export const emptyProgress: ProgressSeed = {
   own_speech: { per_week: noWeeks, latest: [] },
   habits: [],
   crutches: [],
+  connectors: [],
   speaking: { minutes: noWeeks, average_answer_words: noWeeks },
   pace: { per_week: noWeeks, conversations: [], recent: null, target: 120, is_below_target: false },
 };
@@ -122,6 +131,24 @@ export const steadyProgress: ProgressSeed = {
       done_on: '2026-11-03',
       calm_conversations: 3,
       calm_needed: 3,
+    },
+  ],
+  connectors: [
+    {
+      word: 'however',
+      per_100_words: [null, null, 0, 0.4, null, 0.9, 1.1, 1.6],
+      is_done: false,
+      done_on: null,
+      streak: 1,
+      needed: 3,
+    },
+    {
+      word: 'instead',
+      per_100_words: [0, 0.3, 1.2, 1.4, null, null, null, null],
+      is_done: true,
+      done_on: '2026-11-03',
+      streak: 3,
+      needed: 3,
     },
   ],
   speaking: {

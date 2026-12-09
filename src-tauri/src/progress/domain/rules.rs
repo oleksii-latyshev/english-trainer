@@ -255,6 +255,7 @@ mod tests {
             correct_uses: Vec::new(),
             pace_target: 120,
             crutches: Vec::new(),
+            connectors: Vec::new(),
         }
     }
 

@@ -14,7 +14,7 @@ sequenceDiagram
     participant Store as KeyValueStore.layerStorage
     participant Talk as Talk, microphone, listening
 
-    Learner->>Settings: toggles hands-free, picks a pause or an auto-send delay
+    Learner->>Settings: toggles hands-free or the planning pause, picks a pause or an auto-send delay
     Settings->>Flow: set({ ...flow, patch })
     Flow->>Store: encode with ConversationFlowSchema, write to localStorage
     Flow-->>Talk: new value (React hooks and readConversationFlow share one registry)

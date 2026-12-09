@@ -3,8 +3,9 @@ use crate::learning::infra::sqlite::independent_sessions_by_phrase;
 use crate::learning::session_stats::count_words;
 use crate::progress::{
     domain::{
-        is_valid_target, CorrectUse, CorrectUseSource, CrutchTargetRow, MistakeEvent, OwnUse,
-        ProgressData, ProgressSession, TimedAnswer, DEFAULT_PACE_TARGET, WEEKS,
+        is_valid_target, ConnectorTargetRow, CorrectUse, CorrectUseSource, CrutchTargetRow,
+        MistakeEvent, OwnUse, ProgressData, ProgressSession, TimedAnswer, DEFAULT_PACE_TARGET,
+        WEEKS,
     },
     error::ProgressError,
     ports::ProgressStore,
@@ -285,6 +286,23 @@ fn read_crutches(connection: &Connection) -> rusqlite::Result<Vec<CrutchTargetRo
     rows.collect()
 }
 
+fn read_connectors(connection: &Connection) -> rusqlite::Result<Vec<ConnectorTargetRow>> {
+    let mut statement = connection.prepare(
+        "SELECT word, from_session_id,
+                CASE WHEN done_at IS NULL THEN NULL
+                     ELSE date(done_at / 1000, 'unixepoch', 'localtime') END
+         FROM connector_targets ORDER BY id",
+    )?;
+    let rows = statement.query_map([], |row| {
+        Ok(ConnectorTargetRow {
+            word: row.get(0)?,
+            from_session_id: u64::try_from(row.get::<_, i64>(1)?).unwrap_or(0),
+            done_on: row.get(2)?,
+        })
+    })?;
+    rows.collect()
+}
+
 fn read_progress(connection: &Connection, now_ms: i64) -> rusqlite::Result<ProgressData> {
     let mut sessions = read_sessions(connection, now_ms)?;
     sessions.retain(|(session, _)| session.weeks_ago < WEEKS);
@@ -297,6 +315,7 @@ fn read_progress(connection: &Connection, now_ms: i64) -> rusqlite::Result<Progr
         correct_uses: read_correct_uses(connection)?,
         pace_target: read_pace_target(connection)?,
         crutches: read_crutches(connection)?,
+        connectors: read_connectors(connection)?,
     })
 }
 
@@ -577,6 +596,27 @@ mod tests {
         assert_eq!(rows[0].from_session_id, 3);
         assert_eq!(rows[0].done_on.as_deref(), Some("2026-10-08"));
         assert_eq!(rows[1].replacement, "");
+        assert_eq!(rows[1].done_on, None);
+    }
+
+    #[test]
+    fn connector_targets_come_back_with_their_done_date() {
+        let mut database = SessionDatabase::open_in_memory().unwrap();
+        let connection = database.connection_mut();
+        connection
+            .execute(
+                "INSERT INTO connector_targets (word, from_session_id, started_at, done_session_id, done_at)
+                 VALUES ('however', 3, 1, 9, ?1), ('instead', 9, 2, NULL, NULL)",
+                [NOW],
+            )
+            .unwrap();
+
+        let rows = read_connectors(connection).unwrap();
+
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0].word, "however");
+        assert_eq!(rows[0].from_session_id, 3);
+        assert_eq!(rows[0].done_on.as_deref(), Some("2026-10-08"));
         assert_eq!(rows[1].done_on, None);
     }
 }

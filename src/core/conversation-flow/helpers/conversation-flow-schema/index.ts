@@ -30,6 +30,7 @@ const ConversationFlowFields = Schema.Struct({
   autoSendVoice: withFallback(Schema.Boolean, defaults.autoSendVoice),
   autoSendDelayMs: clampedMs(AUTO_SEND_DELAY_RANGE_MS, defaults.autoSendDelayMs),
   voiceInterrupt: withFallback(Schema.Boolean, defaults.voiceInterrupt),
+  planningPause: withFallback(Schema.Boolean, defaults.planningPause),
 });
 
 function asFields(value: unknown): (typeof ConversationFlowFields)['Encoded'] {

@@ -1,7 +1,9 @@
 use crate::conversation::SessionStore;
 use crate::crutches::domain::counting::ConversationText;
+use crate::crutches::domain::shape::ShapeSource;
 use crate::crutches::domain::target::TargetRecord;
 use crate::crutches::domain::verdict::Verdict;
+use crate::crutches::domain::view::AnswerShape;
 use crate::crutches::error::CrutchError;
 use crate::crutches::ports::{CrutchStore, NewTarget};
 use rusqlite::{params, Connection, OptionalExtension};
@@ -91,11 +93,25 @@ fn read_verdicts(connection: &Connection) -> rusqlite::Result<Vec<Verdict>> {
 }
 
 fn read_targets(connection: &Connection) -> rusqlite::Result<Vec<TargetRecord>> {
-    let mut statement = connection.prepare(
+    read_target_rows(
+        connection,
         "SELECT id, phrase, mistake_id, from_session_id,
                 date(started_at / 1000, 'unixepoch', 'localtime'), done_session_id, done_at
          FROM crutch_targets ORDER BY id",
-    )?;
+    )
+}
+
+fn read_connector_targets(connection: &Connection) -> rusqlite::Result<Vec<TargetRecord>> {
+    read_target_rows(
+        connection,
+        "SELECT id, word, NULL, from_session_id,
+                date(started_at / 1000, 'unixepoch', 'localtime'), done_session_id, done_at
+         FROM connector_targets ORDER BY id",
+    )
+}
+
+fn read_target_rows(connection: &Connection, sql: &str) -> rusqlite::Result<Vec<TargetRecord>> {
+    let mut statement = connection.prepare(sql)?;
     let rows = statement.query_map([], |row| {
         Ok(TargetRecord {
             id: to_id(row.get(0)?),
@@ -105,6 +121,28 @@ fn read_targets(connection: &Connection) -> rusqlite::Result<Vec<TargetRecord>> 
             since: row.get(4)?,
             done_session_id: row.get::<_, Option<i64>>(5)?.map(to_id),
             done_at: row.get(6)?,
+        })
+    })?;
+    rows.collect()
+}
+
+fn read_shape_sources(
+    connection: &Connection,
+    session_id: i64,
+) -> rusqlite::Result<Vec<ShapeSource>> {
+    let mut statement = connection.prepare(
+        "SELECT t.sequence, COALESCE(p.assistant_question, s.opening_question), t.user_transcript
+         FROM turns t
+         JOIN sessions s ON s.id = t.session_id
+         LEFT JOIN turns p ON p.session_id = t.session_id AND p.sequence = t.sequence - 1
+         WHERE t.session_id = ?1 AND TRIM(t.user_transcript) <> ''
+         ORDER BY t.sequence",
+    )?;
+    let rows = statement.query_map([session_id], |row| {
+        Ok(ShapeSource {
+            sequence: u32::try_from(row.get::<_, i64>(0)?).unwrap_or(0),
+            question: row.get(1)?,
+            answer: row.get(2)?,
         })
     })?;
     rows.collect()
@@ -238,6 +276,79 @@ impl CrutchStore for SessionCrutchStore {
                 )?;
             }
             transaction.commit()
+        })
+    }
+
+    fn connector_targets(&self) -> Result<Vec<TargetRecord>, CrutchError> {
+        self.run("read", |connection| read_connector_targets(connection))
+    }
+
+    fn start_connector_target(
+        &self,
+        word: &str,
+        from_session_id: u64,
+        now_ms: i64,
+    ) -> Result<(), CrutchError> {
+        self.run("save", |connection| {
+            connection.execute(
+                "INSERT INTO connector_targets (word, from_session_id, started_at)
+                 VALUES (?1, ?2, ?3)",
+                params![word, sql_id(from_session_id), now_ms],
+            )?;
+            Ok(())
+        })
+    }
+
+    fn complete_connector_target(
+        &self,
+        target_id: u64,
+        done_session_id: u64,
+        now_ms: i64,
+    ) -> Result<(), CrutchError> {
+        self.run("save", |connection| {
+            connection.execute(
+                "UPDATE connector_targets SET done_session_id = ?2, done_at = ?3
+                 WHERE id = ?1 AND done_at IS NULL",
+                params![sql_id(target_id), sql_id(done_session_id), now_ms],
+            )?;
+            Ok(())
+        })
+    }
+
+    fn shape_sources(&self, session_id: u64) -> Result<Vec<ShapeSource>, CrutchError> {
+        self.run("read", |connection| {
+            read_shape_sources(connection, sql_id(session_id))
+        })
+    }
+
+    fn answer_shape(&self, session_id: u64) -> Result<Option<AnswerShape>, CrutchError> {
+        self.run("read", |connection| {
+            let json: Option<String> = connection
+                .query_row(
+                    "SELECT shape_json FROM answer_shapes WHERE session_id = ?1",
+                    [sql_id(session_id)],
+                    |row| row.get(0),
+                )
+                .optional()?;
+            Ok(json.and_then(|text| serde_json::from_str(&text).ok()))
+        })
+    }
+
+    fn save_answer_shape(
+        &self,
+        session_id: u64,
+        shape: &AnswerShape,
+        now_ms: i64,
+    ) -> Result<(), CrutchError> {
+        self.run("save", |connection| {
+            let json = serde_json::to_string(shape)
+                .map_err(|error| rusqlite::Error::ToSqlConversionFailure(Box::new(error)))?;
+            connection.execute(
+                "INSERT OR IGNORE INTO answer_shapes (session_id, sequence, shape_json, created_at)
+                 VALUES (?1, ?2, ?3, ?4)",
+                params![sql_id(session_id), shape.sequence, json, now_ms],
+            )?;
+            Ok(())
         })
     }
 }

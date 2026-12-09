@@ -31,6 +31,7 @@ const progress = {
   own_speech: { per_week: gaps, latest: [{ phrase: 'figure out', date: '2026-11-03' }] },
   habits: [{ word: 'really', per_100_words: gaps }],
   crutches: [],
+  connectors: [],
   speaking: { minutes: gaps, average_answer_words: gaps },
   pace: {
     per_week: [null, null, null, null, null, 82, 85, 89],

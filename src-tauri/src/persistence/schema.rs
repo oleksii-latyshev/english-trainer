@@ -895,6 +895,28 @@ pub(super) fn migrate(connection: &Connection) -> rusqlite::Result<()> {
                 updated_at INTEGER NOT NULL
             );",
         )?;
+        transaction.pragma_update(None, "user_version", 39)?;
+        transaction.commit()?;
+    }
+    if version < 40 {
+        let transaction = connection.unchecked_transaction()?;
+        transaction.execute_batch(
+            "CREATE TABLE IF NOT EXISTS connector_targets (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                word TEXT NOT NULL UNIQUE,
+                from_session_id INTEGER NOT NULL,
+                started_at INTEGER NOT NULL,
+                done_session_id INTEGER,
+                done_at INTEGER
+            );
+            CREATE UNIQUE INDEX IF NOT EXISTS one_active_connector_target ON connector_targets ((1)) WHERE done_at IS NULL;
+            CREATE TABLE IF NOT EXISTS answer_shapes (
+                session_id INTEGER PRIMARY KEY REFERENCES sessions(id) ON DELETE CASCADE,
+                sequence INTEGER NOT NULL,
+                shape_json TEXT NOT NULL,
+                created_at INTEGER NOT NULL
+            );",
+        )?;
         transaction.pragma_update(None, "user_version", SCHEMA_VERSION)?;
         transaction.commit()?;
     }

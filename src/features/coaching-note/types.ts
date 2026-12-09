@@ -1,6 +1,8 @@
 import type { CaptureView } from '@/core/answer-capture';
 import type {
+  AnswerShapeSchema,
   AttemptComparisonSchema,
+  ConnectorCardSchema,
   CrutchCardSchema,
   IpcDecodeError,
   IpcError,
@@ -29,6 +31,10 @@ export type GoalStatus = RolePlayDebrief['status'];
 export type Habit = ReviewedConversation['habits'][number];
 
 export type CrutchCard = typeof CrutchCardSchema.Type;
+
+export type ConnectorCard = typeof ConnectorCardSchema.Type;
+
+export type AnswerShape = typeof AnswerShapeSchema.Type;
 
 export type AttemptComparison = typeof AttemptComparisonSchema.Type;
 

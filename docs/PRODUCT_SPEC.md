@@ -149,6 +149,11 @@ Help is prepared in the background as soon as a question appears, so it opens in
 Additional tools:
 
 - **Planning timer:** optional 15–30 s to think, with the frame visible.
+- **Planning pause:** an opt-in Conversation flow setting. When Eva's reply has ended, Talk shows
+  Plan your answer with a 20 s countdown and the four-step frame (Point, Reason, Example, Wrap-up)
+  and keeps the microphone closed. The pause ends when the time is up or at Speak now, and then the
+  microphone opens as listening after Eva does. Starting to record or sending an answer ends it
+  at once. It never delays Eva's reply.
 - **Stuck rescue:** during an answer, uses what was said so far to suggest the next connector,
   a sentence start, or a simpler way to express the idea.
 - **Missing word:** describe the word in English and choose from suggestions.
@@ -243,6 +248,20 @@ At the end of a session:
   it." and the next phrase is picked. **Lock it in** (§7.1) drills the phrase first, and Eva may
   ask one question per conversation that leads into the situation without naming the phrase.
   Progress shows it under **Phrases you lean on**: weekly uses per 100 words, "This week" or "Done <date>";
+- **Linking word of the week:** one word from however, instead, which, although, unless, whereas,
+  on the other hand, as a result is the target at a time, chosen in Rust as the one the learner
+  used least in the last five conversations among those not yet targeted. The summary shows it
+  under the Phrase of the week: the word, since when, its uses in this conversation against the aim
+  of two and in the last five, what it does in a sentence and a short example to try. With no use
+  today the card says to use it twice next time. The target is done after three conversations in a
+  row, each with at least 50 words and the word at least twice; the card then says "Done. It is part
+  of how you speak now." and the next word is picked. Progress shows it under **Linking words you
+  are adding**: weekly uses per 100 words, "This week" or "Done <date>";
+- **Shape of one answer:** after a conversation, the background coaching (never the turn path)
+  rates the learner's longest answer of at least 40 words on four parts: point, reason, example and
+  wrap-up, each present, buried or missing, with one plain sentence and the same answer reshaped
+  into the four parts, one sentence each, keeping the learner's ideas and adding no new facts. The
+  summary shows it as the Shape of one answer card;
 - **Words to take:** at most five per session across all answers, chosen in Rust: words that
   replace a habit word first, then missing words, then better words, then vocabulary fixes, in
   answer order, without repeats. Taking a word

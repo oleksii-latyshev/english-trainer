@@ -1,8 +1,10 @@
 import { Context, Effect, Layer, Schema, Stream } from 'effect';
 import {
+  AnswerShapeSchema,
   AttemptComparisonSchema,
   COACHING_UPDATED_EVENT,
   CoachingUpdatedSchema,
+  ConnectorCardSchema,
   CrutchCardSchema,
   Ipc,
   IpcDecodeError,
@@ -12,8 +14,10 @@ import {
   PracticeDialogueSchema,
 } from '@/core/ipc';
 import type {
+  AnswerShape,
   AttemptComparison,
   CoachingNoteFailure,
+  ConnectorCard,
   CrutchCard,
   ReviewedConversation,
 } from '../types';
@@ -25,6 +29,12 @@ type CoachingNoteServiceShape = {
   readonly readCrutchCard: (
     sessionId: number,
   ) => Effect.Effect<CrutchCard | null, CoachingNoteFailure>;
+  readonly readConnectorCard: (
+    sessionId: number,
+  ) => Effect.Effect<ConnectorCard | null, CoachingNoteFailure>;
+  readonly readAnswerShape: (
+    sessionId: number,
+  ) => Effect.Effect<AnswerShape | null, CoachingNoteFailure>;
   readonly compareSecondTry: (
     sessionId: number,
     sequence: number,
@@ -60,6 +70,12 @@ export class CoachingNoteService extends Context.Service<
           ),
         readCrutchCard: (sessionId) =>
           invokeCommand(ipc, 'get_crutch_card', Schema.NullOr(CrutchCardSchema), { sessionId }),
+        readConnectorCard: (sessionId) =>
+          invokeCommand(ipc, 'get_connector_card', Schema.NullOr(ConnectorCardSchema), {
+            sessionId,
+          }),
+        readAnswerShape: (sessionId) =>
+          invokeCommand(ipc, 'get_answer_shape', Schema.NullOr(AnswerShapeSchema), { sessionId }),
         compareSecondTry: (sessionId, sequence, transcript) =>
           invokeCommand(ipc, 'retry_practice_turn', AttemptComparisonSchema, {
             sessionId,

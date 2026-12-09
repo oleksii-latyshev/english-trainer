@@ -1,9 +1,10 @@
 use super::CrutchService;
 use crate::conversation::SessionStore;
+use crate::crutches::domain::connectors::CONNECTORS;
 use crate::crutches::error::CrutchError;
 use crate::crutches::infra::SessionCrutchStore;
 use crate::crutches::test_support::{
-    crutch_json, filler, natural_json, seed_session, talk, ScriptedJudge, NOW,
+    crutch_json, filler, natural_json, seed_session, shape_json, talk, ScriptedJudge, NOW,
 };
 use std::sync::Arc;
 
@@ -11,6 +12,19 @@ const PHRASE: &str = "when we speak about";
 const OTHER: &str = "something like this";
 
 fn service(sessions: &SessionStore, judge: Arc<ScriptedJudge>) -> CrutchService {
+    for connector in CONNECTORS {
+        let _ = sessions.with_connection(|connection| {
+            connection.execute(
+                "INSERT INTO connector_targets (word, from_session_id, started_at, done_session_id, done_at)
+                 VALUES (?1, 0, 1, 0, 1)",
+                [connector.word],
+            )
+        });
+    }
+    connector_service(sessions, judge)
+}
+
+fn connector_service(sessions: &SessionStore, judge: Arc<ScriptedJudge>) -> CrutchService {
     CrutchService::new(
         Arc::new(SessionCrutchStore::new(sessions.clone())),
         judge,
@@ -371,4 +385,147 @@ fn chunks_below_the_first_dozen_are_judged_on_the_next_refresh() {
     let asked = judge.asked.lock().unwrap();
     assert_eq!(asked[0].len(), 12);
     assert_eq!(asked[1].len(), 1);
+}
+
+fn connector_targets(sessions: &SessionStore) -> Vec<(String, i64, Option<i64>)> {
+    sessions
+        .with_connection(|connection| {
+            let mut statement = connection.prepare(
+                "SELECT word, from_session_id, done_session_id FROM connector_targets ORDER BY id",
+            )?;
+            let rows =
+                statement.query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))?;
+            rows.collect::<Result<Vec<_>, _>>()
+        })
+        .unwrap_or_default()
+}
+
+fn id(value: u64) -> i64 {
+    i64::try_from(value).unwrap_or(0)
+}
+
+fn linking(sessions: &SessionStore, uses: usize) -> u64 {
+    talk(sessions, &[("However, it works", uses)], 60)
+}
+
+#[test]
+fn the_first_conversation_starts_the_first_connector() {
+    let sessions = SessionStore::default();
+    let first = talk(&sessions, &[], 60);
+    let judge = Arc::new(ScriptedJudge::default());
+    let service = connector_service(&sessions, judge);
+
+    assert_eq!(service.refresh().unwrap(), Some(first));
+
+    assert_eq!(
+        connector_targets(&sessions),
+        [("however".to_string(), id(first), None)]
+    );
+    assert_eq!(service.refresh().unwrap(), None);
+    assert_eq!(connector_targets(&sessions).len(), 1);
+}
+
+#[test]
+fn the_least_used_connector_is_chosen_for_the_first_target() {
+    let sessions = SessionStore::default();
+    talk(&sessions, &[("However, it works", 2)], 60);
+    let service = connector_service(&sessions, Arc::new(ScriptedJudge::default()));
+
+    service.refresh().unwrap();
+
+    assert_eq!(connector_targets(&sessions)[0].0, "instead");
+}
+
+#[test]
+fn three_conversations_with_the_word_twice_complete_it_and_the_next_one_follows() {
+    let sessions = SessionStore::default();
+    let first = linking(&sessions, 0);
+    let service = connector_service(&sessions, Arc::new(ScriptedJudge::default()));
+    service.refresh().unwrap();
+    linking(&sessions, 2);
+    linking(&sessions, 1);
+    linking(&sessions, 2);
+    linking(&sessions, 3);
+    assert_eq!(service.refresh().unwrap(), None);
+    let fifth = linking(&sessions, 2);
+
+    let changed = service.refresh().unwrap();
+
+    assert_eq!(changed, Some(fifth));
+    assert_eq!(
+        connector_targets(&sessions),
+        [("however".to_string(), id(first), Some(id(fifth)))]
+    );
+    service.refresh().unwrap();
+    assert_eq!(connector_targets(&sessions)[1].0, "instead");
+}
+
+#[test]
+fn the_connector_card_follows_the_target_and_is_empty_for_other_conversations() {
+    let sessions = SessionStore::default();
+    let early = linking(&sessions, 0);
+    let service = connector_service(&sessions, Arc::new(ScriptedJudge::default()));
+    service.refresh().unwrap();
+    let second = linking(&sessions, 2);
+    let unfinished = seed_session(&sessions, &[filler(60)], "conversation", false, false);
+
+    let card = service.connector_card(second).unwrap().unwrap();
+
+    assert_eq!(card.word, "however");
+    assert_eq!(card.in_session, 2);
+    assert_eq!(card.trend, [0, 2]);
+    assert_eq!(card.streak, 1);
+    assert!(!card.is_done);
+    assert!(service.connector_card(unfinished).unwrap().is_none());
+    assert!(service.connector_card(early - 1).unwrap().is_none());
+}
+
+#[test]
+fn the_longest_answer_is_shaped_saved_once_and_never_asked_again() {
+    let sessions = SessionStore::default();
+    let latest = talk(&sessions, &[], 60);
+    let judge = Arc::new(ScriptedJudge::default().shaping(vec![Ok(shape_json())]));
+    let service = service(&sessions, judge.clone());
+
+    assert_eq!(service.refresh().unwrap(), Some(latest));
+    assert_eq!(service.refresh().unwrap(), None);
+
+    assert_eq!(judge.shape_calls(), 1);
+    let shape = service.answer_shape(latest).unwrap().unwrap();
+    assert_eq!(shape.sequence, 1);
+    assert_eq!(shape.question, "Q?");
+    assert_eq!(shape.summary, "You gave a clear point but no example.");
+    assert_eq!(shape.reshaped.len(), 4);
+}
+
+#[test]
+fn a_failing_or_invalid_shape_leaves_no_row_and_the_next_refresh_asks_again() {
+    let sessions = SessionStore::default();
+    let latest = talk(&sessions, &[], 60);
+    let judge = Arc::new(ScriptedJudge::default().shaping(vec![
+        Err(CrutchError::JudgeFailed),
+        Ok(serde_json::json!({ "summary": "x" })),
+        Ok(shape_json()),
+    ]));
+    let service = service(&sessions, judge.clone());
+
+    assert_eq!(service.refresh().unwrap(), None);
+    assert!(service.answer_shape(latest).unwrap().is_none());
+    assert_eq!(service.refresh().unwrap(), None);
+    assert!(service.answer_shape(latest).unwrap().is_none());
+    assert_eq!(service.refresh().unwrap(), Some(latest));
+
+    assert_eq!(judge.shape_calls(), 3);
+    assert!(service.answer_shape(latest).unwrap().is_some());
+}
+
+#[test]
+fn a_conversation_without_a_long_answer_is_not_shaped() {
+    let sessions = SessionStore::default();
+    talk(&sessions, &[], 30);
+    let judge = Arc::new(ScriptedJudge::default().shaping(vec![Ok(shape_json())]));
+
+    service(&sessions, judge.clone()).refresh().unwrap();
+
+    assert_eq!(judge.shape_calls(), 0);
 }

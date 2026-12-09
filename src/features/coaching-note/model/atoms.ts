@@ -23,6 +23,18 @@ export const crutchCardAtom = Atom.family((sessionId: number) =>
   runtime.atom(Effect.flatMap(CoachingNoteService, (service) => service.readCrutchCard(sessionId))),
 );
 
+export const connectorCardAtom = Atom.family((sessionId: number) =>
+  runtime.atom(
+    Effect.flatMap(CoachingNoteService, (service) => service.readConnectorCard(sessionId)),
+  ),
+);
+
+export const answerShapeAtom = Atom.family((sessionId: number) =>
+  runtime.atom(
+    Effect.flatMap(CoachingNoteService, (service) => service.readAnswerShape(sessionId)),
+  ),
+);
+
 export const conversationUpdatesAtom = Atom.family((sessionId: number) =>
   runtime.atom((get) =>
     Effect.flatMap(CoachingNoteService, (service) =>
@@ -30,6 +42,8 @@ export const conversationUpdatesAtom = Atom.family((sessionId: number) =>
         Effect.sync(() => {
           get.registry.refresh(conversationAtom(sessionId));
           get.registry.refresh(crutchCardAtom(sessionId));
+          get.registry.refresh(connectorCardAtom(sessionId));
+          get.registry.refresh(answerShapeAtom(sessionId));
         }),
       ),
     ),

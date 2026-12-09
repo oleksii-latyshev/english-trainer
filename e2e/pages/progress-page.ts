@@ -10,6 +10,7 @@ export class ProgressPage {
   readonly tryRetell: Locator;
   readonly everydayWords: Locator;
   readonly crutches: Locator;
+  readonly connectors: Locator;
   readonly activity: Locator;
   readonly thisWeek: Locator;
 
@@ -27,6 +28,7 @@ export class ProgressPage {
     this.activity = page.getByRole('region', { name: 'Speaking activity' });
     this.thisWeek = this.activity.getByText(/This week \d of 7 days/);
     this.crutches = page.getByRole('region', { name: 'Phrases you lean on' });
+    this.connectors = page.getByRole('region', { name: 'Linking words you are adding' });
     this.everydayWords = page.getByRole('region', { name: 'Everyday words' });
   }
 

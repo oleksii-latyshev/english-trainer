@@ -11,6 +11,7 @@ import {
 } from '@/core/practice-session';
 import { useSpeech } from '@/core/speech';
 import { useAnswerHelpEffects } from '@/features/answer-help';
+import { PlanningPause } from '@/features/planning-pause';
 import {
   Composer,
   FlowMenu,
@@ -101,6 +102,7 @@ function Workspace({ session, isFinishing, guards, isEntering, ...props }: Works
         </Dialogue>
       </div>
       <div className={`shrink-0 ${entranceClass(isEntering, 'composer')}`}>
+        <PlanningPause />
         <Composer
           helpSlot={
             slots.helpBar && (
