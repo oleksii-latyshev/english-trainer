@@ -838,10 +838,10 @@ pub(super) fn migrate(connection: &Connection) -> rusqlite::Result<()> {
                     .execute_batch(&format!("ALTER TABLE {table} ADD COLUMN calque_json TEXT;"))?;
             }
         }
-        transaction.pragma_update(None, "user_version", SCHEMA_VERSION)?;
+        transaction.pragma_update(None, "user_version", 37)?;
         transaction.commit()?;
     }
-    if version < 37 {
+    if version < 39 {
         let transaction = connection.unchecked_transaction()?;
         transaction.execute_batch(
             "CREATE TABLE IF NOT EXISTS lessons (
