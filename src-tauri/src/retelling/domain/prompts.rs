@@ -62,6 +62,13 @@ fn word_count(text: &str) -> usize {
     text.split_whitespace().count()
 }
 
+pub fn conversation_prompt_text(question: &str) -> String {
+    format!(
+        "Earlier you were asked: {} Tell me the whole story.",
+        question.trim()
+    )
+}
+
 fn from_conversation(answers: &[AnsweredQuestion]) -> Vec<RetellPrompt> {
     let mut short: Vec<&AnsweredQuestion> = answers
         .iter()
@@ -81,7 +88,7 @@ fn from_conversation(answers: &[AnsweredQuestion]) -> Vec<RetellPrompt> {
         }
         seen.push(question);
         prompts.push(RetellPrompt {
-            text: format!("Earlier you were asked: {question} Tell me the whole story."),
+            text: conversation_prompt_text(question),
             source: RetellPromptSource::Conversation {
                 answered_at: item.answered_at,
             },

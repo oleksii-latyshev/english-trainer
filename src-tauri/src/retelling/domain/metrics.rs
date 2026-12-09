@@ -1,7 +1,12 @@
 use crate::learning::habits::{content_words, filler_rate, one_decimal};
 use serde::{Deserialize, Serialize};
 
-pub const ROUND_COUNT: usize = 3;
+pub const FULL_ROUND_COUNT: usize = 3;
+pub const SHORT_ROUND_COUNT: usize = 1;
+
+pub fn is_valid_round_count(count: usize) -> bool {
+    count == FULL_ROUND_COUNT || count == SHORT_ROUND_COUNT
+}
 const MS_PER_MINUTE: f64 = 60_000.0;
 const MOSTLY_CARRIED_PERCENT: u32 = 70;
 const HALF_CARRIED_PERCENT: u32 = 40;
@@ -106,7 +111,9 @@ fn first_and_last(values: &[f64]) -> (f64, f64) {
 fn pace_reading(values: &[f64]) -> String {
     let (first, last) = first_and_last(values);
     let shown = points(values);
-    if is_rising(values) {
+    if values.len() == 1 {
+        format!("{shown} words a minute")
+    } else if is_rising(values) {
         format!("Faster each time: {shown} wpm")
     } else if last > first {
         format!("Faster by the last round: {shown} wpm")
@@ -120,6 +127,13 @@ fn pace_reading(values: &[f64]) -> String {
 fn falling_reading(values: &[f64], each_time: &str, last_round: &str, unit: &str) -> String {
     let (first, last) = first_and_last(values);
     let shown = points(values);
+    if values.len() == 1 {
+        return if last == 0.0 {
+            format!("None: {shown} {unit}")
+        } else {
+            format!("{shown} {unit}")
+        };
+    }
     if values.iter().all(|value| *value == 0.0) {
         return format!("None in any round: {shown} {unit}");
     }
@@ -150,48 +164,49 @@ pub fn summarise(rounds: &[RetellRoundInput]) -> RetellResult {
         (Some(first), Some(last)) => content_carried_percent(&first.transcript, &last.transcript),
         _ => 0,
     };
-    RetellResult {
-        metrics: vec![
-            RetellMetric {
-                kind: RetellMetricKind::Pace,
-                label: "Pace".into(),
-                unit: "words a minute".into(),
-                reading: pace_reading(&pace),
-                values: pace,
-            },
-            RetellMetric {
-                kind: RetellMetricKind::Pauses,
-                label: "Long pauses".into(),
-                unit: "a minute".into(),
-                reading: falling_reading(
-                    &pauses,
-                    "Smoother each time",
-                    "Smoother by the last round",
-                    "pauses a minute",
-                ),
-                values: pauses,
-            },
-            RetellMetric {
-                kind: RetellMetricKind::Fillers,
-                label: "Fillers".into(),
-                unit: "per 100 words".into(),
-                reading: falling_reading(
-                    &fillers,
-                    "Cleaner each time",
-                    "Cleaner by the last round",
-                    "per 100 words",
-                ),
-                values: fillers,
-            },
-            RetellMetric {
-                kind: RetellMetricKind::Content,
-                label: "Same story".into(),
-                unit: "% of round 1 words in round 3".into(),
-                reading: content_reading(carried),
-                values: vec![f64::from(carried)],
-            },
-        ],
+    let mut metrics = vec![
+        RetellMetric {
+            kind: RetellMetricKind::Pace,
+            label: "Pace".into(),
+            unit: "words a minute".into(),
+            reading: pace_reading(&pace),
+            values: pace,
+        },
+        RetellMetric {
+            kind: RetellMetricKind::Pauses,
+            label: "Long pauses".into(),
+            unit: "a minute".into(),
+            reading: falling_reading(
+                &pauses,
+                "Smoother each time",
+                "Smoother by the last round",
+                "pauses a minute",
+            ),
+            values: pauses,
+        },
+        RetellMetric {
+            kind: RetellMetricKind::Fillers,
+            label: "Fillers".into(),
+            unit: "per 100 words".into(),
+            reading: falling_reading(
+                &fillers,
+                "Cleaner each time",
+                "Cleaner by the last round",
+                "per 100 words",
+            ),
+            values: fillers,
+        },
+    ];
+    if rounds.len() > SHORT_ROUND_COUNT {
+        metrics.push(RetellMetric {
+            kind: RetellMetricKind::Content,
+            label: "Same story".into(),
+            unit: "% of round 1 words in round 3".into(),
+            reading: content_reading(carried),
+            values: vec![f64::from(carried)],
+        });
     }
+    RetellResult { metrics }
 }
 
 #[cfg(test)]
@@ -270,6 +285,32 @@ mod tests {
             result.metrics[1].reading,
             "Smoother by the last round: 2 → 2 → 1 pauses a minute"
         );
+    }
+
+    #[test]
+    fn a_single_round_reads_as_plain_values_without_a_content_metric() {
+        let result = summarise(&[round(&words(112), 60_000, 2)]);
+        let kinds: Vec<_> = result.metrics.iter().map(|metric| metric.kind).collect();
+        assert_eq!(
+            kinds,
+            [
+                RetellMetricKind::Pace,
+                RetellMetricKind::Pauses,
+                RetellMetricKind::Fillers
+            ]
+        );
+        assert_eq!(result.metrics[0].values, [112.0]);
+        assert_eq!(result.metrics[0].reading, "112 words a minute");
+        assert_eq!(result.metrics[1].reading, "2 pauses a minute");
+        assert_eq!(result.metrics[2].reading, "None: 0 per 100 words");
+    }
+
+    #[test]
+    fn only_one_or_three_rounds_are_valid() {
+        assert!(is_valid_round_count(1));
+        assert!(is_valid_round_count(3));
+        assert!(!is_valid_round_count(2));
+        assert!(!is_valid_round_count(0));
     }
 
     #[test]

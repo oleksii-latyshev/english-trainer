@@ -9,6 +9,7 @@ mod dock_icon;
 mod eva_growth;
 mod gemini_key;
 mod learning;
+mod lesson;
 mod mistakes;
 mod persistence;
 mod personal_profile;
@@ -393,11 +394,17 @@ pub fn run() {
             app.manage(speaking_activity::SpeakingActivityService::new(
                 speaking_activity::SessionActivityStore::new(sessions.clone()),
             ));
-            app.manage(progress::ProgressService::new(
+            let progress_service = progress::ProgressService::new(
                 progress::SessionProgressStore::new(sessions.clone()),
-            ));
-            app.manage(retelling::RetellingService::new(
+            );
+            app.manage(progress_service.clone());
+            let retelling_service = retelling::RetellingService::new(
                 retelling::SessionRetellStore::new(sessions.clone()),
+            );
+            app.manage(retelling_service.clone());
+            app.manage(lesson::LessonService::new(
+                lesson::SessionLessonStore::new(sessions.clone()),
+                lesson::ContextSources::new(sessions.clone(), progress_service, retelling_service),
             ));
             app.manage(work_writing::WorkWritingService::new(
                 work_writing::SessionWorkStore::new(sessions.clone()),
@@ -500,6 +507,10 @@ pub fn run() {
             api_usage::commands::get_api_usage,
             speaking_activity::commands::get_speaking_activity,
             eva_growth::commands::get_eva_growth,
+            lesson::commands::get_lesson,
+            lesson::commands::start_lesson,
+            lesson::commands::complete_lesson_step,
+            lesson::commands::skip_lesson_step,
             progress::commands::get_progress,
             progress::commands::set_pace_target,
             retelling::commands::get_retell_prompt,

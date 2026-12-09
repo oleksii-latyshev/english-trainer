@@ -13,6 +13,7 @@ pub(crate) mod usage;
 pub(crate) use daily_recall::{daily_plan, record_daily_recall};
 pub(crate) use feedback::save_turn_feedback;
 pub(crate) use mistake_candidates::recurring_mistakes;
+pub(crate) use review_runs::has_due_warmup;
 pub use session_store::SessionLearningStore;
 #[cfg(test)]
 pub(crate) use usage::exposure::has_cue_exposure_before;

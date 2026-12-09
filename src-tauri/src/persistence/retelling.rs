@@ -5,7 +5,6 @@ use rusqlite::{params, OptionalExtension};
 
 pub(crate) const RETELLING_MODE: &str = "retelling";
 const RETELLING_LABEL: &str = "Retell 4/3/2";
-const REVIEWED_ROUND: i64 = 3;
 
 pub(crate) struct SavedRound {
     pub(crate) transcript: String,
@@ -59,8 +58,8 @@ impl SessionDatabase {
         let round: Option<(String, i64)> = self
             .connection
             .query_row(
-                "SELECT transcript, duration_ms FROM retell_rounds WHERE session_id = ?1 AND round = ?2",
-                params![sql_id, REVIEWED_ROUND],
+                "SELECT transcript, duration_ms FROM retell_rounds WHERE session_id = ?1 ORDER BY round DESC LIMIT 1",
+                params![sql_id],
                 |row| Ok((row.get(0)?, row.get(1)?)),
             )
             .optional()?;
@@ -153,10 +152,20 @@ mod tests {
     }
 
     #[test]
-    fn reviewing_adds_only_round_three_once() {
+    fn reviewing_adds_only_the_last_round_once() {
         let mut db = SessionDatabase::open_in_memory().unwrap();
         let id = db.save_retelling("Tell me about a bug", &rounds()).unwrap();
         assert!(db.add_reviewed_round(id).unwrap());
+        assert!(db.add_reviewed_round(id).unwrap());
+        assert_eq!(db.turn_count(id).unwrap(), 1);
+    }
+
+    #[test]
+    fn a_one_round_retelling_reviews_its_only_round() {
+        let mut db = SessionDatabase::open_in_memory().unwrap();
+        let id = db
+            .save_retelling("Tell me about a bug", &rounds()[..1])
+            .unwrap();
         assert!(db.add_reviewed_round(id).unwrap());
         assert_eq!(db.turn_count(id).unwrap(), 1);
     }

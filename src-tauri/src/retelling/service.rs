@@ -1,7 +1,7 @@
 use super::{
     domain::{
-        prompt_for, summarise, PromptInputs, RetellPrompt, RetellResult, RetellRoundInput,
-        RECENT_ANSWER_DAYS, RETOLD_SKIP_DAYS, ROUND_COUNT,
+        is_valid_round_count, prompt_for, summarise, PromptInputs, RetellPrompt, RetellResult,
+        RetellRoundInput, RECENT_ANSWER_DAYS, RETOLD_SKIP_DAYS,
     },
     error::RetellingError,
     ports::RetellStore,
@@ -61,7 +61,7 @@ impl RetellingService {
         prompt: &str,
         rounds: &[RetellRoundInput],
     ) -> Result<RetellOutcome, RetellingError> {
-        if rounds.len() != ROUND_COUNT {
+        if !is_valid_round_count(rounds.len()) {
             return Err(RetellingError::WrongRoundCount);
         }
         let session_id = self.store.save(prompt, rounds)?;
@@ -153,7 +153,15 @@ mod tests {
     }
 
     #[test]
-    fn fewer_than_three_rounds_are_refused_and_not_saved() {
+    fn one_round_is_saved_for_a_lesson_retell() {
+        let outcome = service(FakeStore::default())
+            .finish("Tell me", &[round()])
+            .unwrap();
+        assert_eq!(outcome.result.metrics.len(), 3);
+    }
+
+    #[test]
+    fn two_rounds_are_refused_and_not_saved_and_not_saved() {
         let store = FakeStore::default();
         let saved = store.saved.clone();
         let result = service(store).finish("Tell me", &[round(), round()]);

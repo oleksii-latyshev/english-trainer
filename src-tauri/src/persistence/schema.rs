@@ -830,6 +830,26 @@ pub(super) fn migrate(connection: &Connection) -> rusqlite::Result<()> {
         transaction.pragma_update(None, "user_version", SCHEMA_VERSION)?;
         transaction.commit()?;
     }
+    if version < 37 {
+        let transaction = connection.unchecked_transaction()?;
+        transaction.execute_batch(
+            "CREATE TABLE IF NOT EXISTS lessons (
+                day TEXT PRIMARY KEY,
+                warmup TEXT NOT NULL CHECK(warmup IN ('pending', 'done', 'skipped', 'not_needed')),
+                talk TEXT NOT NULL CHECK(talk IN ('pending', 'done', 'skipped', 'not_needed')),
+                debrief TEXT NOT NULL CHECK(debrief IN ('pending', 'done', 'skipped', 'not_needed')),
+                lock_in TEXT NOT NULL CHECK(lock_in IN ('pending', 'done', 'skipped', 'not_needed')),
+                retell TEXT NOT NULL CHECK(retell IN ('pending', 'done', 'skipped', 'not_needed')),
+                session_id INTEGER,
+                retell_session_id INTEGER,
+                retell_words_per_minute INTEGER,
+                started_at INTEGER NOT NULL,
+                updated_at INTEGER NOT NULL
+            );",
+        )?;
+        transaction.pragma_update(None, "user_version", SCHEMA_VERSION)?;
+        transaction.commit()?;
+    }
     Ok(())
 }
 
