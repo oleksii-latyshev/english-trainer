@@ -20,11 +20,12 @@ const QUOTA_MARKERS: [&str; 7] = [
     "quota",
     "429",
 ];
-const SIGN_IN_MARKERS: [&str; 4] = [
+const SIGN_IN_MARKERS: [&str; 5] = [
     "not logged in",
     "/login",
+    "auth login",
     "invalid api key",
-    "authentication",
+    "authenticat",
 ];
 const MAX_LIMIT_NOTE_CHARS: usize = 200;
 
@@ -146,7 +147,7 @@ fn failure(text: &str) -> ProviderError {
     {
         return ProviderError::new(
             ProviderErrorCode::Unauthorized,
-            "Claude Code is not signed in. Run `claude` once and sign in with /login.",
+            "Claude Code is not signed in. Run `claude auth login` in Terminal, then retry.",
         );
     }
     if QUOTA_MARKERS.iter().any(|marker| lowered.contains(marker)) {

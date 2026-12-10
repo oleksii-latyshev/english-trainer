@@ -38,6 +38,12 @@ fn not_logged_in_is_unauthorized() {
 }
 
 #[test]
+fn an_expired_login_is_unauthorized() {
+    let output = r#"{"is_error":true,"result":"Failed to authenticate: this login reached its time limit and cannot be renewed. Run `claude auth login` to sign in again"}"#;
+    assert_eq!(code(output), ProviderErrorCode::Unauthorized);
+}
+
+#[test]
 fn a_used_up_quota_is_a_rate_limit() {
     for text in [
         "You've hit your limit · resets 3pm",
