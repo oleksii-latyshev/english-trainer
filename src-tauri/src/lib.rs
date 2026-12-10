@@ -1,6 +1,7 @@
 mod ai_settings;
 mod api_usage;
 mod check_in;
+mod claude_login;
 mod conversation;
 mod core;
 mod crutches;
@@ -237,6 +238,9 @@ pub fn run() {
                 gemini_key::KeyService::new(gemini_key::EncryptedFileStore::in_folder(&app_data));
             gemini_key::install(key_service.clone());
             app.manage(key_service);
+            app.manage(claude_login::LoginService::new(
+                claude_login::CliStatusReader,
+            ));
             let apple_helper = providers::AppleHelper::new(apple_binary(app));
             let database_path = app_data.join("english-trainer.sqlite3");
             let sessions = conversation::SessionStore::open(&database_path).map_err(|error| {
@@ -565,6 +569,7 @@ pub fn run() {
             phrase_drill::commands::retry_phrase_drill,
             ai_settings::commands::save_ai_settings,
             ai_settings::commands::prewarm_conversation_provider,
+            claude_login::commands::get_claude_login,
             gemini_key::commands::get_gemini_key_status,
             gemini_key::commands::save_gemini_api_key,
             gemini_key::commands::delete_gemini_api_key,
