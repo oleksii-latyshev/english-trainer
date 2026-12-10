@@ -47,6 +47,8 @@ objc2-core-foundation = { version = "0.3", default-features = false, features = 
 objc2-application-services = { version = "0.3", default-features = false, features = ["std", "AXError", "AXUIElement", "HIServices"] }
 tauri-plugin-global-shortcut = "2"
 
+[profile.dev]
+split-debuginfo = "packed"
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
 [profile.release]
