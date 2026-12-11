@@ -176,6 +176,9 @@ export class LessonPage {
   }
 
   row(label: string): Locator {
-    return this.result.getByRole('listitem').filter({ hasText: label });
+    return this.result
+      .getByRole('list', { name: 'Steps' })
+      .getByRole('listitem')
+      .filter({ hasText: label });
   }
 }
