@@ -9,9 +9,30 @@ const OFFER: LockInOffer = {
   round: null,
   minutes: 3,
   mistakes: [
-    { mistake_id: 1, rule_title: 'Articles', said: 'a b', corrected: 'a c' },
-    { mistake_id: 2, rule_title: null, said: 'x y', corrected: 'x z' },
-    { mistake_id: 3, rule_title: null, said: 'p q', corrected: 'p r' },
+    {
+      mistake_id: 1,
+      rule_title: 'Articles',
+      said: 'a b',
+      corrected: 'a c',
+      explanation: '',
+      reason: null,
+    },
+    {
+      mistake_id: 2,
+      rule_title: null,
+      said: 'x y',
+      corrected: 'x z',
+      explanation: '',
+      reason: null,
+    },
+    {
+      mistake_id: 3,
+      rule_title: null,
+      said: 'p q',
+      corrected: 'p r',
+      explanation: '',
+      reason: null,
+    },
   ],
   sheets: [],
 };

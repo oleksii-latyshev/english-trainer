@@ -52,11 +52,13 @@ export const saveFixYesterdayAnswer = Effect.fn('saveFixYesterdayAnswer')(functi
   registry.set(fixYesterdayViewAtom, view);
 });
 
-export const answerFixYesterdayAtom = mistakesRuntime.fn(
-  Effect.fn('answerFixYesterday')(function* (request: FixYesterdayAnswer, get: Atom.FnContext) {
-    yield* saveFixYesterdayAnswer(get.registry, request);
-  }),
-  { reactivityKeys: MISTAKES },
+export const answerFixYesterdayAtom = Atom.keepAlive(
+  mistakesRuntime.fn(
+    Effect.fn('answerFixYesterday')(function* (request: FixYesterdayAnswer, get: Atom.FnContext) {
+      yield* saveFixYesterdayAnswer(get.registry, request);
+    }),
+    { reactivityKeys: MISTAKES },
+  ),
 );
 
 export const saveFixYesterdaySaid = Effect.fn('saveFixYesterdaySaid')(function* (
@@ -72,13 +74,15 @@ export const saveFixYesterdaySaid = Effect.fn('saveFixYesterdaySaid')(function* 
 
 export type FixYesterdayNext = { readonly position: number; readonly isSaid: boolean };
 
-export const nextFixYesterdayAtom = mistakesRuntime.fn(
-  Effect.fn('nextFixYesterday')(function* (request: FixYesterdayNext, get: Atom.FnContext) {
-    if (!request.isSaid) {
-      const service = yield* MistakesService;
-      const view = yield* reportFailure(service.sayFixYesterday(request.position, null));
-      get.registry.set(fixYesterdayViewAtom, view);
-    }
-    get.registry.set(fixYesterdayPinAtom, null);
-  }),
+export const nextFixYesterdayAtom = Atom.keepAlive(
+  mistakesRuntime.fn(
+    Effect.fn('nextFixYesterday')(function* (request: FixYesterdayNext, get: Atom.FnContext) {
+      if (!request.isSaid) {
+        const service = yield* MistakesService;
+        const view = yield* reportFailure(service.sayFixYesterday(request.position, null));
+        get.registry.set(fixYesterdayViewAtom, view);
+      }
+      get.registry.set(fixYesterdayPinAtom, null);
+    }),
+  ),
 );

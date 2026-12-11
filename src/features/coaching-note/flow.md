@@ -27,6 +27,39 @@ answer."; each has Retry. When any answer failed, the summary opens with how man
 checked and the most fixable reason (`uncheckedCopy`), so skipping failed answers never ends on an
 unexplained empty summary.
 
+## The lesson Debrief
+
+`LessonDebrief` is the Debrief inside Lesson of the day (`screens/wrap-up` › `LessonDebriefScreen`).
+It reads `lockInOfferAtom` and shows its first three mistakes (`mainFixes`): Rust ranks them the way
+Lock it in picks (§7.1) and sends for each the learner's sentence, the version to keep, the
+explanation and a `reason` (`phrase_of_the_week`, `repeated`, `came_back`) shown as a chip. The
+status line counts the answers still checking from `conversationAtom`, and empty slots stand in for
+fixes not found yet; `uncheckedCopy` names answers that could not be checked. Lock it in (or Next
+when nothing is offered or it is done) calls `onNext` at once. All answers switches
+`lessonDebriefShowsAllAtom` to the full `Debrief` below, with "← Three fixes" back.
+
+```mermaid
+sequenceDiagram
+    actor Learner
+    participant Lesson as LessonDebrief
+    participant Offer as lockInOfferAtom
+    participant Conversation as conversationAtom
+    participant Debrief as Debrief
+
+    Lesson->>Offer: Lock it in offer (reloads on MISTAKES)
+    Lesson->>Conversation: coaching states (reloads on coaching updates)
+    Lesson-->>Learner: up to three fixes, "Still checking N of M answers", empty slots
+    alt All answers
+        Learner->>Lesson: All answers
+        Lesson->>Debrief: the full Debrief, one answer at a time
+        Learner->>Lesson: ← Three fixes
+    end
+    Learner->>Lesson: Lock it in or Next
+    Lesson-->>Learner: onNext, never waiting for coaching
+```
+
+## Step through the Debrief: flow
+
 ```mermaid
 sequenceDiagram
     actor Learner

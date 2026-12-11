@@ -1,9 +1,11 @@
+import type { FixReason } from '@/core/ipc/bindings/FixReason';
 import type { RuleKey } from '@/core/ipc/bindings/RuleKey';
 
 export type LockInItemSeed = {
   mistake_id: number;
   rule_key: RuleKey;
   rule_title: string;
+  reason: FixReason | null;
   rule_summary: string;
   question: string;
   said: string;
@@ -23,6 +25,7 @@ export const lockInItems: LockInItemSeed[] = [
     mistake_id: 11,
     rule_key: 'subject_verb_agreement',
     rule_title: 'Subject-verb agreement',
+    reason: 'repeated',
     rule_summary: 'The verb agrees with its subject in number and person.',
     question: 'Where does he go after work?',
     said: 'He go home after work.',
@@ -46,6 +49,7 @@ export const lockInItems: LockInItemSeed[] = [
     mistake_id: 12,
     rule_key: 'subject_verb_agreement',
     rule_title: 'Subject-verb agreement',
+    reason: 'repeated',
     rule_summary: 'The verb agrees with its subject in number and person.',
     question: 'Does she drink coffee?',
     said: 'She do not like coffee.',
@@ -69,6 +73,7 @@ export const lockInItems: LockInItemSeed[] = [
     mistake_id: 13,
     rule_key: 'prepositions',
     rule_title: 'Prepositions',
+    reason: null,
     rule_summary: 'Prepositions of time, place and direction are fixed with many words.',
     question: 'When did you get to work?',
     said: 'I arrived to the office at nine.',

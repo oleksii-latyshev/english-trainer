@@ -119,6 +119,22 @@ export class CoachingBackend {
     if (this.enabled) await installCoaching(this.page, this.spoken);
   }
 
+  async checkEveryAnswer(): Promise<void> {
+    await this.page.evaluate(() => {
+      const dialogue = window.__ET_HARNESS__.dialogue;
+      if (!dialogue) throw new Error('No dialogue to check.');
+      const feedback = {
+        focus_feedback: [],
+        b2_rewrite: '',
+        upgrades: [],
+        gaps: [],
+        words_to_take: [],
+      };
+      const coaching = dialogue.coaching.map(() => ({ state: 'ready' as const, feedback }));
+      window.__ET_COACHING__.land({ ...dialogue, coaching }, null);
+    });
+  }
+
   async land(
     dialogue: PracticeDialogue,
     finished: Partial<FinishedPracticeSession> = {},

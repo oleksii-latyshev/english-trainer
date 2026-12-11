@@ -2,8 +2,8 @@ use super::answer_context::AnswerContext;
 use super::lesson::ContrastLine;
 use super::lock_in::retry_note;
 use super::lock_in::{
-    first_try_passes, has_fix_round, next_card, round_position, self_fixed, Card, LockInItem,
-    LockInRecord, FIX_ROUND, ROUNDS,
+    first_try_passes, has_fix_round, next_card, round_position, self_fixed, Card, FixReason,
+    LockInItem, LockInRecord, FIX_ROUND, ROUNDS,
 };
 use super::practice::{
     choose_pair, sentence_view_of, GapSentenceView, InputKind, MISS_NOTE, PASS_NOTE,
@@ -31,6 +31,8 @@ pub struct LockInPreview {
     pub rule_title: Option<String>,
     pub said: String,
     pub corrected: String,
+    pub explanation: String,
+    pub reason: Option<FixReason>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
@@ -221,6 +223,8 @@ pub fn offer_of(
                 rule_title: rule_title(item.rule_key),
                 said: item.said.clone(),
                 corrected: item.corrected.clone(),
+                explanation: item.explanation.clone(),
+                reason: item.reason,
             })
             .collect(),
         sheets: sheets_of(items),

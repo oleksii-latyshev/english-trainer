@@ -1,33 +1,17 @@
 import { fixItems, onTargetPace, slowPace } from '../data/lesson';
 import { lockInItems } from '../data/lock-in';
 import { retellTranscripts } from '../data/retell';
-import { writtenAnswer } from '../data/sessions';
-import { wrapupSummary } from '../data/wrapup';
 import { expect, test } from '../fixtures';
-import type { FakeBackend } from '../fixtures/tauri';
 import type { App } from '../pages/app';
 import type { LessonPage } from '../pages/lesson-page';
 import type { RetellPage } from '../pages/retell-page';
-import type { TalkPage } from '../pages/talk-page';
+import { prepareConversation, talkOnce } from './lesson-flow';
 import { playRound, skipFixRound } from './lock-in-flow';
 
 const CHAIN_TIMEOUT_MS = 90_000;
 const SHORT_ROUND_MS = [120_000, 90_000, 60_000];
 const SHORT_COUNTDOWN = ['2:00', '1:30', '1:00'];
 const SPEECH_DETECTION_BUFFER_MS = 600;
-
-function prepareConversation(tauri: FakeBackend, pendingCoaching = 0) {
-  tauri.coaching.available();
-  tauri.speech.grantMicrophone();
-  tauri.wrapup.finishingWith(wrapupSummary(pendingCoaching));
-}
-
-async function talkOnce(talk: TalkPage) {
-  await expect(talk.openingQuestion).toBeVisible();
-  await talk.composer.typeInsteadAndSend(writtenAnswer);
-  await expect(talk.reply).toBeVisible();
-  await talk.finish();
-}
 
 async function fixYesterday(lesson: LessonPage) {
   await lesson.fix(fixItems[0].corrected);
@@ -56,7 +40,6 @@ test('one button runs Fix yesterday, talk, Debrief, Lock it in, a short retell a
   lesson,
   lockIn,
   retell,
-  wrapup,
   tauri,
 }) => {
   test.setTimeout(CHAIN_TIMEOUT_MS);
@@ -81,11 +64,12 @@ test('one button runs Fix yesterday, talk, Debrief, Lock it in, a short retell a
   await lesson.talkToEva.click();
   await talkOnce(talk);
 
-  await expect(wrapup.reopenedHeading).toBeVisible();
   await expect(lesson.step('Debrief')).toHaveAttribute('aria-current', 'step');
+  await tauri.coaching.checkEveryAnswer();
   const completed = (await tauri.calls('complete_lesson_step')).map((call) => call.args.step);
   expect(completed).toEqual(['fix_yesterday', 'talk']);
-  await lesson.nextStep.click();
+  await expect(lesson.mainFixes).toBeVisible();
+  await lesson.debriefLockIn.click();
 
   await expect(lockIn.heading).toBeVisible();
   await skipFixRound(lockIn);
@@ -254,44 +238,4 @@ test('a pace on target asks for one round of two minutes', async ({
   expect(await tauri.calls('complete_lesson_step')).toContainEqual(
     expect.objectContaining({ args: { step: 'retell', sessionId: 41, wordsPerMinute: 121 } }),
   );
-});
-
-test('Lock it in waits while Eva still reviews the answers', async ({
-  app,
-  talk,
-  lesson,
-  lockIn,
-  tauri,
-}) => {
-  prepareConversation(tauri, 1);
-  await app.open();
-  await lesson.startLesson.click();
-  await lesson.talkToEva.click();
-  await talkOnce(talk);
-  await lesson.nextStep.click();
-
-  await expect(lesson.step('Lock it in')).toHaveAttribute('aria-current', 'step');
-  await expect(lesson.lockInWaiting).toBeVisible();
-  await expect(lesson.lockInEmpty).toHaveCount(0);
-  await expect(lockIn.heading).toHaveCount(0);
-});
-
-test('Lock it in says so when the Debrief leaves nothing to lock in', async ({
-  app,
-  talk,
-  lesson,
-  lockIn,
-  tauri,
-}) => {
-  prepareConversation(tauri);
-  await app.open();
-  await lesson.startLesson.click();
-  await lesson.talkToEva.click();
-  await talkOnce(talk);
-  await lesson.nextStep.click();
-
-  await expect(lesson.lockInEmpty).toBeVisible();
-  await expect(lockIn.heading).toHaveCount(0);
-  await lesson.page.getByRole('button', { name: 'Next', exact: true }).click();
-  await expect(lesson.step('Retell')).toHaveAttribute('aria-current', 'step');
 });

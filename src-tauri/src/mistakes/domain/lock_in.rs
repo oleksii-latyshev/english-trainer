@@ -12,11 +12,21 @@ use crate::learning::calque::CalqueSource;
 use serde::{Deserialize, Serialize};
 use std::cmp::Reverse;
 use std::collections::{BTreeSet, HashMap, HashSet};
+use ts_rs::TS;
 
 pub const MAX_ITEMS: usize = 5;
 pub const ROUNDS: u8 = 4;
 pub const FIX_ROUND: u8 = 0;
 const MAX_GAP_RANGES: usize = 4;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum FixReason {
+    PhraseOfTheWeek,
+    Repeated,
+    CameBack,
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LockInItem {
@@ -35,6 +45,8 @@ pub struct LockInItem {
     pub context: Option<AnswerContext>,
     #[serde(default)]
     pub calque: Option<CalqueSource>,
+    #[serde(default)]
+    pub reason: Option<FixReason>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -147,6 +159,7 @@ pub(super) fn item_of(candidate: LockInCandidate) -> LockInItem {
             Vec::new()
         },
         calque: candidate.calque.filter(|_| lesson_ready),
+        reason: None,
         said: candidate.said,
         corrected: candidate.corrected,
         accepted: candidate
@@ -197,7 +210,24 @@ pub fn select_items(mut candidates: Vec<LockInCandidate>, relapsed: &[RuleKey]) 
         )
     });
     candidates.truncate(MAX_ITEMS);
-    candidates.into_iter().map(item_of).collect()
+    candidates
+        .into_iter()
+        .map(|candidate| {
+            let reason = if candidate.is_target_phrase {
+                Some(FixReason::PhraseOfTheWeek)
+            } else if repeated(candidate.rule_key) {
+                Some(FixReason::Repeated)
+            } else if came_back(candidate.rule_key) {
+                Some(FixReason::CameBack)
+            } else {
+                None
+            };
+            LockInItem {
+                reason,
+                ..item_of(candidate)
+            }
+        })
+        .collect()
 }
 
 fn find(
@@ -416,6 +446,31 @@ mod tests {
         ];
         let items = select_items(candidates, &[RuleKey::PastPerfect]);
         assert_eq!(ids(&items), [3, 7, 2, 5, 4]);
+    }
+
+    #[test]
+    fn each_item_says_why_it_was_picked_first() {
+        let mut target = candidate(9, Some(RuleKey::WordChoice), 9);
+        target.is_target_phrase = true;
+        let candidates = vec![
+            candidate(1, Some(RuleKey::Articles), 1),
+            candidate(2, Some(RuleKey::Articles), 2),
+            candidate(3, Some(RuleKey::PastPerfect), 3),
+            candidate(4, Some(RuleKey::Prepositions), 4),
+            target,
+        ];
+        let items = select_items(candidates, &[RuleKey::PastPerfect]);
+        let reasons: Vec<_> = items.iter().map(|item| item.reason).collect();
+        assert_eq!(
+            reasons,
+            [
+                Some(FixReason::PhraseOfTheWeek),
+                Some(FixReason::Repeated),
+                Some(FixReason::Repeated),
+                Some(FixReason::CameBack),
+                None,
+            ]
+        );
     }
 
     #[test]
