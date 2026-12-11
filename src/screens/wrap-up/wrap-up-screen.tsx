@@ -2,6 +2,7 @@ import { RegistryContext, useAtomRefresh, useAtomValue } from '@effect/atom-reac
 import { AsyncResult } from 'effect/reactivity';
 import { useContext } from 'react';
 import { dismissSummary, practiceStateAtom } from '@/core/practice-session';
+import { ClaudeLoginNotice } from '@/features/claude-login';
 import { Debrief } from '@/features/coaching-note';
 import {
   CheckingNote,
@@ -73,6 +74,7 @@ function Content({
       </header>
       <WrapUpStats numbers={summary.numbers} />
       <CheckingNote summary={summary} />
+      <ClaudeLoginNotice />
       {summary.turn_count > 0 && (
         <section aria-labelledby="wrapup-debrief" className="flex flex-col gap-3">
           <div className="flex items-center gap-2">

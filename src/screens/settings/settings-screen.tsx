@@ -5,6 +5,7 @@ import { AiProviderSettings } from '@/features/ai-provider';
 import { ApiUsageSettings } from '@/features/api-usage';
 import { AppearanceSettings } from '@/features/appearance';
 import { CheckInSettings } from '@/features/check-in-settings';
+import { ClaudeLoginNotice } from '@/features/claude-login';
 import { ConversationFlowSettings } from '@/features/conversation-flow-settings';
 import { GeminiKeyField } from '@/features/gemini-key';
 import { Glossary } from '@/features/glossary';
@@ -66,6 +67,7 @@ export function SettingsScreen({
         <ApiUsageSettings />
       </GroupCard>
       <AppearanceSettings />
+      <ClaudeLoginNotice />
       <SetupDetails onRunSetupAgain={onRunSetupAgain} setupDisabledReason={setupDisabledReason} />
     </div>
   );

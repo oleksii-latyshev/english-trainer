@@ -1,5 +1,6 @@
 import { useAtom } from '@effect/atom-react';
 import { useEffect, useId, useState } from 'react';
+import { ClaudeLoginNotice } from '@/features/claude-login';
 import { LastConversation, LockInPill } from '@/features/conversation-history';
 import { LessonCard } from '@/features/lesson-of-the-day';
 import { type InterviewKind, MockInterviewCard } from '@/features/mock-interview';
@@ -87,6 +88,7 @@ export function TalkStartScreen({
   return (
     <div className="mx-auto flex w-full max-w-190 flex-col items-center gap-6 pb-4">
       <StartGreeting isLeaving={isLeaving} name={learnerName} />
+      <ClaudeLoginNotice />
       <div className={`flex w-full flex-col items-center gap-5 ${leavingClass(isLeaving)}`}>
         {openSession ? (
           <ResumeCard

@@ -657,6 +657,15 @@ Microphone choice with a short record/playback check; conversation provider and 
 length; local data and privacy notes; native language for on-demand word translation; check-in
 nudges and words from other apps (§9.7).
 
+**Claude Code sign-in.** Background analysis (Debrief, Write for work, Lock it in, reviews) runs on
+the Claude Code CLI, whose sign-in lapses about every 30 days. The app checks it without a model
+call (`claude auth status --json`, 5 s limit) and, when it is signed out, expired, ends within three
+days or the CLI is missing, shows a calm notice with the command to run (`claude auth login`, or the
+install command first), a Copy button and Check again; the check also repeats when the window
+regains focus. The notice appears on Start, above the lesson steps, in the Debrief and in Settings.
+It says that talking still works but Eva cannot check answers, and it never blocks a conversation.
+See `src/features/claude-login/flow.md`.
+
 ## 11. Later
 
 Post-MVP ideas and their order are in [ROADMAP](ROADMAP.md#after-the-mvp).

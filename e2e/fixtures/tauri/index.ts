@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { type AiSettingsOptions, installAiSettings } from './ai-settings';
 import { installBase } from './base';
 import { CheckInBackend } from './check-in';
+import { ClaudeLoginBackend } from './claude-login';
 import { CoachingBackend } from './coaching';
 import { CrutchBackend } from './crutch';
 import { EvaGrowthBackend } from './eva-growth';
@@ -73,6 +74,7 @@ export class FakeBackend {
   readonly naturalVoice: NaturalVoiceBackend;
   readonly voiceModel: VoiceModelBackend;
   readonly platform: PlatformBackend;
+  readonly claudeLogin: ClaudeLoginBackend;
   readonly wordCapture: WordCaptureBackend;
   aiSettingsSeed: AiSettingsOptions = {};
   speechSettingsSeed: SpeechSettingsOptions | null = null;
@@ -113,6 +115,7 @@ export class FakeBackend {
     this.naturalVoice = new NaturalVoiceBackend(page);
     this.voiceModel = new VoiceModelBackend(page);
     this.platform = new PlatformBackend(page);
+    this.claudeLogin = new ClaudeLoginBackend(page);
     this.wordCapture = new WordCaptureBackend(page);
   }
 
@@ -166,6 +169,7 @@ export class FakeBackend {
     await this.voiceModel.install();
     await this.speech.install();
     await this.platform.install();
+    await this.claudeLogin.install();
     await this.checkIn.install();
     await this.wordCapture.install();
     await installAiSettings(this.page, this.aiSettingsSeed);
