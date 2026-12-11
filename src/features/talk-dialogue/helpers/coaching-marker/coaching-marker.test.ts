@@ -37,7 +37,7 @@ describe('coaching marker', () => {
   });
 
   it('shows nothing when coaching failed, is paused or unknown', () => {
-    expect(coachingMarker({ state: 'failed' })).toBeUndefined();
+    expect(coachingMarker({ state: 'failed', reason: 'other' })).toBeUndefined();
     expect(coachingMarker({ state: 'paused' })).toBeUndefined();
     expect(coachingMarker(undefined)).toBeUndefined();
   });

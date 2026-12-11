@@ -1,4 +1,5 @@
 use super::{to_sql_id, to_sql_sequence, SessionDatabase};
+use crate::conversation::domain::CoachingFailure;
 use rusqlite::params;
 
 pub(crate) const MAX_COACHING_ATTEMPTS: u32 = 2;
@@ -9,13 +10,14 @@ pub(crate) struct UncoachedAnswer {
     pub(crate) transcript: String,
     pub(crate) question: String,
     pub(crate) failed_attempts: u32,
+    pub(crate) failure: CoachingFailure,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum CoachingProgress {
     Done,
     Waiting,
-    GaveUp,
+    GaveUp(CoachingFailure),
 }
 
 impl SessionDatabase {
@@ -33,18 +35,22 @@ impl SessionDatabase {
         )?;
         let written_turn_count = usize::try_from(written_turn_count).unwrap_or(0);
         let mut statement = self.connection.prepare(
-            "SELECT t.sequence, COALESCE(c.failed_attempts, 0)
+            "SELECT t.sequence, COALESCE(c.failed_attempts, 0), c.reason
              FROM turns t
              LEFT JOIN turn_feedback f ON f.session_id = t.session_id AND f.sequence = t.sequence
              LEFT JOIN coaching_failures c ON c.session_id = t.session_id AND c.sequence = t.sequence
              WHERE t.session_id = ?1 AND f.sequence IS NULL ORDER BY t.sequence",
         )?;
         let rows = statement.query_map([to_sql_id(session_id)?], |row| {
-            Ok((row.get::<_, i64>(0)?, row.get::<_, i64>(1)?))
+            Ok((
+                row.get::<_, i64>(0)?,
+                row.get::<_, i64>(1)?,
+                row.get::<_, Option<String>>(2)?,
+            ))
         })?;
         let mut answers = Vec::new();
         for row in rows {
-            let (sequence, failed) = row?;
+            let (sequence, failed, reason) = row?;
             let sequence = usize::try_from(sequence)
                 .map_err(|_| rusqlite::Error::IntegralValueOutOfRange(0, sequence))?;
             let Some(turn) = sequence.checked_sub(1).and_then(|index| turns.get(index)) else {
@@ -70,6 +76,7 @@ impl SessionDatabase {
                 transcript: turn.learner.clone(),
                 question,
                 failed_attempts: u32::try_from(failed).unwrap_or(MAX_COACHING_ATTEMPTS),
+                failure: CoachingFailure::parse(reason.as_deref()),
             });
         }
         Ok(answers)
@@ -96,7 +103,7 @@ impl SessionDatabase {
                 .and_then(|index| progress.get_mut(index))
             {
                 *slot = if answer.failed_attempts >= MAX_COACHING_ATTEMPTS {
-                    CoachingProgress::GaveUp
+                    CoachingProgress::GaveUp(answer.failure)
                 } else {
                     CoachingProgress::Waiting
                 };
@@ -109,11 +116,16 @@ impl SessionDatabase {
         &mut self,
         session_id: u64,
         sequence: usize,
+        failure: CoachingFailure,
     ) -> rusqlite::Result<()> {
         self.connection.execute(
-            "INSERT INTO coaching_failures (session_id, sequence, failed_attempts) VALUES (?1, ?2, 1)
-             ON CONFLICT(session_id, sequence) DO UPDATE SET failed_attempts = failed_attempts + 1",
-            params![to_sql_id(session_id)?, to_sql_sequence(sequence)?],
+            "INSERT INTO coaching_failures (session_id, sequence, failed_attempts, reason) VALUES (?1, ?2, 1, ?3)
+             ON CONFLICT(session_id, sequence) DO UPDATE SET failed_attempts = failed_attempts + 1, reason = excluded.reason",
+            params![
+                to_sql_id(session_id)?,
+                to_sql_sequence(sequence)?,
+                failure.as_str()
+            ],
         )?;
         Ok(())
     }

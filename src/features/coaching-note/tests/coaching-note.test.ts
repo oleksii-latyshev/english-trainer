@@ -161,7 +161,7 @@ describe('the conversation under review', () => {
   });
 
   it('asks Rust to check an answer again and reads the pending state', async () => {
-    const backend = aBackend({ coaching: [{ state: 'failed' }] });
+    const backend = aBackend({ coaching: [{ state: 'failed', reason: 'other' }] });
     const registry = opened(backend);
     await until(() => coachingOf(registry)?.state === 'failed');
     registry.mount(retryCoachingAtom('7:1'));

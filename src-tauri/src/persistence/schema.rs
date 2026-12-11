@@ -917,6 +917,14 @@ pub(super) fn migrate(connection: &Connection) -> rusqlite::Result<()> {
                 created_at INTEGER NOT NULL
             );",
         )?;
+        transaction.pragma_update(None, "user_version", 40)?;
+        transaction.commit()?;
+    }
+    if version < 41 {
+        let transaction = connection.unchecked_transaction()?;
+        if !has_column(&transaction, "coaching_failures", "reason")? {
+            transaction.execute_batch("ALTER TABLE coaching_failures ADD COLUMN reason TEXT;")?;
+        }
         transaction.pragma_update(None, "user_version", SCHEMA_VERSION)?;
         transaction.commit()?;
     }

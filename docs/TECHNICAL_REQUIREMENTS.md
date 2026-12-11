@@ -290,8 +290,11 @@ answers instead. Typical latency is 1.5 to 3 s.
   starts when 5 wait, on session finish (`flush`), after 60 s of quiet with anything waiting
   (`IDLE_FLUSH`, restarted by every saved answer), or at once for an answer that failed once. A
   failed, empty or invalid batch counts one failed attempt for each answer it missed; an answer with
-  2 failed attempts shows "Couldn't check this answer" with manual Retry (`retry_answer_coaching`,
-  which also resumes a paused queue).
+  2 failed attempts is `failed` with the reason of its last attempt (`coaching_failures.reason`:
+  `signed_out` for an expired login, `unavailable` when the CLI is missing, `timeout`, else `other`;
+  a missing or unsaved item is `other`) and shows that reason with manual Retry
+  (`retry_answer_coaching`, which also resumes a paused queue). Quota never fails an answer; it
+  pauses the queue.
 - **Quota pause:** Quota text ("usage limit", "hit your limit", 429; legacy agy `RESOURCE_EXHAUSTED`,
   `ProviderErrorCode::RateLimited`) pauses coaching without spending attempts for 30 minutes
   (`QUOTA_PAUSE`, in memory only); then one batch probes, and a limited probe pauses another 30

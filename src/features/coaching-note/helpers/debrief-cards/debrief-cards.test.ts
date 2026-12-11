@@ -24,7 +24,7 @@ const conversation: ReviewedConversation = {
   reply_times_ms: [],
   answer_durations_ms: [],
   help_used: [],
-  coaching: [{ state: 'pending' }, { state: 'failed' }, { state: 'paused' }],
+  coaching: [{ state: 'pending' }, { state: 'failed', reason: 'other' }, { state: 'paused' }],
   debrief_words: [
     { sequence: 3, phrase: 'unwind', meaning: 'relax', example: 'I unwind at home.' },
   ],

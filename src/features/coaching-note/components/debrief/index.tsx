@@ -12,6 +12,7 @@ import {
   previousStep,
   progressLabel,
 } from '../../helpers/debrief-steps';
+import { uncheckedCopy } from '../../helpers/failure-copy';
 import { takenLine } from '../../helpers/taken-line';
 import { conversationAtom, conversationUpdatesAtom, debriefStepAtom } from '../../model/atoms';
 import type { DebriefWord, ReviewedConversation, RuleKey } from '../../types';
@@ -84,6 +85,7 @@ function Walk({
           onRehearse={onRehearse}
           onPractiseRule={onPractiseRule}
           sessionId={sessionId}
+          unchecked={uncheckedCopy(cards.map((item) => item.coaching))}
           wins={conversation.debrief_wins}
           words={conversation.debrief_words}
         />

@@ -21,7 +21,7 @@ test('Talk marks each answer quietly and never expands a note', async ({
     readyWithTip,
     readyWithoutTip,
     { state: 'pending' },
-    { state: 'failed' },
+    { state: 'failed', reason: 'other' },
   ]);
   tauri.session.withOpenSession(session, dialogue);
   await app.open();
@@ -99,7 +99,7 @@ test('a failed answer can be checked again from the wrap-up', async ({
   wrapup,
   tauri,
 }) => {
-  const { session, dialogue } = coachedConversation([{ state: 'failed' }]);
+  const { session, dialogue } = coachedConversation([{ state: 'failed', reason: 'other' }]);
   tauri.coaching.available();
   tauri.session.withOpenSession(session, dialogue);
   tauri.wrapup.finishingWith(wrapupSummary());
@@ -113,6 +113,35 @@ test('a failed answer can be checked again from the wrap-up', async ({
   expect(await tauri.calls('retry_answer_coaching')).toEqual([
     expect.objectContaining({ args: { sessionId: 41, sequence: 1 } }),
   ]);
+});
+
+test('a signed-out answer names the reason, the summary says why it is empty, and Retry checks it after signing in', async ({
+  app,
+  start,
+  talk,
+  wrapup,
+  tauri,
+}) => {
+  const { session, dialogue } = coachedConversation([{ state: 'failed', reason: 'signed_out' }]);
+  tauri.coaching.available();
+  tauri.session.withOpenSession(session, dialogue);
+  tauri.wrapup.finishingWith(wrapupSummary());
+  await app.open();
+  await start.continueSession();
+  await talk.finish();
+  await expect(wrapup.review(1)).toContainText('Claude Code is not signed in.');
+  await expect(wrapup.review(1).getByText('claude auth login')).toBeVisible();
+  await expect(wrapup.review(1)).not.toContainText('Couldn’t check this answer.');
+
+  await wrapup.next();
+  await expect(wrapup.summary).toContainText('None of your answers could be checked.');
+  await expect(wrapup.summary).toContainText('Claude Code is not signed in.');
+
+  await wrapup.back();
+  await wrapup.review(1).getByRole('button', { name: 'Retry' }).click();
+  await expect(wrapup.review(1)).toContainText('Checking your answer…');
+  await tauri.coaching.land(withCoaching(dialogue, [readyWithTip]), { pending_coaching: 0 });
+  await expect(wrapup.review(1)).toContainText('I work there as an engineer.');
 });
 
 test('Say it again on the wrap-up records, transcribes and shows the comparison', async ({
