@@ -596,6 +596,15 @@ day.
   Debrief. A summary lists each phrase as Ready to use or Needs practice and leads to Talk.
 - Picking and checking never wait for AI. With no phrases the step is not needed.
 - Today's phrases, with the learner's answer to each question, are what the later steps of the lesson read.
+- Talk opens with a plan: the topic and each phrase of the day with what it means and an example sentence, and
+  one minute to think. Start now skips the wait; at 0:00 Talk opens by itself. With no phrases the plan shows the
+  topic only.
+- In the lesson's conversation the phrases are pinned above the composer ("Phrases 1 / 3"). A phrase ticks as soon as
+  an answer contains any of its forms; the check is local and never calls AI. Eva asks questions where an unused
+  phrase fits, and when one fits her question her reply carries a short hint, "Good moment for: …", written in the
+  same reply so nothing extra is awaited. The hint is shown, never spoken. Once every phrase is used the hints stop.
+  These hints are the only help shown during a conversation; corrections still wait for the Debrief. A conversation
+  started outside the lesson has no pins or hints.
 - Skipping Talk leaves nothing to debrief or lock in, so those two steps are not needed and the lesson moves on to
   Say it again.
 - The lesson Debrief is short: it opens with up to three main fixes, the first three Lock it in would drill

@@ -129,7 +129,7 @@ sequenceDiagram
     Run->>Route: onDone, complete_lesson_step(phrases)
 ```
 
-Later steps read today's phrases with `get_today_phrases` (phrase, forms, meaning, source, the answer to its
+Later steps read today's phrases with `get_today_phrases` (phrase, forms, meaning, an example, source, the answer to its
 question and whether it used the phrase).
 
 ## Talk, Debrief and Lock it in
@@ -150,8 +150,14 @@ sequenceDiagram
     participant Offer as lockInOfferAtom
     participant Run as LockInScreen
 
-    Learner->>Intro: Talk to Eva
-    Intro->>Talk: start with the remembered selection, or continue an open conversation
+    Intro->>Rust: get_today_phrases
+    Intro-->>Learner: plan: topic, phrases with meaning and example, one-minute countdown
+    alt Start now, or the countdown reaches 0:00
+        Intro->>Talk: start with the remembered selection and phrases_of_the_day when there are phrases
+    else a conversation is already open
+        Learner->>Intro: Continue
+        Intro->>Talk: continue the open conversation
+    end
     Talk-->>Learner: /conversation as usual
     Learner->>Talk: finishes the conversation
     Talk-->>App: completed, with the summary
