@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import ts from 'typescript';
+import { findFunctionAtomsWithoutLifetime } from './check-atom-lifetimes';
 
 export type CommentHit = { readonly line: number; readonly text: string };
 export type Violation = { readonly location: string; readonly message: string };
@@ -252,7 +253,24 @@ export function collectViolations(root: string): Violation[] {
       location: relative(root, file),
       message: 'HeroUI is removed; use the kit in src/shared/ui',
     }));
-  return [...typeScript, ...strayCss, ...globalCss, ...legacyUi, ...rust, ...flowViolations(root)];
+  const lifetimes = filesUnder(join(root, 'src'), ['.ts', '.tsx'])
+    .filter((file) => !file.includes('.test.'))
+    .flatMap((file) =>
+      findFunctionAtomsWithoutLifetime(readFileSync(file, 'utf8'), file).map((line) => ({
+        location: `${relative(root, file)}:${line}`,
+        message:
+          'function atom needs a lifetime: Atom.keepAlive so the action finishes after its screen unmounts, or Atom.setIdleTTL when it must stop with its screen',
+      })),
+    );
+  return [
+    ...typeScript,
+    ...strayCss,
+    ...globalCss,
+    ...legacyUi,
+    ...rust,
+    ...flowViolations(root),
+    ...lifetimes,
+  ];
 }
 
 function main(): void {

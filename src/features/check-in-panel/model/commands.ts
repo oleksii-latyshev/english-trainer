@@ -1,5 +1,5 @@
 import { Effect } from 'effect';
-import type { AtomRegistry } from 'effect/reactivity';
+import { Atom, type AtomRegistry } from 'effect/reactivity';
 import { CHECK_IN, CheckInService, checkInRuntime } from '@/core/check-in';
 import type { TalkKind } from '../types';
 import { startConstruction } from './construction';
@@ -8,27 +8,33 @@ import { panelViewAtom, showView } from './navigation';
 import { startSelfTalk } from './self-talk';
 import { startTalkAtom } from './talk';
 
-export const hidePanelAtom = checkInRuntime.fn(
-  Effect.fn('hideCheckInPanel')(function* () {
-    const service = yield* CheckInService;
-    yield* service.hidePanel;
-  }),
+export const hidePanelAtom = Atom.keepAlive(
+  checkInRuntime.fn(
+    Effect.fn('hideCheckInPanel')(function* () {
+      const service = yield* CheckInService;
+      yield* service.hidePanel;
+    }),
+  ),
 );
 
-export const snoozeAndHideAtom = checkInRuntime.fn(
-  Effect.fn('snoozeCheckIns')(function* () {
-    const service = yield* CheckInService;
-    yield* service.snooze;
-    yield* service.hidePanel;
-  }),
-  { reactivityKeys: CHECK_IN },
+export const snoozeAndHideAtom = Atom.keepAlive(
+  checkInRuntime.fn(
+    Effect.fn('snoozeCheckIns')(function* () {
+      const service = yield* CheckInService;
+      yield* service.snooze;
+      yield* service.hidePanel;
+    }),
+    { reactivityKeys: CHECK_IN },
+  ),
 );
 
-export const openAppAtom = checkInRuntime.fn(
-  Effect.fn('openInApp')(function* (path: string | undefined) {
-    const service = yield* CheckInService;
-    yield* service.openInApp(path);
-  }),
+export const openAppAtom = Atom.keepAlive(
+  checkInRuntime.fn(
+    Effect.fn('openInApp')(function* (path: string | undefined) {
+      const service = yield* CheckInService;
+      yield* service.openInApp(path);
+    }),
+  ),
 );
 
 export function goHome(registry: AtomRegistry.AtomRegistry) {

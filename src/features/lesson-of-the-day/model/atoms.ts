@@ -25,13 +25,15 @@ function warnAbout<A>(effect: Effect.Effect<A, LessonFailure, never>, message: s
   );
 }
 
-export const startLessonAtom = runtime.fn(
-  Effect.fn('startLesson')(function* (onStarted: () => void, get: Atom.FnContext) {
-    const service = yield* LessonService;
-    yield* warnAbout(service.start, START_FAILED);
-    get.registry.refresh(lessonAtom);
-    onStarted();
-  }),
+export const startLessonAtom = Atom.keepAlive(
+  runtime.fn(
+    Effect.fn('startLesson')(function* (onStarted: () => void, get: Atom.FnContext) {
+      const service = yield* LessonService;
+      yield* warnAbout(service.start, START_FAILED);
+      get.registry.refresh(lessonAtom);
+      onStarted();
+    }),
+  ),
 );
 
 export const completeLessonStepAtom = Atom.keepAlive(

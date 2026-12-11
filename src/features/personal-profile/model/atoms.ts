@@ -26,16 +26,18 @@ export const learnerNameAtom = Atom.make((get): string =>
 
 export const profileDraftAtom = Atom.make<PersonalProfile | null>(null);
 
-export const savePersonalProfileAtom = runtime.fn(
-  Effect.fn('savePersonalProfile')(function* (profile: PersonalProfile, get: Atom.FnContext) {
-    const tooLong = firstFieldOverLimit(profile);
-    if (tooLong) {
-      return yield* new ProfileTooLong({ field: tooLong.label, limit: tooLong.limit });
-    }
-    const service = yield* PersonalProfileService;
-    const saved = yield* service.save(profile);
-    get.set(profileDraftAtom, null);
-    return saved;
-  }),
-  { reactivityKeys: PERSONAL_PROFILE },
+export const savePersonalProfileAtom = Atom.keepAlive(
+  runtime.fn(
+    Effect.fn('savePersonalProfile')(function* (profile: PersonalProfile, get: Atom.FnContext) {
+      const tooLong = firstFieldOverLimit(profile);
+      if (tooLong) {
+        return yield* new ProfileTooLong({ field: tooLong.label, limit: tooLong.limit });
+      }
+      const service = yield* PersonalProfileService;
+      const saved = yield* service.save(profile);
+      get.set(profileDraftAtom, null);
+      return saved;
+    }),
+    { reactivityKeys: PERSONAL_PROFILE },
+  ),
 );

@@ -8,26 +8,28 @@ import type { PlanRequest, PlanState } from '../types';
 import { helpKeyAtom, planRequestAtom, planStoreAtom } from './atoms';
 import { runtime } from './runtime';
 
-export const loadPlanAtom = runtime.fn(
-  Effect.fn('loadAnswerPlan')(function* (input: PlanRequest, get: Atom.FnContext) {
-    const service = yield* AnswerHelpService;
-    const { registry } = get;
-    const { target } = input;
-    const request = registry.get(planRequestAtom) + 1;
-    registry.set(planRequestAtom, request);
-    registry.set(planStoreAtom, { tag: 'loading', key: target.key });
-    function settle(state: PlanState) {
-      return Effect.sync(() => {
-        if (registry.get(planRequestAtom) === request) registry.set(planStoreAtom, state);
-      });
-    }
-    yield* service.plan(target, input.retry).pipe(
-      Effect.matchEffect({
-        onSuccess: (plan) => settle({ tag: 'ready', key: target.key, plan }),
-        onFailure: (failure) => settle({ tag: 'failed', key: target.key, failure }),
-      }),
-    );
-  }),
+export const loadPlanAtom = Atom.keepAlive(
+  runtime.fn(
+    Effect.fn('loadAnswerPlan')(function* (input: PlanRequest, get: Atom.FnContext) {
+      const service = yield* AnswerHelpService;
+      const { registry } = get;
+      const { target } = input;
+      const request = registry.get(planRequestAtom) + 1;
+      registry.set(planRequestAtom, request);
+      registry.set(planStoreAtom, { tag: 'loading', key: target.key });
+      function settle(state: PlanState) {
+        return Effect.sync(() => {
+          if (registry.get(planRequestAtom) === request) registry.set(planStoreAtom, state);
+        });
+      }
+      yield* service.plan(target, input.retry).pipe(
+        Effect.matchEffect({
+          onSuccess: (plan) => settle({ tag: 'ready', key: target.key, plan }),
+          onFailure: (failure) => settle({ tag: 'failed', key: target.key, failure }),
+        }),
+      );
+    }),
+  ),
 );
 
 export const planPrefetchAtom = Atom.make((get) => {

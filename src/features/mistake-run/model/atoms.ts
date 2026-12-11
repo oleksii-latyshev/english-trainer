@@ -48,13 +48,15 @@ function toastFailure(fallback: string) {
 
 type StartInput = { readonly target: RunTarget; readonly onStarted: (runId: number) => void };
 
-export const startMistakeRunAtom = mistakesRuntime.fn(
-  Effect.fn('startMistakeRun')(function* (input: StartInput) {
-    const service = yield* MistakesService;
-    const run = yield* service.startRun(input.target).pipe(toastFailure(START_FAILED));
-    input.onStarted(run.run_id);
-  }),
-  { reactivityKeys: MISTAKES },
+export const startMistakeRunAtom = Atom.keepAlive(
+  mistakesRuntime.fn(
+    Effect.fn('startMistakeRun')(function* (input: StartInput) {
+      const service = yield* MistakesService;
+      const run = yield* service.startRun(input.target).pipe(toastFailure(START_FAILED));
+      input.onStarted(run.run_id);
+    }),
+    { reactivityKeys: MISTAKES },
+  ),
 );
 
 export type Answer = {
@@ -76,34 +78,40 @@ export const saveAnswer = Effect.fn('saveMistakeAnswer')(function* (
   yield* reloadRun(registry, answer.runId);
 });
 
-export const submitAnswerAtom = mistakesRuntime.fn(
-  Effect.fn('submitMistakeAnswer')(function* (answer: Answer, get: Atom.FnContext) {
-    yield* saveAnswer(get.registry, answer);
-  }),
-  { reactivityKeys: MISTAKES },
+export const submitAnswerAtom = Atom.keepAlive(
+  mistakesRuntime.fn(
+    Effect.fn('submitMistakeAnswer')(function* (answer: Answer, get: Atom.FnContext) {
+      yield* saveAnswer(get.registry, answer);
+    }),
+    { reactivityKeys: MISTAKES },
+  ),
 );
 
 type Position = { readonly runId: number; readonly position: number };
 
-export const checkAnswerAtom = mistakesRuntime.fn(
-  Effect.fn('checkMistakeAnswer')(function* (target: Position, get: Atom.FnContext) {
-    const service = yield* MistakesService;
-    get.set(cursorAtom(target.runId), target.position);
-    yield* service.check(target.runId, target.position).pipe(toastFailure(CHECK_FAILED));
-    yield* reloadRun(get.registry, target.runId);
-  }),
-  { reactivityKeys: MISTAKES },
+export const checkAnswerAtom = Atom.keepAlive(
+  mistakesRuntime.fn(
+    Effect.fn('checkMistakeAnswer')(function* (target: Position, get: Atom.FnContext) {
+      const service = yield* MistakesService;
+      get.set(cursorAtom(target.runId), target.position);
+      yield* service.check(target.runId, target.position).pipe(toastFailure(CHECK_FAILED));
+      yield* reloadRun(get.registry, target.runId);
+    }),
+    { reactivityKeys: MISTAKES },
+  ),
 );
 
 type RetryCheck = { readonly runId: number; readonly attemptId: number };
 
-export const retryCheckAtom = mistakesRuntime.fn(
-  Effect.fn('retryMistakeCheck')(function* (target: RetryCheck, get: Atom.FnContext) {
-    const service = yield* MistakesService;
-    yield* service.retryCheck(target.attemptId).pipe(toastFailure(RETRY_FAILED));
-    yield* reloadRun(get.registry, target.runId);
-  }),
-  { reactivityKeys: MISTAKES },
+export const retryCheckAtom = Atom.keepAlive(
+  mistakesRuntime.fn(
+    Effect.fn('retryMistakeCheck')(function* (target: RetryCheck, get: Atom.FnContext) {
+      const service = yield* MistakesService;
+      yield* service.retryCheck(target.attemptId).pipe(toastFailure(RETRY_FAILED));
+      yield* reloadRun(get.registry, target.runId);
+    }),
+    { reactivityKeys: MISTAKES },
+  ),
 );
 
 const finishRequestedAtom = Atom.family((_runId: number) => Atom.keepAlive(Atom.make(false)));

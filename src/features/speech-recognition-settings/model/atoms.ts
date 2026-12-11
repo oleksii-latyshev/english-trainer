@@ -50,31 +50,35 @@ export const modelDownloadProgressAtom = Atom.make<Option.Option<ModelDownloadPr
   Option.none(),
 );
 
-export const downloadModelAtom = runtime.fn(
-  Effect.fn('downloadSpeechModel')(function* (_: undefined, get: Atom.FnContext) {
-    const settings = yield* SpeechRecognitionSettings;
-    get.set(modelDownloadProgressAtom, Option.none());
-    const download = settings.downloadModel((progress) =>
-      get.set(modelDownloadProgressAtom, Option.some(progress)),
-    );
-    yield* download.pipe(
-      Effect.asVoid,
-      Effect.catch((failure) =>
-        failure._tag === 'IpcError' && failure.code === 'cancelled'
-          ? Effect.void
-          : Effect.fail(failure),
-      ),
-      Effect.ensuring(Effect.sync(() => get.set(modelDownloadProgressAtom, Option.none()))),
-    );
-  }),
-  { reactivityKeys: [...MODELS, ...SETTINGS] },
+export const downloadModelAtom = Atom.keepAlive(
+  runtime.fn(
+    Effect.fn('downloadSpeechModel')(function* (_: undefined, get: Atom.FnContext) {
+      const settings = yield* SpeechRecognitionSettings;
+      get.set(modelDownloadProgressAtom, Option.none());
+      const download = settings.downloadModel((progress) =>
+        get.set(modelDownloadProgressAtom, Option.some(progress)),
+      );
+      yield* download.pipe(
+        Effect.asVoid,
+        Effect.catch((failure) =>
+          failure._tag === 'IpcError' && failure.code === 'cancelled'
+            ? Effect.void
+            : Effect.fail(failure),
+        ),
+        Effect.ensuring(Effect.sync(() => get.set(modelDownloadProgressAtom, Option.none()))),
+      );
+    }),
+    { reactivityKeys: [...MODELS, ...SETTINGS] },
+  ),
 );
 
-export const cancelModelDownloadAtom = runtime.fn(
-  Effect.fn('cancelSpeechModelDownload')(function* (_: undefined) {
-    const settings = yield* SpeechRecognitionSettings;
-    yield* settings.cancelModelDownload;
-  }),
+export const cancelModelDownloadAtom = Atom.keepAlive(
+  runtime.fn(
+    Effect.fn('cancelSpeechModelDownload')(function* (_: undefined) {
+      const settings = yield* SpeechRecognitionSettings;
+      yield* settings.cancelModelDownload;
+    }),
+  ),
 );
 
 export const speechCheckAtom = runtime
@@ -102,39 +106,45 @@ export const engineStatusAtom = runtime.atom((get) => {
   );
 });
 
-export const saveSpeechModelAtom = runtime.fn(
-  Effect.fn('saveSpeechModel')(function* (modelFile: string) {
-    const settings = yield* SpeechRecognitionSettings;
-    yield* settings.saveModel(modelFile);
-  }),
-  { reactivityKeys: SETTINGS },
+export const saveSpeechModelAtom = Atom.keepAlive(
+  runtime.fn(
+    Effect.fn('saveSpeechModel')(function* (modelFile: string) {
+      const settings = yield* SpeechRecognitionSettings;
+      yield* settings.saveModel(modelFile);
+    }),
+    { reactivityKeys: SETTINGS },
+  ),
 );
 
-export const saveLiveTranscriptAtom = runtime.fn(
-  Effect.fn('saveLiveTranscript')(function* (isOn: boolean) {
-    const settings = yield* SpeechRecognitionSettings;
-    yield* settings.saveLiveTranscript(isOn);
-  }),
-  { reactivityKeys: SETTINGS },
+export const saveLiveTranscriptAtom = Atom.keepAlive(
+  runtime.fn(
+    Effect.fn('saveLiveTranscript')(function* (isOn: boolean) {
+      const settings = yield* SpeechRecognitionSettings;
+      yield* settings.saveLiveTranscript(isOn);
+    }),
+    { reactivityKeys: SETTINGS },
+  ),
 );
 
 export const selectedSentenceAtom = Atom.make<number | undefined>(undefined);
 
 const savingAtom = Atom.make(false);
 
-export const recordSentenceAtom = runtime.fn(
-  Effect.fn('recordSentence')(function* (request: SentenceRequest, get: Atom.FnContext) {
-    const sentences = yield* SentenceRecording;
-    const settings = yield* SpeechRecognitionSettings;
-    const record = Effect.gen(function* () {
-      const clip = yield* sentences.record(request.deviceId);
-      get.set(savingAtom, true);
-      const status = yield* settings.saveSpeechCheckRecording(request.index, clip.wav);
-      get.set(selectedSentenceAtom, nextSentenceIndex(status.sentences, request.index));
-    });
-    yield* record.pipe(Effect.ensuring(Effect.sync(() => get.set(savingAtom, false))));
-  }),
-  { reactivityKeys: CHECK },
+export const recordSentenceAtom = Atom.setIdleTTL('400 millis')(
+  runtime.fn(
+    Effect.fn('recordSentence')(function* (request: SentenceRequest, get: Atom.FnContext) {
+      const sentences = yield* SentenceRecording;
+      const settings = yield* SpeechRecognitionSettings;
+      const record = Effect.gen(function* () {
+        const clip = yield* sentences.record(request.deviceId);
+        get.set(savingAtom, true);
+        const status = yield* settings.saveSpeechCheckRecording(request.index, clip.wav);
+        get.set(selectedSentenceAtom, nextSentenceIndex(status.sentences, request.index));
+      });
+      yield* record.pipe(Effect.ensuring(Effect.sync(() => get.set(savingAtom, false))));
+    }),
+    { reactivityKeys: CHECK },
+  ),
 );
 
 export const sentenceRecorderAtom = Atom.make((get) =>
@@ -145,27 +155,33 @@ export const sentenceRecorderAtom = Atom.make((get) =>
   }),
 );
 
-export const deleteSpeechCheckRecordingsAtom = runtime.fn(
-  Effect.fn('deleteSpeechCheckRecordings')(function* (_: undefined, get: Atom.FnContext) {
-    const settings = yield* SpeechRecognitionSettings;
-    yield* settings.deleteSpeechCheckRecordings;
-    get.set(selectedSentenceAtom, 1);
-  }),
-  { reactivityKeys: CHECK },
+export const deleteSpeechCheckRecordingsAtom = Atom.keepAlive(
+  runtime.fn(
+    Effect.fn('deleteSpeechCheckRecordings')(function* (_: undefined, get: Atom.FnContext) {
+      const settings = yield* SpeechRecognitionSettings;
+      yield* settings.deleteSpeechCheckRecordings;
+      get.set(selectedSentenceAtom, 1);
+    }),
+    { reactivityKeys: CHECK },
+  ),
 );
 
 export const measurementProgressAtom = Atom.make<Option.Option<SpeechCheckProgress>>(Option.none());
 
-export const measureModelsAtom = runtime.fn(
-  Effect.fn('measureModels')(function* (request: MeasureRequest, get: Atom.FnContext) {
-    const settings = yield* SpeechRecognitionSettings;
-    get.set(measurementProgressAtom, Option.none());
-    const measure = settings.runSpeechCheck(request.modelFiles, request.includePrompt, (progress) =>
-      get.set(measurementProgressAtom, Option.some(progress)),
-    );
-    yield* measure.pipe(
-      Effect.ensuring(Effect.sync(() => get.set(measurementProgressAtom, Option.none()))),
-    );
-  }),
-  { reactivityKeys: CHECK },
+export const measureModelsAtom = Atom.setIdleTTL('400 millis')(
+  runtime.fn(
+    Effect.fn('measureModels')(function* (request: MeasureRequest, get: Atom.FnContext) {
+      const settings = yield* SpeechRecognitionSettings;
+      get.set(measurementProgressAtom, Option.none());
+      const measure = settings.runSpeechCheck(
+        request.modelFiles,
+        request.includePrompt,
+        (progress) => get.set(measurementProgressAtom, Option.some(progress)),
+      );
+      yield* measure.pipe(
+        Effect.ensuring(Effect.sync(() => get.set(measurementProgressAtom, Option.none()))),
+      );
+    }),
+    { reactivityKeys: CHECK },
+  ),
 );

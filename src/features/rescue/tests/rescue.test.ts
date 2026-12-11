@@ -201,3 +201,17 @@ it('ignores a second request while one is loading', async () => {
 
   expect(rescueCalls(rust)).toHaveLength(1);
 });
+
+it('shows a suggestion that arrives after the request has nothing watching it', async () => {
+  const gate = Effect.runSync(Deferred.make<void>());
+  const rust = aFakeRust();
+  rust.rescueGate = gate;
+  const { registry } = recording(rust);
+
+  openRescue(registry);
+  await settle();
+  Effect.runSync(Deferred.succeed(gate, undefined));
+  await settle();
+
+  expect(registry.get(rescueStateAtom).tag).toBe('answer');
+});

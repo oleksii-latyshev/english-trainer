@@ -2,6 +2,7 @@ import { expect, it } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { findFunctionAtomsWithoutLifetime } from './check-atom-lifetimes';
 import {
   collectViolations,
   findCssComments,
@@ -183,4 +184,16 @@ it('rejects comments in every Rust file under src-tauri/src', () => {
       ]);
     },
   );
+});
+
+it('finds function atoms that declare no lifetime', () => {
+  const source = [
+    "const a = runtime.fn(Effect.fn('a')(function* () {}));",
+    "const b = Atom.keepAlive(runtime.fn(Effect.fn('b')(function* () {})));",
+    "const c = runtime.fn(Effect.fn('c')(function* () {})).pipe(Atom.keepAlive);",
+    "const d = Atom.setIdleTTL('400 millis')(runtime.fn(Effect.fn('d')(function* () {})));",
+    "const e = Atom.family((key: string) => runtime.fn(Effect.fn('e')(function* () {})));",
+    "const f = Effect.fn('f')(function* () {});",
+  ].join('\n');
+  expect(findFunctionAtomsWithoutLifetime(source)).toEqual([1, 5]);
 });

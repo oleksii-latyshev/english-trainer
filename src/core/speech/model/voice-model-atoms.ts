@@ -42,9 +42,11 @@ export const downloadVoiceModelAtom = runtime
   )
   .pipe(Atom.keepAlive);
 
-export const cancelVoiceModelDownloadAtom = runtime.fn(
-  Effect.fn('cancelVoiceModelDownload')(function* (_: undefined) {
-    const model = yield* VoiceModel;
-    yield* model.cancelDownload;
-  }),
+export const cancelVoiceModelDownloadAtom = Atom.keepAlive(
+  runtime.fn(
+    Effect.fn('cancelVoiceModelDownload')(function* (_: undefined) {
+      const model = yield* VoiceModel;
+      yield* model.cancelDownload;
+    }),
+  ),
 );

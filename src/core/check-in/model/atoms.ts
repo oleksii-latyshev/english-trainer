@@ -10,20 +10,24 @@ export const checkInOverviewAtom = runtime
   .atom(Effect.flatMap(CheckInService, (service) => service.overview))
   .pipe(Atom.runtime.withReactivity(CHECK_IN));
 
-export const saveCheckInSettingsAtom = runtime.fn(
-  Effect.fn('saveCheckInSettings')(function* (settings: CheckInSettings) {
-    const service = yield* CheckInService;
-    return yield* service.saveSettings(settings);
-  }),
-  { reactivityKeys: CHECK_IN },
+export const saveCheckInSettingsAtom = Atom.keepAlive(
+  runtime.fn(
+    Effect.fn('saveCheckInSettings')(function* (settings: CheckInSettings) {
+      const service = yield* CheckInService;
+      return yield* service.saveSettings(settings);
+    }),
+    { reactivityKeys: CHECK_IN },
+  ),
 );
 
-export const finishCheckInAtom = runtime.fn(
-  Effect.fn('finishCheckIn')(function* () {
-    const service = yield* CheckInService;
-    yield* service.finish;
-  }),
-  { reactivityKeys: CHECK_IN },
+export const finishCheckInAtom = Atom.keepAlive(
+  runtime.fn(
+    Effect.fn('finishCheckIn')(function* () {
+      const service = yield* CheckInService;
+      yield* service.finish;
+    }),
+    { reactivityKeys: CHECK_IN },
+  ),
 );
 
 export const openRequestAtom = Atom.keepAlive(Atom.make<OpenRequest | null>(null));

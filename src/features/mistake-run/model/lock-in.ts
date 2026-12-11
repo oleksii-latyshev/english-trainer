@@ -74,20 +74,24 @@ export const saveLockInAnswer = Effect.fn('saveLockInAnswer')(function* (
 
 export type LockInShowRequest = Omit<LockInAnswer, 'answer' | 'input'>;
 
-export const submitLockInAnswerAtom = mistakesRuntime.fn(
-  Effect.fn('submitLockInAnswer')(function* (answer: LockInAnswer, get: Atom.FnContext) {
-    yield* saveLockInAnswer(get.registry, answer);
-  }),
-  { reactivityKeys: MISTAKES },
+export const submitLockInAnswerAtom = Atom.keepAlive(
+  mistakesRuntime.fn(
+    Effect.fn('submitLockInAnswer')(function* (answer: LockInAnswer, get: Atom.FnContext) {
+      yield* saveLockInAnswer(get.registry, answer);
+    }),
+    { reactivityKeys: MISTAKES },
+  ),
 );
 
-export const showLockInAnswerAtom = mistakesRuntime.fn(
-  Effect.fn('showLockInAnswer')(function* (request: LockInShowRequest, get: Atom.FnContext) {
-    const service = yield* MistakesService;
-    const answered = yield* reportFailure(service.showLockInAnswer(request.lockInId));
-    showOutcome(get.registry, request.sessionId, request.card, answered);
-  }),
-  { reactivityKeys: MISTAKES },
+export const showLockInAnswerAtom = Atom.keepAlive(
+  mistakesRuntime.fn(
+    Effect.fn('showLockInAnswer')(function* (request: LockInShowRequest, get: Atom.FnContext) {
+      const service = yield* MistakesService;
+      const answered = yield* reportFailure(service.showLockInAnswer(request.lockInId));
+      showOutcome(get.registry, request.sessionId, request.card, answered);
+    }),
+    { reactivityKeys: MISTAKES },
+  ),
 );
 
 export function showNextCard(registry: AtomRegistry.AtomRegistry, sessionId: number) {

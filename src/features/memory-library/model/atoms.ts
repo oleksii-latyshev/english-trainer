@@ -27,33 +27,37 @@ export const shownEntriesAtom = Atom.make((get): readonly MemoryEntry[] => {
   );
 });
 
-export const archiveEntryAtom = learningMemoryRuntime.fn(
-  Effect.fn('archiveEntry')(
-    function* (entry: MemoryEntry) {
-      const service = yield* LearningMemoryService;
-      yield* service.archive(entryRef(entry));
-      toast('Archived. Saving it again brings it back.');
-    },
-    Effect.tapError(() =>
-      Effect.sync(() => toast.danger('Could not archive that. Please try again.')),
+export const archiveEntryAtom = Atom.keepAlive(
+  learningMemoryRuntime.fn(
+    Effect.fn('archiveEntry')(
+      function* (entry: MemoryEntry) {
+        const service = yield* LearningMemoryService;
+        yield* service.archive(entryRef(entry));
+        toast('Archived. Saving it again brings it back.');
+      },
+      Effect.tapError(() =>
+        Effect.sync(() => toast.danger('Could not archive that. Please try again.')),
+      ),
     ),
+    { reactivityKeys: LEARNING_MEMORY },
   ),
-  { reactivityKeys: LEARNING_MEMORY },
 );
 
-export const confirmDeleteAtom = learningMemoryRuntime.fn(
-  Effect.fn('confirmDelete')(
-    function* (_: undefined, get: Atom.FnContext) {
-      const entry = get(pendingDeleteAtom);
-      if (entry === null) return;
-      const service = yield* LearningMemoryService;
-      yield* service.remove(entryRef(entry));
-      toast('Removed from Memory');
-      get.set(pendingDeleteAtom, null);
-    },
-    Effect.tapError(() =>
-      Effect.sync(() => toast.danger('Could not remove that. Please try again.')),
+export const confirmDeleteAtom = Atom.keepAlive(
+  learningMemoryRuntime.fn(
+    Effect.fn('confirmDelete')(
+      function* (_: undefined, get: Atom.FnContext) {
+        const entry = get(pendingDeleteAtom);
+        if (entry === null) return;
+        const service = yield* LearningMemoryService;
+        yield* service.remove(entryRef(entry));
+        toast('Removed from Memory');
+        get.set(pendingDeleteAtom, null);
+      },
+      Effect.tapError(() =>
+        Effect.sync(() => toast.danger('Could not remove that. Please try again.')),
+      ),
     ),
+    { reactivityKeys: LEARNING_MEMORY },
   ),
-  { reactivityKeys: LEARNING_MEMORY },
 );

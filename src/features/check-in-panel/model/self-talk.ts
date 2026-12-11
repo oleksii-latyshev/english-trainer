@@ -24,28 +24,30 @@ export const selfTalkLimitAtom = Atom.make((get) => {
   if (get(selfTalkClockAtom)?.isOver) stopListening(get.registry);
 });
 
-export const findFixesAtom = checkInRuntime.fn(
-  Effect.fn('findSelfTalkFixes')(function* (transcript: string, get: Atom.FnContext) {
-    const { registry } = get;
-    const service = yield* CheckInService;
-    registry.set(selfTalkStateAtom, { tag: 'finding', transcript });
-    resetCapture(registry);
-    yield* service.selfTalk(transcript).pipe(
-      Effect.map((result) =>
-        registry.set(selfTalkStateAtom, { tag: 'done', transcript, fixes: result.fixes }),
-      ),
-      Effect.catch((failure) =>
-        Effect.sync(() =>
-          registry.set(selfTalkStateAtom, {
-            tag: 'failed',
-            transcript,
-            message: ipcFailureMessage(failure, FIND_FAILED),
-          }),
+export const findFixesAtom = Atom.keepAlive(
+  checkInRuntime.fn(
+    Effect.fn('findSelfTalkFixes')(function* (transcript: string, get: Atom.FnContext) {
+      const { registry } = get;
+      const service = yield* CheckInService;
+      registry.set(selfTalkStateAtom, { tag: 'finding', transcript });
+      resetCapture(registry);
+      yield* service.selfTalk(transcript).pipe(
+        Effect.map((result) =>
+          registry.set(selfTalkStateAtom, { tag: 'done', transcript, fixes: result.fixes }),
         ),
-      ),
-    );
-  }),
-  { reactivityKeys: CHECK_IN },
+        Effect.catch((failure) =>
+          Effect.sync(() =>
+            registry.set(selfTalkStateAtom, {
+              tag: 'failed',
+              transcript,
+              message: ipcFailureMessage(failure, FIND_FAILED),
+            }),
+          ),
+        ),
+      );
+    }),
+    { reactivityKeys: CHECK_IN },
+  ),
 );
 
 export const selfTalkWatcherAtom = answerWatcher((registry, transcript) => {

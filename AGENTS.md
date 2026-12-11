@@ -68,7 +68,7 @@ corrected twice, add a tool check for it and a row here.
 | --- | --- |
 | Layers go down; features never import each other; public `index.ts` only; only `core/ipc` calls `invoke()` | Biome `noRestrictedImports` (`bun run check`) |
 | No import cycles, no `any`, no enums, no default exports, no non-null `!`, no floating promises, `type` over `interface`, `kebab-case` files, exhaustive `switch` | Biome (`bun run check`) |
-| No comments; every feature has a `flow.md` with a `sequenceDiagram`; no `.css` besides `src/app/styles.css`; no HeroUI | `bun run check:conventions` |
+| No comments; every feature has a `flow.md` with a `sequenceDiagram`; no `.css` besides `src/app/styles.css`; no HeroUI; every function atom declares a lifetime (`Atom.keepAlive` or `Atom.setIdleTTL`) | `bun run check:conventions` |
 | No unused files, exports or dependencies | `bun run check:knip` |
 | Effect APIs used correctly | `bun run check:effect` |
 | IPC bindings regenerated and committed with the Rust type | `scripts/check-rust.sh` (stale-bindings check) |

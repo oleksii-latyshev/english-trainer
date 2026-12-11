@@ -19,16 +19,21 @@ export const recallRecorderAtom = Atom.make(
 );
 
 export const submitRecallAtom = Atom.family((sessionId: number) =>
-  runtime.fn(
-    Effect.fn('submitSpokenRecall')(function* (submission: RecallSubmission, get: Atom.FnContext) {
-      const service = yield* SpokenRecallService;
-      const saved = yield* service.submit(sessionId, submission.phraseId, submission.transcript);
-      get.refresh(recallPlanAtom(sessionId));
-      yield* AtomRegistry.getResult(get.registry, recallPlanAtom(sessionId), {
-        suspendOnWaiting: true,
-      });
-      get.set(recallResultAtom, saved);
-      resetCapture(get.registry);
-    }),
+  Atom.keepAlive(
+    runtime.fn(
+      Effect.fn('submitSpokenRecall')(function* (
+        submission: RecallSubmission,
+        get: Atom.FnContext,
+      ) {
+        const service = yield* SpokenRecallService;
+        const saved = yield* service.submit(sessionId, submission.phraseId, submission.transcript);
+        get.refresh(recallPlanAtom(sessionId));
+        yield* AtomRegistry.getResult(get.registry, recallPlanAtom(sessionId), {
+          suspendOnWaiting: true,
+        });
+        get.set(recallResultAtom, saved);
+        resetCapture(get.registry);
+      }),
+    ),
   ),
 );

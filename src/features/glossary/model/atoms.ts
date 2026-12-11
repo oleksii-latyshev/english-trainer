@@ -17,22 +17,26 @@ export const glossaryAtom = runtime
 
 export const glossaryDraftAtom = Atom.make('');
 
-export const addGlossaryTermAtom = runtime.fn(
-  Effect.fn('addGlossaryTerm')(function* (term: string, get: Atom.FnContext) {
-    const service = yield* GlossaryService;
-    const current = yield* service.get;
-    const saved = yield* service.save(addTerm(current, term));
-    get.set(glossaryDraftAtom, '');
-    return saved;
-  }),
-  { reactivityKeys: GLOSSARY },
+export const addGlossaryTermAtom = Atom.keepAlive(
+  runtime.fn(
+    Effect.fn('addGlossaryTerm')(function* (term: string, get: Atom.FnContext) {
+      const service = yield* GlossaryService;
+      const current = yield* service.get;
+      const saved = yield* service.save(addTerm(current, term));
+      get.set(glossaryDraftAtom, '');
+      return saved;
+    }),
+    { reactivityKeys: GLOSSARY },
+  ),
 );
 
-export const removeGlossaryTermAtom = runtime.fn(
-  Effect.fn('removeGlossaryTerm')(function* (term: string) {
-    const service = yield* GlossaryService;
-    const current = yield* service.get;
-    return yield* service.save(removeTerm(current, term));
-  }),
-  { reactivityKeys: GLOSSARY },
+export const removeGlossaryTermAtom = Atom.keepAlive(
+  runtime.fn(
+    Effect.fn('removeGlossaryTerm')(function* (term: string) {
+      const service = yield* GlossaryService;
+      const current = yield* service.get;
+      return yield* service.save(removeTerm(current, term));
+    }),
+    { reactivityKeys: GLOSSARY },
+  ),
 );

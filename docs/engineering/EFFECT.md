@@ -207,6 +207,12 @@ Rules:
 - Parametrised state uses `Atom.family((id) => …)`.
 - Atoms that must survive unmounting (the active practice session) use `Atom.keepAlive`; everything
   else is released when no component reads it.
+- Every command (`runtime.fn`) declares its lifetime. The registry drops an atom 400 ms after nothing
+  reads it and interrupts its running effect, so a command started from a step that then unmounts, or
+  fired with `registry.set`, would never finish. Commands are `Atom.keepAlive`, and the slice drops
+  stale results itself (a stage check or `Atom.Interrupt`). Only a command that must stop with its
+  screen, such as one holding the microphone, uses `Atom.setIdleTTL`. `bun run check:conventions`
+  enforces this.
 - Preferences that are also read by code outside React (the Talk turn loop and microphone capture) are
   read from the shared registry: `main.tsx` provides `appRegistry` from `@/core/runtime` through
   `RegistryContext`, and the slice exports a reader (`readConversationFlow()`) that mounts and reads

@@ -14,10 +14,12 @@ export const progressAtom = runtime
   )
   .pipe(Atom.runtime.withReactivity(PROGRESS));
 
-export const setPaceTargetAtom = runtime.fn(
-  Effect.fn('setPaceTarget')(function* (wordsPerMinute: number) {
-    const service = yield* ProgressService;
-    yield* service.setPaceTarget(wordsPerMinute);
-  }),
-  { reactivityKeys: PROGRESS },
+export const setPaceTargetAtom = Atom.keepAlive(
+  runtime.fn(
+    Effect.fn('setPaceTarget')(function* (wordsPerMinute: number) {
+      const service = yield* ProgressService;
+      yield* service.setPaceTarget(wordsPerMinute);
+    }),
+    { reactivityKeys: PROGRESS },
+  ),
 );
