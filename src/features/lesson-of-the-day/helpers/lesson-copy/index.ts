@@ -1,5 +1,5 @@
 import type { LessonStepId, LessonStepStatus, LessonView, RetellHandoff } from '../../types';
-import { STEP_LABELS, STEP_ORDER, stepNumber } from '../lesson-steps';
+import { lessonSteps, STEP_LABELS, stepNumber } from '../lesson-steps';
 
 export type CardCopy = {
   readonly title: string;
@@ -48,7 +48,7 @@ export function cardCopy(view: LessonView | null): CardCopy {
     };
   }
   return {
-    title: `Lesson of the day · step ${stepNumber(view.current)} of ${STEP_ORDER.length}`,
+    title: `Lesson of the day · step ${stepNumber(view, view.current)} of ${lessonSteps(view).length}`,
     detail: `Next: ${STEP_LABELS[view.current]}`,
     action: 'Continue lesson',
     isDone: false,

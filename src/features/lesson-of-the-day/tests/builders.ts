@@ -1,6 +1,7 @@
 import type { LessonStepId, LessonStepStatus, LessonView } from '../types';
 
 type Overrides = {
+  readonly length?: LessonView['length'];
   readonly current?: LessonStepId;
   readonly statuses?: Partial<Record<Exclude<LessonStepId, 'result'>, LessonStepStatus>>;
   readonly sessionId?: number | null;
@@ -11,7 +12,7 @@ type Overrides = {
   readonly tomorrow?: LessonView['tomorrow'];
 };
 
-const ACTIVE: readonly Exclude<LessonStepId, 'result'>[] = [
+const STANDARD: readonly Exclude<LessonStepId, 'result'>[] = [
   'fix_yesterday',
   'phrases',
   'talk',
@@ -20,11 +21,27 @@ const ACTIVE: readonly Exclude<LessonStepId, 'result'>[] = [
   'retell',
 ];
 
+const LONG: readonly Exclude<LessonStepId, 'result'>[] = [
+  'fix_yesterday',
+  'phrases',
+  'listen',
+  'talk',
+  'debrief',
+  'lock_in',
+  'retell',
+  'write',
+];
+
 export function lessonView(overrides: Overrides = {}): LessonView {
+  const length = overrides.length ?? 'standard';
   return {
     day: '2026-12-09',
+    length,
     current: overrides.current ?? 'fix_yesterday',
-    steps: ACTIVE.map((step) => ({ step, status: overrides.statuses?.[step] ?? 'pending' })),
+    steps: (length === 'long' ? LONG : STANDARD).map((step) => ({
+      step,
+      status: overrides.statuses?.[step] ?? 'pending',
+    })),
     session_id: overrides.sessionId ?? null,
     retell: {
       prompt: 'Earlier you were asked: Where did you travel? Tell me the whole story.',

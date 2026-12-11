@@ -3,20 +3,24 @@ import type { LessonStepId, LessonView } from '../../types';
 export const STEP_ORDER: readonly LessonStepId[] = [
   'fix_yesterday',
   'phrases',
+  'listen',
   'talk',
   'debrief',
   'lock_in',
   'retell',
+  'write',
   'result',
 ];
 
 export const STEP_LABELS: Readonly<Record<LessonStepId, string>> = {
   fix_yesterday: 'Fix yesterday',
   phrases: 'Phrases',
+  listen: 'Listen',
   talk: 'Talk',
   debrief: 'Debrief',
   lock_in: 'Lock it in',
   retell: 'Say it again',
+  write: 'Write',
   result: 'Result',
 };
 
@@ -29,8 +33,14 @@ export type StripItem = {
   readonly state: StripState;
 };
 
-export function stepNumber(step: LessonStepId): number {
-  return STEP_ORDER.indexOf(step) + 1;
+export function lessonSteps(view: LessonView): readonly LessonStepId[] {
+  return STEP_ORDER.filter(
+    (step) => step === 'result' || view.steps.some((item) => item.step === step),
+  );
+}
+
+export function stepNumber(view: LessonView, step: LessonStepId): number {
+  return lessonSteps(view).indexOf(step) + 1;
 }
 
 function stateOf(view: LessonView, step: LessonStepId): StripState {
@@ -42,10 +52,10 @@ function stateOf(view: LessonView, step: LessonStepId): StripState {
 }
 
 export function stripItems(view: LessonView): readonly StripItem[] {
-  return STEP_ORDER.map((step) => ({
+  return lessonSteps(view).map((step, index) => ({
     step,
     label: STEP_LABELS[step],
-    number: stepNumber(step),
+    number: index + 1,
     state: stateOf(view, step),
   }));
 }

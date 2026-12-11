@@ -2,6 +2,7 @@ import { Schema } from 'effect';
 import type { DailyLessonView } from '../bindings/DailyLessonView';
 import type { FixHeard } from '../bindings/FixHeard';
 import type { HeardFix } from '../bindings/HeardFix';
+import type { LessonLength } from '../bindings/LessonLength';
 import type { LessonPace } from '../bindings/LessonPace';
 import type { LessonPhrase } from '../bindings/LessonPhrase';
 import type { LessonStep } from '../bindings/LessonStep';
@@ -15,7 +16,21 @@ import { bindingSchema } from './binding-schema';
 const Count = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
 
 const LessonStepSchema = bindingSchema<LessonStep>()(
-  Schema.Literals(['fix_yesterday', 'phrases', 'talk', 'debrief', 'lock_in', 'retell', 'result']),
+  Schema.Literals([
+    'fix_yesterday',
+    'phrases',
+    'listen',
+    'talk',
+    'debrief',
+    'lock_in',
+    'retell',
+    'write',
+    'result',
+  ]),
+);
+
+export const LessonLengthSchema = bindingSchema<LessonLength>()(
+  Schema.Literals(['standard', 'long']),
 );
 
 const StepStatusSchema = bindingSchema<StepStatus>()(
@@ -82,6 +97,7 @@ const TomorrowFixSchema = bindingSchema<TomorrowFix>()(
 export const DailyLessonViewSchema = bindingSchema<DailyLessonView>()(
   Schema.Struct({
     day: Schema.String,
+    length: LessonLengthSchema,
     current: LessonStepSchema,
     steps: Schema.Array(StepViewSchema),
     session_id: Schema.NullOr(Count),
