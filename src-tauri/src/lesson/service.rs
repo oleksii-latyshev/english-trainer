@@ -32,7 +32,7 @@ impl LessonService {
         let lesson = match self.store.load(&day)? {
             Some(existing) => existing,
             None => {
-                let created = Lesson::new(day, self.sources.has_due_review()?);
+                let created = Lesson::new(day, self.sources.has_fix_items()?);
                 self.store.save(&created)?;
                 created
             }
@@ -126,7 +126,7 @@ mod tests {
     }
 
     impl LessonSources for FakeSources {
-        fn has_due_review(&self) -> Result<bool, LessonError> {
+        fn has_fix_items(&self) -> Result<bool, LessonError> {
             Ok(self.due)
         }
 
@@ -178,14 +178,14 @@ mod tests {
     fn starting_twice_returns_the_same_lesson_without_resetting_it() {
         let (service, store) = service(true, slow());
         service.start().unwrap();
-        service.skip(LessonStep::Warmup).unwrap();
+        service.skip(LessonStep::FixYesterday).unwrap();
         let again = service.start().unwrap();
         assert_eq!(again.current, LessonStep::Talk);
         assert_eq!(*store.saves.lock().unwrap(), 2);
     }
 
     #[test]
-    fn a_lesson_without_a_due_review_skips_the_warm_up() {
+    fn a_lesson_with_nothing_to_fix_skips_fix_yesterday() {
         let (service, _) = service(false, slow());
         let view = service.start().unwrap();
         assert_eq!(view.current, LessonStep::Talk);
@@ -196,7 +196,7 @@ mod tests {
     fn completing_without_a_started_lesson_is_an_error() {
         let (service, _) = service(true, slow());
         assert!(matches!(
-            service.skip(LessonStep::Warmup),
+            service.skip(LessonStep::FixYesterday),
             Err(LessonError::NoLessonToday)
         ));
     }

@@ -18,9 +18,9 @@ import {
 
 const PICK_A_TOPIC = 'Add a subject under Change on Start, then come back to the lesson.';
 
-type Props = { isWarmupSkipped: boolean; isBusy: boolean };
+type Props = { isFixSkipped: boolean; isBusy: boolean };
 
-export function TalkStep({ isWarmupSkipped, isBusy }: Props) {
+export function TalkStep({ isFixSkipped, isBusy }: Props) {
   const registry = useContext(RegistryContext);
   const navigate = useNavigate();
   const selection = useAtomValue(practiceSelectionAtom);
@@ -42,7 +42,7 @@ export function TalkStep({ isWarmupSkipped, isBusy }: Props) {
       error={practiceError || (isStartable ? '' : PICK_A_TOPIC)}
       hasOpenConversation={isSessionOpen}
       isDisabled={isBusy || isStarting || (!isSessionOpen && !isStartable)}
-      isWarmupSkipped={isWarmupSkipped}
+      isFixSkipped={isFixSkipped}
       onTalk={talk}
       summary={selectionSummary(selection)}
     />

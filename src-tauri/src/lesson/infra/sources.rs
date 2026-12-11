@@ -1,10 +1,10 @@
 use crate::conversation::SessionStore;
-use crate::learning::infra::has_due_warmup;
 use crate::lesson::{
     domain::LessonPace,
     error::LessonError,
     ports::{LessonSources, PaceReading},
 };
+use crate::mistakes::FixYesterdayService;
 use crate::progress::ProgressService;
 use crate::retelling::{domain::conversation_prompt_text, RetellingService};
 use rusqlite::{Connection, OptionalExtension};
@@ -15,6 +15,7 @@ pub struct ContextSources {
     sessions: SessionStore,
     progress: ProgressService,
     retelling: RetellingService,
+    fix_yesterday: FixYesterdayService,
 }
 
 impl ContextSources {
@@ -22,11 +23,13 @@ impl ContextSources {
         sessions: SessionStore,
         progress: ProgressService,
         retelling: RetellingService,
+        fix_yesterday: FixYesterdayService,
     ) -> Self {
         Self {
             sessions,
             progress,
             retelling,
+            fix_yesterday,
         }
     }
 }
@@ -53,10 +56,11 @@ fn opening_question(connection: &Connection, session_id: u64) -> rusqlite::Resul
 }
 
 impl LessonSources for ContextSources {
-    fn has_due_review(&self) -> Result<bool, LessonError> {
-        self.sessions
-            .with_connection(|connection| has_due_warmup(connection))
-            .map_err(source_failure("read"))
+    fn has_fix_items(&self) -> Result<bool, LessonError> {
+        self.fix_yesterday
+            .start()
+            .map(|view| !view.cards.is_empty())
+            .map_err(|error| LessonError::Source(error.to_string()))
     }
 
     fn pace(&self) -> Result<PaceReading, LessonError> {

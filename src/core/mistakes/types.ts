@@ -1,6 +1,7 @@
 import type {
   DebriefSelfFixSchema,
   ExerciseViewSchema,
+  FixYesterdayViewSchema,
   InputKindSchema,
   IpcDecodeError,
   IpcError,
@@ -57,3 +58,7 @@ export type DebriefSelfFix = typeof DebriefSelfFixSchema.Type;
 export type SelfFixPrompt = DebriefSelfFix['prompt'];
 
 export type SelfFixResult = NonNullable<DebriefSelfFix['result']>;
+
+export type FixYesterdayView = typeof FixYesterdayViewSchema.Type;
+
+export type FixYesterdayCard = FixYesterdayView['cards'][number];

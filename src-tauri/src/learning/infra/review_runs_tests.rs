@@ -691,13 +691,3 @@ fn a_not_yet_due_item_is_rejected_in_a_normal_run() {
     )
     .is_err());
 }
-
-#[test]
-fn a_warmup_is_due_only_while_a_safe_phrase_is_due_or_a_run_is_open() {
-    let mut db = SessionDatabase::open_in_memory().unwrap();
-    assert!(!review_runs::has_due_warmup(db.connection()).unwrap());
-    insert_mistake(&mut db, "the minus was clear", "the main drawback", 0);
-    assert!(!review_runs::has_due_warmup(db.connection()).unwrap());
-    phrase(&mut db, "turn out", "End up being");
-    assert!(review_runs::has_due_warmup(db.connection()).unwrap());
-}

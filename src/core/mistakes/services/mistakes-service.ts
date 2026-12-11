@@ -2,6 +2,7 @@ import { Context, Effect, Layer, Schema, Stream } from 'effect';
 import {
   DebriefSelfFixSchema,
   ExerciseViewSchema,
+  FixYesterdayViewSchema,
   Ipc,
   IpcEvents,
   invokeCommand,
@@ -19,6 +20,7 @@ import {
 import type {
   DebriefSelfFix,
   ExerciseView,
+  FixYesterdayView,
   InputKind,
   LockInAnswered,
   LockInOffer,
@@ -78,6 +80,16 @@ type MistakesServiceShape = {
     answer: string | null,
     input: InputKind,
   ) => Effect.Effect<DebriefSelfFix | null, MistakesFailure>;
+  readonly startFixYesterday: () => Effect.Effect<FixYesterdayView, MistakesFailure>;
+  readonly answerFixYesterday: (
+    position: number,
+    answer: string | null,
+    input: InputKind,
+  ) => Effect.Effect<FixYesterdayView, MistakesFailure>;
+  readonly sayFixYesterday: (
+    position: number,
+    transcript: string | null,
+  ) => Effect.Effect<FixYesterdayView, MistakesFailure>;
   readonly updates: Stream.Stream<void>;
 };
 
@@ -128,6 +140,18 @@ export class MistakesService extends Context.Service<MistakesService, MistakesSe
             sequence,
             answer,
             input,
+          }),
+        startFixYesterday: () => invokeCommand(ipc, 'start_fix_yesterday', FixYesterdayViewSchema),
+        answerFixYesterday: (position, answer, input) =>
+          invokeCommand(ipc, 'answer_fix_yesterday', FixYesterdayViewSchema, {
+            position,
+            answer,
+            input,
+          }),
+        sayFixYesterday: (position, transcript) =>
+          invokeCommand(ipc, 'say_fix_yesterday', FixYesterdayViewSchema, {
+            position,
+            transcript,
           }),
         updates: events
           .listen(MISTAKES_UPDATED_EVENT, MistakesUpdatedSchema)

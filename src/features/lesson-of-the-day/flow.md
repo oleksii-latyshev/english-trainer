@@ -1,7 +1,7 @@
 # Lesson of the day flow
 
 One button on Start runs a whole lesson of about 15 minutes in a fixed order, so the learner never
-has to choose: a warm-up of due phrases, a conversation with Eva, its Debrief, Lock it in, a short
+has to choose: Fix yesterday on the learner's own mistakes, a conversation with Eva, its Debrief, Lock it in, a short
 retell of the same topic and a one-screen result. Every step can be skipped, and leaving
 ("Finish later") resumes the same step. Rust owns the steps and their order (context `lesson`, one row
 per local day); this feature owns the card, the step strip, the Talk intro, the Lock it in notices
@@ -10,7 +10,7 @@ screens: features never import each other.
 
 | Step | Shown by | Done when |
 | :--- | :--- | :--- |
-| Warm-up | `SpokenReviewScreen` started with the warm-up run | the review reaches its summary, or the learner moves on. Not needed when no phrase is due |
+| Fix yesterday | `FixYesterdayRun` from `features/mistake-run` | Next on the last item, or Next on "Nothing to fix". Not needed when no mistake waits |
 | Talk | `TalkIntro`, then the normal `/conversation` | a conversation with answers finishes (see below) |
 | Debrief | `WrapUpScreen` of that conversation, live while coaching lands | "Next step" in the frame, or "Lock it in" inside the Debrief |
 | Lock it in | `LockInScreen`, only once the Debrief offers it | "Done" on its summary, "Next" when nothing is left to lock in, or Rehearse |
@@ -35,7 +35,7 @@ sequenceDiagram
     Card-->>Learner: Start lesson, Continue lesson (step N of 6, Next: step) or See result
     Learner->>Card: Start lesson
     Card->>Rust: start_lesson
-    Rust->>Rust: today's lesson, created once; the warm-up is not needed when nothing is due
+    Rust->>Rust: today's lesson, created once; it opens today's Fix yesterday set (mistakes context), and the step is not needed when the set is empty
     Rust-->>Card: the lesson view
     Card->>Route: open /lesson
     Route-->>Learner: the current step under the step strip
@@ -72,6 +72,33 @@ sequenceDiagram
 
 Talk needs the conversation's session id and Retell needs its session id and last pace; the Rust
 domain refuses the step otherwise.
+
+## Fix yesterday
+
+```mermaid
+sequenceDiagram
+    actor Learner
+    participant Route as FixYesterdayStep
+    participant Run as FixYesterdayRun (mistake-run)
+    participant Rust as mistakes (Rust)
+
+    Route->>Run: micBlockedReason, onDone
+    Run->>Rust: start_fix_yesterday
+    Rust->>Rust: today's set, chosen once: due, then repeated rules, then the last lesson, at most six
+    alt no card
+        Run-->>Learner: Nothing to fix from earlier days, Next
+    else
+        Run-->>Learner: Eva's question, own sentence marked, hint, Check, Say it, Show me
+        Learner->>Run: types or says the fix, or Show me
+        Run->>Rust: answer_fix_yesterday(position, answer or none, input)
+        Rust->>Rust: one try, checked locally, ladder moved like a review
+        Rust-->>Run: the version to keep and why
+        Learner->>Run: Say it aloud, or Next
+        Run->>Rust: say_fix_yesterday(position, transcript or none)
+        Learner->>Run: Next after the last card
+    end
+    Run->>Route: onDone, complete_lesson_step(fix_yesterday)
+```
 
 ## Talk, Debrief and Lock it in
 

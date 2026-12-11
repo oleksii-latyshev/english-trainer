@@ -1,4 +1,4 @@
-import { onTargetPace, slowPace } from '../data/lesson';
+import { fixItems, onTargetPace, slowPace } from '../data/lesson';
 import { lockInItems } from '../data/lock-in';
 import { retellTranscripts } from '../data/retell';
 import { writtenAnswer } from '../data/sessions';
@@ -6,6 +6,7 @@ import { wrapupSummary } from '../data/wrapup';
 import { expect, test } from '../fixtures';
 import type { FakeBackend } from '../fixtures/tauri';
 import type { App } from '../pages/app';
+import type { LessonPage } from '../pages/lesson-page';
 import type { RetellPage } from '../pages/retell-page';
 import type { TalkPage } from '../pages/talk-page';
 import { playRound, skipFixRound } from './lock-in-flow';
@@ -28,6 +29,17 @@ async function talkOnce(talk: TalkPage) {
   await talk.finish();
 }
 
+async function fixYesterday(lesson: LessonPage) {
+  await lesson.fix(fixItems[0].corrected);
+  await expect(lesson.fixCard).toContainText('You fixed it yourself.');
+  await lesson.sayItAloud();
+  await expect(lesson.fixCard).toContainText('You said it: “Um, I went to the sea.”');
+  await lesson.fixNext.click();
+  await lesson.fixShowMe.click();
+  await expect(lesson.fixCard).toContainText('Here is the version to keep.');
+  await lesson.fixNext.click();
+}
+
 async function tellRounds(app: App, retell: RetellPage) {
   for (const [index, limitMs] of SHORT_ROUND_MS.entries()) {
     await expect(retell.roundHeading(index + 1)).toBeVisible();
@@ -37,7 +49,7 @@ async function tellRounds(app: App, retell: RetellPage) {
   }
 }
 
-test('one button runs warm-up, talk, Debrief, Lock it in, a short retell and the result', async ({
+test('one button runs Fix yesterday, talk, Debrief, Lock it in, a short retell and the result', async ({
   app,
   start,
   talk,
@@ -49,10 +61,10 @@ test('one button runs warm-up, talk, Debrief, Lock it in, a short retell and the
 }) => {
   test.setTimeout(CHAIN_TIMEOUT_MS);
   prepareConversation(tauri);
-  tauri.review.withDuePhrase();
-  tauri.lesson.withDueReview().pacing(slowPace);
+  tauri.lesson.withFixItems(fixItems).pacing(slowPace);
   tauri.lockIn.offering();
   tauri.retell.withTranscripts([
+    'Um, I went to the sea.',
     ...lockInItems.map((item) => item.corrected),
     ...retellTranscripts,
   ]);
@@ -61,18 +73,18 @@ test('one button runs warm-up, talk, Debrief, Lock it in, a short retell and the
   await expect(lesson.card).toContainText('Lesson of the day · about 15 min');
   await lesson.startLesson.click();
 
-  await expect(lesson.step('Warm-up')).toHaveAttribute('aria-current', 'step');
-  await start.skipWarmupButton.click();
+  await expect(lesson.step('Fix yesterday')).toHaveAttribute('aria-current', 'step');
+  await fixYesterday(lesson);
 
   await expect(lesson.step('Talk')).toHaveAttribute('aria-current', 'step');
-  await expect(lesson.step('Warm-up')).toContainText('done');
+  await expect(lesson.step('Fix yesterday')).toContainText('done');
   await lesson.talkToEva.click();
   await talkOnce(talk);
 
   await expect(wrapup.reopenedHeading).toBeVisible();
   await expect(lesson.step('Debrief')).toHaveAttribute('aria-current', 'step');
   const completed = (await tauri.calls('complete_lesson_step')).map((call) => call.args.step);
-  expect(completed).toEqual(['warmup', 'talk']);
+  expect(completed).toEqual(['fix_yesterday', 'talk']);
   await lesson.nextStep.click();
 
   await expect(lockIn.heading).toBeVisible();
@@ -114,14 +126,13 @@ test('skipping moves on, and skipping Talk leaves nothing to debrief or lock in'
   lesson,
   tauri,
 }) => {
-  tauri.review.withDuePhrase();
-  tauri.lesson.withDueReview().pacing(onTargetPace);
+  tauri.lesson.withFixItems(fixItems).pacing(onTargetPace);
   await app.open();
   await lesson.startLesson.click();
 
   await lesson.skipStep.click();
   await expect(lesson.step('Talk')).toHaveAttribute('aria-current', 'step');
-  await expect(lesson.step('Warm-up')).toContainText('skipped');
+  await expect(lesson.step('Fix yesterday')).toContainText('skipped');
 
   await lesson.skipStep.click();
   await expect(lesson.step('Retell')).toHaveAttribute('aria-current', 'step');
@@ -133,23 +144,63 @@ test('skipping moves on, and skipping Talk leaves nothing to debrief or lock in'
   await lesson.skipStep.click();
   await expect(lesson.result).toContainText('Lesson done');
   await expect(lesson.result).toContainText('0 of 3 steps today.');
-  await expect(lesson.row('Warm-up')).toContainText('Skipped');
+  await expect(lesson.row('Fix yesterday')).toContainText('Skipped');
   await expect(lesson.row('Talk')).toContainText('Skipped');
   await expect(lesson.row('Debrief')).toContainText('No conversation today');
   await expect(lesson.row('Lock it in')).toContainText('No conversation today');
   await expect(lesson.row('Retell')).toContainText('Skipped');
 });
 
-test('a lesson without a due phrase starts at Talk and says why', async ({ app, lesson }) => {
+test('a lesson with nothing to fix starts at Talk and says why', async ({ app, lesson, tauri }) => {
   await app.open();
   await lesson.startLesson.click();
 
   await expect(lesson.step('Talk')).toHaveAttribute('aria-current', 'step');
-  await expect(lesson.step('Warm-up')).toContainText('skipped');
-  await expect(lesson.talkStep).toContainText('No phrase is due, so there is no warm-up today.');
+  await expect(lesson.step('Fix yesterday')).toContainText('skipped');
+  await expect(lesson.talkStep).toContainText(
+    'Nothing from earlier days needs fixing, so the lesson starts here.',
+  );
+  expect(await tauri.calls('start_fix_yesterday')).toHaveLength(0);
   await lesson.skipStep.click();
   await lesson.skipStep.click();
-  await expect(lesson.row('Warm-up')).toContainText('Nothing due');
+  await expect(lesson.row('Fix yesterday')).toContainText('Nothing due');
+});
+
+test('Fix yesterday checks the own sentence locally and moves on after saying it aloud', async ({
+  app,
+  lesson,
+  tauri,
+}) => {
+  tauri.speech.grantMicrophone();
+  tauri.retell.withTranscripts(['I go to the sea.']);
+  tauri.lesson.withFixItems(fixItems);
+  await app.open();
+  await lesson.startLesson.click();
+
+  await expect(lesson.fixCard).toContainText('Fix yesterday · 1 of 2');
+  await expect(lesson.fixCard).toContainText('Eva asked: What did you do last weekend?');
+  await expect(lesson.fixCard).toContainText(fixItems[0].hint.line);
+  await expect(lesson.fixField).toHaveValue(fixItems[0].said);
+  await lesson.fix('I have gone to the sea.');
+  await expect(lesson.fixCard).toContainText('Not quite — here is the version to keep.');
+  await expect(lesson.fixCard).toContainText(fixItems[0].explanation);
+  await expect(lesson.fixCheck).toHaveCount(0);
+  await lesson.sayItAloud();
+  await expect(lesson.fixCard).toContainText('You said: “I go to the sea.”');
+  await lesson.fixNext.click();
+
+  await expect(lesson.fixCard).toContainText('Fix yesterday · 2 of 2');
+  await lesson.fix(fixItems[1].corrected);
+  await expect(lesson.fixCard).toContainText('You fixed it yourself.');
+  await expect(lesson.fixCard).toContainText('Moves to step 2 of 4 in Mistakes');
+  await lesson.fixNext.click();
+
+  await expect(lesson.step('Talk')).toHaveAttribute('aria-current', 'step');
+  const said = (await tauri.calls('say_fix_yesterday')).map((call) => call.args);
+  expect(said).toEqual([
+    { position: 0, transcript: 'I go to the sea.' },
+    { position: 1, transcript: null },
+  ]);
 });
 
 test('Finish later leaves the lesson and Continue returns to the same step', async ({

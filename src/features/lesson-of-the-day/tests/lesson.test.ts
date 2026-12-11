@@ -27,13 +27,14 @@ function makeRegistry(initial: LessonView | null) {
           case 'get_lesson':
             return Effect.succeed(lesson);
           case 'start_lesson':
-            lesson = lesson ?? lessonView({ current: 'talk', statuses: { warmup: 'not_needed' } });
+            lesson =
+              lesson ?? lessonView({ current: 'talk', statuses: { fix_yesterday: 'not_needed' } });
             return Effect.succeed(lesson);
           case 'complete_lesson_step':
             lesson = lessonView({
               current: 'debrief',
               sessionId: Number(Reflect.get(args ?? {}, 'sessionId')),
-              statuses: { warmup: 'not_needed', talk: 'done' },
+              statuses: { fix_yesterday: 'not_needed', talk: 'done' },
             });
             return Effect.succeed(lesson);
           case 'skip_lesson_step':

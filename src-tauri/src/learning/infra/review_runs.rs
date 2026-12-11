@@ -102,13 +102,6 @@ pub(crate) fn active_run(connection: &Connection) -> rusqlite::Result<Option<Mem
     }))
 }
 
-pub(crate) fn has_due_warmup(connection: &Connection) -> rusqlite::Result<bool> {
-    if active_run(connection)?.is_some() {
-        return Ok(true);
-    }
-    Ok(!due_candidates(connection, now_ms())?.is_empty())
-}
-
 pub(crate) fn start_run(
     connection: &mut Connection,
     is_warmup: bool,

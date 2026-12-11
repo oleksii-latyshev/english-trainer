@@ -1,15 +1,15 @@
 import type { Page } from '@playwright/test';
-import { lessonPrompt } from '../../data/lesson';
+import { type FixItemSeed, lessonPrompt } from '../../data/lesson';
 
 type Pace = { recent: number; target: number };
 
-type LessonSeed = { hasDueReview: boolean; pace: Pace | null; prompt: string };
+type LessonSeed = { fixItems: readonly FixItemSeed[]; pace: Pace | null; prompt: string };
 
 export class LessonBackend {
-  private seed: LessonSeed = { hasDueReview: false, pace: null, prompt: lessonPrompt };
+  private seed: LessonSeed = { fixItems: [], pace: null, prompt: lessonPrompt };
 
-  withDueReview(): this {
-    this.seed = { ...this.seed, hasDueReview: true };
+  withFixItems(fixItems: readonly FixItemSeed[]): this {
+    this.seed = { ...this.seed, fixItems };
     return this;
   }
 
@@ -20,14 +20,14 @@ export class LessonBackend {
 
   async install(): Promise<void> {
     await this.page.addInitScript((seed: LessonSeed) => {
-      type Step = 'warmup' | 'talk' | 'debrief' | 'lock_in' | 'retell';
+      type Step = 'fix_yesterday' | 'talk' | 'debrief' | 'lock_in' | 'retell';
       type Status = 'pending' | 'done' | 'skipped' | 'not_needed';
       type Lesson = {
         statuses: Record<Step, Status>;
         sessionId: number | null;
         retellWordsPerMinute: number | null;
       };
-      const ORDER: Step[] = ['warmup', 'talk', 'debrief', 'lock_in', 'retell'];
+      const ORDER: Step[] = ['fix_yesterday', 'talk', 'debrief', 'lock_in', 'retell'];
       const harness = window.__ET_HARNESS__;
       const internals = window.__TAURI_INTERNALS__;
       const originalInvoke = internals.invoke;
@@ -75,7 +75,7 @@ export class LessonBackend {
         if (!lesson) {
           lesson = {
             statuses: {
-              warmup: seed.hasDueReview ? 'pending' : 'not_needed',
+              fix_yesterday: seed.fixItems.length > 0 ? 'pending' : 'not_needed',
               talk: 'pending',
               debrief: 'pending',
               lock_in: 'pending',
@@ -115,7 +115,89 @@ export class LessonBackend {
         }
         return view(of);
       }
+      type Said = { heard: string | null; passed: boolean };
+      type FixResult = { passed: boolean; shown: boolean; typed: string | null };
+      const fixes = seed.fixItems.map(() => ({
+        result: null as FixResult | null,
+        said: null as Said | null,
+      }));
+      function plain(text: string): string {
+        return text
+          .toLowerCase()
+          .replace(/[^a-z' ]/g, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+      function matches(expected: string, text: string): boolean {
+        return plain(text).includes(plain(expected));
+      }
+      function fixView() {
+        return {
+          cards: seed.fixItems.map((item, position) => {
+            const { result, said } = fixes[position];
+            return {
+              position,
+              prompt: {
+                mistake_id: 70 + position,
+                question: item.question,
+                context: null,
+                said_words: item.said
+                  .split(' ')
+                  .map((text) => ({ text, flagged: item.flagged.includes(text) })),
+                hint_kind: item.hint.kind,
+                hint_label: item.hint.label,
+                hint_line: item.hint.line,
+                prefill: item.said,
+              },
+              result: result && {
+                passed: result.passed,
+                shown: result.shown,
+                note: result.passed
+                  ? 'You fixed it yourself.'
+                  : result.shown
+                    ? 'Here is the version to keep.'
+                    : 'Not quite — here is the version to keep.',
+                keep: item.corrected,
+                typed: null,
+                explanation: item.explanation,
+                contrast: [],
+                new_step: result.passed ? 2 : null,
+              },
+              said,
+            };
+          }),
+        };
+      }
+      function fixAt(args: Record<string, unknown>) {
+        const position = Number(args.position);
+        const fix = fixes[position];
+        if (!fix) refuse('That practice is no longer available.');
+        return { fix, item: seed.fixItems[position] };
+      }
+      function answerFix(args: Record<string, unknown>) {
+        const { fix, item } = fixAt(args);
+        if (fix.result === null) {
+          const answer = typeof args.answer === 'string' ? args.answer : null;
+          fix.result = {
+            passed: answer !== null && matches(item.corrected, answer),
+            shown: answer === null,
+            typed: answer,
+          };
+        }
+        return fixView();
+      }
+      function sayFix(args: Record<string, unknown>) {
+        const { fix, item } = fixAt(args);
+        if (fix.result !== null && fix.said === null) {
+          const heard = typeof args.transcript === 'string' ? args.transcript : null;
+          fix.said = { heard, passed: heard !== null && matches(item.corrected, heard) };
+        }
+        return fixView();
+      }
       const handlers: Record<string, (args: Record<string, unknown>) => unknown> = {
+        start_fix_yesterday: fixView,
+        answer_fix_yesterday: answerFix,
+        say_fix_yesterday: sayFix,
         get_lesson: () => (lesson ? view(lesson) : null),
         start_lesson: start,
         complete_lesson_step: complete,

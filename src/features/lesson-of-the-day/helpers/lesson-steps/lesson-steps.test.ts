@@ -6,7 +6,7 @@ describe('step strip', () => {
   test('shows six steps in order with their numbers', () => {
     const items = stripItems(lessonView());
     expect(items.map((item) => item.label)).toEqual([
-      'Warm-up',
+      'Fix yesterday',
       'Talk',
       'Debrief',
       'Lock it in',
@@ -21,7 +21,7 @@ describe('step strip', () => {
       lessonView({
         current: 'retell',
         statuses: {
-          warmup: 'not_needed',
+          fix_yesterday: 'not_needed',
           talk: 'done',
           debrief: 'done',
           lock_in: 'skipped',
@@ -44,7 +44,7 @@ describe('step strip', () => {
       lessonView({
         current: 'result',
         statuses: {
-          warmup: 'done',
+          fix_yesterday: 'done',
           talk: 'done',
           debrief: 'done',
           lock_in: 'done',

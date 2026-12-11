@@ -563,13 +563,23 @@ minutes. **Another prompt** moves to the next one, and a field takes the learner
 
 ### 9.6a Lesson of the day
 
-One button on Start runs a lesson of about 15 minutes in a fixed order: the spoken warm-up on the due phrases
-(at most two minutes), a conversation with Eva, its Debrief, Lock it in, a short retell of the same topic, and a
-one-screen result. The card on Start says "Start lesson", then "Continue lesson" with the next step, then "See result"
-once the lesson is done; a new lesson is ready the next day.
+One button on Start runs a lesson of about 15 minutes in a fixed order: Fix yesterday, a conversation with Eva, its
+Debrief, Lock it in, a short retell of the same topic, and a one-screen result. The card on Start says "Start lesson",
+then "Continue lesson" with the next step, then "See result" once the lesson is done; a new lesson is ready the next
+day.
 
-- Every step has Skip this step, and Finish later leaves the lesson; Continue lesson returns to the same step. With no
-  phrase due the warm-up is not needed and the lesson starts at Talk.
+- Every step has Skip this step, and Finish later leaves the lesson; Continue lesson returns to the same step.
+- Fix yesterday takes up to six of the learner's own mistakes, chosen once a day: those due on the review ladder
+  (oldest first), then one mistake for each rule that came up in more than one conversation, then the mistakes of the
+  last lesson's conversation. Archived and fixed mistakes never come back here.
+- Each item shows Eva's question, the learner's own sentence in its situation with the wrong part marked, and a
+  one-line hint. The learner types or says the fix and gets one try, or picks Show me. Then the version to keep shows
+  with why, and the learner says it aloud once; Next moves on with or without saying it.
+- Checking is local and never waits for AI. A fix that matches the version to keep moves the mistake one step up the
+  ladder with the usual spacing (1, 3, 7, 14 days); a miss or Show me keeps the step and brings it back tomorrow.
+  Saying it aloud is practice and does not change the schedule.
+- With nothing to fix the step is not needed: the lesson starts at Talk, which says so, and the result reads Nothing
+  due.
 - Skipping Talk leaves nothing to debrief or lock in, so those two steps are not needed and the lesson moves on to the
   retell.
 - Lock it in starts only once the Debrief is ready. While Eva still reviews the answers it says so; when the

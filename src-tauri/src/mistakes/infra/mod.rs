@@ -2,6 +2,7 @@ mod agy_checker;
 mod agy_provider;
 mod clock;
 mod events;
+mod fix_yesterday_store;
 mod lock_in_store;
 mod practice_store;
 mod sqlite_store;

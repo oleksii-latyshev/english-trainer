@@ -195,3 +195,37 @@ sequenceDiagram
 `LockInRun` takes an optional `onDone`. The summary's Done calls it (falling back to `onLeave`), so the
 lesson of the day can tell Done (the step is complete) from Finish later (the learner leaves the
 lesson). See `features/lesson-of-the-day/flow.md`.
+
+## Fix yesterday
+
+The first step of the lesson of the day (PRODUCT_SPEC §9.6a). `FixYesterdayRun` loads today's set with
+`start_fix_yesterday` (Rust `FixYesterdayService`, table `fix_yesterday_items`, one row per item and day) and keeps
+the returned view in `fixYesterdayViewAtom`. Each card reuses `FixItAnswer` and `SpokenAnswer`; the outcome shows the
+version to keep, why and Hear it. Once a card is fixed it asks to say it aloud; what was heard is pinned on screen
+(`fixYesterdayPinAtom`) until Next. Next without saying sends `say_fix_yesterday` with no transcript, so a resumed
+lesson opens at the first card not yet finished. The route lives in `features/lesson-of-the-day/flow.md`.
+
+```mermaid
+sequenceDiagram
+    actor Learner
+    participant Run as FixYesterdayRun
+    participant Service as MistakesService
+    participant Rust as FixYesterdayService
+
+    Run->>Service: startFixYesterday
+    Service->>Rust: start_fix_yesterday
+    Rust-->>Run: cards with prompt, result, said
+    Learner->>Run: Check, Say it or Show me
+    Run->>Service: answerFixYesterday(position, answer, input)
+    Rust->>Rust: local check, schedule pass or miss, mistakes-updated on a change
+    Rust-->>Run: card with the result
+    Learner->>Run: Say it aloud
+    Run->>Service: sayFixYesterday(position, transcript)
+    Rust-->>Run: card with what was heard
+    Learner->>Run: Next
+    alt cards left
+        Run-->>Learner: next card
+    else
+        Run->>Run: onDone
+    end
+```

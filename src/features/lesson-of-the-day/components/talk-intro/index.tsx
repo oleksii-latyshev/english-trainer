@@ -4,7 +4,7 @@ import { Button } from '@/shared/ui/button';
 type Props = {
   summary: string;
   hasOpenConversation: boolean;
-  isWarmupSkipped: boolean;
+  isFixSkipped: boolean;
   isDisabled: boolean;
   error: string;
   onTalk: () => void;
@@ -13,7 +13,7 @@ type Props = {
 export function TalkIntro({
   summary,
   hasOpenConversation,
-  isWarmupSkipped,
+  isFixSkipped,
   isDisabled,
   error,
   onTalk,
@@ -33,9 +33,9 @@ export function TalkIntro({
           {error}
         </p>
       )}
-      {isWarmupSkipped && (
+      {isFixSkipped && (
         <p className="text-caption text-faint m-0">
-          No phrase is due, so there is no warm-up today.
+          Nothing from earlier days needs fixing, so the lesson starts here.
         </p>
       )}
     </section>
