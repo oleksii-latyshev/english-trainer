@@ -153,3 +153,7 @@ export const sayAgainViewAtom = Atom.family((key: string) =>
 export const debriefStepAtom = Atom.family((_sessionId: number) =>
   Atom.keepAlive(Atom.make<number>(0)),
 );
+
+export const lessonDebriefShowsAllAtom = Atom.family((_sessionId: number) =>
+  Atom.keepAlive(Atom.make(false)),
+);

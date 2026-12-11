@@ -39,7 +39,7 @@ export function StepBody({
       return <TalkStep isBusy={isBusy} isFixSkipped={isFixSkipped(view)} />;
     case 'debrief':
       return sessionId === null ? null : (
-        <DebriefStep onLeave={onLeave} onLockIn={() => onDone('debrief')} sessionId={sessionId} />
+        <DebriefStep onLockIn={() => onDone('debrief')} sessionId={sessionId} />
       );
     case 'lock_in':
       return sessionId === null ? null : (

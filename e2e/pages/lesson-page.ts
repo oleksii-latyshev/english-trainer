@@ -32,6 +32,13 @@ export class LessonPage {
   readonly stopRecording: Locator;
   readonly fixNext: Locator;
   readonly nothingToFix: Locator;
+  readonly debrief: Locator;
+  readonly debriefStatus: Locator;
+  readonly mainFixes: Locator;
+  readonly allAnswers: Locator;
+  readonly backToFixes: Locator;
+  readonly debriefLockIn: Locator;
+  readonly debriefNext: Locator;
 
   constructor(readonly page: Page) {
     this.card = page.getByRole('region', { name: 'Lesson of the day' });
@@ -64,9 +71,20 @@ export class LessonPage {
     this.sayAloud = this.fixCard.getByRole('button', { name: 'Say it aloud', exact: true });
     this.stopRecording = this.fixCard.getByRole('button', { name: 'Stop recording' });
     this.fixNext = this.fixCard.getByRole('button', { name: 'Next', exact: true });
+    this.debrief = page.getByRole('region', { name: 'Lesson Debrief' });
+    this.debriefStatus = this.debrief.getByRole('status').first();
+    this.mainFixes = this.debrief.getByRole('list', { name: 'Main fixes' });
+    this.allAnswers = this.debrief.getByRole('button', { name: /^All answers/ });
+    this.backToFixes = page.getByRole('button', { name: '← Three fixes' });
+    this.debriefLockIn = this.debrief.getByRole('button', { name: 'Lock it in', exact: true });
+    this.debriefNext = this.debrief.getByRole('button', { name: 'Next', exact: true });
     this.nothingToFix = page.getByText(
       'Nothing to fix from earlier days. Your mistakes are on schedule.',
     );
+  }
+
+  mainFix(number: number): Locator {
+    return this.mainFixes.getByRole('region', { name: `Fix ${number}` });
   }
 
   async fix(sentence: string): Promise<void> {

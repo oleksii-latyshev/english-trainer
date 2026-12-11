@@ -38,3 +38,9 @@ sequenceDiagram
 Order: header and actions, three numbers, the "Still checking" line, the Debrief (only when the
 session had answers). The Debrief fills in while the learner reads; nothing on this screen blocks
 on coaching.
+
+`LessonDebriefScreen` is the same Debrief inside Lesson of the day (`app/routes/lesson/debrief-step`):
+no header or numbers, the Claude Code sign-in notice, then `LessonDebrief` from
+`features/coaching-note` with `TakeWord` and `useIsTaken` from `features/wrap-up` passed in as slots.
+Its `onNext` completes the lesson's Debrief step; see `features/coaching-note/flow.md` › The lesson
+Debrief.

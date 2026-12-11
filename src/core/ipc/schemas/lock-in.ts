@@ -3,6 +3,7 @@ import type { AnswerContext } from '../bindings/AnswerContext';
 import type { DebriefSelfFix } from '../bindings/DebriefSelfFix';
 import type { DiffMark } from '../bindings/DiffMark';
 import type { DiffWord } from '../bindings/DiffWord';
+import type { FixReason } from '../bindings/FixReason';
 import type { FixYesterdayCard } from '../bindings/FixYesterdayCard';
 import type { FixYesterdayView } from '../bindings/FixYesterdayView';
 import type { FlaggedWord } from '../bindings/FlaggedWord';
@@ -109,12 +110,18 @@ const LockInPhaseSchema = bindingSchema<LockInPhase>()(
   Schema.Literals(['not_started', 'in_progress', 'done']),
 );
 
+const FixReasonSchema = bindingSchema<FixReason>()(
+  Schema.Literals(['phrase_of_the_week', 'repeated', 'came_back']),
+);
+
 const LockInPreviewSchema = bindingSchema<LockInPreview>()(
   Schema.Struct({
     mistake_id: Schema.Int,
     rule_title: Schema.NullOr(Schema.String),
     said: Schema.String,
     corrected: Schema.String,
+    explanation: Schema.String,
+    reason: Schema.NullOr(FixReasonSchema),
   }),
 );
 

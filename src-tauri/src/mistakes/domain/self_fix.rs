@@ -278,6 +278,7 @@ mod tests {
             contrast: Vec::new(),
             context: None,
             calque: None,
+            reason: None,
         }
     }
 

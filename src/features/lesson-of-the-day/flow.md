@@ -12,7 +12,7 @@ screens: features never import each other.
 | :--- | :--- | :--- |
 | Fix yesterday | `FixYesterdayRun` from `features/mistake-run` | Next on the last item, or Next on "Nothing to fix". Not needed when no mistake waits |
 | Talk | `TalkIntro`, then the normal `/conversation` | a conversation with answers finishes (see below) |
-| Debrief | `WrapUpScreen` of that conversation, live while coaching lands | "Next step" in the frame, or "Lock it in" inside the Debrief |
+| Debrief | `LessonDebriefScreen`: the three main fixes of that conversation, live while coaching lands, with All answers | "Lock it in" or "Next" under the fixes, or "Next step" in the frame |
 | Lock it in | `LockInScreen`, only once the Debrief offers it | "Done" on its summary, "Next" when nothing is left to lock in, or Rehearse |
 | Retell | `RetellDrill` in lesson mode | the retelling is saved; its "Next" opens the result |
 | Result | `LessonResult` | "Done" returns to Start |
@@ -108,7 +108,7 @@ sequenceDiagram
     participant Intro as TalkIntro
     participant Talk as core/practice-session
     participant App as useSessionNavigation
-    participant Debrief as WrapUpScreen
+    participant Debrief as LessonDebriefScreen
     participant Notice as LockInNotice
     participant Offer as lockInOfferAtom
     participant Run as LockInScreen
@@ -124,8 +124,12 @@ sequenceDiagram
     else
         App-->>Learner: /summary as usual
     end
-    Learner->>Debrief: reads it while coaching lands
-    Learner->>Debrief: Next step, or Lock it in
+    Debrief->>Offer: the first three mistakes Lock it in would drill
+    Debrief-->>Learner: three main fixes, filling in while coaching lands
+    opt All answers
+        Debrief-->>Learner: the full Debrief, one answer at a time, and back
+    end
+    Learner->>Debrief: Lock it in or Next, never held back by coaching
     Debrief->>Rust: complete_lesson_step(debrief)
     alt the Debrief still checks answers and offers nothing yet
         Notice-->>Learner: Eva is still reviewing your answers. Lock it in opens when the Debrief is ready.

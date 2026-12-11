@@ -582,6 +582,13 @@ day.
   due.
 - Skipping Talk leaves nothing to debrief or lock in, so those two steps are not needed and the lesson moves on to the
   retell.
+- The lesson Debrief is short: it opens with up to three main fixes, the first three Lock it in would drill
+  (§7.1 order), each with the learner's sentence, the version to keep with the change marked, why, and a chip
+  when it came first for a reason (Phrase of the week, Repeated today, Came back). All answers opens the full
+  Debrief (§7) one answer at a time, with a way back to the fixes. The fixes fill in as answers are checked
+  ("Still checking 6 of 10 answers. The list may change."), and Lock it in or Next is always there; answers
+  that could not be checked say why. With nothing to fix it says "Nothing to fix today". The Debrief outside
+  the lesson is unchanged.
 - Lock it in starts only once the Debrief is ready. While Eva still reviews the answers it says so; when the
   conversation left nothing to lock in it says that and moves on.
 - The retell asks for the conversation's opening question as the story. When the speaking pace is below target it is

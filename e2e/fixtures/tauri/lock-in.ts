@@ -198,6 +198,8 @@ export class LockInBackend {
             rule_title: item.rule_title,
             said: item.said,
             corrected: item.corrected,
+            explanation: item.explanation,
+            reason: item.reason,
           })),
           sheets,
         };
