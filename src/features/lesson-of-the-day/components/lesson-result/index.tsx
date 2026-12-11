@@ -5,6 +5,7 @@ import {
   heardNote,
   NO_TOMORROW_LINE,
   paceComparison,
+  phraseAgainNote,
   resultRows,
   stepsDoneLine,
   tomorrowLines,
@@ -39,6 +40,23 @@ function SayAgainSection({ view }: { view: LessonView }) {
                 <span className="text-muted text-sm">{fix.said}</span>
               </span>
               <span className="text-muted">{heardNote(fix.heard)}</span>
+            </li>
+          ))}
+          {view.phrases.map((phrase) => (
+            <li
+              className="border-line-soft flex items-center gap-3 border-b px-4 py-2.5 last:border-b-0"
+              data-phrase={phrase.phrase}
+              key={phrase.phrase}
+            >
+              <span className="flex flex-1 flex-col text-left">
+                <span className="font-semibold">{phrase.phrase}</span>
+                {phrase.in_say_again === null ? null : (
+                  <q className="text-muted text-sm" data-word-lookup>
+                    {phrase.in_say_again}
+                  </q>
+                )}
+              </span>
+              <span className="text-muted">{phraseAgainNote(phrase)}</span>
             </li>
           ))}
         </ul>
@@ -81,7 +99,7 @@ export function LessonResult({ view, onOpenDebrief, onDone }: Props) {
       <p className="text-muted m-0">{stepsDoneLine(view)}</p>
       <SayAgainSection view={view} />
       <GlassPanel className="w-full max-w-130 py-1">
-        <ul className="m-0 flex list-none flex-col p-0">
+        <ul aria-label="Steps" className="m-0 flex list-none flex-col p-0">
           {resultRows(view).map((row) => (
             <li
               className="border-line-soft flex items-center gap-3 border-b px-4 py-2.5 last:border-b-0"

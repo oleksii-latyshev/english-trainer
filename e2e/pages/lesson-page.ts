@@ -171,7 +171,14 @@ export class LessonPage {
     return this.beforeAndAfter.getByRole('listitem').filter({ hasText: corrected });
   }
 
+  phraseAgain(phrase: string): Locator {
+    return this.beforeAndAfter.getByRole('listitem').filter({ hasText: phrase });
+  }
+
   row(label: string): Locator {
-    return this.result.getByRole('listitem').filter({ hasText: label });
+    return this.result
+      .getByRole('list', { name: 'Steps' })
+      .getByRole('listitem')
+      .filter({ hasText: label });
   }
 }

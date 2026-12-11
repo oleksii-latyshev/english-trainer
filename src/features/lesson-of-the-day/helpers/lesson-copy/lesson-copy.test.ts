@@ -5,6 +5,7 @@ import {
   clock,
   heardNote,
   paceComparison,
+  phraseAgainNote,
   phrasesUsedLine,
   resultRows,
   retellHandoff,
@@ -210,5 +211,23 @@ describe('phrases of the day', () => {
         { ...phrase, in_conversation: 'I sorted out the list.' },
       ]),
     ).toBe('Phrases of the day · 2 of 3 used');
+  });
+
+  test('compares the conversation with Say it again', () => {
+    expect(phraseAgainNote({ ...phrase, in_conversation: 'A.', in_say_again: 'B.' })).toBe(
+      'Used both times',
+    );
+    expect(phraseAgainNote({ ...phrase, in_say_again: 'B.' })).toBe('New in Say it again');
+    expect(phraseAgainNote({ ...phrase, in_conversation: 'A.' })).toBe('Only in the conversation');
+    expect(phraseAgainNote(phrase)).toBe('Not used yet');
+  });
+
+  test('asks Say it again to use the phrases of the day', () => {
+    const view = lessonView({
+      phrases: [phrase, { ...phrase, phrase: 'keep track of' }],
+    });
+    expect(retellHandoff(view).goalLine).toBe(
+      'Answer the opening question again. Use the fixes from Lock it in and today’s phrases: sort out, keep track of.',
+    );
   });
 });
