@@ -10,7 +10,7 @@ describe('step strip', () => {
       'Talk',
       'Debrief',
       'Lock it in',
-      'Retell',
+      'Say it again',
       'Result',
     ]);
     expect(items.map((item) => item.number)).toEqual([1, 2, 3, 4, 5, 6]);

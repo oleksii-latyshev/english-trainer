@@ -6,6 +6,8 @@ type Overrides = {
   readonly sessionId?: number | null;
   readonly retell?: Partial<LessonView['retell']>;
   readonly retellWordsPerMinute?: number | null;
+  readonly sayAgain?: LessonView['say_again'];
+  readonly tomorrow?: LessonView['tomorrow'];
 };
 
 const ACTIVE: readonly Exclude<LessonStepId, 'result'>[] = [
@@ -31,5 +33,7 @@ export function lessonView(overrides: Overrides = {}): LessonView {
       ...overrides.retell,
     },
     retell_words_per_minute: overrides.retellWordsPerMinute ?? null,
+    say_again: overrides.sayAgain ?? null,
+    tomorrow: overrides.tomorrow ?? [],
   };
 }

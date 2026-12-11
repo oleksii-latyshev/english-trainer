@@ -21,6 +21,8 @@ export class LessonPage {
   readonly retellNext: Locator;
   readonly result: Locator;
   readonly resultDone: Locator;
+  readonly beforeAndAfter: Locator;
+  readonly backTomorrow: Locator;
   readonly openDebrief: Locator;
   readonly lockInWaiting: Locator;
   readonly lockInEmpty: Locator;
@@ -52,12 +54,14 @@ export class LessonPage {
     this.strip = page.getByRole('list', { name: 'Lesson steps' });
     this.talkStep = page.getByRole('region', { name: 'Talk step' });
     this.talkToEva = this.talkStep.getByRole('button', { name: 'Talk to Eva' });
-    this.retellHeading = page.getByRole('heading', { name: 'Tell it again' });
+    this.retellHeading = page.getByRole('heading', { name: 'Say it again' });
     this.retellPrompt = page.getByRole('region', { name: 'Your story' });
     this.beginRound = page.getByRole('button', { name: 'Begin round 1' });
     this.retellResult = page.getByRole('region', { name: 'Retelling result' });
     this.retellNext = this.retellResult.getByRole('button', { name: 'Next', exact: true });
     this.result = page.getByRole('region', { name: 'Lesson result' });
+    this.beforeAndAfter = this.result.getByRole('region', { name: 'Before and after' });
+    this.backTomorrow = this.result.getByRole('region', { name: 'Back tomorrow' });
     this.resultDone = this.result.getByRole('button', { name: 'Done', exact: true });
     this.openDebrief = this.result.getByRole('button', { name: 'Open its Debrief' });
     this.lockInWaiting = page.getByText(
@@ -101,6 +105,10 @@ export class LessonPage {
 
   step(label: string): Locator {
     return this.strip.getByRole('listitem').filter({ hasText: label });
+  }
+
+  heardFix(corrected: string): Locator {
+    return this.beforeAndAfter.getByRole('listitem').filter({ hasText: corrected });
   }
 
   row(label: string): Locator {

@@ -5,6 +5,11 @@ export const slowPace = { recent: 87, target: 120 } as const;
 
 export const onTargetPace = { recent: 130, target: 120 } as const;
 
+export type HeardSeed = {
+  readonly corrected: string;
+  readonly heard: 'kept' | 'came_back' | 'not_said';
+};
+
 export type FixItemSeed = {
   readonly question: string;
   readonly said: string;
@@ -35,4 +40,9 @@ export const fixItems: readonly FixItemSeed[] = [
     hint: { kind: 'article', label: 'Article', line: 'Does this need a, an, the, or nothing?' },
     explanation: 'By takes a means of transport without an article: by bus, by car.',
   },
+];
+
+export const heardAgain: readonly HeardSeed[] = [
+  { corrected: fixItems[0].corrected, heard: 'kept' },
+  { corrected: fixItems[1].corrected, heard: 'came_back' },
 ];

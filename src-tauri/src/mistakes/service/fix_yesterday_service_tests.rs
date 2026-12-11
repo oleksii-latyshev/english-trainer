@@ -205,3 +205,47 @@ fn the_last_lesson_conversation_brings_its_mistakes_even_when_not_due() {
         .unwrap();
     assert_eq!(fixture.service.start().unwrap().cards.len(), 1);
 }
+
+#[test]
+fn tomorrow_previews_the_set_without_creating_entries() {
+    let mut fixture = fixture();
+    let id = fixture.mistake("I have went home.", "I went home.");
+    fixture.set(id, &format!("next_review_at = {}", LATER + 60_000));
+    let items = fixture.service.tomorrow().unwrap();
+    assert_eq!(
+        items.iter().map(|item| item.mistake_id).collect::<Vec<_>>(),
+        [id]
+    );
+    let stored: i64 = fixture
+        .sessions
+        .with_connection(|connection| {
+            connection.query_row("SELECT COUNT(*) FROM fix_yesterday_items", [], |row| {
+                row.get(0)
+            })
+        })
+        .unwrap();
+    assert_eq!(stored, 0);
+}
+
+#[test]
+fn a_mistake_that_came_back_misses_a_step_and_is_due_tomorrow() {
+    let mut fixture = fixture();
+    let id = fixture.mistake("I have went home.", "I went home.");
+    fixture.set(id, "ladder_step = 3");
+    fixture.service.came_back(&[id]).unwrap();
+    assert_eq!(
+        fixture.number("SELECT ladder_step FROM mistakes WHERE id = ?1", id),
+        3
+    );
+    assert!(fixture.number("SELECT next_review_at FROM mistakes WHERE id = ?1", id) > LATER);
+    assert_eq!(fixture.notifier.0.lock().unwrap().len(), 1);
+}
+
+#[test]
+fn a_fixed_mistake_is_left_alone_when_it_comes_back() {
+    let mut fixture = fixture();
+    let id = fixture.mistake("I have went home.", "I went home.");
+    fixture.set(id, "fixed_at = 5");
+    fixture.service.came_back(&[id]).unwrap();
+    assert!(fixture.notifier.0.lock().unwrap().is_empty());
+}

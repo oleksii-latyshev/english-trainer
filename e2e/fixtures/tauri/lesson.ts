@@ -1,15 +1,25 @@
 import type { Page } from '@playwright/test';
-import { type FixItemSeed, lessonPrompt } from '../../data/lesson';
+import { type FixItemSeed, type HeardSeed, lessonPrompt } from '../../data/lesson';
 
 type Pace = { recent: number; target: number };
 
-type LessonSeed = { fixItems: readonly FixItemSeed[]; pace: Pace | null; prompt: string };
+type LessonSeed = {
+  fixItems: readonly FixItemSeed[];
+  heard: readonly HeardSeed[];
+  pace: Pace | null;
+  prompt: string;
+};
 
 export class LessonBackend {
-  private seed: LessonSeed = { fixItems: [], pace: null, prompt: lessonPrompt };
+  private seed: LessonSeed = { fixItems: [], heard: [], pace: null, prompt: lessonPrompt };
 
   withFixItems(fixItems: readonly FixItemSeed[]): this {
     this.seed = { ...this.seed, fixItems };
+    return this;
+  }
+
+  hearingAgain(heard: readonly HeardSeed[]): this {
+    this.seed = { ...this.seed, heard };
     return this;
   }
 
@@ -46,6 +56,28 @@ export class LessonBackend {
       function isBelowTarget(): boolean {
         return seed.pace !== null && seed.pace.recent < seed.pace.target;
       }
+      function sayAgain(of: Lesson) {
+        if (of.statuses.retell !== 'done' || of.retellWordsPerMinute === null) return null;
+        return {
+          pace_before: seed.pace?.recent ?? null,
+          pace_after: of.retellWordsPerMinute,
+          fixes: seed.heard.map((item, index) => ({
+            mistake_id: index + 1,
+            said: seed.fixItems[index]?.said ?? '',
+            corrected: item.corrected,
+            heard: item.heard,
+          })),
+        };
+      }
+      function tomorrow(of: Lesson) {
+        if (current(of) !== 'result') return [];
+        return seed.fixItems.map((item, index) => ({
+          mistake_id: index + 1,
+          said: item.said,
+          corrected: item.corrected,
+          came_back: seed.heard[index]?.heard === 'came_back',
+        }));
+      }
       function view(of: Lesson) {
         return {
           day: '2026-12-09',
@@ -60,6 +92,8 @@ export class LessonBackend {
             is_below_target: isBelowTarget(),
           },
           retell_words_per_minute: of.retellWordsPerMinute,
+          say_again: sayAgain(of),
+          tomorrow: tomorrow(of),
         };
       }
       function step(args: Record<string, unknown>): Step {

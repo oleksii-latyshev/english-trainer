@@ -1,7 +1,8 @@
 use crate::mistakes::domain::fix_yesterday::{
     fix_passes, said_aloud, select_fix_items, view_of, FixAttempt, FixEntry, FixYesterdayView,
 };
-use crate::mistakes::domain::ladder::schedule;
+use crate::mistakes::domain::ladder::{next_local_day_start, schedule};
+use crate::mistakes::domain::lock_in::LockInItem;
 use crate::mistakes::domain::practice::{InputKind, Rejection};
 use crate::mistakes::error::MistakesError;
 use crate::mistakes::ports::{Clock, FixYesterdayStore, MistakesNotifier};
@@ -75,6 +76,36 @@ impl FixYesterdayService {
                 .save_said(&day, position, &said, self.clock.now_ms())?;
         }
         Ok(view_of(&self.store.fix_entries(&day)?))
+    }
+
+    pub fn came_back(&self, mistake_ids: &[u64]) -> Result<(), MistakesError> {
+        let _gate = lock(&self.gate);
+        let now = self.clock.now_ms();
+        let offset = self.store.local_offset_ms(now)?;
+        let mut changed = false;
+        for mistake_id in mistake_ids {
+            if let Some(progress) = self.store.ladder_progress(*mistake_id)? {
+                if progress.fixed_at.is_none() {
+                    let miss = schedule(progress, progress.ladder_step, false, now, offset);
+                    self.store.record_miss(*mistake_id, &miss)?;
+                    changed = true;
+                }
+            }
+        }
+        if changed {
+            self.notifier.updated(0);
+        }
+        Ok(())
+    }
+
+    pub fn tomorrow(&self) -> Result<Vec<LockInItem>, MistakesError> {
+        let now = self.clock.now_ms();
+        let offset = self.store.local_offset_ms(now)?;
+        let day = self.store.tomorrow()?;
+        Ok(select_fix_items(
+            self.store
+                .fix_candidates(&day, next_local_day_start(now, offset))?,
+        ))
     }
 
     fn entries(&self, day: &str) -> Result<Vec<FixEntry>, MistakesError> {

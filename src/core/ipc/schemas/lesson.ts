@@ -1,10 +1,14 @@
 import { Schema } from 'effect';
 import type { DailyLessonView } from '../bindings/DailyLessonView';
+import type { FixHeard } from '../bindings/FixHeard';
+import type { HeardFix } from '../bindings/HeardFix';
 import type { LessonPace } from '../bindings/LessonPace';
 import type { LessonStep } from '../bindings/LessonStep';
 import type { RetellPlan } from '../bindings/RetellPlan';
+import type { SayAgainView } from '../bindings/SayAgainView';
 import type { StepStatus } from '../bindings/StepStatus';
 import type { StepView } from '../bindings/StepView';
+import type { TomorrowFix } from '../bindings/TomorrowFix';
 import { bindingSchema } from './binding-schema';
 
 const Count = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
@@ -35,6 +39,36 @@ const RetellPlanSchema = bindingSchema<RetellPlan>()(
   }),
 );
 
+const FixHeardSchema = bindingSchema<FixHeard>()(
+  Schema.Literals(['kept', 'came_back', 'not_said']),
+);
+
+const HeardFixSchema = bindingSchema<HeardFix>()(
+  Schema.Struct({
+    mistake_id: Schema.Int,
+    said: Schema.String,
+    corrected: Schema.String,
+    heard: FixHeardSchema,
+  }),
+);
+
+const SayAgainViewSchema = bindingSchema<SayAgainView>()(
+  Schema.Struct({
+    pace_before: Schema.NullOr(Count),
+    pace_after: Count,
+    fixes: Schema.Array(HeardFixSchema),
+  }),
+);
+
+const TomorrowFixSchema = bindingSchema<TomorrowFix>()(
+  Schema.Struct({
+    mistake_id: Schema.Int,
+    said: Schema.String,
+    corrected: Schema.String,
+    came_back: Schema.Boolean,
+  }),
+);
+
 export const DailyLessonViewSchema = bindingSchema<DailyLessonView>()(
   Schema.Struct({
     day: Schema.String,
@@ -43,5 +77,7 @@ export const DailyLessonViewSchema = bindingSchema<DailyLessonView>()(
     session_id: Schema.NullOr(Count),
     retell: RetellPlanSchema,
     retell_words_per_minute: Schema.NullOr(Count),
+    say_again: Schema.NullOr(SayAgainViewSchema),
+    tomorrow: Schema.Array(TomorrowFixSchema),
   }),
 );

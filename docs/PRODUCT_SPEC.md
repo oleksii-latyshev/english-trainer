@@ -564,7 +564,7 @@ minutes. **Another prompt** moves to the next one, and a field takes the learner
 ### 9.6a Lesson of the day
 
 One button on Start runs a lesson of about 15 minutes in a fixed order: Fix yesterday, a conversation with Eva, its
-Debrief, Lock it in, a short retell of the same topic, and a one-screen result. The card on Start says "Start lesson",
+Debrief, Lock it in, saying the opening question again, and a one-screen result. The card on Start says "Start lesson",
 then "Continue lesson" with the next step, then "See result" once the lesson is done; a new lesson is ready the next
 day.
 
@@ -580,8 +580,8 @@ day.
   Saying it aloud is practice and does not change the schedule.
 - With nothing to fix the step is not needed: the lesson starts at Talk, which says so, and the result reads Nothing
   due.
-- Skipping Talk leaves nothing to debrief or lock in, so those two steps are not needed and the lesson moves on to the
-  retell.
+- Skipping Talk leaves nothing to debrief or lock in, so those two steps are not needed and the lesson moves on to
+  Say it again.
 - The lesson Debrief is short: it opens with up to three main fixes, the first three Lock it in would drill
   (§7.1 order), each with the learner's sentence, the version to keep with the change marked, why, and a chip
   when it came first for a reason (Phrase of the week, Repeated today, Came back). All answers opens the full
@@ -591,10 +591,15 @@ day.
   the lesson is unchanged.
 - Lock it in starts only once the Debrief is ready. While Eva still reviews the answers it says so; when the
   conversation left nothing to lock in it says that and moves on.
-- The retell asks for the conversation's opening question as the story. When the speaking pace is below target it is
-  three rounds of 2:00, 1:30 and 1:00; otherwise one round of 2:00. The result card shows the pace of the last round.
-- The result lists each step as Done, Skipped or Nothing due, with Open its Debrief for the conversation and the
-  retell pace against the target.
+- Say it again asks for the conversation's opening question as the story and tells the learner to use the fixes from
+  Lock it in. When the speaking pace is below target it is three rounds of 2:00, 1:30 and 1:00; otherwise one round
+  of 2:00. The result card shows the pace of the last round.
+- After it, a local check (no AI) looks for each Lock it in fix in the retelling: Kept the fix, Came back (the old
+  wording again) or Not said this time. A fix that came back misses a step on the ladder, so it returns tomorrow.
+  Comparing the phrases of the week used is added with the phrases step.
+- The result shows the pace of the conversation next to the pace of the retelling against the target, one row per fix
+  with what was heard, a Back tomorrow list of what Fix yesterday will bring (the fixes that came back today are
+  marked), and each step as Done, Skipped or Nothing due, with Open its Debrief for the conversation.
 - The conversation never waits for the lesson; the lesson only follows what the learner finishes.
 
 ### 9.7 Check-ins from the menu bar

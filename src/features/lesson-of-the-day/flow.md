@@ -1,8 +1,8 @@
 # Lesson of the day flow
 
 One button on Start runs a whole lesson of about 15 minutes in a fixed order, so the learner never
-has to choose: Fix yesterday on the learner's own mistakes, a conversation with Eva, its Debrief, Lock it in, a short
-retell of the same topic and a one-screen result. Every step can be skipped, and leaving
+has to choose: Fix yesterday on the learner's own mistakes, a conversation with Eva, its Debrief, Lock it in, saying
+the opening question again and a one-screen result. Every step can be skipped, and leaving
 ("Finish later") resumes the same step. Rust owns the steps and their order (context `lesson`, one row
 per local day); this feature owns the card, the step strip, the Talk intro, the Lock it in notices
 and the result. The route `/lesson` (`src/app/routes/lesson`) composes each step from the existing
@@ -14,7 +14,7 @@ screens: features never import each other.
 | Talk | `TalkIntro`, then the normal `/conversation` | a conversation with answers finishes (see below) |
 | Debrief | `LessonDebriefScreen`: the three main fixes of that conversation, live while coaching lands, with All answers | "Lock it in" or "Next" under the fixes, or "Next step" in the frame |
 | Lock it in | `LockInScreen`, only once the Debrief offers it | "Done" on its summary, "Next" when nothing is left to lock in, or Rehearse |
-| Retell | `RetellDrill` in lesson mode | the retelling is saved; its "Next" opens the result |
+| Say it again | `RetellDrill` in lesson mode (step id `retell`) | the retelling is saved; its "Next" opens the result |
 | Result | `LessonResult` | "Done" returns to Start |
 
 Skipping Talk makes Debrief and Lock it in not needed: there is no conversation to debrief.
@@ -148,7 +148,7 @@ Any conversation finished while the lesson waits at Talk counts as the lesson's 
 was started from the lesson or from Start. The conversation itself never waits for the lesson or for
 coaching: the lesson is only called when a step ends.
 
-## Retell and result
+## Say it again and result
 
 ```mermaid
 sequenceDiagram
@@ -156,20 +156,33 @@ sequenceDiagram
     participant Route as LessonRoute
     participant Drill as RetellDrill (lesson mode)
     participant Rust as lesson / retelling (Rust)
+    participant Mistakes as mistakes (Rust)
     participant Result as LessonResult
 
     Route->>Drill: prompt, source line, round seconds, pace line
-    Drill-->>Learner: Tell it again, the topic of today's conversation and the pace line
+    Drill-->>Learner: Say it again, the goal line, the topic of today's conversation and the pace line
     Learner->>Drill: Begin round 1
     Drill->>Rust: finish_retelling(prompt, one round or three)
     Rust-->>Drill: session id and readings
     Drill->>Route: finished(session id, last pace)
     Route->>Rust: complete_lesson_step(retell, session id, words a minute)
+    Rust->>Rust: heard_again: each Lock it in item against the retelling text
+    Rust->>Mistakes: came_back(ids), one ladder miss each
     Drill-->>Learner: the result card, Next
     Learner->>Route: Next
-    Route-->>Result: one row per step with Done, Skipped or Nothing due
+    Rust->>Mistakes: tomorrow(): Fix yesterday's selection for tomorrow
+    Route-->>Result: before and after, Back tomorrow, one row per step
     Learner->>Result: Done, or Open its Debrief
 ```
+
+The check after the retelling is local and never waits for AI. Rust takes the items of the conversation's
+Lock it in (or the ones it would offer) and looks for the changed words of each one, with a neighbour on
+each side, in the text of every round: the fix is kept, came back (the old wording again) or was not said.
+The result shows the pace of the conversation next to the pace of the retelling and one row per fix. A fix
+that came back misses a step once, when the step is first completed, so it is due tomorrow; repeating the
+completion changes nothing. "Back tomorrow" lists what Fix yesterday would pick on the next day, read
+without creating entries, and marks the fixes that came back today. The comparison of the phrases used
+waits for #319.
 
 The retell uses the opening question of the lesson's conversation, or a fresh prompt when Talk was
 skipped. A pace under the target asks for three short rounds (2:00, 1:30, 1:00); otherwise one round of

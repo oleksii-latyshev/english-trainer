@@ -1,12 +1,22 @@
 import { describe, expect, test } from 'bun:test';
 import { lessonView } from '../../tests/builders';
-import { cardCopy, clock, resultRows, retellHandoff, skipLabel, stepsDoneLine } from './index';
+import {
+  cardCopy,
+  clock,
+  heardNote,
+  paceComparison,
+  resultRows,
+  retellHandoff,
+  skipLabel,
+  stepsDoneLine,
+  tomorrowLines,
+} from './index';
 
 describe('lesson card', () => {
   test('invites the learner to start when there is no lesson', () => {
     expect(cardCopy(null)).toEqual({
       title: 'Lesson of the day · about 15 min',
-      detail: 'Fix yesterday, talk, Debrief, Lock it in, a short retell.',
+      detail: 'Fix yesterday, talk, Debrief, Lock it in, say it again.',
       action: 'Start lesson',
       isDone: false,
     });
@@ -41,6 +51,9 @@ describe('retell handoff', () => {
       '2:00, then 1:30, then 1:00. Your pace is 87 words a minute, target 120.',
     );
     expect(handoff.sourceLine).toBe('From today’s conversation');
+    expect(handoff.goalLine).toBe(
+      'Answer the opening question again. Use the fixes from Lock it in.',
+    );
     expect(handoff.roundSeconds).toEqual([120, 90, 60]);
   });
 
@@ -65,6 +78,7 @@ describe('retell handoff', () => {
     );
     expect(handoff.paceLine).toBe('One round of 2:00.');
     expect(handoff.sourceLine).toBe('A fresh prompt');
+    expect(handoff.goalLine).toBe('Same topic, new telling. The words are already there.');
   });
 
   test('formats seconds as a clock', () => {
@@ -132,5 +146,45 @@ describe('result rows', () => {
       }),
     );
     expect(rows[rows.length - 1]?.note).toBe('98 words a minute');
+  });
+});
+
+describe('say it again', () => {
+  const fix = { mistake_id: 1, said: 'I have went.', corrected: 'I went.' };
+
+  test('compares the pace before and after against the target', () => {
+    const view = lessonView({ sayAgain: { pace_before: 87, pace_after: 104, fixes: [] } });
+    expect(paceComparison(view)).toBe('87 → 104 words a minute · target 120');
+  });
+
+  test('shows only the new pace when the conversation had none', () => {
+    const view = lessonView({
+      retell: { pace: null },
+      sayAgain: { pace_before: null, pace_after: 104, fixes: [] },
+    });
+    expect(paceComparison(view)).toBe('104 words a minute');
+  });
+
+  test('has no comparison before the retell is done', () => {
+    expect(paceComparison(lessonView())).toBeNull();
+  });
+
+  test('names what was heard of each fix', () => {
+    expect(heardNote('kept')).toBe('Kept the fix');
+    expect(heardNote('came_back')).toBe('Came back');
+    expect(heardNote('not_said')).toBe('Not said this time');
+  });
+
+  test('lists tomorrow with the fixes that came back today', () => {
+    const view = lessonView({
+      tomorrow: [
+        { ...fix, came_back: true },
+        { ...fix, mistake_id: 2, came_back: false },
+      ],
+    });
+    expect(tomorrowLines(view)).toEqual([
+      { mistakeId: 1, text: 'I went.', note: 'Came back today' },
+      { mistakeId: 2, text: 'I went.', note: null },
+    ]);
   });
 });

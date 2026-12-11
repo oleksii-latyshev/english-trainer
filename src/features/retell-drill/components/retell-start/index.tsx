@@ -33,10 +33,8 @@ function LessonStart({
       aria-label="Your story"
       className="flex flex-col items-center gap-5 px-8 py-8 text-center"
     >
-      <h2 className="m-0 text-2xl font-bold">Tell it again</h2>
-      <p className="text-muted m-0 max-w-xl">
-        Same topic, new telling. The words are already there.
-      </p>
+      <h2 className="m-0 text-2xl font-bold">Say it again</h2>
+      <p className="text-muted m-0 max-w-xl">{lesson.goalLine}</p>
       <div className="flex max-w-xl flex-col gap-1">
         <p className="m-0 text-2xl font-semibold">{lesson.prompt}</p>
         <p className="text-faint m-0 text-xs">{lesson.sourceLine}</p>

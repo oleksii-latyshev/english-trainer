@@ -80,5 +80,5 @@ test('Lock it in says so when the Debrief leaves nothing to lock in', async ({
   await expect(lesson.lockInEmpty).toBeVisible();
   await expect(lockIn.heading).toHaveCount(0);
   await lesson.page.getByRole('button', { name: 'Next', exact: true }).click();
-  await expect(lesson.step('Retell')).toHaveAttribute('aria-current', 'step');
+  await expect(lesson.step('Say it again')).toHaveAttribute('aria-current', 'step');
 });

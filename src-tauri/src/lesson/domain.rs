@@ -1,3 +1,4 @@
+use crate::mistakes::HeardFix;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
@@ -210,6 +211,23 @@ pub struct RetellPlan {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, ts_rs::TS)]
 #[ts(export)]
+pub struct SayAgainView {
+    pub pace_before: Option<u32>,
+    pub pace_after: u32,
+    pub fixes: Vec<HeardFix>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, ts_rs::TS)]
+#[ts(export)]
+pub struct TomorrowFix {
+    pub mistake_id: u64,
+    pub said: String,
+    pub corrected: String,
+    pub came_back: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, ts_rs::TS)]
+#[ts(export)]
 pub struct DailyLessonView {
     pub day: String,
     pub current: LessonStep,
@@ -217,10 +235,17 @@ pub struct DailyLessonView {
     pub session_id: Option<u64>,
     pub retell: RetellPlan,
     pub retell_words_per_minute: Option<u32>,
+    pub say_again: Option<SayAgainView>,
+    pub tomorrow: Vec<TomorrowFix>,
 }
 
 impl DailyLessonView {
-    pub fn new(lesson: &Lesson, retell: RetellPlan) -> Self {
+    pub fn new(
+        lesson: &Lesson,
+        retell: RetellPlan,
+        say_again: Option<SayAgainView>,
+        tomorrow: Vec<TomorrowFix>,
+    ) -> Self {
         Self {
             day: lesson.day.clone(),
             current: lesson.current(),
@@ -234,6 +259,8 @@ impl DailyLessonView {
             session_id: lesson.session_id,
             retell,
             retell_words_per_minute: lesson.retell_words_per_minute,
+            say_again,
+            tomorrow,
         }
     }
 }

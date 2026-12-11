@@ -9,6 +9,7 @@ pub mod lock_in_view;
 pub mod practice;
 pub mod prompt;
 pub mod rules;
+pub mod say_again;
 pub mod self_fix;
 pub mod typed_diff;
 pub mod view;
