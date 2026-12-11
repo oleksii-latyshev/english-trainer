@@ -13,7 +13,9 @@ export class LessonPage {
   readonly finishLater: Locator;
   readonly strip: Locator;
   readonly talkStep: Locator;
-  readonly talkToEva: Locator;
+  readonly startTalk: Locator;
+  readonly planPhrases: Locator;
+  readonly planTimer: Locator;
   readonly retellHeading: Locator;
   readonly retellPrompt: Locator;
   readonly beginRound: Locator;
@@ -70,7 +72,9 @@ export class LessonPage {
     this.finishLater = this.controls.getByRole('button', { name: 'Finish later' });
     this.strip = page.getByRole('list', { name: 'Lesson steps' });
     this.talkStep = page.getByRole('region', { name: 'Talk step' });
-    this.talkToEva = this.talkStep.getByRole('button', { name: 'Talk to Eva' });
+    this.startTalk = this.talkStep.getByRole('button', { name: 'Start now' });
+    this.planPhrases = this.talkStep.getByRole('region', { name: 'Phrases of the day' });
+    this.planTimer = this.talkStep.getByRole('timer');
     this.retellHeading = page.getByRole('heading', { name: 'Say it again' });
     this.retellPrompt = page.getByRole('region', { name: 'Your story' });
     this.beginRound = page.getByRole('button', { name: 'Begin round 1' });

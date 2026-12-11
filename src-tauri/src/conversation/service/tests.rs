@@ -23,6 +23,8 @@ fn turn(reply: &str, question: &str) -> ConversationTurn {
         provider_latency_ms: None,
         first_token_ms: None,
         answered_by: None,
+        phrase_hint: None,
+        phrases: None,
     }
 }
 
@@ -478,6 +480,7 @@ fn practice_start_options_persist_and_active_reopen_starts_paused() {
             duration_goal_seconds: Some(Some(300)),
             mock_interview: false,
             steer_to_rule: false,
+            phrases_of_the_day: false,
         }))
         .unwrap();
     assert_eq!(session.topic_id, topics::TOPIC_PLANS_STORIES);
@@ -536,6 +539,7 @@ fn finishing_a_new_session_keeps_its_zero_active_duration() {
             duration_goal_seconds: Some(Some(600)),
             mock_interview: false,
             steer_to_rule: false,
+            phrases_of_the_day: false,
         }))
         .unwrap();
     let finished = store.finish(session.session_id).unwrap();
@@ -2092,4 +2096,67 @@ fn a_session_started_to_practise_the_rule_steers_toward_it_from_the_first_answer
     };
     assert_eq!(first_targets(true), vec!["rule".to_string()]);
     assert_eq!(first_targets(false), vec!["phrase".to_string()]);
+}
+
+#[test]
+fn phrases_of_the_day_tick_from_the_answer_and_only_an_unused_one_comes_back_as_the_hint() {
+    let path = temporary_database_path();
+    let store = SessionStore::open(&path).unwrap();
+    let started = store
+        .start_practice_session_with_phrases(
+            None,
+            vec![
+                crate::providers::TalkPhrase::new(
+                    "keep track of".into(),
+                    vec!["kept track of".into()],
+                    false,
+                ),
+                crate::providers::TalkPhrase::new("push back on".into(), Vec::new(), false),
+            ],
+        )
+        .unwrap();
+    assert_eq!(started.phrases.len(), 2);
+
+    let first = store
+        .send_turn(
+            started.session_id,
+            "I kept track of every bug.".into(),
+            |context| {
+                assert!(context.learning_targets.is_empty());
+                assert!(context.talk_phrases[0].used);
+                assert!(!context.talk_phrases[1].used);
+                Ok(ConversationTurn {
+                    phrase_hint: Some("Push back on".into()),
+                    ..turn("Nice.", "What did you do when the client asked for more?")
+                })
+            },
+        )
+        .unwrap();
+    let phrases = first.phrases.unwrap();
+    assert!(phrases[0].used && !phrases[1].used);
+    assert_eq!(first.phrase_hint.as_deref(), Some("push back on"));
+
+    let second = store
+        .send_turn(started.session_id, "We pushed back on it.".into(), |_| {
+            Ok(ConversationTurn {
+                phrase_hint: Some("keep track of".into()),
+                ..turn("Good.", "And then?")
+            })
+        })
+        .unwrap();
+    assert_eq!(second.phrase_hint, None);
+
+    let third = store
+        .send_turn(
+            started.session_id,
+            "I push back on scope.".into(),
+            |context| {
+                assert!(context.talk_phrases.is_empty());
+                Ok(turn("Right.", "Why?"))
+            },
+        )
+        .unwrap();
+    assert!(third.phrases.unwrap().iter().all(|phrase| phrase.used));
+    drop(store);
+    let _ = std::fs::remove_file(path);
 }

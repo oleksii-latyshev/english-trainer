@@ -96,6 +96,7 @@ export const TodayPhraseSchema = bindingSchema<TodayPhrase>()(
     phrase: Schema.String,
     forms: Schema.Array(Schema.String),
     meaning: Schema.String,
+    example: Schema.NullOr(Schema.String),
     source: PhraseSourceSchema,
     use_answer: Schema.NullOr(Schema.String),
     used: Schema.Boolean,

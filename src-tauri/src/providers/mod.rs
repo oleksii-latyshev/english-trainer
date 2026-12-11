@@ -13,6 +13,7 @@ mod reply_text;
 mod rescue;
 mod settings;
 pub(crate) mod spoken_review;
+mod talk_phrase;
 pub use crate::ai_settings::{AgyModel, AiSettings, ConversationProvider, EvaStyle};
 pub use answer_plan::{parse_answer_plan, AnswerPlan};
 pub use answered_by::{AnswerProvider, AnsweredBy};
@@ -29,6 +30,7 @@ pub use spoken_review::GeneratedReviewMaterial;
 pub use spoken_review::{
     parse_review_material_result, ReviewMaterialRequest, ReviewMaterialResult, ReviewTarget,
 };
+pub use talk_phrase::{tick_said_phrases, unused_phrase_named, TalkPhrase};
 
 use serde::{Deserialize, Serialize};
 use std::time::{Duration, Instant};
@@ -137,11 +139,15 @@ fn measure_turn(
 ) -> Result<ConversationTurn, ProviderError> {
     let started_at = Instant::now();
     let mut first_token_ms = None;
+    let mut gate = reply_text::HintGate::default();
     let mut forward = |text: &str| {
         if first_token_ms.is_none() {
             first_token_ms = Some(elapsed_ms(started_at));
         }
-        on_delta(text);
+        let spoken = gate.spoken(text);
+        if !spoken.is_empty() {
+            on_delta(spoken);
+        }
     };
     let mut turn = generate(&mut forward)?;
     turn.provider_latency_ms = Some(elapsed_ms(started_at));
@@ -375,6 +381,8 @@ pub struct ConversationContext {
     pub eva_style: EvaStyle,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub interview: Option<InterviewDirective>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub talk_phrases: Vec<TalkPhrase>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ts_rs::TS)]
@@ -437,6 +445,12 @@ pub struct ConversationTurn {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub interview: Option<InterviewProgress>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub phrase_hint: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub phrases: Option<Vec<TalkPhrase>>,
 }
 
 impl ConversationTurn {
@@ -521,6 +535,8 @@ mod timing_tests {
                 provider_latency_ms: None,
                 first_token_ms: None,
                 answered_by: None,
+                phrase_hint: None,
+                phrases: None,
             })
         })
         .unwrap();

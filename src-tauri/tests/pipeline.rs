@@ -54,6 +54,8 @@ fn generated(question: &str) -> ConversationTurn {
         provider_latency_ms: Some(12),
         first_token_ms: Some(4),
         answered_by: None,
+        phrase_hint: None,
+        phrases: None,
     }
 }
 

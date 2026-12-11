@@ -29,6 +29,8 @@ fn empty_candidates_persists_empty_assessment_without_calling_provider() {
                     provider_latency_ms: None,
                     first_token_ms: None,
                     answered_by: None,
+                    phrase_hint: None,
+                    phrases: None,
                 })
             },
         )
@@ -69,6 +71,8 @@ fn real_provider_in_flight_does_not_block_send_finish_and_rejects_duplicate_revi
                     provider_latency_ms: None,
                     first_token_ms: None,
                     answered_by: None,
+                    phrase_hint: None,
+                    phrases: None,
                 })
             },
         )
@@ -105,6 +109,8 @@ fn real_provider_in_flight_does_not_block_send_finish_and_rejects_duplicate_revi
                 provider_latency_ms: None,
                 first_token_ms: None,
                 answered_by: None,
+                phrase_hint: None,
+                phrases: None,
             })
         })
         .unwrap();
@@ -154,6 +160,8 @@ fn real_provider_in_flight_does_not_block_send_finish_and_rejects_duplicate_revi
                 provider_latency_ms: None,
                 first_token_ms: None,
                 answered_by: None,
+                phrase_hint: None,
+                phrases: None,
             })
         },
     );
@@ -180,6 +188,8 @@ fn ended_saved_session_can_be_reviewed() {
                 provider_latency_ms: None,
                 first_token_ms: None,
                 answered_by: None,
+                phrase_hint: None,
+                phrases: None,
             })
         })
         .unwrap();
@@ -201,6 +211,8 @@ fn turn(question: &str) -> ConversationTurn {
         provider_latency_ms: None,
         first_token_ms: None,
         answered_by: None,
+        phrase_hint: None,
+        phrases: None,
     }
 }
 

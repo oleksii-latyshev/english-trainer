@@ -39,5 +39,7 @@ export function sessionDetailsFrom(session: PracticeSession, nowMs: number): Ses
     isMistakePractice: session.is_mistake_practice,
     interview: interviewStateFrom(session.interview),
     rolePlay: session.role_play,
+    phrases: session.phrases,
+    phraseHint: null,
   };
 }
