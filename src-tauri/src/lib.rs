@@ -572,6 +572,7 @@ pub fn run() {
             model_answer::commands::prepare_model_answer,
             model_answer::commands::get_model_answer,
             model_answer::commands::check_shadow_take,
+            model_answer::commands::check_phrase_gap,
             progress::commands::get_progress,
             progress::commands::set_pace_target,
             retelling::commands::get_retell_prompt,

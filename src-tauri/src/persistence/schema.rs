@@ -1019,6 +1019,7 @@ pub(super) fn migrate(connection: &Connection) -> rusqlite::Result<()> {
                 sentences_json TEXT NOT NULL,
                 failure TEXT,
                 shadowed_json TEXT NOT NULL DEFAULT '[]',
+                caught_json TEXT NOT NULL DEFAULT '[]',
                 created_at INTEGER NOT NULL,
                 updated_at INTEGER NOT NULL
             );",

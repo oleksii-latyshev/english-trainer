@@ -49,11 +49,12 @@ fn json_column<T: serde::de::DeserializeOwned>(
 fn load(connection: &Connection, day: &str) -> rusqlite::Result<Option<StoredAnswer>> {
     connection
         .query_row(
-            "SELECT day, status, question, sentences_json, failure, shadowed_json
+            "SELECT day, status, question, sentences_json, failure, shadowed_json, caught_json
              FROM model_answers WHERE day = ?1",
             [day],
             |row| {
                 let shadowed: Vec<u32> = json_column(row, 5)?;
+                let caught: Vec<u32> = json_column(row, 6)?;
                 Ok(StoredAnswer {
                     day: row.get(0)?,
                     status: StoredStatus::parse(&row.get::<_, String>(1)?)
@@ -62,6 +63,7 @@ fn load(connection: &Connection, day: &str) -> rusqlite::Result<Option<StoredAns
                     sentences: json_column(row, 3)?,
                     failure: row.get(4)?,
                     shadowed: shadowed.into_iter().collect::<BTreeSet<u32>>(),
+                    caught: caught.into_iter().collect::<BTreeSet<u32>>(),
                 })
             },
         )
@@ -73,14 +75,17 @@ fn save(connection: &Connection, answer: &StoredAnswer) -> rusqlite::Result<()> 
         .map_err(|error| rusqlite::Error::ToSqlConversionFailure(Box::new(error)))?;
     let shadowed = serde_json::to_string(&answer.shadowed)
         .map_err(|error| rusqlite::Error::ToSqlConversionFailure(Box::new(error)))?;
+    let caught = serde_json::to_string(&answer.caught)
+        .map_err(|error| rusqlite::Error::ToSqlConversionFailure(Box::new(error)))?;
     let now = now_ms();
     connection.execute(
-        "INSERT INTO model_answers (day, status, question, sentences_json, failure, shadowed_json, created_at, updated_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7)
+        "INSERT INTO model_answers (day, status, question, sentences_json, failure, shadowed_json, caught_json, created_at, updated_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?8)
          ON CONFLICT(day) DO UPDATE SET
             status = excluded.status, question = excluded.question,
             sentences_json = excluded.sentences_json, failure = excluded.failure,
-            shadowed_json = excluded.shadowed_json, updated_at = excluded.updated_at",
+            shadowed_json = excluded.shadowed_json, caught_json = excluded.caught_json,
+            updated_at = excluded.updated_at",
         params![
             answer.day,
             answer.status.as_str(),
@@ -88,6 +93,7 @@ fn save(connection: &Connection, answer: &StoredAnswer) -> rusqlite::Result<()> 
             sentences,
             answer.failure,
             shadowed,
+            caught,
             now,
         ],
     )?;
@@ -125,6 +131,7 @@ mod tests {
         let mut answer = StoredAnswer::preparing("2026-12-11".into(), "How was it?".into())
             .ready(vec!["One.".into(), "Two.".into(), "Three.".into()]);
         answer.shadowed.insert(1);
+        answer.caught.insert(0);
         answer
     }
 

@@ -1,5 +1,5 @@
 use super::{
-    domain::{ModelAnswerView, ShadowTake},
+    domain::{GapCheck, ModelAnswerView, ShadowTake},
     ModelAnswerService,
 };
 use crate::core::IpcError;
@@ -40,5 +40,18 @@ pub async fn check_shadow_take(
     tauri::async_runtime::spawn_blocking(move || service.check_take(index, &transcript))
         .await
         .map_err(IpcError::task_failed("Could not check your take."))?
+        .map_err(IpcError::from)
+}
+
+#[tauri::command]
+pub async fn check_phrase_gap(
+    service: tauri::State<'_, ModelAnswerService>,
+    index: u32,
+    typed: String,
+) -> Result<GapCheck, IpcError> {
+    let service = service.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || service.check_gap(index, &typed))
+        .await
+        .map_err(IpcError::task_failed("Could not check your answer."))?
         .map_err(IpcError::from)
 }

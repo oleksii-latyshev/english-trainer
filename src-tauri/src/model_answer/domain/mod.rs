@@ -1,3 +1,4 @@
+pub mod gaps;
 pub mod prompt;
 pub mod shadow;
 
@@ -42,6 +43,7 @@ pub struct StoredAnswer {
     pub sentences: Vec<String>,
     pub failure: Option<String>,
     pub shadowed: BTreeSet<u32>,
+    pub caught: BTreeSet<u32>,
 }
 
 impl StoredAnswer {
@@ -53,6 +55,7 @@ impl StoredAnswer {
             sentences: Vec::new(),
             failure: None,
             shadowed: BTreeSet::new(),
+            caught: BTreeSet::new(),
         }
     }
 
@@ -120,6 +123,8 @@ pub struct ModelAnswerView {
     pub phrases_in_it: Vec<String>,
     pub failure: Option<String>,
     pub shadowed: u32,
+    pub gaps: Vec<AnswerGap>,
+    pub caught: u32,
 }
 
 impl ModelAnswerView {
@@ -131,6 +136,8 @@ impl ModelAnswerView {
             phrases_in_it: Vec::new(),
             failure: None,
             shadowed: 0,
+            gaps: Vec::new(),
+            caught: 0,
         }
     }
 
@@ -151,8 +158,33 @@ impl ModelAnswerView {
             },
             failure: stored.failure.clone(),
             shadowed: u32::try_from(stored.shadowed.len()).unwrap_or(u32::MAX),
+            gaps: if ready {
+                gaps::find_gaps(&stored.sentences, phrases)
+                    .into_iter()
+                    .map(|spot| spot.gap)
+                    .collect()
+            } else {
+                Vec::new()
+            },
+            caught: u32::try_from(stored.caught.len()).unwrap_or(u32::MAX),
         }
     }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, ts_rs::TS)]
+#[ts(export)]
+pub struct AnswerGap {
+    pub sentence: u32,
+    pub before: String,
+    pub after: String,
+    pub phrase: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, ts_rs::TS)]
+#[ts(export)]
+pub struct GapCheck {
+    pub correct: bool,
+    pub answer: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, ts_rs::TS)]

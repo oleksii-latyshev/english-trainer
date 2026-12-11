@@ -1,7 +1,7 @@
 use super::{
     domain::{
-        question_seed, shadow, validate, AnswerPhrase, ModelAnswerView, ShadowTake, StoredAnswer,
-        StoredStatus, WriteFailure,
+        gaps, question_seed, shadow, validate, AnswerPhrase, GapCheck, ModelAnswerView, ShadowTake,
+        StoredAnswer, StoredStatus, WriteFailure,
     },
     error::ModelAnswerError,
     ports::{ModelAnswerStore, ModelAnswerWriter, PhraseSource},
@@ -100,6 +100,33 @@ impl ModelAnswerService {
             self.inner.store.save(&answer)?;
         }
         Ok(take)
+    }
+
+    pub fn check_gap(&self, index: u32, typed: &str) -> Result<GapCheck, ModelAnswerError> {
+        let day = self.inner.store.today()?;
+        let mut answer = self
+            .inner
+            .store
+            .load(&day)?
+            .filter(|answer| answer.status == StoredStatus::Ready)
+            .ok_or(ModelAnswerError::NotReady)?;
+        let phrases = self.inner.phrases.phrases()?;
+        let spot = usize::try_from(index)
+            .ok()
+            .and_then(|position| {
+                gaps::find_gaps(&answer.sentences, &phrases)
+                    .into_iter()
+                    .nth(position)
+            })
+            .ok_or(ModelAnswerError::UnknownSentence)?;
+        let correct = gaps::is_same_wording(typed, &spot.wordings);
+        if correct && answer.caught.insert(index) {
+            self.inner.store.save(&answer)?;
+        }
+        Ok(GapCheck {
+            correct,
+            answer: spot.answer,
+        })
     }
 
     fn begin(
@@ -335,6 +362,36 @@ mod tests {
         prepare(&service);
         assert!(matches!(
             service.check_take(7, "hello"),
+            Err(ModelAnswerError::UnknownSentence)
+        ));
+    }
+
+    #[test]
+    fn a_correct_gap_is_counted_once_and_a_wrong_one_not_at_all() {
+        let (service, _, _) = service(vec![good()]);
+        prepare(&service);
+        let view = service.today().unwrap();
+        assert_eq!(view.gaps.len(), 1);
+        assert_eq!(view.gaps[0].phrase, "keep track of");
+        let wrong = service.check_gap(0, "keep up with").unwrap();
+        assert!(!wrong.correct);
+        assert_eq!(wrong.answer, "kept track of");
+        assert_eq!(service.today().unwrap().caught, 0);
+        assert!(service.check_gap(0, "Keep track of.").unwrap().correct);
+        assert!(service.check_gap(0, "kept track of").unwrap().correct);
+        assert_eq!(service.today().unwrap().caught, 1);
+    }
+
+    #[test]
+    fn a_gap_check_without_a_ready_answer_or_with_a_bad_index_is_refused() {
+        let (service, _, _) = service(vec![good()]);
+        assert!(matches!(
+            service.check_gap(0, "x"),
+            Err(ModelAnswerError::NotReady)
+        ));
+        prepare(&service);
+        assert!(matches!(
+            service.check_gap(5, "x"),
             Err(ModelAnswerError::UnknownSentence)
         ));
     }
