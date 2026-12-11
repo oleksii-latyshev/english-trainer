@@ -1,6 +1,6 @@
 use crate::conversation::SessionStore;
 use crate::lesson::{
-    domain::{Lesson, StepStatus},
+    domain::{Lesson, LessonLength, StepStatus},
     error::LessonError,
     ports::LessonStore,
 };
@@ -36,6 +36,10 @@ fn status(row: &rusqlite::Row<'_>, index: usize) -> rusqlite::Result<StepStatus>
     StepStatus::parse(&row.get::<_, String>(index)?).ok_or(rusqlite::Error::InvalidQuery)
 }
 
+fn length(row: &rusqlite::Row<'_>, index: usize) -> rusqlite::Result<LessonLength> {
+    LessonLength::parse(&row.get::<_, String>(index)?).ok_or(rusqlite::Error::InvalidQuery)
+}
+
 fn id(row: &rusqlite::Row<'_>, index: usize) -> rusqlite::Result<Option<u64>> {
     row.get::<_, Option<i64>>(index)?
         .map(|value| u64::try_from(value).map_err(|_| rusqlite::Error::InvalidQuery))
@@ -51,7 +55,7 @@ fn sql_id(value: Option<u64>) -> rusqlite::Result<Option<i64>> {
 fn load(connection: &Connection, day: &str) -> rusqlite::Result<Option<Lesson>> {
     connection
         .query_row(
-            "SELECT day, fix_yesterday, phrases, talk, debrief, lock_in, retell, session_id, retell_session_id, retell_words_per_minute
+            "SELECT day, fix_yesterday, phrases, talk, debrief, lock_in, retell, session_id, retell_session_id, retell_words_per_minute, length, listen, write
              FROM lessons WHERE day = ?1",
             [day],
             |row| {
@@ -68,6 +72,9 @@ fn load(connection: &Connection, day: &str) -> rusqlite::Result<Option<Lesson>> 
                     retell_words_per_minute: row
                         .get::<_, Option<i64>>(9)?
                         .map(|value| u32::try_from(value).unwrap_or(0)),
+                    length: length(row, 10)?,
+                    listen: status(row, 11)?,
+                    write: status(row, 12)?,
                 })
             },
         )
@@ -77,13 +84,14 @@ fn load(connection: &Connection, day: &str) -> rusqlite::Result<Option<Lesson>> 
 fn save(connection: &Connection, lesson: &Lesson) -> rusqlite::Result<()> {
     let now = now_ms();
     connection.execute(
-        "INSERT INTO lessons (day, fix_yesterday, phrases, talk, debrief, lock_in, retell, session_id, retell_session_id, retell_words_per_minute, started_at, updated_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?11)
+        "INSERT INTO lessons (day, fix_yesterday, phrases, talk, debrief, lock_in, retell, session_id, retell_session_id, retell_words_per_minute, length, listen, write, started_at, updated_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?14)
          ON CONFLICT(day) DO UPDATE SET
             fix_yesterday = excluded.fix_yesterday, phrases = excluded.phrases, talk = excluded.talk, debrief = excluded.debrief,
             lock_in = excluded.lock_in, retell = excluded.retell, session_id = excluded.session_id,
             retell_session_id = excluded.retell_session_id,
             retell_words_per_minute = excluded.retell_words_per_minute,
+            length = excluded.length, listen = excluded.listen, write = excluded.write,
             updated_at = excluded.updated_at",
         params![
             lesson.day,
@@ -96,6 +104,9 @@ fn save(connection: &Connection, lesson: &Lesson) -> rusqlite::Result<()> {
             sql_id(lesson.session_id)?,
             sql_id(lesson.retell_session_id)?,
             lesson.retell_words_per_minute.map(i64::from),
+            lesson.length.as_str(),
+            lesson.listen.as_str(),
+            lesson.write.as_str(),
             now,
         ],
     )?;
@@ -135,7 +146,7 @@ mod tests {
     #[test]
     fn a_saved_lesson_is_read_back_with_its_steps_and_evidence() {
         let db = SessionDatabase::open_in_memory().unwrap();
-        let mut lesson = Lesson::new("2026-12-09".into(), true, false);
+        let mut lesson = Lesson::new("2026-12-09".into(), true, false, LessonLength::Long);
         lesson.skip(LessonStep::FixYesterday).unwrap();
         lesson
             .complete(
@@ -153,7 +164,7 @@ mod tests {
     #[test]
     fn saving_again_updates_the_same_day() {
         let db = SessionDatabase::open_in_memory().unwrap();
-        let mut lesson = Lesson::new("2026-12-09".into(), false, false);
+        let mut lesson = Lesson::new("2026-12-09".into(), false, false, LessonLength::Standard);
         save(db.connection(), &lesson).unwrap();
         lesson.skip(LessonStep::Talk).unwrap();
         save(db.connection(), &lesson).unwrap();
@@ -175,7 +186,7 @@ mod tests {
         let db = SessionDatabase::open_in_memory().unwrap();
         save(
             db.connection(),
-            &Lesson::new("2026-12-09".into(), true, false),
+            &Lesson::new("2026-12-09".into(), true, false, LessonLength::Standard),
         )
         .unwrap();
         assert_eq!(load(db.connection(), "2026-12-10").unwrap(), None);

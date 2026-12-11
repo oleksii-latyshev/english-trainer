@@ -1215,3 +1215,59 @@ fn migrates_version_forty_two_adding_phrases_to_lessons_and_the_daily_phrase_tab
         )
         .unwrap();
 }
+
+#[test]
+fn migrates_version_forty_three_adding_length_listen_write_and_model_answers() {
+    let path = test_database_path();
+    let db = SessionDatabase::open(&path).unwrap();
+    db.connection
+        .execute_batch(
+            "DROP TABLE model_answers;
+             ALTER TABLE lessons DROP COLUMN length;
+             ALTER TABLE lessons DROP COLUMN listen;
+             ALTER TABLE lessons DROP COLUMN write;
+             INSERT INTO lessons (day, fix_yesterday, phrases, talk, debrief, lock_in, retell, started_at, updated_at)
+             VALUES ('2026-12-10', 'done', 'done', 'pending', 'pending', 'pending', 'pending', 1, 1);
+             PRAGMA user_version = 43;",
+        )
+        .unwrap();
+    drop(db);
+
+    let db = SessionDatabase::open(&path).unwrap();
+
+    let version: i64 = db
+        .connection
+        .pragma_query_value(None, "user_version", |row| row.get(0))
+        .unwrap();
+    assert_eq!(version, SCHEMA_VERSION);
+    let (length, listen, write): (String, String, String) = db
+        .connection
+        .query_row(
+            "SELECT length, listen, write FROM lessons WHERE day = '2026-12-10'",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        )
+        .unwrap();
+    assert_eq!(
+        (length.as_str(), listen.as_str(), write.as_str()),
+        ("standard", "not_needed", "not_needed")
+    );
+    assert!(db
+        .connection
+        .execute("UPDATE lessons SET length = 'huge'", [])
+        .is_err());
+    assert!(db
+        .connection
+        .execute("UPDATE lessons SET listen = 'other'", [])
+        .is_err());
+    db.connection
+        .execute_batch(
+            "INSERT INTO model_answers (day, status, question, sentences_json, created_at, updated_at)
+             VALUES ('2026-12-11', 'preparing', 'Q?', '[]', 1, 1);",
+        )
+        .unwrap();
+    assert!(db
+        .connection
+        .execute("UPDATE model_answers SET status = 'other'", [])
+        .is_err());
+}
