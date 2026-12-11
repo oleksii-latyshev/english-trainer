@@ -1,7 +1,7 @@
 use crate::conversation::SessionStore;
 use crate::daily_phrases::DailyPhrasesService;
 use crate::lesson::{
-    domain::{LessonPace, TomorrowFix},
+    domain::{LessonPace, LessonPhrase, TomorrowFix},
     error::LessonError,
     ports::{LessonSources, PaceReading},
 };
@@ -74,6 +74,16 @@ fn retell_transcript(connection: &Connection, session_id: u64) -> rusqlite::Resu
     Ok(rounds.join(" "))
 }
 
+fn conversation_answers(connection: &Connection, session_id: u64) -> rusqlite::Result<Vec<String>> {
+    let Ok(sql_id) = i64::try_from(session_id) else {
+        return Ok(Vec::new());
+    };
+    let mut statement = connection
+        .prepare("SELECT user_transcript FROM turns WHERE session_id = ?1 ORDER BY sequence")?;
+    let answers = statement.query_map([sql_id], |row| row.get(0))?;
+    answers.collect()
+}
+
 fn source_error(error: impl std::fmt::Display) -> LessonError {
     LessonError::Source(error.to_string())
 }
@@ -142,6 +152,39 @@ impl LessonSources for ContextSources {
             .map_err(source_error)
     }
 
+    fn phrases(
+        &self,
+        session_id: u64,
+        retell_session_id: Option<u64>,
+    ) -> Result<Vec<LessonPhrase>, LessonError> {
+        let (answers, retelling) = self
+            .sessions
+            .with_connection(|connection| {
+                Ok((
+                    conversation_answers(connection, session_id)?,
+                    retell_session_id
+                        .map(|id| retell_transcript(connection, id))
+                        .transpose()?,
+                ))
+            })
+            .map_err(source_failure("read"))?;
+        let in_conversation = self.daily_phrases.used_in(&answers).map_err(source_error)?;
+        let in_say_again = self
+            .daily_phrases
+            .used_in(&retelling.into_iter().collect::<Vec<_>>())
+            .map_err(source_error)?;
+        Ok(in_conversation
+            .into_iter()
+            .zip(in_say_again)
+            .map(|(before, after)| LessonPhrase {
+                phrase: before.phrase,
+                meaning: before.meaning,
+                in_conversation: before.sentence,
+                in_say_again: after.sentence,
+            })
+            .collect())
+    }
+
     fn came_back(&self, mistake_ids: &[u64]) -> Result<(), LessonError> {
         self.fix_yesterday
             .came_back(mistake_ids)
@@ -191,6 +234,22 @@ mod tests {
         assert_eq!(
             retell_transcript(db.connection(), id).unwrap(),
             "First round. Second round."
+        );
+    }
+
+    #[test]
+    fn the_answers_are_the_learner_s_turns_in_order() {
+        let mut db = SessionDatabase::open_in_memory().unwrap();
+        let id = db.create_session("Where?").unwrap();
+        db.connection()
+            .execute_batch(&format!(
+                "INSERT INTO turns (session_id, sequence, user_transcript, assistant_reply, assistant_question, created_at)
+                 VALUES ({id}, 2, 'Second.', '', '', 0), ({id}, 1, 'First.', '', '', 0);"
+            ))
+            .unwrap();
+        assert_eq!(
+            conversation_answers(db.connection(), id).unwrap(),
+            ["First.", "Second."]
         );
     }
 

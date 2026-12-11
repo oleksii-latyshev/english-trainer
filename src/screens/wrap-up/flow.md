@@ -41,6 +41,7 @@ on coaching.
 
 `LessonDebriefScreen` is the same Debrief inside Lesson of the day (`app/routes/lesson/debrief-step`):
 no header or numbers, the Claude Code sign-in notice, then `LessonDebrief` from
-`features/coaching-note` with `TakeWord` and `useIsTaken` from `features/wrap-up` passed in as slots.
+`features/coaching-note` with `TakeWord` and `useIsTaken` from `features/wrap-up` and `PhrasesUsed`
+from `features/lesson-of-the-day` (the lesson view's `phrases`) passed in as slots.
 Its `onNext` completes the lesson's Debrief step; see `features/coaching-note/flow.md` › The lesson
 Debrief.

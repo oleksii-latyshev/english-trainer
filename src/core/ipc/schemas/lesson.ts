@@ -3,6 +3,7 @@ import type { DailyLessonView } from '../bindings/DailyLessonView';
 import type { FixHeard } from '../bindings/FixHeard';
 import type { HeardFix } from '../bindings/HeardFix';
 import type { LessonPace } from '../bindings/LessonPace';
+import type { LessonPhrase } from '../bindings/LessonPhrase';
 import type { LessonStep } from '../bindings/LessonStep';
 import type { RetellPlan } from '../bindings/RetellPlan';
 import type { SayAgainView } from '../bindings/SayAgainView';
@@ -60,6 +61,15 @@ const SayAgainViewSchema = bindingSchema<SayAgainView>()(
   }),
 );
 
+const LessonPhraseSchema = bindingSchema<LessonPhrase>()(
+  Schema.Struct({
+    phrase: Schema.String,
+    meaning: Schema.String,
+    in_conversation: Schema.NullOr(Schema.String),
+    in_say_again: Schema.NullOr(Schema.String),
+  }),
+);
+
 const TomorrowFixSchema = bindingSchema<TomorrowFix>()(
   Schema.Struct({
     mistake_id: Schema.Int,
@@ -78,6 +88,7 @@ export const DailyLessonViewSchema = bindingSchema<DailyLessonView>()(
     retell: RetellPlanSchema,
     retell_words_per_minute: Schema.NullOr(Count),
     say_again: Schema.NullOr(SayAgainViewSchema),
+    phrases: Schema.Array(LessonPhraseSchema),
     tomorrow: Schema.Array(TomorrowFixSchema),
   }),
 );

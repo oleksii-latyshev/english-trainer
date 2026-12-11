@@ -1,6 +1,7 @@
 import { useAtom, useAtomMount, useAtomValue } from '@effect/atom-react';
 import { Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
+import type { ReactNode } from 'react';
 import { lockInOfferAtom } from '@/core/mistakes';
 import { Button } from '@/shared/ui/button';
 import { Chip } from '@/shared/ui/chip';
@@ -28,7 +29,7 @@ import type { LockInOffer, ReviewedConversation } from '../../types';
 import { Debrief } from '../debrief';
 import { FailureLine } from '../failure-line';
 
-type Props = Parameters<typeof Debrief>[0] & { onNext: () => void };
+type Props = Parameters<typeof Debrief>[0] & { onNext: () => void; phrasesUsed?: ReactNode };
 
 function FixCard({ fix, number }: { fix: MainFix; number: number }) {
   return (
@@ -106,11 +107,13 @@ function Footer({
 function Fixes({
   conversation,
   offer,
+  phrasesUsed,
   onShowAll,
   onNext,
 }: {
   conversation: ReviewedConversation;
   offer: LockInOffer | null;
+  phrasesUsed: ReactNode;
   onShowAll: () => void;
   onNext: () => void;
 }) {
@@ -153,12 +156,18 @@ function Fixes({
           <FailureLine copy={unchecked} />
         </p>
       )}
+      {phrasesUsed}
       <Footer answerCount={answerCount} offer={offer} onNext={onNext} onShowAll={onShowAll} />
     </section>
   );
 }
 
-function AllAnswers({ onBack, onNext: _onNext, ...props }: Props & { onBack: () => void }) {
+function AllAnswers({
+  onBack,
+  onNext: _onNext,
+  phrasesUsed: _phrasesUsed,
+  ...props
+}: Props & { onBack: () => void }) {
   return (
     <div className="flex flex-col gap-4">
       <div>
@@ -172,14 +181,14 @@ function AllAnswers({ onBack, onNext: _onNext, ...props }: Props & { onBack: () 
 }
 
 export function LessonDebrief(props: Props) {
-  const { sessionId, onNext } = props;
+  const { sessionId, onNext, phrasesUsed } = props;
   useAtomMount(conversationUpdatesAtom(sessionId));
   const [showsAll, setShowsAll] = useAtom(lessonDebriefShowsAllAtom(sessionId));
   const conversation = AsyncResult.value(useAtomValue(conversationAtom(sessionId)));
   const offer = Option.getOrNull(AsyncResult.value(useAtomValue(lockInOfferAtom(sessionId))));
   if (showsAll) return <AllAnswers {...props} onBack={() => setShowsAll(false)} />;
   if (Option.isNone(conversation)) {
-    const { onNext: _onNext, ...debrief } = props;
+    const { onNext: _onNext, phrasesUsed: _phrasesUsed, ...debrief } = props;
     return <Debrief {...debrief} />;
   }
   return (
@@ -188,6 +197,7 @@ export function LessonDebrief(props: Props) {
       offer={offer}
       onNext={onNext}
       onShowAll={() => setShowsAll(true)}
+      phrasesUsed={phrasesUsed}
     />
   );
 }

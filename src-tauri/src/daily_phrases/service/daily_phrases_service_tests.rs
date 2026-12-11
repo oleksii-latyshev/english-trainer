@@ -346,3 +346,29 @@ fn nothing_left_to_teach_is_a_valid_empty_set() {
     assert!(f.service.today().unwrap().is_empty());
     assert!(f.book.0.lock().unwrap().is_empty());
 }
+
+#[test]
+fn today_s_phrases_say_which_sentence_used_them() {
+    let f = fixture(three());
+    f.service.start().unwrap();
+    let uses = f
+        .service
+        .used_in(&["I am tired. We wrap up at five.".to_string()])
+        .unwrap();
+    let used: Vec<_> = uses
+        .iter()
+        .map(|item| (item.phrase.as_str(), item.sentence.as_deref()))
+        .collect();
+    assert!(used.contains(&("wrap up", Some("We wrap up at five."))));
+    assert!(used.contains(&("sort out", None)));
+}
+
+#[test]
+fn before_the_phrases_start_nothing_is_used() {
+    let f = fixture(three());
+    assert!(f
+        .service
+        .used_in(&["We sort out bugs.".to_string()])
+        .unwrap()
+        .is_empty());
+}

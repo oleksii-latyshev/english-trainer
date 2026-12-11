@@ -53,6 +53,7 @@ export class LessonPage {
   readonly debrief: Locator;
   readonly debriefStatus: Locator;
   readonly mainFixes: Locator;
+  readonly phrasesUsed: Locator;
   readonly allAnswers: Locator;
   readonly backToFixes: Locator;
   readonly debriefLockIn: Locator;
@@ -110,6 +111,7 @@ export class LessonPage {
     this.debrief = page.getByRole('region', { name: 'Lesson Debrief' });
     this.debriefStatus = this.debrief.getByRole('status').first();
     this.mainFixes = this.debrief.getByRole('list', { name: 'Main fixes' });
+    this.phrasesUsed = this.debrief.getByRole('region', { name: 'Phrases of the day' });
     this.allAnswers = this.debrief.getByRole('button', { name: /^All answers/ });
     this.backToFixes = page.getByRole('button', { name: '← Three fixes' });
     this.debriefLockIn = this.debrief.getByRole('button', { name: 'Lock it in', exact: true });
@@ -117,6 +119,10 @@ export class LessonPage {
     this.nothingToFix = page.getByText(
       'Nothing to fix from earlier days. Your mistakes are on schedule.',
     );
+  }
+
+  usedPhrase(phrase: string): Locator {
+    return this.phrasesUsed.getByRole('listitem').filter({ hasText: phrase });
   }
 
   mainFix(number: number): Locator {

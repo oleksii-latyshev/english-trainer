@@ -5,6 +5,7 @@ import {
   clock,
   heardNote,
   paceComparison,
+  phrasesUsedLine,
   resultRows,
   retellHandoff,
   skipLabel,
@@ -190,5 +191,24 @@ describe('say it again', () => {
       { mistakeId: 1, text: 'I went.', note: 'Came back today' },
       { mistakeId: 2, text: 'I went.', note: null },
     ]);
+  });
+});
+
+describe('phrases of the day', () => {
+  const phrase = {
+    phrase: 'sort out',
+    meaning: 'To fix a problem.',
+    in_conversation: null,
+    in_say_again: null,
+  };
+
+  test('counts the phrases used in the conversation', () => {
+    expect(
+      phrasesUsedLine([
+        { ...phrase, in_conversation: 'We sort out bugs.' },
+        phrase,
+        { ...phrase, in_conversation: 'I sorted out the list.' },
+      ]),
+    ).toBe('Phrases of the day · 2 of 3 used');
   });
 });

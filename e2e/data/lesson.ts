@@ -46,3 +46,31 @@ export const heardAgain: readonly HeardSeed[] = [
   { corrected: fixItems[0].corrected, heard: 'kept' },
   { corrected: fixItems[1].corrected, heard: 'came_back' },
 ];
+
+export type LessonPhraseSeed = {
+  readonly phrase: string;
+  readonly meaning: string;
+  readonly inConversation: string | null;
+  readonly inSayAgain: string | null;
+};
+
+export const lessonPhrases: readonly LessonPhraseSeed[] = [
+  {
+    phrase: 'keep track of',
+    meaning: 'To follow something over time so you always know where it is.',
+    inConversation: 'I use a list to keep track of my tasks.',
+    inSayAgain: 'Now I keep track of every change.',
+  },
+  {
+    phrase: 'sort out',
+    meaning: 'To fix a problem or put something in order.',
+    inConversation: null,
+    inSayAgain: 'We sorted out the build in an hour.',
+  },
+  {
+    phrase: 'come up with',
+    meaning: 'To think of an idea or a plan.',
+    inConversation: 'I came up with a simple script.',
+    inSayAgain: null,
+  },
+];
