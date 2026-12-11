@@ -19,7 +19,7 @@ export type PracticeSession = typeof PracticeSessionSchema.Type;
 
 export type FinishedSession = typeof FinishedSessionSchema.Type;
 
-type TalkPhrase = PracticeSession['phrases'][number];
+export type TalkPhrase = PracticeSession['phrases'][number];
 
 export type AcceptedTurn = Pick<
   ConversationTurn,

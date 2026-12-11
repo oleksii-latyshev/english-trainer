@@ -67,7 +67,7 @@ test('one button runs Fix yesterday, talk, Debrief, Lock it in, say it again and
 
   await expect(lesson.step('Talk')).toHaveAttribute('aria-current', 'step');
   await expect(lesson.step('Phrases')).toContainText('done');
-  await lesson.talkToEva.click();
+  await lesson.startTalk.click();
   await talkOnce(talk);
 
   await expect(lesson.step('Debrief')).toHaveAttribute('aria-current', 'step');

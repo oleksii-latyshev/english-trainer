@@ -21,3 +21,9 @@ export type RetellHandoff = {
   readonly roundSeconds: readonly number[];
   readonly paceLine: string;
 };
+
+export type PlanPhrase = {
+  readonly phrase: string;
+  readonly meaning: string;
+  readonly example: string | null;
+};

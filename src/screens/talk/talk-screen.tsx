@@ -22,6 +22,7 @@ import {
   useComposerEffects,
 } from '@/features/talk-composer';
 import { Dialogue } from '@/features/talk-dialogue';
+import { PhraseHint, PhrasePins } from '@/features/talk-phrases';
 import {
   NoSession,
   RolePlayBrief,
@@ -44,13 +45,21 @@ type ContentProps = TalkScreenProps & { guards: TalkGuards; isEntering: boolean 
 type WorkspaceProps = ContentProps & {
   session: SessionDetails;
   isFinishing: boolean;
+  isReplying: boolean;
 };
 
 function isSpokenReplay(session: SessionDetails): boolean {
   return session.practiceMode === 'write_then_speak' && session.practicePhase === 'speaking';
 }
 
-function Workspace({ session, isFinishing, guards, isEntering, ...props }: WorkspaceProps) {
+function Workspace({
+  session,
+  isFinishing,
+  isReplying,
+  guards,
+  isEntering,
+  ...props
+}: WorkspaceProps) {
   const slots = useComposerSlots(session, guards);
   const isReplay = isSpokenReplay(session);
   const isWriting = practiceStageIsWriting(session);
@@ -97,12 +106,14 @@ function Workspace({ session, isFinishing, guards, isEntering, ...props }: Works
           hasStageAbove={!isEvaFolded}
         >
           <TalkNotices />
+          <PhraseHint phrase={isReplying ? null : session.phraseHint} />
           <LiveTranscript />
           <DialogueExtras guards={guards} session={session} />
         </Dialogue>
       </div>
       <div className={`shrink-0 ${entranceClass(isEntering, 'composer')}`}>
         <PlanningPause />
+        <PhrasePins hint={session.phraseHint} phrases={session.phrases} />
         <Composer
           helpSlot={
             slots.helpBar && (
@@ -129,7 +140,14 @@ function Content(props: ContentProps) {
     );
   }
   if (isReviewPhase(state)) return <ReviewStage guards={props.guards} session={state} />;
-  return <Workspace {...props} isFinishing={state.tag === 'finishing'} session={state} />;
+  return (
+    <Workspace
+      {...props}
+      isFinishing={state.tag === 'finishing'}
+      isReplying={state.tag === 'waiting'}
+      session={state}
+    />
+  );
 }
 
 export function TalkScreen(props: TalkScreenProps) {

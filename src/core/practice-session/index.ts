@@ -42,4 +42,5 @@ export type {
   PracticeState,
   RolePlayBrief,
   SessionDetails,
+  TalkPhrase,
 } from './types';

@@ -1,6 +1,8 @@
 import { RegistryContext, useAtomValue } from '@effect/atom-react';
 import { useNavigate } from '@tanstack/react-router';
+import { AsyncResult } from 'effect/reactivity';
 import { useContext } from 'react';
+import { todayPhrasesAtom } from '@/core/phrase-drill';
 import {
   isSessionBusyAtom,
   isSessionOpenAtom,
@@ -27,6 +29,7 @@ export function TalkStep({ isFixSkipped, isBusy }: Props) {
   const practiceError = useAtomValue(practiceErrorAtom);
   const isStarting = useAtomValue(isSessionBusyAtom);
   const isSessionOpen = useAtomValue(isSessionOpenAtom);
+  const phrases = AsyncResult.getOrElse(useAtomValue(todayPhrasesAtom), () => []);
   const isStartable = canStart(selection);
 
   function talk() {
@@ -34,7 +37,10 @@ export function TalkStep({ isFixSkipped, isBusy }: Props) {
       startOrResumePractice(registry, () => void navigate({ to: '/conversation' }));
       return;
     }
-    registry.set(startPracticeAtom, toPracticeOptions(selection));
+    registry.set(startPracticeAtom, {
+      ...toPracticeOptions(selection),
+      phrases_of_the_day: phrases.length > 0,
+    });
   }
 
   return (
@@ -44,6 +50,7 @@ export function TalkStep({ isFixSkipped, isBusy }: Props) {
       isDisabled={isBusy || isStarting || (!isSessionOpen && !isStartable)}
       isFixSkipped={isFixSkipped}
       onTalk={talk}
+      phrases={phrases}
       summary={selectionSummary(selection)}
     />
   );
