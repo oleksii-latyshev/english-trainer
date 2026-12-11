@@ -5,7 +5,7 @@ import type { EvaMood } from '@/shared/ui/eva';
 import { kindName } from '../../helpers/kinds';
 import { bubbleLine, headLine, stepOf } from '../../helpers/run-copy';
 import { stageAtom } from '../../model/atoms';
-import { leaveToPick, openSituationAtom, startSaying } from '../../model/run';
+import { cancelCheck, leaveToPick, openSituationAtom, startSaying } from '../../model/run';
 import { spokenEffectsAtom, spokenGuardAtom } from '../../model/spoken';
 import type { RunStage } from '../../types';
 import { CheckingStep } from '../checking-step';
@@ -56,7 +56,9 @@ export function WorkWritingRun({ micBlockedReason, onLeave }: Props) {
         />
       )}
       {stage.tag === 'write' && <WriteStep onAnother={another} situation={stage.situation} />}
-      {stage.tag === 'checking' && <CheckingStep draft={stage.draft} />}
+      {stage.tag === 'checking' && (
+        <CheckingStep draft={stage.draft} onCancel={() => cancelCheck(registry)} />
+      )}
       {stage.tag === 'feedback' && (
         <FeedbackStep
           feedback={stage.feedback}

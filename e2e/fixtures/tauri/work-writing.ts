@@ -6,7 +6,10 @@ type Seed = {
   feedback: typeof workFeedback;
   spoken: readonly string[];
   failChecks: number;
+  checkDelayMs: number;
 };
+
+const CHECK_DELAY_MS = 800;
 
 export class WorkWritingBackend {
   private spoken: readonly string[] = [];
@@ -39,6 +42,7 @@ export class WorkWritingBackend {
       feedback: workFeedback,
       spoken: this.spoken,
       failChecks: this.failChecks,
+      checkDelayMs: CHECK_DELAY_MS,
     };
     await this.page.addInitScript((state: Seed) => {
       const harness = window.__ET_HARNESS__;
@@ -56,7 +60,8 @@ export class WorkWritingBackend {
 
       const handlers: Record<string, (args: Record<string, unknown>) => unknown> = {
         get_work_situation: () => state.situation,
-        check_work_message: () => {
+        check_work_message: async () => {
+          await new Promise((resolve) => setTimeout(resolve, state.checkDelayMs));
           if (failures > 0) {
             failures -= 1;
             throw {

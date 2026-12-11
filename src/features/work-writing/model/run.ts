@@ -1,5 +1,5 @@
 import { Effect } from 'effect';
-import type { Atom, AtomRegistry } from 'effect/reactivity';
+import { Atom, type AtomRegistry } from 'effect/reactivity';
 import { ipcFailureMessage, type WorkKind } from '@/core/ipc';
 import { toast } from '@/shared/ui/toast';
 import { WorkWritingService } from '../services/work-writing-service';
@@ -41,32 +41,42 @@ export const openSituationAtom = runtime.fn(
 
 type Check = { readonly situation: WorkSituationView; readonly draft: string };
 
-export const checkMessageAtom = runtime.fn(
-  Effect.fn('checkWorkMessage')(function* (input: Check, get: Atom.FnContext) {
-    const service = yield* WorkWritingService;
-    const stage = get.registry.get(stageAtom);
-    if (stage.tag !== 'write') return;
-    const { kind, offset } = stage;
-    get.set(checkFailureAtom, null);
-    get.set(stageAtom, { tag: 'checking', kind, offset, ...input });
-    yield* service.checkMessage(input.situation, input.draft).pipe(
-      Effect.tap((feedback) =>
-        Effect.sync(() => {
-          if (!isStillChecking(get, input.draft)) return;
-          get.set(stageAtom, { tag: 'feedback', kind, offset, feedback });
-        }),
-      ),
-      Effect.tapError((failure: WorkFailure) =>
-        Effect.sync(() => {
-          if (!isStillChecking(get, input.draft)) return;
-          get.set(checkFailureAtom, ipcFailureMessage(failure, CHECK_FAILED));
-          get.set(stageAtom, { tag: 'write', kind, offset, situation: input.situation });
-        }),
-      ),
-      Effect.ignore,
-    );
-  }),
-);
+export const checkMessageAtom = runtime
+  .fn(
+    Effect.fn('checkWorkMessage')(function* (input: Check, get: Atom.FnContext) {
+      const service = yield* WorkWritingService;
+      const stage = get.registry.get(stageAtom);
+      if (stage.tag !== 'write') return;
+      const { kind, offset } = stage;
+      get.set(checkFailureAtom, null);
+      get.set(stageAtom, { tag: 'checking', kind, offset, ...input });
+      yield* service.checkMessage(input.situation, input.draft).pipe(
+        Effect.tap((feedback) =>
+          Effect.sync(() => {
+            if (!isStillChecking(get, input.draft)) return;
+            get.set(stageAtom, { tag: 'feedback', kind, offset, feedback });
+          }),
+        ),
+        Effect.tapError((failure: WorkFailure) =>
+          Effect.sync(() => {
+            if (!isStillChecking(get, input.draft)) return;
+            get.set(checkFailureAtom, ipcFailureMessage(failure, CHECK_FAILED));
+            get.set(stageAtom, { tag: 'write', kind, offset, situation: input.situation });
+          }),
+        ),
+        Effect.ignore,
+      );
+    }),
+  )
+  .pipe(Atom.keepAlive);
+
+export function cancelCheck(registry: AtomRegistry.AtomRegistry) {
+  const stage = registry.get(stageAtom);
+  if (stage.tag !== 'checking') return;
+  registry.set(checkMessageAtom, Atom.Interrupt);
+  const { kind, offset, situation } = stage;
+  registry.set(stageAtom, { tag: 'write', kind, offset, situation });
+}
 
 export function startSaying(registry: AtomRegistry.AtomRegistry) {
   const stage = registry.get(stageAtom);
