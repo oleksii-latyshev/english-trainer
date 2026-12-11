@@ -134,6 +134,11 @@ question and whether it used the phrase).
 
 ## Talk, Debrief and Lock it in
 
+The lesson view carries `phrases`: one row per phrase of the day with the learner's sentence that used it in
+the conversation (`in_conversation`) and in Say it again (`in_say_again`, once that step is done). Rust reads
+the conversation's answers and the retelling text and asks `DailyPhrasesService::used_in`, the one local
+check for a used phrase (`daily_phrases` › `phrase_use`): the first sentence with one of the phrase's forms.
+
 ```mermaid
 sequenceDiagram
     actor Learner
@@ -158,6 +163,7 @@ sequenceDiagram
     end
     Debrief->>Offer: the first three mistakes Lock it in would drill
     Debrief-->>Learner: three main fixes, filling in while coaching lands
+    Debrief-->>Learner: the phrases of the day from the lesson view, each with the sentence that used it
     opt All answers
         Debrief-->>Learner: the full Debrief, one answer at a time, and back
     end

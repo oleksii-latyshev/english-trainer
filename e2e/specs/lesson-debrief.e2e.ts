@@ -1,3 +1,4 @@
+import { lessonPhrases } from '../data/lesson';
 import { lockInItems } from '../data/lock-in';
 import { expect, test } from '../fixtures';
 import { prepareConversation, talkOnce } from './lesson-flow';
@@ -81,4 +82,41 @@ test('Lock it in says so when the Debrief leaves nothing to lock in', async ({
   await expect(lockIn.heading).toHaveCount(0);
   await lesson.page.getByRole('button', { name: 'Next', exact: true }).click();
   await expect(lesson.step('Say it again')).toHaveAttribute('aria-current', 'step');
+});
+
+test('the lesson Debrief shows which phrases of the day were used and the sentence they were in', async ({
+  app,
+  talk,
+  lesson,
+  tauri,
+}) => {
+  prepareConversation(tauri);
+  tauri.lesson.usingPhrases(lessonPhrases);
+  await app.open();
+  await lesson.startLesson.click();
+  await lesson.talkToEva.click();
+  await talkOnce(talk);
+
+  await expect(lesson.phrasesUsed).toContainText('Phrases of the day · 2 of 3 used');
+  const [kept, missed, came] = lessonPhrases;
+  await expect(lesson.usedPhrase(kept.phrase)).toContainText(kept.inConversation ?? '');
+  await expect(lesson.usedPhrase(missed.phrase)).toContainText('Not used this time');
+  await expect(lesson.usedPhrase(came.phrase)).toContainText(came.inConversation ?? '');
+  await expect(lesson.debriefNext).toBeEnabled();
+});
+
+test('the lesson Debrief leaves the phrases out on a day without them', async ({
+  app,
+  talk,
+  lesson,
+  tauri,
+}) => {
+  prepareConversation(tauri);
+  await app.open();
+  await lesson.startLesson.click();
+  await lesson.talkToEva.click();
+  await talkOnce(talk);
+
+  await expect(lesson.debrief).toBeVisible();
+  await expect(lesson.phrasesUsed).toHaveCount(0);
 });

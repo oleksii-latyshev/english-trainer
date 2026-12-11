@@ -1,10 +1,12 @@
 import { ClaudeLoginNotice } from '@/features/claude-login';
 import { LessonDebrief } from '@/features/coaching-note';
+import { PhrasesUsed } from '@/features/lesson-of-the-day';
 import { TakeWord, useIsTaken } from '@/features/wrap-up';
 import type { LessonDebriefScreenProps } from './types';
 
 export function LessonDebriefScreen({
   sessionId,
+  phrases,
   isStartingRun,
   onNext,
   onPractiseRule,
@@ -21,6 +23,7 @@ export function LessonDebriefScreen({
         onNext={onNext}
         onPractiseRule={onPractiseRule}
         onRehearse={onRehearse}
+        phrasesUsed={<PhrasesUsed phrases={phrases} />}
         renderTake={(word) => <TakeWord sessionId={sessionId} word={word} />}
         sessionId={sessionId}
       />

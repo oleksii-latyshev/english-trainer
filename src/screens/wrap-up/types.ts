@@ -1,4 +1,5 @@
 import type { RuleKey } from '@/core/mistakes';
+import type { LessonView } from '@/features/lesson-of-the-day';
 
 export type WrapUpScreenProps = {
   readonly sessionId?: number;
@@ -11,6 +12,7 @@ export type WrapUpScreenProps = {
 
 export type LessonDebriefScreenProps = {
   readonly sessionId: number;
+  readonly phrases: LessonView['phrases'];
   readonly isStartingRun: boolean;
   readonly onNext: () => void;
   readonly onPractiseRule: (ruleKey: RuleKey) => void;

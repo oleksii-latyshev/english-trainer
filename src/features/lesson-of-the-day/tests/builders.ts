@@ -7,6 +7,7 @@ type Overrides = {
   readonly retell?: Partial<LessonView['retell']>;
   readonly retellWordsPerMinute?: number | null;
   readonly sayAgain?: LessonView['say_again'];
+  readonly phrases?: LessonView['phrases'];
   readonly tomorrow?: LessonView['tomorrow'];
 };
 
@@ -35,6 +36,7 @@ export function lessonView(overrides: Overrides = {}): LessonView {
     },
     retell_words_per_minute: overrides.retellWordsPerMinute ?? null,
     say_again: overrides.sayAgain ?? null,
+    phrases: overrides.phrases ?? [],
     tomorrow: overrides.tomorrow ?? [],
   };
 }

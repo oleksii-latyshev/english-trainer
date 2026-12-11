@@ -22,6 +22,8 @@ export const NO_TOMORROW_LINE = 'Nothing waits for tomorrow yet.';
 
 type HeardFix = NonNullable<LessonView['say_again']>['fixes'][number];
 
+type LessonPhrase = LessonView['phrases'][number];
+
 export type TomorrowLine = {
   readonly mistakeId: number;
   readonly text: string;
@@ -127,6 +129,11 @@ const HEARD_NOTES: Readonly<Record<HeardFix['heard'], string>> = {
 
 export function heardNote(heard: HeardFix['heard']): string {
   return HEARD_NOTES[heard];
+}
+
+export function phrasesUsedLine(phrases: readonly LessonPhrase[]): string {
+  const used = phrases.filter((phrase) => phrase.in_conversation !== null);
+  return `Phrases of the day · ${used.length} of ${phrases.length} used`;
 }
 
 export function tomorrowLines(view: LessonView): readonly TomorrowLine[] {

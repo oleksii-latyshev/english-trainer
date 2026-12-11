@@ -605,6 +605,10 @@ day.
   ("Still checking 6 of 10 answers. The list may change."), and Lock it in or Next is always there; answers
   that could not be checked say why. With nothing to fix it says "Nothing to fix today". The Debrief outside
   the lesson is unchanged.
+- Below the fixes, on a day with phrases, the lesson Debrief lists the phrases of the day ("Phrases of the day ·
+  2 of 3 used"): each phrase with the learner's sentence that used it, or "Not used this time". A phrase counts as
+  used when one of its forms is in one of the learner's answers; the check is local, never waits for AI, and is
+  the same one the Talk step and Say it again use.
 - Lock it in starts only once the Debrief is ready. While Eva still reviews the answers it says so; when the
   conversation left nothing to lock in it says that and moves on.
 - Say it again asks for the conversation's opening question as the story and tells the learner to use the fixes from

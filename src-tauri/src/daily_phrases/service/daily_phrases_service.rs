@@ -1,4 +1,5 @@
 use crate::daily_phrases::domain::candidate::pick;
+use crate::daily_phrases::domain::phrase_use::{uses_of, PhraseUse};
 use crate::daily_phrases::domain::progress::{
     apply_answer, next_step, today_of, view_of, DailyPhrasesView, NextPhraseStep, PhraseEntry,
     PhraseStage, TodayPhrase,
@@ -93,5 +94,10 @@ impl DailyPhrasesService {
     pub fn today(&self) -> Result<Vec<TodayPhrase>, DailyPhrasesError> {
         let day = self.store.today()?;
         Ok(today_of(&self.store.entries(&day)?))
+    }
+
+    pub fn used_in(&self, texts: &[String]) -> Result<Vec<PhraseUse>, DailyPhrasesError> {
+        let day = self.store.today()?;
+        Ok(uses_of(&self.store.entries(&day)?, texts))
     }
 }

@@ -1,5 +1,10 @@
 import type { Page } from '@playwright/test';
-import { type FixItemSeed, type HeardSeed, lessonPrompt } from '../../data/lesson';
+import {
+  type FixItemSeed,
+  type HeardSeed,
+  type LessonPhraseSeed,
+  lessonPrompt,
+} from '../../data/lesson';
 
 type Pace = { recent: number; target: number };
 
@@ -7,6 +12,7 @@ type LessonSeed = {
   fixItems: readonly FixItemSeed[];
   heard: readonly HeardSeed[];
   hasPhrasesStep: boolean;
+  phrases: readonly LessonPhraseSeed[];
   pace: Pace | null;
   prompt: string;
 };
@@ -16,6 +22,7 @@ export class LessonBackend {
     fixItems: [],
     hasPhrasesStep: false,
     heard: [],
+    phrases: [],
     pace: null,
     prompt: lessonPrompt,
   };
@@ -32,6 +39,11 @@ export class LessonBackend {
 
   withPhrasesStep(): this {
     this.seed = { ...this.seed, hasPhrasesStep: true };
+    return this;
+  }
+
+  usingPhrases(phrases: readonly LessonPhraseSeed[]): this {
+    this.seed = { ...this.seed, phrases };
     return this;
   }
 
@@ -81,6 +93,16 @@ export class LessonBackend {
           })),
         };
       }
+      function phrases(of: Lesson) {
+        if (of.sessionId === null) return [];
+        const retold = of.statuses.retell === 'done';
+        return seed.phrases.map((item) => ({
+          phrase: item.phrase,
+          meaning: item.meaning,
+          in_conversation: item.inConversation,
+          in_say_again: retold ? item.inSayAgain : null,
+        }));
+      }
       function tomorrow(of: Lesson) {
         if (current(of) !== 'result') return [];
         return seed.fixItems.map((item, index) => ({
@@ -105,6 +127,7 @@ export class LessonBackend {
           },
           retell_words_per_minute: of.retellWordsPerMinute,
           say_again: sayAgain(of),
+          phrases: phrases(of),
           tomorrow: tomorrow(of),
         };
       }

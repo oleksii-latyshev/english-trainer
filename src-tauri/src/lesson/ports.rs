@@ -1,7 +1,7 @@
 use crate::mistakes::HeardFix;
 
 use super::{
-    domain::{Lesson, LessonPace, TomorrowFix},
+    domain::{Lesson, LessonPace, LessonPhrase, TomorrowFix},
     error::LessonError,
 };
 
@@ -23,6 +23,11 @@ pub trait LessonSources: Send + Sync {
         session_id: u64,
         retell_session_id: u64,
     ) -> Result<Vec<HeardFix>, LessonError>;
+    fn phrases(
+        &self,
+        session_id: u64,
+        retell_session_id: Option<u64>,
+    ) -> Result<Vec<LessonPhrase>, LessonError>;
     fn came_back(&self, mistake_ids: &[u64]) -> Result<(), LessonError>;
     fn tomorrow(&self) -> Result<Vec<TomorrowFix>, LessonError>;
 }

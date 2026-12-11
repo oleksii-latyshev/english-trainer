@@ -36,7 +36,8 @@ explanation and a `reason` (`phrase_of_the_week`, `repeated`, `came_back`) shown
 status line counts the answers still checking from `conversationAtom`, and empty slots stand in for
 fixes not found yet; `uncheckedCopy` names answers that could not be checked. Lock it in (or Next
 when nothing is offered or it is done) calls `onNext` at once. All answers switches
-`lessonDebriefShowsAllAtom` to the full `Debrief` below, with "← Three fixes" back.
+`lessonDebriefShowsAllAtom` to the full `Debrief` below, with "← Three fixes" back. The lesson passes
+the phrases of the day in as the `phrasesUsed` slot, shown between the fixes and the footer.
 
 ```mermaid
 sequenceDiagram

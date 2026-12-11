@@ -1,7 +1,7 @@
 use super::{
     domain::{
-        retell_rounds, DailyLessonView, Lesson, LessonStep, RetellPlan, SayAgainView, StepEvidence,
-        StepStatus, TomorrowFix,
+        retell_rounds, DailyLessonView, Lesson, LessonPhrase, LessonStep, RetellPlan, SayAgainView,
+        StepEvidence, StepStatus, TomorrowFix,
     },
     error::LessonError,
     ports::{LessonSources, LessonStore},
@@ -97,8 +97,11 @@ impl LessonService {
             is_below_target: pace.is_below_target,
         };
         let say_again = self.say_again(lesson)?;
+        let phrases = self.phrases(lesson)?;
         let tomorrow = self.tomorrow(lesson, say_again.as_ref())?;
-        Ok(DailyLessonView::new(lesson, retell, say_again, tomorrow))
+        Ok(DailyLessonView::new(
+            lesson, retell, say_again, phrases, tomorrow,
+        ))
     }
 
     fn say_again(&self, lesson: &Lesson) -> Result<Option<SayAgainView>, LessonError> {
@@ -115,6 +118,16 @@ impl LessonService {
             pace_after,
             fixes: self.sources.heard_again(session_id, retell_session_id)?,
         }))
+    }
+
+    fn phrases(&self, lesson: &Lesson) -> Result<Vec<LessonPhrase>, LessonError> {
+        let Some(session_id) = lesson.session_id else {
+            return Ok(Vec::new());
+        };
+        let retell_session_id = lesson
+            .retell_session_id
+            .filter(|_| lesson.retell == StepStatus::Done);
+        self.sources.phrases(session_id, retell_session_id)
     }
 
     fn record_came_back(&self, lesson: &Lesson) -> Result<(), LessonError> {
@@ -242,6 +255,19 @@ mod tests {
                 heard_fix(2, FixHeard::CameBack),
                 heard_fix(3, FixHeard::NotSaid),
             ])
+        }
+
+        fn phrases(
+            &self,
+            session_id: u64,
+            retell_session_id: Option<u64>,
+        ) -> Result<Vec<LessonPhrase>, LessonError> {
+            Ok(vec![LessonPhrase {
+                phrase: "sort out".into(),
+                meaning: "To fix a problem.".into(),
+                in_conversation: Some(format!("Conversation {session_id}.")),
+                in_say_again: retell_session_id.map(|id| format!("Say it again {id}.")),
+            }])
         }
 
         fn came_back(&self, mistake_ids: &[u64]) -> Result<(), LessonError> {
@@ -465,5 +491,23 @@ mod tests {
             .map(|fix| (fix.mistake_id, fix.came_back))
             .collect();
         assert_eq!(marks, [(1, false), (2, true)]);
+    }
+
+    #[test]
+    fn the_phrases_follow_the_conversation_then_say_it_again() {
+        let (service, _) = service(false, slow());
+        let started = service.start().unwrap();
+        assert!(started.phrases.is_empty());
+        let talked = talk_through_lock_in(&service);
+        assert_eq!(
+            talked.phrases[0].in_conversation.as_deref(),
+            Some("Conversation 4.")
+        );
+        assert_eq!(talked.phrases[0].in_say_again, None);
+        let view = service.complete(LessonStep::Retell, retold()).unwrap();
+        assert_eq!(
+            view.phrases[0].in_say_again.as_deref(),
+            Some("Say it again 9.")
+        );
     }
 }

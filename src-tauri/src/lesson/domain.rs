@@ -229,6 +229,15 @@ pub struct SayAgainView {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, ts_rs::TS)]
 #[ts(export)]
+pub struct LessonPhrase {
+    pub phrase: String,
+    pub meaning: String,
+    pub in_conversation: Option<String>,
+    pub in_say_again: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, ts_rs::TS)]
+#[ts(export)]
 pub struct TomorrowFix {
     pub mistake_id: u64,
     pub said: String,
@@ -246,6 +255,7 @@ pub struct DailyLessonView {
     pub retell: RetellPlan,
     pub retell_words_per_minute: Option<u32>,
     pub say_again: Option<SayAgainView>,
+    pub phrases: Vec<LessonPhrase>,
     pub tomorrow: Vec<TomorrowFix>,
 }
 
@@ -254,6 +264,7 @@ impl DailyLessonView {
         lesson: &Lesson,
         retell: RetellPlan,
         say_again: Option<SayAgainView>,
+        phrases: Vec<LessonPhrase>,
         tomorrow: Vec<TomorrowFix>,
     ) -> Self {
         Self {
@@ -270,6 +281,7 @@ impl DailyLessonView {
             retell,
             retell_words_per_minute: lesson.retell_words_per_minute,
             say_again,
+            phrases,
             tomorrow,
         }
     }
