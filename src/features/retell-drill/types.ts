@@ -8,6 +8,7 @@ export type RetellFailure = IpcError | IpcDecodeError;
 export type RetellLesson = {
   readonly prompt: string;
   readonly sourceLine: string;
+  readonly goalLine: string;
   readonly roundSeconds: readonly number[];
   readonly paceLine: string;
 };

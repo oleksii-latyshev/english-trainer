@@ -14,7 +14,7 @@ export const STEP_LABELS: Readonly<Record<LessonStepId, string>> = {
   talk: 'Talk',
   debrief: 'Debrief',
   lock_in: 'Lock it in',
-  retell: 'Retell',
+  retell: 'Say it again',
   result: 'Result',
 };
 

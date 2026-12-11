@@ -216,6 +216,8 @@ pub trait FixYesterdayStore: Send + Sync {
     ) -> Result<bool, MistakesError>;
     fn ladder_progress(&self, mistake_id: u64) -> Result<Option<Progress>, MistakesError>;
     fn local_offset_ms(&self, at_ms: i64) -> Result<i64, MistakesError>;
+    fn tomorrow(&self) -> Result<String, MistakesError>;
+    fn record_miss(&self, mistake_id: u64, update: &ScheduleUpdate) -> Result<(), MistakesError>;
 }
 
 pub trait AnswerChecker: Send + Sync {

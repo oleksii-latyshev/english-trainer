@@ -295,6 +295,18 @@ impl FixYesterdayStore for SessionMistakeStore {
     fn local_offset_ms(&self, at_ms: i64) -> Result<i64, MistakesError> {
         self.run("read", |connection| local_offset_ms(connection, at_ms))
     }
+
+    fn tomorrow(&self) -> Result<String, MistakesError> {
+        self.run("read", |connection| {
+            connection.query_row("SELECT date('now', 'localtime', '+1 day')", [], |row| {
+                row.get(0)
+            })
+        })
+    }
+
+    fn record_miss(&self, mistake_id: u64, update: &ScheduleUpdate) -> Result<(), MistakesError> {
+        self.run("save", |connection| apply(connection, mistake_id, update))
+    }
 }
 
 #[cfg(test)]

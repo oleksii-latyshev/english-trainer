@@ -16,12 +16,23 @@ export type ResultRow = {
 };
 
 const SECONDS_PER_MINUTE = 60;
+const SAY_AGAIN_GOAL = 'Answer the opening question again. Use the fixes from Lock it in.';
+const FALLBACK_GOAL = 'Same topic, new telling. The words are already there.';
+export const NO_TOMORROW_LINE = 'Nothing waits for tomorrow yet.';
+
+type HeardFix = NonNullable<LessonView['say_again']>['fixes'][number];
+
+export type TomorrowLine = {
+  readonly mistakeId: number;
+  readonly text: string;
+  readonly note: string | null;
+};
 
 export function cardCopy(view: LessonView | null): CardCopy {
   if (view === null) {
     return {
       title: 'Lesson of the day · about 15 min',
-      detail: 'Fix yesterday, talk, Debrief, Lock it in, a short retell.',
+      detail: 'Fix yesterday, talk, Debrief, Lock it in, say it again.',
       action: 'Start lesson',
       isDone: false,
     };
@@ -65,6 +76,7 @@ export function retellHandoff(view: LessonView): RetellHandoff {
   return {
     prompt,
     sourceLine: from_conversation ? 'From today’s conversation' : 'A fresh prompt',
+    goalLine: from_conversation ? SAY_AGAIN_GOAL : FALLBACK_GOAL,
     roundSeconds: round_seconds,
     paceLine: `${roundsLine(round_seconds)}${paceSentence}`,
   };
@@ -96,4 +108,30 @@ export function stepsDoneLine(view: LessonView): string {
   const needed = view.steps.filter((item) => item.status !== 'not_needed');
   const done = needed.filter((item) => item.status === 'done');
   return `${done.length} of ${needed.length} steps today.`;
+}
+
+export function paceComparison(view: LessonView): string | null {
+  const sayAgain = view.say_again;
+  if (sayAgain === null) return null;
+  const after = `${sayAgain.pace_after} words a minute`;
+  const comparison = sayAgain.pace_before === null ? after : `${sayAgain.pace_before} → ${after}`;
+  return view.retell.pace ? `${comparison} · target ${view.retell.pace.target}` : comparison;
+}
+
+const HEARD_NOTES: Readonly<Record<HeardFix['heard'], string>> = {
+  kept: 'Kept the fix',
+  came_back: 'Came back',
+  not_said: 'Not said this time',
+};
+
+export function heardNote(heard: HeardFix['heard']): string {
+  return HEARD_NOTES[heard];
+}
+
+export function tomorrowLines(view: LessonView): readonly TomorrowLine[] {
+  return view.tomorrow.map((fix) => ({
+    mistakeId: fix.mistake_id,
+    text: fix.corrected,
+    note: fix.came_back ? 'Came back today' : null,
+  }));
 }

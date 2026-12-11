@@ -6,6 +6,7 @@ use crate::mistakes::domain::lock_in_view::{
     offer_of, result_of, view_of, LockInAnswered, LockInOffer, LockInView,
 };
 use crate::mistakes::domain::practice::{InputKind, Rejection};
+use crate::mistakes::domain::say_again::{heard_fix, HeardFix};
 use crate::mistakes::error::MistakesError;
 use crate::mistakes::ports::{
     Clock, LockInFinish, LockInStore, MistakesNotifier, NewLockInAttempt,
@@ -47,6 +48,24 @@ impl LockInService {
         let found = self.store.candidates(session_id)?;
         let items = select_items(found.candidates, &found.relapsed);
         Ok((!items.is_empty()).then(|| offer_of(session_id, &items, None)))
+    }
+
+    pub fn heard_again(
+        &self,
+        session_id: u64,
+        transcript: &str,
+    ) -> Result<Vec<HeardFix>, MistakesError> {
+        let items = match self.store.lock_in_of(session_id)? {
+            Some(record) => record.items,
+            None => {
+                let found = self.store.candidates(session_id)?;
+                select_items(found.candidates, &found.relapsed)
+            }
+        };
+        Ok(items
+            .iter()
+            .map(|item| heard_fix(item, transcript))
+            .collect())
     }
 
     pub fn start(&self, session_id: u64) -> Result<LockInView, MistakesError> {

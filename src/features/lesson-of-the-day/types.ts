@@ -17,6 +17,7 @@ export type StepEvidence = {
 export type RetellHandoff = {
   readonly prompt: string;
   readonly sourceLine: string;
+  readonly goalLine: string;
   readonly roundSeconds: readonly number[];
   readonly paceLine: string;
 };

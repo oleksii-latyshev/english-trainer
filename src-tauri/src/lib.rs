@@ -284,11 +284,12 @@ pub fn run() {
                 std::sync::Arc::new(mistakes::SystemClock),
             );
             app.manage(fix_yesterday.clone());
-            app.manage(mistakes::LockInService::new(
+            let lock_in = mistakes::LockInService::new(
                 lesson_store.clone(),
                 std::sync::Arc::new(mistakes::TauriMistakesNotifier::new(app.handle().clone())),
                 std::sync::Arc::new(mistakes::SystemClock),
-            ));
+            );
+            app.manage(lock_in.clone());
             app.manage(mistakes::MistakesService::new(
                 lesson_store,
                 lessons.kicker(),
@@ -437,6 +438,7 @@ pub fn run() {
                     progress_service,
                     retelling_service,
                     fix_yesterday,
+                    lock_in,
                 ),
             ));
             app.manage(work_writing::WorkWritingService::new(

@@ -1,4 +1,4 @@
-import { fixItems, onTargetPace, slowPace } from '../data/lesson';
+import { fixItems, heardAgain, onTargetPace, slowPace } from '../data/lesson';
 import { lockInItems } from '../data/lock-in';
 import { retellTranscripts } from '../data/retell';
 import { expect, test } from '../fixtures';
@@ -33,7 +33,7 @@ async function tellRounds(app: App, retell: RetellPage) {
   }
 }
 
-test('one button runs Fix yesterday, talk, Debrief, Lock it in, a short retell and the result', async ({
+test('one button runs Fix yesterday, talk, Debrief, Lock it in, say it again and the result', async ({
   app,
   start,
   talk,
@@ -44,7 +44,7 @@ test('one button runs Fix yesterday, talk, Debrief, Lock it in, a short retell a
 }) => {
   test.setTimeout(CHAIN_TIMEOUT_MS);
   prepareConversation(tauri);
-  tauri.lesson.withFixItems(fixItems).pacing(slowPace);
+  tauri.lesson.withFixItems(fixItems).hearingAgain(heardAgain).pacing(slowPace);
   tauri.lockIn.offering();
   tauri.retell.withTranscripts([
     'Um, I went to the sea.',
@@ -77,7 +77,7 @@ test('one button runs Fix yesterday, talk, Debrief, Lock it in, a short retell a
   await expect(lockIn.summary).toBeVisible();
   await lockIn.done.click();
 
-  await expect(lesson.step('Retell')).toHaveAttribute('aria-current', 'step');
+  await expect(lesson.step('Say it again')).toHaveAttribute('aria-current', 'step');
   await expect(lesson.retellHeading).toBeVisible();
   await expect(lesson.retellPrompt).toContainText('What is one tool that makes your work easier?');
   await expect(lesson.retellPrompt).toContainText('From today’s conversation');
@@ -93,9 +93,17 @@ test('one button runs Fix yesterday, talk, Debrief, Lock it in, a short retell a
 
   await expect(lesson.result).toContainText('Lesson done');
   await expect(lesson.result).toContainText('5 of 5 steps today.');
-  await expect(lesson.row('Retell')).toContainText('121 words a minute · target 120');
+  await expect(lesson.row('Say it again')).toContainText('121 words a minute · target 120');
   await expect(lesson.row('Lock it in')).toContainText('Done');
   await expect(lesson.openDebrief).toBeVisible();
+  await expect(lesson.beforeAndAfter).toContainText('87 → 121 words a minute · target 120');
+  await expect(lesson.heardFix(fixItems[0].corrected)).toContainText('Kept the fix');
+  await expect(lesson.heardFix(fixItems[0].corrected)).toHaveAttribute('data-heard', 'kept');
+  await expect(lesson.heardFix(fixItems[1].corrected)).toContainText('Came back');
+  await expect(lesson.heardFix(fixItems[1].corrected)).toHaveAttribute('data-heard', 'came_back');
+  await expect(lesson.backTomorrow).toContainText(fixItems[0].corrected);
+  await expect(lesson.backTomorrow).toContainText(fixItems[1].corrected);
+  await expect(lesson.backTomorrow).toContainText('Came back today');
   const [retelling] = await tauri.calls('finish_retelling');
   expect((retelling.args.rounds as unknown[]).length).toBe(3);
 
@@ -119,7 +127,7 @@ test('skipping moves on, and skipping Talk leaves nothing to debrief or lock in'
   await expect(lesson.step('Fix yesterday')).toContainText('skipped');
 
   await lesson.skipStep.click();
-  await expect(lesson.step('Retell')).toHaveAttribute('aria-current', 'step');
+  await expect(lesson.step('Say it again')).toHaveAttribute('aria-current', 'step');
   await expect(lesson.step('Debrief')).toContainText('skipped');
   await expect(lesson.step('Lock it in')).toContainText('skipped');
   await expect(lesson.retellPrompt).toContainText('One round of 2:00.');
@@ -132,7 +140,7 @@ test('skipping moves on, and skipping Talk leaves nothing to debrief or lock in'
   await expect(lesson.row('Talk')).toContainText('Skipped');
   await expect(lesson.row('Debrief')).toContainText('No conversation today');
   await expect(lesson.row('Lock it in')).toContainText('No conversation today');
-  await expect(lesson.row('Retell')).toContainText('Skipped');
+  await expect(lesson.row('Say it again')).toContainText('Skipped');
 });
 
 test('a lesson with nothing to fix starts at Talk and says why', async ({ app, lesson, tauri }) => {
@@ -207,10 +215,10 @@ test('Finish later leaves the lesson and Continue returns to the same step', asy
   await expect(lesson.retellHeading).toBeVisible();
   await lesson.finishLater.click();
   await expect(lesson.card).toContainText('Lesson of the day · step 5 of 6');
-  await expect(lesson.card).toContainText('Next: Retell');
+  await expect(lesson.card).toContainText('Next: Say it again');
   await lesson.continueLesson.click();
   await expect(lesson.retellHeading).toBeVisible();
-  await expect(lesson.step('Retell')).toHaveAttribute('aria-current', 'step');
+  await expect(lesson.step('Say it again')).toHaveAttribute('aria-current', 'step');
 });
 
 test('a pace on target asks for one round of two minutes', async ({

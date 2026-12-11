@@ -4,6 +4,7 @@ use crate::mistakes::domain::ladder::next_local_day_start;
 use crate::mistakes::domain::lock_in_view::{LockInAnswered, LockInPhase, LockInView};
 use crate::mistakes::domain::practice::InputKind;
 use crate::mistakes::domain::rules::RuleKey;
+use crate::mistakes::domain::say_again::FixHeard;
 use crate::mistakes::error::MistakesError;
 use crate::mistakes::infra::SessionMistakeStore;
 use crate::mistakes::ports::{LessonOutcome, LessonStore, LockInStore};
@@ -480,4 +481,26 @@ fn a_lock_in_in_progress_from_before_the_fix_round_continues_without_it() {
     let resumed = f.service.start(f.session()).unwrap();
     assert!(!resumed.has_fix_round);
     assert_eq!(resumed.card.unwrap().round, 2);
+}
+
+#[test]
+fn the_second_telling_is_checked_against_the_items_of_the_lock_in() {
+    let mut fixture = fixture();
+    fixture.mistake(
+        "I have went home.",
+        "I went home.",
+        Some(RuleKey::PastSimpleVsPresentPerfect),
+    );
+    let session = fixture.session();
+    let kept = fixture
+        .service
+        .heard_again(session, "Then I went home late.")
+        .unwrap();
+    assert_eq!(kept.len(), 1);
+    assert_eq!(kept[0].heard, FixHeard::Kept);
+    let back = fixture
+        .service
+        .heard_again(session, "I have went home.")
+        .unwrap();
+    assert_eq!(back[0].heard, FixHeard::CameBack);
 }

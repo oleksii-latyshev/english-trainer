@@ -1,8 +1,12 @@
 use super::{
-    domain::{retell_rounds, DailyLessonView, Lesson, LessonStep, RetellPlan, StepEvidence},
+    domain::{
+        retell_rounds, DailyLessonView, Lesson, LessonStep, RetellPlan, SayAgainView, StepEvidence,
+        StepStatus, TomorrowFix,
+    },
     error::LessonError,
     ports::{LessonSources, LessonStore},
 };
+use crate::mistakes::FixHeard;
 use std::sync::Arc;
 
 #[derive(Clone)]
@@ -45,22 +49,30 @@ impl LessonService {
         step: LessonStep,
         evidence: StepEvidence,
     ) -> Result<DailyLessonView, LessonError> {
-        self.change(|lesson| lesson.complete(step, evidence))
+        self.change(
+            |lesson| lesson.complete(step, evidence),
+            |lesson| match step {
+                LessonStep::Retell => self.record_came_back(lesson),
+                _ => Ok(()),
+            },
+        )
     }
 
     pub fn skip(&self, step: LessonStep) -> Result<DailyLessonView, LessonError> {
-        self.change(|lesson| lesson.skip(step))
+        self.change(|lesson| lesson.skip(step), |_| Ok(()))
     }
 
     fn change(
         &self,
         apply: impl FnOnce(&mut Lesson) -> Result<(), super::domain::StepError>,
+        on_change: impl FnOnce(&Lesson) -> Result<(), LessonError>,
     ) -> Result<DailyLessonView, LessonError> {
         let day = self.store.today()?;
         let mut lesson = self.store.load(&day)?.ok_or(LessonError::NoLessonToday)?;
         let before = lesson.clone();
         apply(&mut lesson)?;
         if lesson != before {
+            on_change(&lesson)?;
             self.store.save(&lesson)?;
         }
         self.view(&lesson)
@@ -80,8 +92,62 @@ impl LessonService {
             pace: pace.pace,
             is_below_target: pace.is_below_target,
         };
-        Ok(DailyLessonView::new(lesson, retell))
+        let say_again = self.say_again(lesson)?;
+        let tomorrow = self.tomorrow(lesson, say_again.as_ref())?;
+        Ok(DailyLessonView::new(lesson, retell, say_again, tomorrow))
     }
+
+    fn say_again(&self, lesson: &Lesson) -> Result<Option<SayAgainView>, LessonError> {
+        let (true, Some(session_id), Some(retell_session_id), Some(pace_after)) = (
+            lesson.retell == StepStatus::Done,
+            lesson.session_id,
+            lesson.retell_session_id,
+            lesson.retell_words_per_minute,
+        ) else {
+            return Ok(None);
+        };
+        Ok(Some(SayAgainView {
+            pace_before: self.sources.conversation_pace(session_id)?,
+            pace_after,
+            fixes: self.sources.heard_again(session_id, retell_session_id)?,
+        }))
+    }
+
+    fn record_came_back(&self, lesson: &Lesson) -> Result<(), LessonError> {
+        let Some(say_again) = self.say_again(lesson)? else {
+            return Ok(());
+        };
+        let came_back = came_back_ids(&say_again);
+        if came_back.is_empty() {
+            return Ok(());
+        }
+        self.sources.came_back(&came_back)
+    }
+
+    fn tomorrow(
+        &self,
+        lesson: &Lesson,
+        say_again: Option<&SayAgainView>,
+    ) -> Result<Vec<TomorrowFix>, LessonError> {
+        if lesson.current() != LessonStep::Result {
+            return Ok(Vec::new());
+        }
+        let came_back = say_again.map(came_back_ids).unwrap_or_default();
+        let mut fixes = self.sources.tomorrow()?;
+        for fix in &mut fixes {
+            fix.came_back = came_back.contains(&fix.mistake_id);
+        }
+        Ok(fixes)
+    }
+}
+
+fn came_back_ids(say_again: &SayAgainView) -> Vec<u64> {
+    say_again
+        .fixes
+        .iter()
+        .filter(|fix| fix.heard == FixHeard::CameBack)
+        .map(|fix| fix.mistake_id)
+        .collect()
 }
 
 #[cfg(test)]
@@ -91,6 +157,7 @@ mod tests {
         domain::{LessonPace, StepStatus},
         ports::PaceReading,
     };
+    use crate::mistakes::HeardFix;
     use std::sync::Mutex;
 
     #[derive(Clone, Default)]
@@ -123,6 +190,16 @@ mod tests {
     struct FakeSources {
         due: bool,
         pace: PaceReading,
+        came_back_calls: Arc<Mutex<Vec<Vec<u64>>>>,
+    }
+
+    fn heard_fix(mistake_id: u64, heard: FixHeard) -> HeardFix {
+        HeardFix {
+            mistake_id,
+            said: "I have went.".into(),
+            corrected: "I went.".into(),
+            heard,
+        }
     }
 
     impl LessonSources for FakeSources {
@@ -141,6 +218,42 @@ mod tests {
         fn fallback_prompt(&self) -> String {
             "Tell me about a bug you chased recently.".into()
         }
+
+        fn conversation_pace(&self, session_id: u64) -> Result<Option<u32>, LessonError> {
+            Ok((session_id == 4).then_some(87))
+        }
+
+        fn heard_again(
+            &self,
+            _session_id: u64,
+            _retell_session_id: u64,
+        ) -> Result<Vec<HeardFix>, LessonError> {
+            Ok(vec![
+                heard_fix(1, FixHeard::Kept),
+                heard_fix(2, FixHeard::CameBack),
+                heard_fix(3, FixHeard::NotSaid),
+            ])
+        }
+
+        fn came_back(&self, mistake_ids: &[u64]) -> Result<(), LessonError> {
+            self.came_back_calls
+                .lock()
+                .unwrap()
+                .push(mistake_ids.to_vec());
+            Ok(())
+        }
+
+        fn tomorrow(&self) -> Result<Vec<TomorrowFix>, LessonError> {
+            Ok([1, 2]
+                .into_iter()
+                .map(|mistake_id| TomorrowFix {
+                    mistake_id,
+                    said: "I have went.".into(),
+                    corrected: "I went.".into(),
+                    came_back: false,
+                })
+                .collect())
+        }
     }
 
     fn slow() -> PaceReading {
@@ -154,11 +267,35 @@ mod tests {
     }
 
     fn service(due: bool, pace: PaceReading) -> (LessonService, MemoryStore) {
+        let (service, store, _) = service_with_calls(due, pace);
+        (service, store)
+    }
+
+    fn service_with_calls(
+        due: bool,
+        pace: PaceReading,
+    ) -> (LessonService, MemoryStore, Arc<Mutex<Vec<Vec<u64>>>>) {
         let store = MemoryStore::default();
+        let came_back_calls = Arc::new(Mutex::default());
         (
-            LessonService::new(store.clone(), FakeSources { due, pace }),
+            LessonService::new(
+                store.clone(),
+                FakeSources {
+                    due,
+                    pace,
+                    came_back_calls: came_back_calls.clone(),
+                },
+            ),
             store,
+            came_back_calls,
         )
+    }
+
+    fn retold() -> StepEvidence {
+        StepEvidence {
+            session_id: Some(9),
+            words_per_minute: Some(104),
+        }
     }
 
     fn talk(session_id: u64) -> StepEvidence {
@@ -269,5 +406,54 @@ mod tests {
             .unwrap();
         assert_eq!(view.current, LessonStep::Result);
         assert_eq!(view.retell_words_per_minute, Some(101));
+    }
+
+    fn talk_through_lock_in(service: &LessonService) -> DailyLessonView {
+        service.complete(LessonStep::Talk, talk(4)).unwrap();
+        service
+            .complete(LessonStep::Debrief, StepEvidence::default())
+            .unwrap();
+        service
+            .complete(LessonStep::LockIn, StepEvidence::default())
+            .unwrap()
+    }
+
+    #[test]
+    fn say_again_compares_the_pace_and_lists_what_was_heard() {
+        let (service, _) = service(false, slow());
+        service.start().unwrap();
+        let before = talk_through_lock_in(&service);
+        assert_eq!(before.say_again, None);
+        let view = service.complete(LessonStep::Retell, retold()).unwrap();
+        let say_again = view.say_again.unwrap();
+        assert_eq!(say_again.pace_before, Some(87));
+        assert_eq!(say_again.pace_after, 104);
+        assert_eq!(say_again.fixes.len(), 3);
+    }
+
+    #[test]
+    fn the_fixes_that_came_back_miss_a_step_once() {
+        let (service, _, calls) = service_with_calls(false, slow());
+        service.start().unwrap();
+        talk_through_lock_in(&service);
+        service.complete(LessonStep::Retell, retold()).unwrap();
+        service.complete(LessonStep::Retell, retold()).unwrap();
+        service.today().unwrap();
+        assert_eq!(*calls.lock().unwrap(), vec![vec![2]]);
+    }
+
+    #[test]
+    fn tomorrow_waits_for_the_result_and_marks_what_came_back() {
+        let (service, _) = service(false, slow());
+        service.start().unwrap();
+        let talking = talk_through_lock_in(&service);
+        assert!(talking.tomorrow.is_empty());
+        let view = service.complete(LessonStep::Retell, retold()).unwrap();
+        let marks: Vec<(u64, bool)> = view
+            .tomorrow
+            .iter()
+            .map(|fix| (fix.mistake_id, fix.came_back))
+            .collect();
+        assert_eq!(marks, [(1, false), (2, true)]);
     }
 }

@@ -7,6 +7,7 @@ mod service;
 
 pub use domain::rules::RuleKey;
 pub(crate) use domain::{
+    say_again::{FixHeard, HeardFix},
     typed_diff::{typed_diff, DiffWord},
     words::{contains_wording, sentence_words, tokens},
 };
