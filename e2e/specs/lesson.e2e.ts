@@ -1,3 +1,4 @@
+import { phrases } from '../data/daily-phrases';
 import { fixItems, heardAgain, onTargetPace, slowPace } from '../data/lesson';
 import { lockInItems } from '../data/lock-in';
 import { retellTranscripts } from '../data/retell';
@@ -5,7 +6,7 @@ import { expect, test } from '../fixtures';
 import type { App } from '../pages/app';
 import type { LessonPage } from '../pages/lesson-page';
 import type { RetellPage } from '../pages/retell-page';
-import { prepareConversation, talkOnce } from './lesson-flow';
+import { phrasesOfTheDay, prepareConversation, talkOnce } from './lesson-flow';
 import { playRound, skipFixRound } from './lock-in-flow';
 
 const CHAIN_TIMEOUT_MS = 90_000;
@@ -45,6 +46,7 @@ test('one button runs Fix yesterday, talk, Debrief, Lock it in, say it again and
   test.setTimeout(CHAIN_TIMEOUT_MS);
   prepareConversation(tauri);
   tauri.lesson.withFixItems(fixItems).hearingAgain(heardAgain).pacing(slowPace);
+  tauri.dailyPhrases.withPhrases(phrases);
   tauri.lockIn.offering();
   tauri.retell.withTranscripts([
     'Um, I went to the sea.',
@@ -59,15 +61,19 @@ test('one button runs Fix yesterday, talk, Debrief, Lock it in, say it again and
   await expect(lesson.step('Fix yesterday')).toHaveAttribute('aria-current', 'step');
   await fixYesterday(lesson);
 
-  await expect(lesson.step('Talk')).toHaveAttribute('aria-current', 'step');
+  await expect(lesson.step('Phrases')).toHaveAttribute('aria-current', 'step');
   await expect(lesson.step('Fix yesterday')).toContainText('done');
+  await phrasesOfTheDay(lesson);
+
+  await expect(lesson.step('Talk')).toHaveAttribute('aria-current', 'step');
+  await expect(lesson.step('Phrases')).toContainText('done');
   await lesson.talkToEva.click();
   await talkOnce(talk);
 
   await expect(lesson.step('Debrief')).toHaveAttribute('aria-current', 'step');
   await tauri.coaching.checkEveryAnswer();
   const completed = (await tauri.calls('complete_lesson_step')).map((call) => call.args.step);
-  expect(completed).toEqual(['fix_yesterday', 'talk']);
+  expect(completed).toEqual(['fix_yesterday', 'phrases', 'talk']);
   await expect(lesson.mainFixes).toBeVisible();
   await lesson.debriefLockIn.click();
 
@@ -92,7 +98,7 @@ test('one button runs Fix yesterday, talk, Debrief, Lock it in, say it again and
   await lesson.retellNext.click();
 
   await expect(lesson.result).toContainText('Lesson done');
-  await expect(lesson.result).toContainText('5 of 5 steps today.');
+  await expect(lesson.result).toContainText('6 of 6 steps today.');
   await expect(lesson.row('Say it again')).toContainText('121 words a minute · target 120');
   await expect(lesson.row('Lock it in')).toContainText('Done');
   await expect(lesson.openDebrief).toBeVisible();
@@ -137,6 +143,7 @@ test('skipping moves on, and skipping Talk leaves nothing to debrief or lock in'
   await expect(lesson.result).toContainText('Lesson done');
   await expect(lesson.result).toContainText('0 of 3 steps today.');
   await expect(lesson.row('Fix yesterday')).toContainText('Skipped');
+  await expect(lesson.row('Phrases')).toContainText('No phrases today');
   await expect(lesson.row('Talk')).toContainText('Skipped');
   await expect(lesson.row('Debrief')).toContainText('No conversation today');
   await expect(lesson.row('Lock it in')).toContainText('No conversation today');
@@ -206,7 +213,7 @@ test('Finish later leaves the lesson and Continue returns to the same step', asy
 
   await lesson.finishLater.click();
   await expect(start.heading).toBeVisible();
-  await expect(lesson.card).toContainText('Lesson of the day · step 2 of 6');
+  await expect(lesson.card).toContainText('Lesson of the day · step 3 of 7');
   await expect(lesson.card).toContainText('Next: Talk');
   await lesson.continueLesson.click();
   await expect(lesson.talkStep).toBeVisible();
@@ -214,7 +221,7 @@ test('Finish later leaves the lesson and Continue returns to the same step', asy
   await lesson.skipStep.click();
   await expect(lesson.retellHeading).toBeVisible();
   await lesson.finishLater.click();
-  await expect(lesson.card).toContainText('Lesson of the day · step 5 of 6');
+  await expect(lesson.card).toContainText('Lesson of the day · step 6 of 7');
   await expect(lesson.card).toContainText('Next: Say it again');
   await lesson.continueLesson.click();
   await expect(lesson.retellHeading).toBeVisible();

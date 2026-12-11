@@ -59,3 +59,50 @@ sequenceDiagram
     Run->>Service: start(sessionId) for the final first_try marks
     Run-->>Learner: summary, Done leaves
 ```
+
+## Phrases of the day (lesson step)
+
+`PhrasesRun` is the lesson's second step, between Fix yesterday and Talk. Rust owns the order: every
+phrase is met, then every phrase is built, then filled, then used. `DailyPhrasesView.next` names
+the step to show and is `null` when the set is finished, so the page keeps no cursor and reopening
+the lesson resumes where it stopped. The only local state is `shownStepAtom`: the step just
+answered, kept on screen with its result until Next, because `next` has already moved on. Meet and
+Build and Fill answers are typed; Use is spoken (local transcript, `input: spoken`) or typed. A Use
+answer that misses the phrase offers Try again while `use_result.done` is false; Next sends no
+answer, which closes the phrase. An answer out of order or empty comes back as `invalid_request`
+and shows a toast. The summary's "Next: Talk" completes the `phrases` lesson step.
+
+```mermaid
+sequenceDiagram
+    actor Learner
+    participant Route as lesson/phrases-step
+    participant Run as PhrasesRun
+    participant Service as DailyPhrasesService
+    participant Rust as daily_phrases commands
+
+    Route->>Run: mount (mic blocked reason)
+    Run->>Service: start()
+    Service->>Rust: start_daily_phrases
+    Rust-->>Run: entries, next
+    alt no entries
+        Run-->>Learner: No phrases today, Next completes the step
+    end
+    loop until next is null
+        Run-->>Learner: Meet, Build, Fill or Use for next
+        Learner->>Run: Next phrase, tapped words, typed gap, spoken or typed answer, or Show me
+        Run->>Service: answer(position, stage, answer or none, input)
+        Service->>Rust: answer_daily_phrase
+        alt out of order or empty
+            Rust-->>Run: IpcError invalid_request, toast
+        else
+            Rust-->>Run: entries with results, next
+            Run-->>Learner: result note kept on screen until Next
+        end
+        opt Use missed the phrase and tries are left
+            Learner->>Run: Try again
+        end
+    end
+    Run-->>Learner: summary, Ready to use or Needs practice
+    Learner->>Run: Next: Talk
+    Run->>Route: onDone, complete_lesson_step(phrases)
+```

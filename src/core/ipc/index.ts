@@ -88,6 +88,10 @@ export {
 export { ClaudeLoginSchema } from './schemas/claude-login';
 export { ConversationTurnSchema } from './schemas/conversation-turn';
 export { ConnectorCardSchema, CrutchCardSchema } from './schemas/crutch';
+export {
+  DailyPhrasesViewSchema,
+  TodayPhraseSchema,
+} from './schemas/daily-phrases';
 export { DiagnosticEventSchema } from './schemas/diagnostic-event';
 export { EvaGrowthSchema } from './schemas/eva-growth';
 export {

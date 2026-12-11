@@ -81,6 +81,15 @@ pub fn select_fix_items(candidates: Vec<FixCandidate>) -> Vec<LockInItem> {
     chosen
 }
 
+pub fn calque_items(candidates: Vec<FixCandidate>) -> Vec<LockInItem> {
+    candidates
+        .into_iter()
+        .filter(FixCandidate::is_fixable)
+        .map(|candidate| item_of(candidate.candidate))
+        .filter(|item| item.calque.is_some())
+        .collect()
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FixAttempt {
     pub input: Option<InputKind>,

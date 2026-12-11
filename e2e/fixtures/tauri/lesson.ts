@@ -6,12 +6,19 @@ type Pace = { recent: number; target: number };
 type LessonSeed = {
   fixItems: readonly FixItemSeed[];
   heard: readonly HeardSeed[];
+  hasPhrasesStep: boolean;
   pace: Pace | null;
   prompt: string;
 };
 
 export class LessonBackend {
-  private seed: LessonSeed = { fixItems: [], heard: [], pace: null, prompt: lessonPrompt };
+  private seed: LessonSeed = {
+    fixItems: [],
+    hasPhrasesStep: false,
+    heard: [],
+    pace: null,
+    prompt: lessonPrompt,
+  };
 
   withFixItems(fixItems: readonly FixItemSeed[]): this {
     this.seed = { ...this.seed, fixItems };
@@ -23,6 +30,11 @@ export class LessonBackend {
     return this;
   }
 
+  withPhrasesStep(): this {
+    this.seed = { ...this.seed, hasPhrasesStep: true };
+    return this;
+  }
+
   pacing(pace: Pace): this {
     this.seed = { ...this.seed, pace };
     return this;
@@ -30,14 +42,14 @@ export class LessonBackend {
 
   async install(): Promise<void> {
     await this.page.addInitScript((seed: LessonSeed) => {
-      type Step = 'fix_yesterday' | 'talk' | 'debrief' | 'lock_in' | 'retell';
+      type Step = 'fix_yesterday' | 'phrases' | 'talk' | 'debrief' | 'lock_in' | 'retell';
       type Status = 'pending' | 'done' | 'skipped' | 'not_needed';
       type Lesson = {
         statuses: Record<Step, Status>;
         sessionId: number | null;
         retellWordsPerMinute: number | null;
       };
-      const ORDER: Step[] = ['fix_yesterday', 'talk', 'debrief', 'lock_in', 'retell'];
+      const ORDER: Step[] = ['fix_yesterday', 'phrases', 'talk', 'debrief', 'lock_in', 'retell'];
       const harness = window.__ET_HARNESS__;
       const internals = window.__TAURI_INTERNALS__;
       const originalInvoke = internals.invoke;
@@ -110,6 +122,7 @@ export class LessonBackend {
           lesson = {
             statuses: {
               fix_yesterday: seed.fixItems.length > 0 ? 'pending' : 'not_needed',
+              phrases: seed.hasPhrasesStep ? 'pending' : 'not_needed',
               talk: 'pending',
               debrief: 'pending',
               lock_in: 'pending',

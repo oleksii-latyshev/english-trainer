@@ -5,7 +5,9 @@ conversation (or of the latest one with phrases left when the session id is `nul
 `answer_phrase_drill` checks one step, `retry_phrase_drill` asks for the content again after a
 failure, and `updates` turns each `phrase-drills-updated` event into a stream. The run itself is
 `features/phrase-drill/flow.md`. `hasPhraseDrillAtom` is true while `start_phrase_drill(null)` is
-not `empty`; the Start tile reads it. `phraseDrillUpdatesAtom` (mounted by the run and the tile)
+not `empty`; the Start tile reads it. `DailyPhrasesService` is the sibling for the lesson's Phrases step: `start`, `answer` and `today`
+(`start_daily_phrases`, `answer_daily_phrase`, `get_today_phrases`), all decoded with the same
+Schema approach and sharing the runtime. `phraseDrillUpdatesAtom` (mounted by the run and the tile)
 invalidates the `PHRASE_DRILLS` reactivity key on every event, so a page waiting for the phrases
 and the tile follow the background worker.
 

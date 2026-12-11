@@ -34,6 +34,22 @@ export class LessonPage {
   readonly stopRecording: Locator;
   readonly fixNext: Locator;
   readonly nothingToFix: Locator;
+  readonly phrasesHeading: Locator;
+  readonly phrasesLine: Locator;
+  readonly phrasesSummary: Locator;
+  readonly phrasesNext: Locator;
+  readonly noPhrases: Locator;
+  readonly nextPhrase: Locator;
+  readonly startPractising: Locator;
+  readonly buildWords: Locator;
+  readonly buildPlaced: Locator;
+  readonly buildCheck: Locator;
+  readonly buildShowMe: Locator;
+  readonly phraseNext: Locator;
+  readonly typeInstead: Locator;
+  readonly useField: Locator;
+  readonly useCheck: Locator;
+  readonly tryAgain: Locator;
   readonly debrief: Locator;
   readonly debriefStatus: Locator;
   readonly mainFixes: Locator;
@@ -75,6 +91,22 @@ export class LessonPage {
     this.sayAloud = this.fixCard.getByRole('button', { name: 'Say it aloud', exact: true });
     this.stopRecording = this.fixCard.getByRole('button', { name: 'Stop recording' });
     this.fixNext = this.fixCard.getByRole('button', { name: 'Next', exact: true });
+    this.phrasesHeading = page.getByRole('heading', { name: 'Phrases of the day', level: 1 });
+    this.phrasesLine = page.getByText(/^Phrase \d+ of \d+ · /);
+    this.phrasesSummary = page.getByRole('region', { name: 'Phrases summary' });
+    this.phrasesNext = this.phrasesSummary.getByRole('button', { name: 'Next: Talk' });
+    this.noPhrases = page.getByText('No phrases today');
+    this.nextPhrase = page.getByRole('button', { name: 'Next phrase', exact: true });
+    this.startPractising = page.getByRole('button', { name: 'Start practising', exact: true });
+    this.buildWords = page.getByRole('list', { name: 'Words' });
+    this.buildPlaced = page.getByRole('list', { name: 'Your sentence' });
+    this.buildCheck = page.getByRole('button', { name: 'Check', exact: true });
+    this.buildShowMe = page.getByRole('button', { name: 'Show me', exact: true });
+    this.phraseNext = page.getByRole('button', { name: 'Next', exact: true });
+    this.typeInstead = page.getByRole('button', { name: 'Type instead' });
+    this.useField = page.getByRole('textbox', { name: 'Your answer' });
+    this.useCheck = page.getByRole('button', { name: 'Check', exact: true });
+    this.tryAgain = page.getByRole('button', { name: 'Try again', exact: true });
     this.debrief = page.getByRole('region', { name: 'Lesson Debrief' });
     this.debriefStatus = this.debrief.getByRole('status').first();
     this.mainFixes = this.debrief.getByRole('list', { name: 'Main fixes' });
@@ -101,6 +133,28 @@ export class LessonPage {
     await expect(this.stopRecording).toBeEnabled();
     await this.page.waitForTimeout(CAPTURE_BUFFER_MS);
     await this.stopRecording.click();
+  }
+
+  phraseStage(name: 'Meet' | 'Build' | 'Fill' | 'Use'): Locator {
+    return this.page.getByRole('region', { name, exact: true });
+  }
+
+  async buildSentence(sentence: string): Promise<void> {
+    for (const word of sentence.split(' ')) {
+      await this.buildWords.getByRole('button', { name: word, exact: true }).first().click();
+    }
+    await this.buildCheck.click();
+  }
+
+  async fillGap(text: string): Promise<void> {
+    await this.phraseStage('Fill').getByRole('textbox', { name: 'The missing words' }).fill(text);
+    await this.buildCheck.click();
+  }
+
+  async answerTyped(text: string): Promise<void> {
+    if (await this.typeInstead.isVisible()) await this.typeInstead.click();
+    await this.useField.fill(text);
+    await this.useCheck.click();
   }
 
   step(label: string): Locator {

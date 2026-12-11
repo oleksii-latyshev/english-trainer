@@ -12,6 +12,7 @@ type Overrides = {
 
 const ACTIVE: readonly Exclude<LessonStepId, 'result'>[] = [
   'fix_yesterday',
+  'phrases',
   'talk',
   'debrief',
   'lock_in',

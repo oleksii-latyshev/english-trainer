@@ -1,0 +1,126 @@
+import { phrases } from '../data/daily-phrases';
+import { expect, test } from '../fixtures';
+
+test('Phrases of the day meets, builds, fills and uses each phrase, then hands over to Talk', async ({
+  app,
+  lesson,
+  tauri,
+}) => {
+  tauri.dailyPhrases.withPhrases(phrases);
+  await app.open();
+  await lesson.startLesson.click();
+
+  await expect(lesson.step('Phrases')).toHaveAttribute('aria-current', 'step');
+  await expect(lesson.phrasesHeading).toBeVisible();
+  await expect(lesson.phrasesLine).toHaveText('Phrase 1 of 2 · Meet');
+  const meet = lesson.phraseStage('Meet');
+  await expect(meet).toContainText('A word you were missing');
+  await expect(meet).toContainText(phrases[0].source_note ?? '');
+  await expect(meet).toContainText(phrases[0].pattern);
+  await expect(meet).toContainText('What it means');
+  await expect(meet).toContainText('Use it when');
+  await expect(meet).toContainText('Not when');
+  await expect(meet).toContainText('Your sentence, better');
+  await expect(meet).toContainText(phrases[0].said);
+  await expect(meet).toContainText('Often goes with');
+  await expect(meet).toContainText('At work');
+  await expect(meet).toContainText('Saved to Memory. It comes back in your reviews.');
+  await lesson.nextPhrase.click();
+
+  await expect(lesson.phrasesLine).toHaveText('Phrase 2 of 2 · Meet');
+  await expect(meet).toContainText('Instead of “also”');
+  await expect(meet).not.toContainText('Often goes with');
+  await lesson.startPractising.click();
+
+  await expect(lesson.phrasesLine).toHaveText('Phrase 1 of 2 · Build');
+  const build = lesson.phraseStage('Build');
+  await expect(build).toContainText('Tap the words in order. Meaning:');
+  await lesson.buildWords.getByRole('button').first().click();
+  await expect(lesson.buildPlaced.getByRole('button')).toHaveCount(1);
+  await lesson.buildCheck.click();
+  await expect(build).toContainText('Not quite. Compare with this order.');
+  await expect(build).toContainText(phrases[0].build_sentence);
+  await lesson.phraseNext.click();
+
+  await expect(lesson.phrasesLine).toHaveText('Phrase 2 of 2 · Build');
+  await lesson.buildShowMe.click();
+  await expect(build).toContainText('Here it is.');
+  await lesson.phraseNext.click();
+
+  await expect(lesson.phrasesLine).toHaveText('Phrase 1 of 2 · Fill');
+  const fill = lesson.phraseStage('Fill');
+  await expect(fill).toContainText('Starts with: K… b…');
+  await lesson.fillGap('Kanban');
+  await expect(fill).toContainText(
+    'Not quite. You wrote “Kanban”; the sentence needs “Kanban board”.',
+  );
+  await lesson.phraseNext.click();
+  await lesson.fillGap(phrases[1].gap.answer);
+  await expect(fill).toContainText('Right.');
+  await lesson.phraseNext.click();
+
+  await expect(lesson.phrasesLine).toHaveText('Phrase 1 of 2 · Use');
+  const use = lesson.phraseStage('Use');
+  await expect(use).toContainText(`Answer Eva in a sentence or two. Use ${phrases[0].phrase}.`);
+  await lesson.answerTyped('We have a Kanban board in Jira.');
+  await expect(use).toContainText('You said: “We have a Kanban board in Jira.”');
+  await expect(use).toContainText('You used it.');
+  await expect(use).toContainText('Eva checks the rest of the sentence in the Debrief.');
+  await expect(lesson.tryAgain).toHaveCount(0);
+  await lesson.phraseNext.click();
+
+  await lesson.answerTyped('The release was late, also the demo broke.');
+  await expect(use).toContainText('I did not hear “on top of that”.');
+  await lesson.tryAgain.click();
+  await lesson.answerTyped('We are late, also tired.');
+  await expect(use).toContainText('I did not hear “on top of that”.');
+  await expect(lesson.tryAgain).toHaveCount(0);
+  await lesson.phraseNext.click();
+
+  await expect(lesson.phrasesSummary).toContainText('2 phrases for today’s talk.');
+  await expect(lesson.phrasesSummary).toContainText('A word you were missing');
+  await expect(lesson.phrasesSummary).toContainText('Ready to use');
+  await expect(lesson.phrasesSummary).toContainText('Needs practice');
+  await expect(lesson.phrasesSummary).toContainText('All of them are in Memory. Review: tomorrow.');
+  await lesson.phrasesNext.click();
+
+  await expect(lesson.step('Talk')).toHaveAttribute('aria-current', 'step');
+  const answered = (await tauri.calls('answer_daily_phrase')).map((call) => call.args);
+  expect(answered.filter((args) => args.stage === 'meet')).toHaveLength(2);
+  expect(
+    answered.filter((args) => args.stage === 'build').map((args) => args.answer === null),
+  ).toEqual([false, true]);
+  expect(answered.filter((args) => args.stage === 'use' && args.answer !== null)).toHaveLength(3);
+});
+
+test('Phrases of the day resumes at the step the app points to after Finish later', async ({
+  app,
+  lesson,
+  tauri,
+}) => {
+  tauri.dailyPhrases.withPhrases(phrases);
+  await app.open();
+  await lesson.startLesson.click();
+  await lesson.nextPhrase.click();
+  await lesson.startPractising.click();
+  await lesson.buildSentence(phrases[0].build_sentence);
+  await expect(lesson.phraseStage('Build')).toContainText('Right.');
+
+  await lesson.finishLater.click();
+  await lesson.continueLesson.click();
+  await expect(lesson.phrasesLine).toHaveText('Phrase 2 of 2 · Build');
+});
+
+test('a lesson step with no phrases says so and moves on to Talk', async ({
+  app,
+  lesson,
+  tauri,
+}) => {
+  tauri.dailyPhrases.opensStepWithoutPhrases();
+  await app.open();
+  await lesson.startLesson.click();
+
+  await expect(lesson.noPhrases).toBeVisible();
+  await lesson.phraseNext.click();
+  await expect(lesson.step('Talk')).toHaveAttribute('aria-current', 'step');
+});

@@ -1,0 +1,348 @@
+use super::DailyPhrasesService;
+use crate::daily_phrases::domain::bank::bank_material;
+use crate::daily_phrases::domain::candidate::Candidate;
+use crate::daily_phrases::domain::material::PhraseSource;
+use crate::daily_phrases::domain::progress::{NextPhraseStep, PhraseEntry, PhraseStage};
+use crate::daily_phrases::error::DailyPhrasesError;
+use crate::daily_phrases::ports::{PhraseBook, PhraseSources, PhraseStore};
+use crate::mistakes::domain::practice::InputKind;
+use std::collections::HashSet;
+use std::sync::{Arc, Mutex};
+
+#[derive(Default)]
+struct MemoryStore {
+    days: Mutex<Vec<(String, PhraseEntry)>>,
+    day: Mutex<String>,
+}
+
+impl MemoryStore {
+    fn set_day(&self, day: &str) {
+        *self.day.lock().unwrap() = day.to_string();
+    }
+}
+
+impl PhraseStore for MemoryStore {
+    fn today(&self) -> Result<String, DailyPhrasesError> {
+        Ok(self.day.lock().unwrap().clone())
+    }
+
+    fn entries(&self, day: &str) -> Result<Vec<PhraseEntry>, DailyPhrasesError> {
+        Ok(self
+            .days
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|(entry_day, _)| entry_day == day)
+            .map(|(_, entry)| entry.clone())
+            .collect())
+    }
+
+    fn taught_before(&self, day: &str) -> Result<HashSet<String>, DailyPhrasesError> {
+        Ok(self
+            .days
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|(entry_day, _)| entry_day.as_str() < day)
+            .map(|(_, entry)| crate::learning::normalize_phrase(&entry.material.phrase))
+            .collect())
+    }
+
+    fn create(
+        &self,
+        day: &str,
+        entries: &[PhraseEntry],
+        _now_ms: i64,
+    ) -> Result<Vec<PhraseEntry>, DailyPhrasesError> {
+        self.days
+            .lock()
+            .unwrap()
+            .extend(entries.iter().map(|entry| (day.to_string(), entry.clone())));
+        self.entries(day)
+    }
+
+    fn save_progress(
+        &self,
+        day: &str,
+        entry: &PhraseEntry,
+        _now_ms: i64,
+    ) -> Result<(), DailyPhrasesError> {
+        for (entry_day, stored) in self.days.lock().unwrap().iter_mut() {
+            if entry_day == day && stored.position == entry.position {
+                *stored = entry.clone();
+            }
+        }
+        Ok(())
+    }
+}
+
+struct FixedSources(Vec<Candidate>);
+
+impl PhraseSources for FixedSources {
+    fn candidates(&self, _now_ms: i64) -> Result<Vec<Candidate>, DailyPhrasesError> {
+        Ok(self.0.clone())
+    }
+}
+
+#[derive(Default)]
+struct RecordingBook(Mutex<Vec<String>>);
+
+impl PhraseBook for RecordingBook {
+    fn save(&self, phrase: &str, _meaning: &str) -> Result<u64, DailyPhrasesError> {
+        let mut saved = self.0.lock().unwrap();
+        saved.push(phrase.to_string());
+        Ok(saved.len() as u64)
+    }
+}
+
+fn candidate(phrase: &str) -> Candidate {
+    Candidate {
+        source: PhraseSource::Debrief,
+        phrase: phrase.into(),
+        source_note: None,
+        said: None,
+        better: Some(format!("We can {phrase} before lunch today.")),
+        meaning: "to do it".into(),
+        question: Some("What will you do today?".into()),
+        session_id: Some(2),
+        drill: None,
+    }
+}
+
+struct Fixture {
+    service: DailyPhrasesService,
+    store: Arc<MemoryStore>,
+    book: Arc<RecordingBook>,
+}
+
+fn fixture(candidates: Vec<Candidate>) -> Fixture {
+    let store = Arc::new(MemoryStore::default());
+    store.set_day("2026-12-11");
+    let book = Arc::new(RecordingBook::default());
+    let service = DailyPhrasesService::new(
+        store.clone(),
+        Arc::new(FixedSources(candidates)),
+        book.clone(),
+        || 1_000,
+    );
+    Fixture {
+        service,
+        store,
+        book,
+    }
+}
+
+fn three() -> Vec<Candidate> {
+    vec![
+        candidate("sort out"),
+        candidate("wrap up"),
+        candidate("move on"),
+    ]
+}
+
+fn step(position: u32, stage: PhraseStage) -> Option<NextPhraseStep> {
+    Some(NextPhraseStep { position, stage })
+}
+
+#[test]
+fn starting_picks_the_set_saves_every_phrase_to_memory_and_keeps_the_card() {
+    let f = fixture(three());
+    let view = f.service.start().unwrap();
+    assert_eq!(view.entries.len(), 3);
+    assert_eq!(view.next, step(0, PhraseStage::Meet));
+    assert_eq!(
+        *f.book.0.lock().unwrap(),
+        ["sort out", "wrap up", "move on"]
+    );
+    let stored = f.store.entries("2026-12-11").unwrap();
+    assert_eq!(stored[2].card_id, Some(3));
+}
+
+#[test]
+fn starting_again_returns_the_same_set_without_picking_or_saving_again() {
+    let f = fixture(three());
+    f.service.start().unwrap();
+    f.service
+        .answer(0, PhraseStage::Meet, None, InputKind::Typed)
+        .unwrap();
+    let again = f.service.start().unwrap();
+    assert!(again.entries[0].met);
+    assert_eq!(f.book.0.lock().unwrap().len(), 3);
+}
+
+#[test]
+fn a_phrase_taught_yesterday_is_not_taught_today() {
+    let f = fixture(three());
+    f.store.set_day("2026-12-10");
+    f.service.start().unwrap();
+    f.store.set_day("2026-12-11");
+    let view = f.service.start().unwrap();
+    let phrases: Vec<&str> = view
+        .entries
+        .iter()
+        .map(|entry| entry.material.phrase.as_str())
+        .collect();
+    assert!(!phrases.contains(&"sort out"));
+    assert_eq!(phrases.len(), 3);
+}
+
+#[test]
+fn only_the_next_step_is_accepted() {
+    let f = fixture(three());
+    f.service.start().unwrap();
+    assert!(matches!(
+        f.service
+            .answer(1, PhraseStage::Meet, None, InputKind::Typed),
+        Err(DailyPhrasesError::NotNextStep)
+    ));
+    assert!(matches!(
+        f.service
+            .answer(0, PhraseStage::Build, None, InputKind::Typed),
+        Err(DailyPhrasesError::NotNextStep)
+    ));
+    assert!(matches!(
+        f.service
+            .answer(9, PhraseStage::Meet, None, InputKind::Typed),
+        Err(DailyPhrasesError::PhraseNotFound(9))
+    ));
+}
+
+#[test]
+fn answering_before_starting_is_refused() {
+    let f = fixture(three());
+    assert!(matches!(
+        f.service
+            .answer(0, PhraseStage::Meet, None, InputKind::Typed),
+        Err(DailyPhrasesError::NotStarted)
+    ));
+}
+
+#[test]
+fn an_empty_answer_is_refused_but_meeting_needs_none() {
+    let f = fixture(three());
+    f.service.start().unwrap();
+    f.service
+        .answer(0, PhraseStage::Meet, Some(" "), InputKind::Typed)
+        .unwrap();
+    f.service
+        .answer(1, PhraseStage::Meet, None, InputKind::Typed)
+        .unwrap();
+    f.service
+        .answer(2, PhraseStage::Meet, None, InputKind::Typed)
+        .unwrap();
+    assert!(matches!(
+        f.service
+            .answer(0, PhraseStage::Build, Some("  "), InputKind::Typed),
+        Err(DailyPhrasesError::EmptyAnswer)
+    ));
+}
+
+#[test]
+fn repeating_a_finished_step_changes_nothing() {
+    let f = fixture(three());
+    f.service.start().unwrap();
+    f.service
+        .answer(0, PhraseStage::Meet, None, InputKind::Typed)
+        .unwrap();
+    let before = f.store.entries("2026-12-11").unwrap();
+    let view = f
+        .service
+        .answer(0, PhraseStage::Meet, None, InputKind::Typed)
+        .unwrap();
+    assert_eq!(f.store.entries("2026-12-11").unwrap(), before);
+    assert_eq!(view.next, step(1, PhraseStage::Meet));
+}
+
+#[test]
+fn a_whole_session_goes_meet_build_fill_use_phrase_by_phrase_in_each_stage() {
+    let f = fixture(vec![candidate("sort out"), candidate("wrap up")]);
+    let first = f.service.start().unwrap();
+    let sentence = |position: usize| first.entries[position].material.build_sentence.clone();
+    let gap = |position: usize| first.entries[position].material.gap.answer.clone();
+    let mut order = Vec::new();
+    loop {
+        let view = f.service.start().unwrap();
+        let Some(next) = view.next else { break };
+        order.push((next.position, next.stage));
+        let position = next.position as usize;
+        let answer = match next.stage {
+            PhraseStage::Meet => None,
+            PhraseStage::Build => Some(sentence(position)),
+            PhraseStage::Fill => Some(gap(position)),
+            PhraseStage::Use => Some(format!(
+                "We {} it.",
+                first.entries[position].material.phrase
+            )),
+        };
+        f.service
+            .answer(
+                next.position,
+                next.stage,
+                answer.as_deref(),
+                InputKind::Typed,
+            )
+            .unwrap();
+    }
+    assert_eq!(order.len(), 3 * 4);
+    assert_eq!(order[0], (0, PhraseStage::Meet));
+    assert_eq!(order[3], (0, PhraseStage::Build));
+    let today = f.service.today().unwrap();
+    assert!(today.iter().all(|phrase| phrase.used));
+    assert_eq!(today[0].use_answer.as_deref(), Some("We sort out it."));
+}
+
+#[test]
+fn a_use_miss_keeps_the_step_until_the_second_try() {
+    let f = fixture(three());
+    f.service.start().unwrap();
+    for position in 0..3 {
+        f.service
+            .answer(position, PhraseStage::Meet, None, InputKind::Typed)
+            .unwrap();
+    }
+    for position in 0..3 {
+        f.service
+            .answer(position, PhraseStage::Build, None, InputKind::Typed)
+            .unwrap();
+    }
+    for position in 0..3 {
+        f.service
+            .answer(position, PhraseStage::Fill, None, InputKind::Typed)
+            .unwrap();
+    }
+    let view = f
+        .service
+        .answer(0, PhraseStage::Use, Some("No idea."), InputKind::Spoken)
+        .unwrap();
+    assert_eq!(view.next, step(0, PhraseStage::Use));
+    let view = f
+        .service
+        .answer(
+            0,
+            PhraseStage::Use,
+            Some("Still no idea."),
+            InputKind::Spoken,
+        )
+        .unwrap();
+    assert_eq!(view.next, step(1, PhraseStage::Use));
+    assert!(!f.service.today().unwrap()[0].used);
+}
+
+#[test]
+fn nothing_left_to_teach_is_a_valid_empty_set() {
+    let f = fixture(Vec::new());
+    for index in 0.. {
+        let Some(material) = bank_material(index) else {
+            break;
+        };
+        f.store.days.lock().unwrap().push((
+            "2026-12-01".to_string(),
+            PhraseEntry::new(0, material, None),
+        ));
+    }
+    let view = f.service.start().unwrap();
+    assert!(view.entries.is_empty());
+    assert_eq!(view.next, None);
+    assert!(f.service.today().unwrap().is_empty());
+    assert!(f.book.0.lock().unwrap().is_empty());
+}

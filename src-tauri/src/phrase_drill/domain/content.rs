@@ -9,6 +9,8 @@ const MIN_EXAMPLES: usize = 2;
 const MAX_EXAMPLES: usize = 3;
 const MAX_FORM_WORDS: usize = 6;
 const MAX_FORMS: usize = 6;
+const MAX_COLLOCATIONS: usize = 4;
+const MAX_COLLOCATION_WORDS: usize = 6;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 #[serde(default)]
@@ -29,6 +31,9 @@ pub struct RawDrill {
     pub forms: Vec<String>,
     pub gap: RawGap,
     pub question: String,
+    pub pattern: String,
+    pub collocations: Vec<String>,
+    pub better: String,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
@@ -53,6 +58,12 @@ pub struct DrillContent {
     pub forms: Vec<String>,
     pub gap: GapSentence,
     pub question: String,
+    #[serde(default)]
+    pub pattern: Option<String>,
+    #[serde(default)]
+    pub collocations: Vec<String>,
+    #[serde(default)]
+    pub better: Option<String>,
 }
 
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -138,6 +149,35 @@ fn question_of(raw: &str, forms: &[String]) -> Option<String> {
     (!hides_phrase).then_some(question)
 }
 
+fn pattern_of(raw: &str) -> Option<String> {
+    text(raw)
+}
+
+fn collocations_of(raw: &[String]) -> Vec<String> {
+    let mut kept: Vec<String> = Vec::new();
+    for collocation in raw {
+        let words = tokens(collocation).len();
+        let fresh = !kept
+            .iter()
+            .any(|known| tokens(known) == tokens(collocation));
+        if (1..=MAX_COLLOCATION_WORDS).contains(&words) && fresh {
+            if let Some(clean) = text(collocation) {
+                kept.push(clean);
+            }
+        }
+    }
+    kept.truncate(MAX_COLLOCATIONS);
+    kept
+}
+
+fn better_of(raw: &str, forms: &[String]) -> Option<String> {
+    let better = text(raw)?;
+    forms
+        .iter()
+        .any(|form| contains_wording(&better, form))
+        .then_some(better)
+}
+
 pub fn validate(phrase: &str, raw: &RawDrill) -> Option<DrillContent> {
     let forms = forms_of(phrase, &raw.forms)?;
     let examples = examples_of(&raw.examples, &forms)?;
@@ -147,6 +187,9 @@ pub fn validate(phrase: &str, raw: &RawDrill) -> Option<DrillContent> {
         not_when: text(&raw.not_when)?,
         gap: gap_of(&raw.gap, &forms, &examples)?,
         question: question_of(&raw.question, &forms)?,
+        pattern: pattern_of(&raw.pattern),
+        collocations: collocations_of(&raw.collocations),
+        better: better_of(&raw.better, &forms),
         examples,
         forms,
     })
@@ -260,6 +303,56 @@ mod tests {
         rejects(|raw| raw.question = "Tell me how to get noticed.".into());
         rejects(|raw| raw.question = "How do you stand out at work?".into());
         rejects(|raw| raw.question = "Who stood out in your team?".into());
+    }
+
+    #[test]
+    fn a_reply_without_the_new_fields_still_validates_with_them_empty() {
+        let content = validate("stand out", &good()).expect("valid");
+        assert_eq!(content.pattern, None);
+        assert!(content.collocations.is_empty());
+        assert_eq!(content.better, None);
+    }
+
+    #[test]
+    fn content_stored_before_the_new_fields_still_parses() {
+        let old = r#"{"meaning":"m","when":"w","not_when":"n","examples":["a stand out","b stand out"],"forms":["stand out"],"gap":{"before":"x","answer":"stand out","after":"y"},"question":"q?"}"#;
+        let content: DrillContent = serde_json::from_str(old).expect("parses");
+        assert_eq!(content.pattern, None);
+        assert!(content.collocations.is_empty());
+        assert_eq!(content.better, None);
+    }
+
+    #[test]
+    fn good_new_fields_are_kept() {
+        let mut raw = good();
+        raw.pattern = "stand out + from + noun".into();
+        raw.collocations = strings(&["really stand out", "stand out from the crowd"]);
+        raw.better = "My report will stand out.".into();
+        let content = validate("stand out", &raw).expect("valid");
+        assert_eq!(content.pattern.as_deref(), Some("stand out + from + noun"));
+        assert_eq!(content.collocations.len(), 2);
+        assert_eq!(content.better.as_deref(), Some("My report will stand out."));
+    }
+
+    #[test]
+    fn a_bad_new_field_is_dropped_without_losing_the_drill() {
+        let mut raw = good();
+        raw.pattern = "x".repeat(201);
+        raw.collocations = strings(&[
+            "one two three four five six seven",
+            "  ",
+            "stand out now",
+            "Stand out now.",
+            "a b",
+            "c d",
+            "e f",
+            "g h",
+        ]);
+        raw.better = "My report is great.".into();
+        let content = validate("stand out", &raw).expect("valid");
+        assert_eq!(content.pattern, None);
+        assert_eq!(content.collocations, ["stand out now", "a b", "c d", "e f"]);
+        assert_eq!(content.better, None);
     }
 
     #[test]

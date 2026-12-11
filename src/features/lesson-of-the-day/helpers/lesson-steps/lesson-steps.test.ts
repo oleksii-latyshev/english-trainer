@@ -3,17 +3,18 @@ import { lessonView } from '../../tests/builders';
 import { stepNumber, stripItems } from './index';
 
 describe('step strip', () => {
-  test('shows six steps in order with their numbers', () => {
+  test('shows seven steps in order with their numbers', () => {
     const items = stripItems(lessonView());
     expect(items.map((item) => item.label)).toEqual([
       'Fix yesterday',
+      'Phrases',
       'Talk',
       'Debrief',
       'Lock it in',
       'Say it again',
       'Result',
     ]);
-    expect(items.map((item) => item.number)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(items.map((item) => item.number)).toEqual([1, 2, 3, 4, 5, 6, 7]);
   });
 
   test('marks done, skipped and not needed steps and the current one', () => {
@@ -22,6 +23,7 @@ describe('step strip', () => {
         current: 'retell',
         statuses: {
           fix_yesterday: 'not_needed',
+          phrases: 'done',
           talk: 'done',
           debrief: 'done',
           lock_in: 'skipped',
@@ -31,6 +33,7 @@ describe('step strip', () => {
     );
     expect(items.map((item) => item.state)).toEqual([
       'skipped',
+      'done',
       'done',
       'done',
       'skipped',
@@ -45,6 +48,7 @@ describe('step strip', () => {
         current: 'result',
         statuses: {
           fix_yesterday: 'done',
+          phrases: 'done',
           talk: 'done',
           debrief: 'done',
           lock_in: 'done',
@@ -56,6 +60,6 @@ describe('step strip', () => {
   });
 
   test('numbers a step by its place', () => {
-    expect(stepNumber('lock_in')).toBe(4);
+    expect(stepNumber('lock_in')).toBe(5);
   });
 });

@@ -563,8 +563,8 @@ minutes. **Another prompt** moves to the next one, and a field takes the learner
 
 ### 9.6a Lesson of the day
 
-One button on Start runs a lesson of about 15 minutes in a fixed order: Fix yesterday, a conversation with Eva, its
-Debrief, Lock it in, saying the opening question again, and a one-screen result. The card on Start says "Start lesson",
+One button on Start runs a lesson of about 15 minutes in a fixed order: Fix yesterday, Phrases of the day, a
+conversation with Eva, its Debrief, Lock it in, saying the opening question again, and a one-screen result. The card on Start says "Start lesson",
 then "Continue lesson" with the next step, then "See result" once the lesson is done; a new lesson is ready the next
 day.
 
@@ -580,6 +580,22 @@ day.
   Saying it aloud is practice and does not change the schedule.
 - With nothing to fix the step is not needed: the lesson starts at Talk, which says so, and the result reads Nothing
   due.
+- Phrases of the day teaches three to five phrases the learner needed lately, chosen once a day and never taught
+  again on a later day. In order: words the learner was missing and upgrades from the Debriefs of the last two weeks,
+  corrections of Russian patterns (calques), the replacement for the phrase of the week, the linking word of the week,
+  then other Debrief words. With fewer than three the set is topped up from a built-in set of common work phrases.
+  Each phrase is saved to Memory and enters its review schedule (first review the next day).
+- Each phrase is met on one card: where it came from (the learner's own words), the phrase with Hear it and its
+  pattern, what it means, when to use it and when not, the learner's sentence rewritten with it, words it often goes
+  with, and two work examples to hear. The material comes from what Claude Code prepared in the background after
+  each conversation, or from the learner's own corrected sentence when nothing was prepared.
+- Then every phrase is practised in three rounds, each round over all phrases: build the example sentence from
+  shuffled words (Check or Show me), fill the phrase into the gap of a new sentence (a first-letter hint, Check or
+  Show me), and answer Eva's short question using it, by voice or typed. Building and filling are checked locally.
+  The answer only has to contain the phrase, one more try is allowed; whether the sentence is right is left to the
+  Debrief. A summary lists each phrase as Ready to use or Needs practice and leads to Talk.
+- Picking and checking never wait for AI. With no phrases the step is not needed.
+- Today's phrases, with the learner's answer to each question, are what the later steps of the lesson read.
 - Skipping Talk leaves nothing to debrief or lock in, so those two steps are not needed and the lesson moves on to
   Say it again.
 - The lesson Debrief is short: it opens with up to three main fixes, the first three Lock it in would drill

@@ -93,7 +93,7 @@ Screen: [`screens/talk-start`](src/screens/talk-start/flow.md).
 | Practice setup | F8 | The Talk to Eva button and, under Change, Speak, Text chat or Write, then speak; a topic; a suggested length or No limit; the choice is remembered | [practice-setup](src/features/practice-setup/flow.md) |
 | Greeting by name | F8 | "Good afternoon, Alex" from the saved profile | [personal-profile](src/features/personal-profile/flow.md) |
 | Warm-up line | F10 | One switch line to start with a spoken warm-up on the due phrases, or skip it | [review-warmup](src/features/review-warmup/flow.md) |
-| Lesson of the day | — | One button runs Fix yesterday on the learner's own due mistakes, a conversation, its Debrief, Lock it in and a short retell of the same topic, then a one-screen result; every step can be skipped and Finish later resumes at the same step | [lesson-of-the-day](src/features/lesson-of-the-day/flow.md) |
+| Lesson of the day | — | One button runs Fix yesterday on the learner's own due mistakes, Phrases of the day (meet, build, fill, use), a conversation, its Debrief, Lock it in and a short retell of the same topic, then a one-screen result; every step can be skipped and Finish later resumes at the same step | [lesson-of-the-day](src/features/lesson-of-the-day/flow.md) |
 | Retell 4/3/2 (Other practice tile) | — | One story told in 4, 3 and 2 minutes, with a local result card of pace, pauses, fillers and kept content | [retell-drill](src/features/retell-drill/flow.md) |
 | Write for work (Other practice tile) | — | Write a Slack reply, PR comment, incident update, client email or standup for a realistic situation, get feedback on correctness, tone, concision and phrasing with the corrected diff and why, then say the better message aloud in parts | [work-writing](src/features/work-writing/flow.md) |
 | Mock interview (Other practice tile) | — | HR, behavioural or technical interview of six planned questions with at most one follow-up each, "Question N of 6", a closing line, and a STAR check on behavioural answers | [mock-interview](src/features/mock-interview/flow.md) |
@@ -139,7 +139,7 @@ Recurring mistakes grouped by rule, with lessons and practice. Screens:
 | Practice run | M1 | Up to six exercises, one per mistake, planned and checked in Rust | [mistake-run](src/features/mistake-run/flow.md) |
 | Lock it in | F5 | After the Debrief, five rounds (Fix it, Choose, Fill the gap, Write it, Say it) on the conversation's main mistakes; Fix it shows your own sentence with the wrong part marked and a hint before the answer (the Debrief card does the same first), with a cheat sheet and a summary; screen [`screens/lock-in`](src/screens/lock-in/flow.md) | [mistake-run](src/features/mistake-run/flow.md) |
 | Say it better | — | Earlier answers said again from memory, then compared with the version to keep | [say-better](src/features/say-better/flow.md) |
-| Rehearse | F5 | Phrases from the Debrief drilled one at a time in new contexts: Learn it, Fill it in, Say it; a miss comes back once at the end; after Lock it in or from the Start screen; screen [`screens/rehearse`](src/screens/rehearse/flow.md) | [phrase-drill](src/features/phrase-drill/flow.md) |
+| Rehearse | F5 | Phrases from the Debrief drilled one at a time in new contexts: Learn it, Fill it in, Say it; a miss comes back once at the end; after Lock it in or from the Start screen; the lesson's Phrases of the day run lives here too; screen [`screens/rehearse`](src/screens/rehearse/flow.md) | [phrase-drill](src/features/phrase-drill/flow.md) |
 
 ## Progress
 

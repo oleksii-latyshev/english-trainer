@@ -10,6 +10,7 @@ const ONE_ROUND_SECONDS: [u32; 1] = [120];
 #[serde(rename_all = "snake_case")]
 pub enum LessonStep {
     FixYesterday,
+    Phrases,
     Talk,
     Debrief,
     LockIn,
@@ -17,8 +18,9 @@ pub enum LessonStep {
     Result,
 }
 
-pub const ACTIVE_STEPS: [LessonStep; 5] = [
+pub const ACTIVE_STEPS: [LessonStep; 6] = [
     LessonStep::FixYesterday,
+    LessonStep::Phrases,
     LessonStep::Talk,
     LessonStep::Debrief,
     LessonStep::LockIn,
@@ -74,6 +76,7 @@ pub struct StepEvidence {
 pub struct Lesson {
     pub day: String,
     pub fix_yesterday: StepStatus,
+    pub phrases: StepStatus,
     pub talk: StepStatus,
     pub debrief: StepStatus,
     pub lock_in: StepStatus,
@@ -84,10 +87,15 @@ pub struct Lesson {
 }
 
 impl Lesson {
-    pub fn new(day: String, has_fix_items: bool) -> Self {
+    pub fn new(day: String, has_fix_items: bool, has_phrases: bool) -> Self {
         Self {
             day,
             fix_yesterday: if has_fix_items {
+                StepStatus::Pending
+            } else {
+                StepStatus::NotNeeded
+            },
+            phrases: if has_phrases {
                 StepStatus::Pending
             } else {
                 StepStatus::NotNeeded
@@ -105,6 +113,7 @@ impl Lesson {
     pub fn status(&self, step: LessonStep) -> StepStatus {
         match step {
             LessonStep::FixYesterday => self.fix_yesterday,
+            LessonStep::Phrases => self.phrases,
             LessonStep::Talk => self.talk,
             LessonStep::Debrief => self.debrief,
             LessonStep::LockIn => self.lock_in,
@@ -116,6 +125,7 @@ impl Lesson {
     fn set_status(&mut self, step: LessonStep, status: StepStatus) {
         match step {
             LessonStep::FixYesterday => self.fix_yesterday = status,
+            LessonStep::Phrases => self.phrases = status,
             LessonStep::Talk => self.talk = status,
             LessonStep::Debrief => self.debrief = status,
             LessonStep::LockIn => self.lock_in = status,
@@ -270,7 +280,7 @@ mod tests {
     use super::*;
 
     fn lesson() -> Lesson {
-        Lesson::new("2026-12-09".into(), true)
+        Lesson::new("2026-12-09".into(), true, false)
     }
 
     fn talk_evidence() -> StepEvidence {
@@ -294,9 +304,26 @@ mod tests {
 
     #[test]
     fn a_new_lesson_skips_fix_yesterday_when_nothing_is_waiting() {
-        let lesson = Lesson::new("2026-12-09".into(), false);
+        let lesson = Lesson::new("2026-12-09".into(), false, false);
         assert_eq!(lesson.fix_yesterday, StepStatus::NotNeeded);
         assert_eq!(lesson.current(), LessonStep::Talk);
+    }
+
+    #[test]
+    fn phrases_come_right_after_fix_yesterday_when_there_are_some() {
+        let mut lesson = Lesson::new("2026-12-09".into(), true, true);
+        lesson.skip(LessonStep::FixYesterday).unwrap();
+        assert_eq!(lesson.current(), LessonStep::Phrases);
+        lesson
+            .complete(LessonStep::Phrases, StepEvidence::default())
+            .unwrap();
+        assert_eq!(lesson.current(), LessonStep::Talk);
+    }
+
+    #[test]
+    fn a_lesson_without_phrases_skips_the_step() {
+        let lesson = Lesson::new("2026-12-09".into(), false, false);
+        assert_eq!(lesson.phrases, StepStatus::NotNeeded);
     }
 
     #[test]
@@ -347,7 +374,7 @@ mod tests {
 
     #[test]
     fn the_result_step_has_nothing_to_complete_or_skip() {
-        let mut lesson = Lesson::new("2026-12-09".into(), false);
+        let mut lesson = Lesson::new("2026-12-09".into(), false, false);
         lesson.skip(LessonStep::Talk).unwrap();
         lesson.skip(LessonStep::Retell).unwrap();
         assert_eq!(lesson.current(), LessonStep::Result);
@@ -363,7 +390,7 @@ mod tests {
 
     #[test]
     fn talk_needs_a_conversation_and_retell_needs_a_retelling_with_its_pace() {
-        let mut lesson = Lesson::new("2026-12-09".into(), false);
+        let mut lesson = Lesson::new("2026-12-09".into(), false, false);
         assert_eq!(
             lesson.complete(LessonStep::Talk, StepEvidence::default()),
             Err(StepError::MissingEvidence)

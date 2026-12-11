@@ -15,7 +15,10 @@
         "answer": "rolling out a fix",
         "after": " for the app crash this week."
       },
-      "question": "What should your team do after it finds a serious bug that affects customers?"
+      "question": "What should your team do after it finds a serious bug that affects customers?",
+      "pattern": "roll out + a fix / an update + for + problem",
+      "collocations": ["roll out a fix to users", "roll out a fix quickly"],
+      "better": "We will roll out a fix tonight."
     },
     {
       "phrase": "stands out",
@@ -33,7 +36,10 @@
         "answer": "stands out",
         "after": "."
       },
-      "question": "What is one thing about your hometown that makes it easy to notice or remember?"
+      "question": "What is one thing about your hometown that makes it easy to notice or remember?",
+      "pattern": "stand out + from + noun",
+      "collocations": ["really stand out", "stand out from the crowd"],
+      "better": ""
     },
     {
       "phrase": "keep track of",
@@ -51,7 +57,10 @@
         "answer": "kept track of",
         "after": " who was winning."
       },
-      "question": "How do you remember all your tasks and appointments during a busy week?"
+      "question": "How do you remember all your tasks and appointments during a busy week?",
+      "pattern": "keep track of + noun / -ing",
+      "collocations": ["keep track of time", "keep track of your spending"],
+      "better": ""
     }
   ]
 }

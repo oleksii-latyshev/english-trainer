@@ -1,8 +1,8 @@
 # Lesson of the day flow
 
 One button on Start runs a whole lesson of about 15 minutes in a fixed order, so the learner never
-has to choose: Fix yesterday on the learner's own mistakes, a conversation with Eva, its Debrief, Lock it in, saying
-the opening question again and a one-screen result. Every step can be skipped, and leaving
+has to choose: Fix yesterday on the learner's own mistakes, Phrases of the day, a conversation with Eva, its Debrief,
+Lock it in, saying the opening question again and a one-screen result. Every step can be skipped, and leaving
 ("Finish later") resumes the same step. Rust owns the steps and their order (context `lesson`, one row
 per local day); this feature owns the card, the step strip, the Talk intro, the Lock it in notices
 and the result. The route `/lesson` (`src/app/routes/lesson`) composes each step from the existing
@@ -11,6 +11,7 @@ screens: features never import each other.
 | Step | Shown by | Done when |
 | :--- | :--- | :--- |
 | Fix yesterday | `FixYesterdayRun` from `features/mistake-run` | Next on the last item, or Next on "Nothing to fix". Not needed when no mistake waits |
+| Phrases | `PhrasesRun` from `features/phrase-drill` | Next: Talk on its summary, or Next on "No phrases today". Not needed when no phrase can be picked |
 | Talk | `TalkIntro`, then the normal `/conversation` | a conversation with answers finishes (see below) |
 | Debrief | `LessonDebriefScreen`: the three main fixes of that conversation, live while coaching lands, with All answers | "Lock it in" or "Next" under the fixes, or "Next step" in the frame |
 | Lock it in | `LockInScreen`, only once the Debrief offers it | "Done" on its summary, "Next" when nothing is left to lock in, or Rehearse |
@@ -32,10 +33,10 @@ sequenceDiagram
     Card->>Atoms: read today's lesson
     Atoms->>Rust: get_lesson
     Rust-->>Card: none, a lesson in progress, or a finished one
-    Card-->>Learner: Start lesson, Continue lesson (step N of 6, Next: step) or See result
+    Card-->>Learner: Start lesson, Continue lesson (step N of 7, Next: step) or See result
     Learner->>Card: Start lesson
     Card->>Rust: start_lesson
-    Rust->>Rust: today's lesson, created once; it opens today's Fix yesterday set (mistakes context), and the step is not needed when the set is empty
+    Rust->>Rust: today's lesson, created once; it opens today's Fix yesterday set (mistakes context) and today's phrases (daily_phrases context); each step is not needed when its set is empty
     Rust-->>Card: the lesson view
     Card->>Route: open /lesson
     Route-->>Learner: the current step under the step strip
@@ -99,6 +100,37 @@ sequenceDiagram
     end
     Run->>Route: onDone, complete_lesson_step(fix_yesterday)
 ```
+
+## Phrases of the day
+
+```mermaid
+sequenceDiagram
+    actor Learner
+    participant Route as PhrasesStep
+    participant Run as PhrasesRun (phrase-drill)
+    participant Rust as daily_phrases (Rust)
+    participant Memory as learning (Rust)
+
+    Route->>Run: micBlockedReason, onDone
+    Run->>Rust: start_daily_phrases
+    Rust->>Rust: today's set, chosen once from word gaps, calques, the phrase and linking word of the week, upgrades and Debrief words, topped up to three from the work bank, at most five
+    Rust->>Memory: save each phrase, first review tomorrow
+    alt no phrase
+        Run-->>Learner: No phrases today, Next
+    else
+        loop until next is empty: Meet each, then Build each, then Fill each, then Use each
+            Run-->>Learner: the step next points at
+            Learner->>Run: Next, ordered words, typed words, a spoken or typed answer, or Show me
+            Run->>Rust: answer_daily_phrase(position, stage, answer or none, input)
+            Rust->>Rust: checked locally, saved, next step
+        end
+        Run-->>Learner: summary, Next: Talk
+    end
+    Run->>Route: onDone, complete_lesson_step(phrases)
+```
+
+Later steps read today's phrases with `get_today_phrases` (phrase, forms, meaning, source, the answer to its
+question and whether it used the phrase).
 
 ## Talk, Debrief and Lock it in
 

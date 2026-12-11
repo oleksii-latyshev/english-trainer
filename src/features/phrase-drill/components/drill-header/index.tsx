@@ -1,11 +1,12 @@
 import { Button } from '@/shared/ui/button';
-import { STEP_NAMES } from '../../helpers/drill-copy';
 
 type Props = {
+  title: string;
+  names: readonly string[];
   line: string;
   reached: number;
   isRetry: boolean;
-  onLeave: () => void;
+  onLeave?: () => void;
 };
 
 function segment(index: number, reached: number, isFilled: boolean): string {
@@ -14,15 +15,15 @@ function segment(index: number, reached: number, isFilled: boolean): string {
   return 'bg-quiet-line';
 }
 
-export function DrillHeader({ line, reached, isRetry, onLeave }: Props) {
+export function DrillHeader({ title, names, line, reached, isRetry, onLeave }: Props) {
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
       <div className="flex min-w-0 flex-col gap-0.5">
-        <h1 className="m-0 text-xl font-semibold">Rehearse</h1>
+        <h1 className="m-0 text-xl font-semibold">{title}</h1>
         <span className="text-caption text-muted">{line}</span>
       </div>
       <ol aria-label={line} className="m-0 ml-auto flex list-none gap-2 p-0">
-        {STEP_NAMES.map((name, index) => (
+        {names.map((name, index) => (
           <li className="flex flex-col gap-1" key={name}>
             <span className={`h-1.5 w-20 rounded-full ${segment(index, reached, isRetry)}`} />
             <span
@@ -33,9 +34,11 @@ export function DrillHeader({ line, reached, isRetry, onLeave }: Props) {
           </li>
         ))}
       </ol>
-      <Button onClick={onLeave} size="sm" tone="secondary">
-        Finish later
-      </Button>
+      {onLeave && (
+        <Button onClick={onLeave} size="sm" tone="secondary">
+          Finish later
+        </Button>
+      )}
     </div>
   );
 }

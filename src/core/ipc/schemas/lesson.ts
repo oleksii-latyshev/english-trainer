@@ -14,7 +14,7 @@ import { bindingSchema } from './binding-schema';
 const Count = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
 
 const LessonStepSchema = bindingSchema<LessonStep>()(
-  Schema.Literals(['fix_yesterday', 'talk', 'debrief', 'lock_in', 'retell', 'result']),
+  Schema.Literals(['fix_yesterday', 'phrases', 'talk', 'debrief', 'lock_in', 'retell', 'result']),
 );
 
 const StepStatusSchema = bindingSchema<StepStatus>()(
