@@ -292,6 +292,7 @@ mod tests {
                 phrase: "сделать ошибку".into(),
                 language: "ru".into(),
             }),
+            reason: None,
         }
     }
 

@@ -191,7 +191,13 @@ mod tests {
         let picked = pick(&candidates, &HashSet::new());
         assert_eq!(
             keys(&picked),
-            ["sort out", "make sense", "get ready", "as a result", "move on"]
+            [
+                "sort out",
+                "make sense",
+                "get ready",
+                "as a result",
+                "move on"
+            ]
         );
     }
 

@@ -1,5 +1,6 @@
-import { useAtomMount, useAtomRefresh, useAtomValue } from '@effect/atom-react';
+import { RegistryContext, useAtomMount, useAtomRefresh, useAtomValue } from '@effect/atom-react';
 import { AsyncResult } from 'effect/reactivity';
+import { useContext, useEffect } from 'react';
 import { Button } from '@/shared/ui/button';
 import { Notice } from '@/shared/ui/notice';
 import {
@@ -27,6 +28,8 @@ type Props = {
 export function PhrasesRun({ micBlockedReason, onDone }: Props) {
   useAtomMount(spokenEffectsAtom);
   useAtomMount(spokenGuardAtom);
+  const registry = useContext(RegistryContext);
+  useEffect(() => () => registry.set(shownStepAtom, null), [registry]);
   const load = useAtomValue(dailyPhrasesLoadAtom);
   const reload = useAtomRefresh(dailyPhrasesLoadAtom);
   const view = useAtomValue(dailyPhrasesViewAtom);
