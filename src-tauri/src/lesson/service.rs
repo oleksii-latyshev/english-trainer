@@ -1,8 +1,7 @@
 use super::{
     domain::{
         retell_rounds, DailyLessonView, Lesson, LessonLength, LessonPhrase, LessonStep, RetellPlan,
-        SayAgainView,
-        StepEvidence, StepStatus, TomorrowFix,
+        SayAgainView, StepEvidence, StepStatus, TomorrowFix,
     },
     error::LessonError,
     ports::{LessonSources, LessonStore},

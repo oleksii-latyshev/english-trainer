@@ -539,7 +539,7 @@ mod tests {
             pace: None,
             is_below_target: false,
         };
-        DailyLessonView::new(lesson, plan, None, Vec::new())
+        DailyLessonView::new(lesson, plan, None, Vec::new(), Vec::new())
     }
 
     #[test]
