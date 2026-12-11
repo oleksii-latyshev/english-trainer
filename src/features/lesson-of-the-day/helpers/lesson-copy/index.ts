@@ -16,7 +16,7 @@ export type ResultRow = {
 };
 
 const SECONDS_PER_MINUTE = 60;
-const SAY_AGAIN_GOAL = 'Answer the opening question again. Use the fixes from Lock it in.';
+const SAY_AGAIN_GOAL = 'Answer the opening question again. Use the fixes from Lock it in';
 const FALLBACK_GOAL = 'Same topic, new telling. The words are already there.';
 export const NO_TOMORROW_LINE = 'Nothing waits for tomorrow yet.';
 
@@ -70,6 +70,11 @@ function roundsLine(roundSeconds: readonly number[]): string {
   return `${[first, ...rest].map(clock).join(', then ')}.`;
 }
 
+function sayAgainGoal(phrases: readonly LessonPhrase[]): string {
+  if (phrases.length === 0) return `${SAY_AGAIN_GOAL}.`;
+  return `${SAY_AGAIN_GOAL} and today’s phrases: ${phrases.map((item) => item.phrase).join(', ')}.`;
+}
+
 export function retellHandoff(view: LessonView): RetellHandoff {
   const { prompt, from_conversation, round_seconds, pace } = view.retell;
   const paceSentence = pace
@@ -78,7 +83,7 @@ export function retellHandoff(view: LessonView): RetellHandoff {
   return {
     prompt,
     sourceLine: from_conversation ? 'From today’s conversation' : 'A fresh prompt',
-    goalLine: from_conversation ? SAY_AGAIN_GOAL : FALLBACK_GOAL,
+    goalLine: from_conversation ? sayAgainGoal(view.phrases) : FALLBACK_GOAL,
     roundSeconds: round_seconds,
     paceLine: `${roundsLine(round_seconds)}${paceSentence}`,
   };
@@ -134,6 +139,15 @@ export function heardNote(heard: HeardFix['heard']): string {
 export function phrasesUsedLine(phrases: readonly LessonPhrase[]): string {
   const used = phrases.filter((phrase) => phrase.in_conversation !== null);
   return `Phrases of the day · ${used.length} of ${phrases.length} used`;
+}
+
+export function phraseAgainNote(phrase: LessonPhrase): string {
+  const before = phrase.in_conversation !== null;
+  const after = phrase.in_say_again !== null;
+  if (before && after) return 'Used both times';
+  if (after) return 'New in Say it again';
+  if (before) return 'Only in the conversation';
+  return 'Not used yet';
 }
 
 export function tomorrowLines(view: LessonView): readonly TomorrowLine[] {

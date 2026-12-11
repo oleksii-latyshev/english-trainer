@@ -1,5 +1,5 @@
 import { phrases } from '../data/daily-phrases';
-import { fixItems, heardAgain, onTargetPace, slowPace } from '../data/lesson';
+import { fixItems, heardAgain, lessonPhrases, onTargetPace, slowPace } from '../data/lesson';
 import { lockInItems } from '../data/lock-in';
 import { retellTranscripts } from '../data/retell';
 import { expect, test } from '../fixtures';
@@ -45,7 +45,11 @@ test('one button runs Fix yesterday, talk, Debrief, Lock it in, say it again and
 }) => {
   test.setTimeout(CHAIN_TIMEOUT_MS);
   prepareConversation(tauri);
-  tauri.lesson.withFixItems(fixItems).hearingAgain(heardAgain).pacing(slowPace);
+  tauri.lesson
+    .withFixItems(fixItems)
+    .hearingAgain(heardAgain)
+    .pacing(slowPace)
+    .usingPhrases(lessonPhrases);
   tauri.dailyPhrases.withPhrases(phrases);
   tauri.lockIn.offering();
   tauri.retell.withTranscripts([
@@ -75,6 +79,7 @@ test('one button runs Fix yesterday, talk, Debrief, Lock it in, say it again and
   const completed = (await tauri.calls('complete_lesson_step')).map((call) => call.args.step);
   expect(completed).toEqual(['fix_yesterday', 'phrases', 'talk']);
   await expect(lesson.mainFixes).toBeVisible();
+  await expect(lesson.phrasesUsed).toContainText('Phrases of the day · 2 of 3 used');
   await lesson.debriefLockIn.click();
 
   await expect(lockIn.heading).toBeVisible();
@@ -89,6 +94,9 @@ test('one button runs Fix yesterday, talk, Debrief, Lock it in, say it again and
   await expect(lesson.retellPrompt).toContainText('From today’s conversation');
   await expect(lesson.retellPrompt).toContainText(
     '2:00, then 1:30, then 1:00. Your pace is 87 words a minute, target 120.',
+  );
+  await expect(lesson.retellPrompt).toContainText(
+    'Use the fixes from Lock it in and today’s phrases: keep track of, sort out, come up with.',
   );
   await expect(lesson.retellPrompt.getByRole('button', { name: 'Another prompt' })).toHaveCount(0);
   await lesson.beginRound.click();
@@ -107,6 +115,11 @@ test('one button runs Fix yesterday, talk, Debrief, Lock it in, say it again and
   await expect(lesson.heardFix(fixItems[0].corrected)).toHaveAttribute('data-heard', 'kept');
   await expect(lesson.heardFix(fixItems[1].corrected)).toContainText('Came back');
   await expect(lesson.heardFix(fixItems[1].corrected)).toHaveAttribute('data-heard', 'came_back');
+  const [both, newOne, onlyBefore] = lessonPhrases;
+  await expect(lesson.phraseAgain(both.phrase)).toContainText('Used both times');
+  await expect(lesson.phraseAgain(both.phrase)).toContainText(both.inSayAgain ?? '');
+  await expect(lesson.phraseAgain(newOne.phrase)).toContainText('New in Say it again');
+  await expect(lesson.phraseAgain(onlyBefore.phrase)).toContainText('Only in the conversation');
   await expect(lesson.backTomorrow).toContainText(fixItems[0].corrected);
   await expect(lesson.backTomorrow).toContainText(fixItems[1].corrected);
   await expect(lesson.backTomorrow).toContainText('Came back today');

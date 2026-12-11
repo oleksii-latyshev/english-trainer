@@ -206,6 +206,7 @@ sequenceDiagram
     Route->>Rust: complete_lesson_step(retell, session id, words a minute)
     Rust->>Rust: heard_again: each Lock it in item against the retelling text
     Rust->>Mistakes: came_back(ids), one ladder miss each
+    Rust->>Rust: used_in: each phrase of the day against the conversation and the retelling (daily_phrases)
     Drill-->>Learner: the result card, Next
     Learner->>Route: Next
     Rust->>Mistakes: tomorrow(): Fix yesterday's selection for tomorrow
@@ -219,8 +220,9 @@ each side, in the text of every round: the fix is kept, came back (the old wordi
 The result shows the pace of the conversation next to the pace of the retelling and one row per fix. A fix
 that came back misses a step once, when the step is first completed, so it is due tomorrow; repeating the
 completion changes nothing. "Back tomorrow" lists what Fix yesterday would pick on the next day, read
-without creating entries, and marks the fixes that came back today. The comparison of the phrases used
-waits for #319.
+without creating entries, and marks the fixes that came back today. Each phrase of the day gets a row
+from the lesson view's `phrases`: used in the conversation, in Say it again, both or neither, with the
+sentence from Say it again. The goal line of Say it again names today's phrases.
 
 The retell uses the opening question of the lesson's conversation, or a fresh prompt when Talk was
 skipped. A pace under the target asks for three short rounds (2:00, 1:30, 1:00); otherwise one round of
