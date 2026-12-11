@@ -70,35 +70,41 @@ export const speakAtom = runtime
   )
   .pipe(Atom.keepAlive);
 
-export const pauseSpeechAtom = runtime.fn(
-  Effect.fn('pauseSpeech')(function* (_: undefined, get: Atom.FnContext) {
-    const speech = yield* Speech;
-    yield* speech.pause;
-    get.set(speechStateAtom, { tag: 'paused' });
-  }),
+export const pauseSpeechAtom = Atom.keepAlive(
+  runtime.fn(
+    Effect.fn('pauseSpeech')(function* (_: undefined, get: Atom.FnContext) {
+      const speech = yield* Speech;
+      yield* speech.pause;
+      get.set(speechStateAtom, { tag: 'paused' });
+    }),
+  ),
 );
 
-export const resumeSpeechAtom = runtime.fn(
-  Effect.fn('resumeSpeech')(function* (_: undefined, get: Atom.FnContext) {
-    const speech = yield* Speech;
-    yield* speech.resume;
-    get.set(speechStateAtom, { tag: 'speaking' });
-  }),
+export const resumeSpeechAtom = Atom.keepAlive(
+  runtime.fn(
+    Effect.fn('resumeSpeech')(function* (_: undefined, get: Atom.FnContext) {
+      const speech = yield* Speech;
+      yield* speech.resume;
+      get.set(speechStateAtom, { tag: 'speaking' });
+    }),
+  ),
 );
 
 const requestedPreviewAtom = Atom.make<NaturalVoiceId | null>(null);
 
-export const previewNaturalVoiceAtom = runtime.fn(
-  Effect.fn('previewNaturalVoice')(function* (
-    input: { readonly text: string; readonly voiceId: NaturalVoiceId; readonly rate: number },
-    get: Atom.FnContext,
-  ) {
-    const speech = yield* Speech;
-    get.set(requestedPreviewAtom, input.voiceId);
-    yield* speech
-      .preview(input.text, input.voiceId, input.rate)
-      .pipe(Effect.tapError(() => Effect.sync(() => get.refresh(naturalAvailabilityAtom))));
-  }),
+export const previewNaturalVoiceAtom = Atom.keepAlive(
+  runtime.fn(
+    Effect.fn('previewNaturalVoice')(function* (
+      input: { readonly text: string; readonly voiceId: NaturalVoiceId; readonly rate: number },
+      get: Atom.FnContext,
+    ) {
+      const speech = yield* Speech;
+      get.set(requestedPreviewAtom, input.voiceId);
+      yield* speech
+        .preview(input.text, input.voiceId, input.rate)
+        .pipe(Effect.tapError(() => Effect.sync(() => get.refresh(naturalAvailabilityAtom))));
+    }),
+  ),
 );
 
 export const previewingNaturalVoiceAtom = Atom.make((get) =>

@@ -68,15 +68,17 @@ export const undoTakeAtom = Atom.family((key: string) =>
 );
 
 export const takeWordAtom = Atom.family((key: string) =>
-  runtime.fn(
-    Effect.fn('takeWord')(function* (word: TakenWord, get: Atom.FnContext) {
-      const service = yield* WrapUpService;
-      const requestedAt = yield* Clock.currentTimeMillis;
-      const card = yield* service.saveWord(word);
-      setWordTaken(get.registry, key, true);
-      const [created] = newlySavedCards([card], requestedAt);
-      showSavedToast(created ? () => get.registry.set(undoTakeAtom(key), created.id) : undefined);
-    }),
-    { reactivityKeys: LEARNING_MEMORY },
+  Atom.keepAlive(
+    runtime.fn(
+      Effect.fn('takeWord')(function* (word: TakenWord, get: Atom.FnContext) {
+        const service = yield* WrapUpService;
+        const requestedAt = yield* Clock.currentTimeMillis;
+        const card = yield* service.saveWord(word);
+        setWordTaken(get.registry, key, true);
+        const [created] = newlySavedCards([card], requestedAt);
+        showSavedToast(created ? () => get.registry.set(undoTakeAtom(key), created.id) : undefined);
+      }),
+      { reactivityKeys: LEARNING_MEMORY },
+    ),
   ),
 );

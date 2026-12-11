@@ -19,24 +19,28 @@ export const geminiKeyDraftAtom = Atom.make('');
 
 const lastActionAtom = Atom.make<'save' | 'remove'>('save');
 
-export const saveGeminiKeyAtom = runtime.fn(
-  Effect.fn('saveGeminiKey')(function* (key: string, get: Atom.FnContext) {
-    get.set(lastActionAtom, 'save');
-    const service = yield* GeminiKeyService;
-    yield* service.save(key);
-    get.set(geminiKeyDraftAtom, '');
-  }),
-  { reactivityKeys: GEMINI_KEY },
+export const saveGeminiKeyAtom = Atom.keepAlive(
+  runtime.fn(
+    Effect.fn('saveGeminiKey')(function* (key: string, get: Atom.FnContext) {
+      get.set(lastActionAtom, 'save');
+      const service = yield* GeminiKeyService;
+      yield* service.save(key);
+      get.set(geminiKeyDraftAtom, '');
+    }),
+    { reactivityKeys: GEMINI_KEY },
+  ),
 );
 
-export const removeGeminiKeyAtom = runtime.fn(
-  Effect.fn('removeGeminiKey')(function* (_: undefined, get: Atom.FnContext) {
-    get.set(lastActionAtom, 'remove');
-    const service = yield* GeminiKeyService;
-    yield* service.remove;
-    get.set(geminiKeyDraftAtom, '');
-  }),
-  { reactivityKeys: GEMINI_KEY },
+export const removeGeminiKeyAtom = Atom.keepAlive(
+  runtime.fn(
+    Effect.fn('removeGeminiKey')(function* (_: undefined, get: Atom.FnContext) {
+      get.set(lastActionAtom, 'remove');
+      const service = yield* GeminiKeyService;
+      yield* service.remove;
+      get.set(geminiKeyDraftAtom, '');
+    }),
+    { reactivityKeys: GEMINI_KEY },
+  ),
 );
 
 export const geminiKeyIsBusyAtom = Atom.make((get) => {

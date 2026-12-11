@@ -54,28 +54,30 @@ function explanationStage(
   });
 }
 
-export const lookupCommandAtom = runtime.fn(
-  Effect.fn('lookupText')(function* (input: LookupInput, get: Atom.FnContext) {
-    const service = yield* TextTranslationService;
-    if (input.stage === 'explanation') {
-      const current = get(lookupAtom);
-      if (current.tag !== 'translated') return;
-      yield* explanationStage(get, service, current.request, current.translation);
-      return;
-    }
-    const { request } = input;
-    get.set(lookupAtom, { tag: 'translating', text: request.text });
-    const translation = yield* service.translate(request).pipe(
-      Effect.matchEffect({
-        onSuccess: (value) => Effect.succeed(value),
-        onFailure: (failure) =>
-          Effect.sync(() => {
-            get.set(lookupAtom, { tag: 'failed', failure });
-            return undefined;
-          }),
-      }),
-    );
-    if (translation === undefined) return;
-    yield* explanationStage(get, service, request, translation);
-  }),
+export const lookupCommandAtom = Atom.keepAlive(
+  runtime.fn(
+    Effect.fn('lookupText')(function* (input: LookupInput, get: Atom.FnContext) {
+      const service = yield* TextTranslationService;
+      if (input.stage === 'explanation') {
+        const current = get(lookupAtom);
+        if (current.tag !== 'translated') return;
+        yield* explanationStage(get, service, current.request, current.translation);
+        return;
+      }
+      const { request } = input;
+      get.set(lookupAtom, { tag: 'translating', text: request.text });
+      const translation = yield* service.translate(request).pipe(
+        Effect.matchEffect({
+          onSuccess: (value) => Effect.succeed(value),
+          onFailure: (failure) =>
+            Effect.sync(() => {
+              get.set(lookupAtom, { tag: 'failed', failure });
+              return undefined;
+            }),
+        }),
+      );
+      if (translation === undefined) return;
+      yield* explanationStage(get, service, request, translation);
+    }),
+  ),
 );

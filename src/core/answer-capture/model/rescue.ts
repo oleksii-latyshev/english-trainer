@@ -1,5 +1,5 @@
 import { Effect } from 'effect';
-import type { Atom } from 'effect/reactivity';
+import { Atom } from 'effect/reactivity';
 import { IpcError } from '@/core/ipc';
 import { rescueTranscript } from '@/core/speech';
 import { captureRuntime } from './runtime';
@@ -14,23 +14,25 @@ export type RescueRequest = {
   readonly sequence: number;
 };
 
-export const rescueTranscriptAtom = captureRuntime.fn(
-  Effect.fn('rescueTranscript')(function* (request: RescueRequest, get: Atom.FnContext) {
-    const { registry } = get;
-    const changed = new IpcError({ code: 'cancelled', message: RECORDING_CHANGED });
-    function isCurrent() {
-      return (
-        registry.get(captureRequestIdAtom) === request.recordingId &&
-        registry.get(captureStateAtom).tag === 'recording'
-      );
-    }
-    const control = registry.get(captureControlAtom);
-    if (control === null || !isCurrent()) return yield* changed;
-    const text = yield* rescueTranscript(control.capture.snapshot({ tailMs: RESCUE_TAIL_MS }), {
-      sessionId: request.sessionId,
-      sequence: request.sequence,
-    });
-    if (!isCurrent()) return yield* changed;
-    return text;
-  }),
+export const rescueTranscriptAtom = Atom.keepAlive(
+  captureRuntime.fn(
+    Effect.fn('rescueTranscript')(function* (request: RescueRequest, get: Atom.FnContext) {
+      const { registry } = get;
+      const changed = new IpcError({ code: 'cancelled', message: RECORDING_CHANGED });
+      function isCurrent() {
+        return (
+          registry.get(captureRequestIdAtom) === request.recordingId &&
+          registry.get(captureStateAtom).tag === 'recording'
+        );
+      }
+      const control = registry.get(captureControlAtom);
+      if (control === null || !isCurrent()) return yield* changed;
+      const text = yield* rescueTranscript(control.capture.snapshot({ tailMs: RESCUE_TAIL_MS }), {
+        sessionId: request.sessionId,
+        sequence: request.sequence,
+      });
+      if (!isCurrent()) return yield* changed;
+      return text;
+    }),
+  ),
 );

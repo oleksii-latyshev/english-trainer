@@ -16,13 +16,15 @@ export const nativeLanguageAtom = runtime
   )
   .pipe(Atom.runtime.withReactivity(NATIVE_LANGUAGE));
 
-export const setNativeLanguageAtom = runtime.fn(
-  Effect.fn('setNativeLanguage')(function* (language: string) {
-    const service = yield* TranslationSettingsService;
-    const saved = yield* service.save({ native_language: language });
-    return saved.native_language;
-  }),
-  { reactivityKeys: [...NATIVE_LANGUAGE, ...AVAILABILITY] },
+export const setNativeLanguageAtom = Atom.keepAlive(
+  runtime.fn(
+    Effect.fn('setNativeLanguage')(function* (language: string) {
+      const service = yield* TranslationSettingsService;
+      const saved = yield* service.save({ native_language: language });
+      return saved.native_language;
+    }),
+    { reactivityKeys: [...NATIVE_LANGUAGE, ...AVAILABILITY] },
+  ),
 );
 
 export const translationAvailabilityAtom = runtime
@@ -34,10 +36,12 @@ export const translationAvailabilityAtom = runtime
   )
   .pipe(Atom.runtime.withReactivity(AVAILABILITY));
 
-export const prepareTranslationLanguagesAtom = runtime.fn(
-  Effect.fn('prepareTranslationLanguages')(function* () {
-    const service = yield* TranslationSettingsService;
-    return yield* service.prepare;
-  }),
-  { reactivityKeys: AVAILABILITY },
+export const prepareTranslationLanguagesAtom = Atom.keepAlive(
+  runtime.fn(
+    Effect.fn('prepareTranslationLanguages')(function* () {
+      const service = yield* TranslationSettingsService;
+      return yield* service.prepare;
+    }),
+    { reactivityKeys: AVAILABILITY },
+  ),
 );

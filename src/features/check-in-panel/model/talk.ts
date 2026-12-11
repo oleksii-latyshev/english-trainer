@@ -67,64 +67,70 @@ export function isTalkLive(state: { readonly tag: string }): boolean {
   return state.tag === 'active' || state.tag === 'waiting' || state.tag === 'finishing';
 }
 
-export const startTalkAtom = practiceSessionRuntime.fn(
-  Effect.fn('startCheckInTalk')(function* (kind: TalkKind, get: Atom.FnContext) {
-    const { registry } = get;
-    const state = registry.get(practiceStateAtom);
-    registry.set(talkKindAtom, kind);
-    if (registry.get(talkOwnerAtom) && isTalkLive(state)) return;
-    registry.set(practiceErrorAtom, '');
-    registry.set(talkBlockedAtom, false);
-    const sessions = yield* PracticeSessions;
-    const open = yield* Effect.exit(sessions.active);
-    if (Exit.isFailure(open)) {
-      registry.set(practiceErrorAtom, CHECK_FAILED);
-      return;
-    }
-    if (open.value !== null) {
-      registry.set(talkBlockedAtom, true);
-      return;
-    }
-    registry.set(talkOwnerAtom, false);
-    registry.set(talkBubblesAtom, []);
-    registry.set(talkRetryTextAtom, null);
-    registry.set(practiceStateAtom, { tag: 'idle' });
-    yield* get.setResult(startPracticeAtom, startOptions(kind));
-    const started = registry.get(practiceStateAtom);
-    if (started.tag !== 'active') return;
-    registry.set(talkOwnerAtom, true);
-    addBubbles(registry, [{ from: 'eva', text: started.question }]);
-  }),
+export const startTalkAtom = Atom.keepAlive(
+  practiceSessionRuntime.fn(
+    Effect.fn('startCheckInTalk')(function* (kind: TalkKind, get: Atom.FnContext) {
+      const { registry } = get;
+      const state = registry.get(practiceStateAtom);
+      registry.set(talkKindAtom, kind);
+      if (registry.get(talkOwnerAtom) && isTalkLive(state)) return;
+      registry.set(practiceErrorAtom, '');
+      registry.set(talkBlockedAtom, false);
+      const sessions = yield* PracticeSessions;
+      const open = yield* Effect.exit(sessions.active);
+      if (Exit.isFailure(open)) {
+        registry.set(practiceErrorAtom, CHECK_FAILED);
+        return;
+      }
+      if (open.value !== null) {
+        registry.set(talkBlockedAtom, true);
+        return;
+      }
+      registry.set(talkOwnerAtom, false);
+      registry.set(talkBubblesAtom, []);
+      registry.set(talkRetryTextAtom, null);
+      registry.set(practiceStateAtom, { tag: 'idle' });
+      yield* get.setResult(startPracticeAtom, startOptions(kind));
+      const started = registry.get(practiceStateAtom);
+      if (started.tag !== 'active') return;
+      registry.set(talkOwnerAtom, true);
+      addBubbles(registry, [{ from: 'eva', text: started.question }]);
+    }),
+  ),
 );
 
-export const finishTalkAtom = practiceSessionRuntime.fn(
-  Effect.fn('finishCheckInTalk')(function* (_: undefined, get: Atom.FnContext) {
-    const { registry } = get;
-    yield* get.setResult(finishPracticeAtom, undefined);
-    if (registry.get(practiceStateAtom).tag === 'completed') {
-      registry.set(finishCheckInAtom, undefined);
-    }
-  }),
+export const finishTalkAtom = Atom.keepAlive(
+  practiceSessionRuntime.fn(
+    Effect.fn('finishCheckInTalk')(function* (_: undefined, get: Atom.FnContext) {
+      const { registry } = get;
+      yield* get.setResult(finishPracticeAtom, undefined);
+      if (registry.get(practiceStateAtom).tag === 'completed') {
+        registry.set(finishCheckInAtom, undefined);
+      }
+    }),
+  ),
 );
 
-const answerTalkAtom = turnRuntime.fn(
-  Effect.fn('answerCheckInTalk')(function* (text: string, get: Atom.FnContext) {
-    const { registry } = get;
-    if (registry.get(talkSendingAtom)) return;
-    registry.set(talkSendingAtom, true);
-    registry.set(talkRetryTextAtom, text);
-    const capture = registry.get(captureStateAtom);
-    const recordingMs = capture.tag === 'transcript' ? capture.durationMs : 0;
-    const exit = yield* Effect.exit(
-      sendTurn(registry, { text, source: 'voice', recordingMs }),
-    ).pipe(Effect.ensuring(Effect.sync(() => registry.set(talkSendingAtom, false))));
-    if (Exit.isFailure(exit)) return;
-    registry.set(talkRetryTextAtom, null);
-    addBubbles(registry, [
-      { from: 'you', text },
-      { from: 'eva', text: spokenTurn(exit.value) },
-    ]);
-  }),
+const answerTalkAtom = Atom.keepAlive(
+  turnRuntime.fn(
+    Effect.fn('answerCheckInTalk')(function* (text: string, get: Atom.FnContext) {
+      const { registry } = get;
+      if (registry.get(talkSendingAtom)) return;
+      registry.set(talkSendingAtom, true);
+      registry.set(talkRetryTextAtom, text);
+      const capture = registry.get(captureStateAtom);
+      const recordingMs = capture.tag === 'transcript' ? capture.durationMs : 0;
+      const exit = yield* Effect.exit(
+        sendTurn(registry, { text, source: 'voice', recordingMs }),
+      ).pipe(Effect.ensuring(Effect.sync(() => registry.set(talkSendingAtom, false))));
+      if (Exit.isFailure(exit)) return;
+      registry.set(talkRetryTextAtom, null);
+      addBubbles(registry, [
+        { from: 'you', text },
+        { from: 'eva', text: spokenTurn(exit.value) },
+      ]);
+    }),
+  ),
 );
 
 export function sendTalkAnswer(registry: AtomRegistry.AtomRegistry, text: string) {

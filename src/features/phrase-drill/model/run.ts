@@ -86,26 +86,30 @@ export const saveDrillAnswer = Effect.fn('saveDrillAnswer')(function* (
   if (isFinished) yield* Reactivity.invalidate(PHRASE_DRILLS);
 });
 
-export const submitDrillAnswerAtom = phraseDrillRuntime.fn(
-  Effect.fn('submitDrillAnswer')(function* (input: DrillAnswerInput, get: Atom.FnContext) {
-    yield* saveDrillAnswer(get.registry, input);
-  }),
+export const submitDrillAnswerAtom = Atom.keepAlive(
+  phraseDrillRuntime.fn(
+    Effect.fn('submitDrillAnswer')(function* (input: DrillAnswerInput, get: Atom.FnContext) {
+      yield* saveDrillAnswer(get.registry, input);
+    }),
+  ),
 );
 
 export type RetryInput = { readonly key: DrillKey; readonly sessionId: number };
 
-export const retryDrillAtom = phraseDrillRuntime.fn(
-  Effect.fn('retryDrill')(function* (input: RetryInput, get: Atom.FnContext) {
-    const service = yield* PhraseDrillService;
-    const view = yield* service
-      .retry(input.sessionId)
-      .pipe(
-        Effect.tapError((failure) =>
-          Effect.sync(() => toast.danger(ipcFailureMessage(failure, RETRY_FAILED))),
-        ),
-      );
-    get.registry.set(drillRunAtom(input.key), { view, shown: null });
-  }),
+export const retryDrillAtom = Atom.keepAlive(
+  phraseDrillRuntime.fn(
+    Effect.fn('retryDrill')(function* (input: RetryInput, get: Atom.FnContext) {
+      const service = yield* PhraseDrillService;
+      const view = yield* service
+        .retry(input.sessionId)
+        .pipe(
+          Effect.tapError((failure) =>
+            Effect.sync(() => toast.danger(ipcFailureMessage(failure, RETRY_FAILED))),
+          ),
+        );
+      get.registry.set(drillRunAtom(input.key), { view, shown: null });
+    }),
+  ),
 );
 
 export function showNextStep(registry: AtomRegistry.AtomRegistry, key: DrillKey) {

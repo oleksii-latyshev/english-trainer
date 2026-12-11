@@ -63,27 +63,31 @@ export const clipPhaseAtom = Atom.keepAlive(
   ),
 );
 
-export const stopClipAtom = audioAtomRuntime.fn(
-  Effect.fn('stopClip')(function* (_: undefined) {
-    const recorder = yield* ClipRecorder;
-    yield* recorder.stop;
-  }),
+export const stopClipAtom = Atom.keepAlive(
+  audioAtomRuntime.fn(
+    Effect.fn('stopClip')(function* (_: undefined) {
+      const recorder = yield* ClipRecorder;
+      yield* recorder.stop;
+    }),
+  ),
 );
 
-export const microphoneTestRunAtom = audioAtomRuntime.fn(
-  Effect.fn('microphoneTest')(function* (deviceId: string, get: Atom.FnContext) {
-    const recorder = yield* ClipRecorder;
-    const clip = yield* recorder.record({ deviceId, maxMs: MICROPHONE_TEST_DURATION_MS });
-    const playbackUrl = URL.createObjectURL(clip.wav);
-    get.addFinalizer(() => URL.revokeObjectURL(playbackUrl));
-    get.refresh(audioInputsAtom);
-    return {
-      playbackUrl,
-      durationMs: clip.durationMs,
-      signal: clip.signal,
-      input: clip.input,
-    } satisfies MicrophoneTestRecording;
-  }),
+export const microphoneTestRunAtom = Atom.setIdleTTL('400 millis')(
+  audioAtomRuntime.fn(
+    Effect.fn('microphoneTest')(function* (deviceId: string, get: Atom.FnContext) {
+      const recorder = yield* ClipRecorder;
+      const clip = yield* recorder.record({ deviceId, maxMs: MICROPHONE_TEST_DURATION_MS });
+      const playbackUrl = URL.createObjectURL(clip.wav);
+      get.addFinalizer(() => URL.revokeObjectURL(playbackUrl));
+      get.refresh(audioInputsAtom);
+      return {
+        playbackUrl,
+        durationMs: clip.durationMs,
+        signal: clip.signal,
+        input: clip.input,
+      } satisfies MicrophoneTestRecording;
+    }),
+  ),
 );
 
 export const microphoneTestAtom = Atom.make((get) =>

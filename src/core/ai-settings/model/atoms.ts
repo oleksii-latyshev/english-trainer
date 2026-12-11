@@ -15,18 +15,22 @@ export const aiSettingsAtom = runtime
   )
   .pipe(Atom.runtime.withReactivity(AI_SETTINGS));
 
-export const updateAiSettingsAtom = runtime.fn(
-  Effect.fn('updateAiSettings')(function* (change: Partial<AiSettings>) {
-    const service = yield* AiSettingsService;
-    const current = yield* service.get;
-    return yield* service.save({ ...current, ...change });
-  }),
-  { reactivityKeys: AI_SETTINGS },
+export const updateAiSettingsAtom = Atom.keepAlive(
+  runtime.fn(
+    Effect.fn('updateAiSettings')(function* (change: Partial<AiSettings>) {
+      const service = yield* AiSettingsService;
+      const current = yield* service.get;
+      return yield* service.save({ ...current, ...change });
+    }),
+    { reactivityKeys: AI_SETTINGS },
+  ),
 );
 
-export const prewarmConversationProviderAtom = runtime.fn(
-  Effect.fn('prewarmConversationProvider')(function* () {
-    const service = yield* AiSettingsService;
-    yield* service.prewarm;
-  }),
+export const prewarmConversationProviderAtom = Atom.keepAlive(
+  runtime.fn(
+    Effect.fn('prewarmConversationProvider')(function* () {
+      const service = yield* AiSettingsService;
+      yield* service.prewarm;
+    }),
+  ),
 );

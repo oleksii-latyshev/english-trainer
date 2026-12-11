@@ -65,11 +65,13 @@ const saveSelfFix = Effect.fn('saveSelfFix')(function* (
   registry.set(selfFixAtom(answerKey(request.target)), fix);
 });
 
-export const submitSelfFixAtom = mistakesRuntime.fn(
-  Effect.fn('submitSelfFix')(function* (request: SelfFixAnswer, get: Atom.FnContext) {
-    yield* saveSelfFix(get.registry, request);
-  }),
-  { reactivityKeys: MISTAKES },
+export const submitSelfFixAtom = Atom.keepAlive(
+  mistakesRuntime.fn(
+    Effect.fn('submitSelfFix')(function* (request: SelfFixAnswer, get: Atom.FnContext) {
+      yield* saveSelfFix(get.registry, request);
+    }),
+    { reactivityKeys: MISTAKES },
+  ),
 );
 
 const speechTargetAtom = Atom.keepAlive(Atom.make<AnswerTarget | null>(null));

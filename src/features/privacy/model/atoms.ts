@@ -17,22 +17,26 @@ export const retentionAtom = runtime
 
 const lastActionAtom = Atom.make<PrivacyAction>('save');
 
-export const setKeepRawAudioAtom = runtime.fn(
-  Effect.fn('setKeepRawAudio')(function* (keepsAudio: boolean, get: Atom.FnContext) {
-    get.set(lastActionAtom, 'save');
-    const service = yield* PrivacyService;
-    yield* service.setKeepRawAudio(keepsAudio);
-  }),
-  { reactivityKeys: PRIVACY },
+export const setKeepRawAudioAtom = Atom.keepAlive(
+  runtime.fn(
+    Effect.fn('setKeepRawAudio')(function* (keepsAudio: boolean, get: Atom.FnContext) {
+      get.set(lastActionAtom, 'save');
+      const service = yield* PrivacyService;
+      yield* service.setKeepRawAudio(keepsAudio);
+    }),
+    { reactivityKeys: PRIVACY },
+  ),
 );
 
-export const deleteKeptRecordingsAtom = runtime.fn(
-  Effect.fn('deleteKeptRecordings')(function* (_: undefined, get: Atom.FnContext) {
-    get.set(lastActionAtom, 'delete');
-    const service = yield* PrivacyService;
-    yield* service.deleteKeptRecordings;
-  }),
-  { reactivityKeys: PRIVACY },
+export const deleteKeptRecordingsAtom = Atom.keepAlive(
+  runtime.fn(
+    Effect.fn('deleteKeptRecordings')(function* (_: undefined, get: Atom.FnContext) {
+      get.set(lastActionAtom, 'delete');
+      const service = yield* PrivacyService;
+      yield* service.deleteKeptRecordings;
+    }),
+    { reactivityKeys: PRIVACY },
+  ),
 );
 
 function settledFailure<A>(

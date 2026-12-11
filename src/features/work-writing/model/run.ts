@@ -18,25 +18,27 @@ function isStillChecking(get: Atom.FnContext, draft: string) {
 
 type Situation = { readonly kind: WorkKind; readonly offset: number };
 
-export const openSituationAtom = runtime.fn(
-  Effect.fn('openWorkSituation')(function* (input: Situation, get: Atom.FnContext) {
-    const service = yield* WorkWritingService;
-    get.set(stageAtom, { tag: 'loading', ...input });
-    get.set(draftAtom, '');
-    get.set(checkFailureAtom, null);
-    yield* service.situation(input.kind, input.offset).pipe(
-      Effect.tap((situation) =>
-        Effect.sync(() => get.set(stageAtom, { tag: 'write', ...input, situation })),
-      ),
-      Effect.tapError((failure: WorkFailure) =>
-        Effect.sync(() => {
-          get.set(stageAtom, PICK);
-          toast.danger(ipcFailureMessage(failure, SITUATION_FAILED));
-        }),
-      ),
-      Effect.ignore,
-    );
-  }),
+export const openSituationAtom = Atom.keepAlive(
+  runtime.fn(
+    Effect.fn('openWorkSituation')(function* (input: Situation, get: Atom.FnContext) {
+      const service = yield* WorkWritingService;
+      get.set(stageAtom, { tag: 'loading', ...input });
+      get.set(draftAtom, '');
+      get.set(checkFailureAtom, null);
+      yield* service.situation(input.kind, input.offset).pipe(
+        Effect.tap((situation) =>
+          Effect.sync(() => get.set(stageAtom, { tag: 'write', ...input, situation })),
+        ),
+        Effect.tapError((failure: WorkFailure) =>
+          Effect.sync(() => {
+            get.set(stageAtom, PICK);
+            toast.danger(ipcFailureMessage(failure, SITUATION_FAILED));
+          }),
+        ),
+        Effect.ignore,
+      );
+    }),
+  ),
 );
 
 type Check = { readonly situation: WorkSituationView; readonly draft: string };

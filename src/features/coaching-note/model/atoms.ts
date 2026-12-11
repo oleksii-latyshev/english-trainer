@@ -51,12 +51,14 @@ export const conversationUpdatesAtom = Atom.family((sessionId: number) =>
 );
 
 export const retryCoachingAtom = Atom.family((_key: string) =>
-  runtime.fn(
-    Effect.fn('retryCoaching')(function* (target: AnswerTarget, get: Atom.FnContext) {
-      const service = yield* CoachingNoteService;
-      yield* service.retryCoaching(target.sessionId, target.sequence);
-      get.refresh(conversationAtom(target.sessionId));
-    }),
+  Atom.keepAlive(
+    runtime.fn(
+      Effect.fn('retryCoaching')(function* (target: AnswerTarget, get: Atom.FnContext) {
+        const service = yield* CoachingNoteService;
+        yield* service.retryCoaching(target.sessionId, target.sequence);
+        get.refresh(conversationAtom(target.sessionId));
+      }),
+    ),
   ),
 );
 

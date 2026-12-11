@@ -1,5 +1,5 @@
 import { Effect } from 'effect';
-import type { Atom, AtomRegistry } from 'effect/reactivity';
+import { Atom, type AtomRegistry } from 'effect/reactivity';
 import { isTauriRuntime } from '@/core/ipc';
 import { sessionDetailsAtom } from '@/core/practice-session';
 import { exampleCueWasInterrupted } from '../helpers/example-guard';
@@ -57,17 +57,19 @@ function settleNotMarked(registry: Registry, open: OpenRequest) {
   registry.set(helpNoticeStoreAtom, { key: open.target.key, text: HELP_NOT_MARKED });
 }
 
-export const openHelpAtom = runtime.fn(
-  Effect.fn('openAnswerHelp')(function* (open: OpenRequest, get: Atom.FnContext) {
-    const service = yield* AnswerHelpService;
-    const { registry } = get;
-    yield* service.recordUsed(open.target).pipe(
-      Effect.matchEffect({
-        onSuccess: () => Effect.sync(() => settleOpened(registry, open)),
-        onFailure: () => Effect.sync(() => settleNotMarked(registry, open)),
-      }),
-    );
-  }),
+export const openHelpAtom = Atom.keepAlive(
+  runtime.fn(
+    Effect.fn('openAnswerHelp')(function* (open: OpenRequest, get: Atom.FnContext) {
+      const service = yield* AnswerHelpService;
+      const { registry } = get;
+      yield* service.recordUsed(open.target).pipe(
+        Effect.matchEffect({
+          onSuccess: () => Effect.sync(() => settleOpened(registry, open)),
+          onFailure: () => Effect.sync(() => settleNotMarked(registry, open)),
+        }),
+      );
+    }),
+  ),
 );
 
 export function changeHelpLevel(registry: Registry, level: HelpLevel | null) {

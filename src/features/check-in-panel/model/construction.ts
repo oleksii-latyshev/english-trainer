@@ -24,29 +24,31 @@ export function startConstruction(registry: AtomRegistry.AtomRegistry) {
   registry.set(constructionErrorAtom, '');
 }
 
-const submitConstructionAtom = checkInRuntime.fn(
-  Effect.fn('submitConstruction')(function* (
-    input: { readonly constructionId: string; readonly sentence: string },
-    get: Atom.FnContext,
-  ) {
-    const { registry } = get;
-    const service = yield* CheckInService;
-    function report(failure: CheckInFailure) {
-      return Effect.sync(() =>
-        registry.set(constructionErrorAtom, ipcFailureMessage(failure, TRY_FAILED)),
+const submitConstructionAtom = Atom.keepAlive(
+  checkInRuntime.fn(
+    Effect.fn('submitConstruction')(function* (
+      input: { readonly constructionId: string; readonly sentence: string },
+      get: Atom.FnContext,
+    ) {
+      const { registry } = get;
+      const service = yield* CheckInService;
+      function report(failure: CheckInFailure) {
+        return Effect.sync(() =>
+          registry.set(constructionErrorAtom, ipcFailureMessage(failure, TRY_FAILED)),
+        );
+      }
+      registry.set(constructionErrorAtom, '');
+      const attempt = yield* service.tryConstruction(input.constructionId, input.sentence).pipe(
+        Effect.map(Option.some),
+        Effect.catch((failure) => Effect.as(report(failure), Option.none())),
       );
-    }
-    registry.set(constructionErrorAtom, '');
-    const attempt = yield* service.tryConstruction(input.constructionId, input.sentence).pipe(
-      Effect.map(Option.some),
-      Effect.catch((failure) => Effect.as(report(failure), Option.none())),
-    );
-    resetCapture(registry);
-    if (Option.isNone(attempt)) return;
-    registry.set(constructionOutcomeAtom, { sentence: input.sentence, used: attempt.value.used });
-    if (attempt.value.used) yield* service.finish.pipe(Effect.catch(report));
-  }),
-  { reactivityKeys: [...CHECK_IN, ...LEARNING_MEMORY] },
+      resetCapture(registry);
+      if (Option.isNone(attempt)) return;
+      registry.set(constructionOutcomeAtom, { sentence: input.sentence, used: attempt.value.used });
+      if (attempt.value.used) yield* service.finish.pipe(Effect.catch(report));
+    }),
+    { reactivityKeys: [...CHECK_IN, ...LEARNING_MEMORY] },
+  ),
 );
 
 export const constructionWatcherAtom = answerWatcher((registry, sentence) => {

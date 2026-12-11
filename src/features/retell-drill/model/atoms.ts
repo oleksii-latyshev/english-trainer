@@ -22,15 +22,17 @@ export const promptAtom = runtime.atom((get) =>
 
 type ReviewInput = { readonly sessionId: number; readonly onStarted: () => void };
 
-export const reviewLastRoundAtom = runtime.fn(
-  Effect.fn('reviewLastRound')(
-    function* (input: ReviewInput) {
-      const service = yield* RetellService;
-      yield* service.reviewLastRound(input.sessionId);
-      input.onStarted();
-    },
-    Effect.tapError((failure) =>
-      Effect.sync(() => toast.danger(ipcFailureMessage(failure, REVIEW_FAILED))),
+export const reviewLastRoundAtom = Atom.keepAlive(
+  runtime.fn(
+    Effect.fn('reviewLastRound')(
+      function* (input: ReviewInput) {
+        const service = yield* RetellService;
+        yield* service.reviewLastRound(input.sessionId);
+        input.onStarted();
+      },
+      Effect.tapError((failure) =>
+        Effect.sync(() => toast.danger(ipcFailureMessage(failure, REVIEW_FAILED))),
+      ),
     ),
   ),
 );
