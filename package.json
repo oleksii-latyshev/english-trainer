@@ -23,6 +23,7 @@
     "typecheck:e2e": "node node_modules/typescript-native/bin/tsc --noEmit -p tsconfig.e2e.json",
     "verify": "sh ./scripts/verify.sh",
     "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml",
+    "bindings": "cargo test --manifest-path src-tauri/Cargo.toml export_bindings",
     "prepare": "lefthook install",
     "check:effect": "effect-language-service diagnostics --project tsconfig.json --strict",
     "check:knip": "knip",
