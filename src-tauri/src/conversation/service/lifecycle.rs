@@ -9,6 +9,7 @@ use crate::conversation::error::ConversationError;
 use crate::conversation::ports::MistakeQuestionSource;
 use crate::learning::mistake_practice::MistakePracticeQuestion;
 use crate::persistence::session_metadata::{NewSession, PracticePhaseTransition};
+use crate::providers::TalkPhrase;
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 use std::time::Instant;
@@ -42,6 +43,14 @@ impl SessionStore {
     pub fn start_practice_session(
         &self,
         options: Option<StartPracticeOptions>,
+    ) -> Result<PracticeSession, ConversationError> {
+        self.start_practice_session_with_phrases(options, Vec::new())
+    }
+
+    pub fn start_practice_session_with_phrases(
+        &self,
+        options: Option<StartPracticeOptions>,
+        talk_phrases: Vec<TalkPhrase>,
     ) -> Result<PracticeSession, ConversationError> {
         let mut state = self.lock();
         if state.mistake_practice_preparing {
@@ -127,6 +136,7 @@ impl SessionStore {
             steered_targets: Vec::new(),
             interview,
             steers_to_rule,
+            talk_phrases,
         };
         let practice_session = self.build_practice_session(&state, &active)?;
         state.active = Some(active);
@@ -227,6 +237,7 @@ impl SessionStore {
                 steered_targets: Vec::new(),
                 interview: None,
                 steers_to_rule: false,
+                talk_phrases: Vec::new(),
             };
             state.active = Some(active);
             let active = state

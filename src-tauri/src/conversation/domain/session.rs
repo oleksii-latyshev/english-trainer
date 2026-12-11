@@ -5,7 +5,7 @@ use super::{DebriefWin, DebriefWord, PracticeMode, PracticePhase, RecurringMista
 use crate::learning::focus_rule::FocusRule;
 use crate::learning::habits::Habit;
 use crate::learning::mistake_practice::MistakePracticeQuestion;
-use crate::providers::{AnsweredBy, AttemptComparison, InterviewProgress};
+use crate::providers::{AnsweredBy, AttemptComparison, InterviewProgress, TalkPhrase};
 use serde::{Deserialize, Serialize};
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
@@ -33,6 +33,7 @@ pub struct PracticeSession {
     pub is_mistake_practice: bool,
     pub interview: Option<InterviewProgress>,
     pub role_play: Option<RolePlayBrief>,
+    pub phrases: Vec<TalkPhrase>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -133,6 +134,7 @@ pub struct ActiveSession {
     pub(crate) steered_targets: Vec<crate::persistence::TargetKey>,
     pub(crate) interview: Option<InterviewPlan>,
     pub(crate) steers_to_rule: bool,
+    pub(crate) talk_phrases: Vec<TalkPhrase>,
 }
 
 impl ActiveSession {

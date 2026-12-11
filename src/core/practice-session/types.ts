@@ -1,5 +1,6 @@
 import type {
   AttemptComparisonSchema,
+  ConversationTurn,
   FinishedSessionSchema,
   IpcDecodeError,
   IpcError,
@@ -18,6 +19,13 @@ export type PracticeSession = typeof PracticeSessionSchema.Type;
 
 export type FinishedSession = typeof FinishedSessionSchema.Type;
 
+type TalkPhrase = PracticeSession['phrases'][number];
+
+export type AcceptedTurn = Pick<
+  ConversationTurn,
+  'question' | 'spoken_reply' | 'interview' | 'phrases' | 'phrase_hint'
+>;
+
 export type PracticeFailure = IpcError | IpcDecodeError;
 
 type DurationGoalSeconds = 120 | 300 | 600 | 900 | null;
@@ -29,6 +37,7 @@ export type StartOptions = {
   readonly practice_mode?: PracticeMode;
   readonly mock_interview?: boolean;
   readonly steer_to_rule?: boolean;
+  readonly phrases_of_the_day?: boolean;
 };
 
 export type SessionDetails = {
@@ -52,6 +61,8 @@ export type SessionDetails = {
   readonly isMistakePractice: boolean;
   readonly interview: InterviewState | null;
   readonly rolePlay: RolePlayBrief | null;
+  readonly phrases: readonly TalkPhrase[];
+  readonly phraseHint: string | null;
 };
 
 export type RolePlayBrief = NonNullable<PracticeSession['role_play']>;

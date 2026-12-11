@@ -226,6 +226,7 @@ impl SessionStore {
             ),
             is_mistake_practice: active.is_mistake_practice,
             interview: active.interview_progress(),
+            phrases: active.talk_phrases.clone(),
         })
     }
 }
