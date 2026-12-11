@@ -1,8 +1,9 @@
+import { Button } from '@/shared/ui/button';
 import { GlassPanel } from '@/shared/ui/glass-panel';
 
-type Props = { draft: string };
+type Props = { draft: string; onCancel: () => void };
 
-export function CheckingStep({ draft }: Props) {
+export function CheckingStep({ draft, onCancel }: Props) {
   return (
     <GlassPanel
       aria-label="Checking your message"
@@ -15,6 +16,11 @@ export function CheckingStep({ draft }: Props) {
       <p className="text-muted m-0" role="status">
         Eva is reading it for correctness, tone, length and phrasing. This takes about 20 seconds.
       </p>
+      <div className="flex justify-end">
+        <Button onClick={onCancel} tone="quiet">
+          Cancel and edit
+        </Button>
+      </div>
     </GlassPanel>
   );
 }

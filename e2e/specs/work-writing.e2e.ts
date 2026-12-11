@@ -74,3 +74,23 @@ test('a failed check keeps the draft and offers Try again', async ({
   await writeForWork.tryAgain.click();
   await expect(writeForWork.feedback).toBeVisible();
 });
+
+test('a running check can be cancelled back to the kept draft', async ({
+  app,
+  writeForWork,
+  tauri,
+}) => {
+  tauri.workWriting.available();
+  await app.open();
+
+  await writeForWork.openFromStart.click();
+  await writeForWork.kind('Slack reply').click();
+  await writeForWork.message.fill(workDraft);
+  await writeForWork.checkButton.click();
+  await writeForWork.cancelCheck.click();
+
+  await expect(writeForWork.message).toHaveValue(workDraft);
+  await expect(writeForWork.feedback).toBeHidden();
+  await writeForWork.checkButton.click();
+  await expect(writeForWork.feedback).toBeVisible();
+});

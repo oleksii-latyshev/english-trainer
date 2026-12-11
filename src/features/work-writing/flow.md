@@ -40,6 +40,10 @@ sequenceDiagram
         Rust->>Rust: typed diff of draft against improved, split improved into 1 to 4 parts
         Rust-->>Run: feedback
     end
+    opt Cancel and edit while checking
+        Learner->>Run: Cancel and edit
+        Run->>Run: interrupt the check, back to the kept draft, a late reply is ignored
+    end
     alt the check failed
         Run-->>Learner: calm notice with Try again, the draft is kept
     else
@@ -48,7 +52,10 @@ sequenceDiagram
 ```
 
 The check is background work: the screen shows the checking state and Eva is not in a conversation.
-It takes about 20 seconds on the Claude Code CLI.
+It takes about 20 seconds on the Claude Code CLI, and a failed CLI call (signed out, quota, the
+170-second timeout) returns to the draft with the reason. The check, the draft and the failure
+notice live in atoms that stay alive while the write step is unmounted, so the check started there
+always lands; Cancel and edit is always offered while it runs.
 
 ## Say it
 

@@ -8,6 +8,7 @@ export class WriteForWorkPage {
   readonly message: Locator;
   readonly checkButton: Locator;
   readonly tryAgain: Locator;
+  readonly cancelCheck: Locator;
   readonly feedback: Locator;
   readonly sayIt: Locator;
   readonly hideAndSay: Locator;
@@ -25,6 +26,7 @@ export class WriteForWorkPage {
     this.message = page.getByRole('textbox', { name: 'Your reply in the thread' });
     this.checkButton = page.getByRole('button', { name: 'Check my message' });
     this.tryAgain = page.getByRole('button', { name: 'Try again' });
+    this.cancelCheck = page.getByRole('button', { name: 'Cancel and edit' });
     this.feedback = page.getByRole('region', { name: 'Feedback on your message' });
     this.sayIt = page.getByRole('button', { name: 'Say it', exact: true });
     this.hideAndSay = page.getByRole('button', { name: 'Hide it and say it' });
