@@ -13,6 +13,7 @@ mod gemini_key;
 mod learning;
 mod lesson;
 mod mistakes;
+mod model_answer;
 mod persistence;
 mod personal_profile;
 mod phrase_drill;
@@ -446,6 +447,12 @@ pub fn run() {
                 learning::now_ms,
             );
             app.manage(daily_phrases.clone());
+            app.manage(model_answer::ModelAnswerService::new(
+                model_answer::SessionAnswerStore::new(sessions.clone()),
+                model_answer::DailyPhraseSource::new(daily_phrases.clone()),
+                model_answer::BackgroundAnswerWriter,
+                model_answer::spawn_thread,
+            ));
             app.manage(lesson::LessonService::new(
                 lesson::SessionLessonStore::new(sessions.clone()),
                 lesson::ContextSources::new(
@@ -562,6 +569,9 @@ pub fn run() {
             lesson::commands::start_lesson,
             lesson::commands::complete_lesson_step,
             lesson::commands::skip_lesson_step,
+            model_answer::commands::prepare_model_answer,
+            model_answer::commands::get_model_answer,
+            model_answer::commands::check_shadow_take,
             progress::commands::get_progress,
             progress::commands::set_pace_target,
             retelling::commands::get_retell_prompt,
