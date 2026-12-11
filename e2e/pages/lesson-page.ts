@@ -1,4 +1,6 @@
-import type { Locator, Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
+
+const CAPTURE_BUFFER_MS = 350;
 
 export class LessonPage {
   readonly card: Locator;
@@ -22,6 +24,14 @@ export class LessonPage {
   readonly openDebrief: Locator;
   readonly lockInWaiting: Locator;
   readonly lockInEmpty: Locator;
+  readonly fixCard: Locator;
+  readonly fixField: Locator;
+  readonly fixCheck: Locator;
+  readonly fixShowMe: Locator;
+  readonly sayAloud: Locator;
+  readonly stopRecording: Locator;
+  readonly fixNext: Locator;
+  readonly nothingToFix: Locator;
 
   constructor(readonly page: Page) {
     this.card = page.getByRole('region', { name: 'Lesson of the day' });
@@ -47,6 +57,28 @@ export class LessonPage {
       'Eva is still reviewing your answers. Lock it in opens when the Debrief is ready.',
     );
     this.lockInEmpty = page.getByText('Nothing to lock in from this conversation.');
+    this.fixCard = page.getByRole('region', { name: 'Fix yesterday', exact: true });
+    this.fixField = this.fixCard.getByRole('textbox', { name: 'Your corrected sentence' });
+    this.fixCheck = this.fixCard.getByRole('button', { name: 'Check', exact: true });
+    this.fixShowMe = this.fixCard.getByRole('button', { name: 'Show me', exact: true });
+    this.sayAloud = this.fixCard.getByRole('button', { name: 'Say it aloud', exact: true });
+    this.stopRecording = this.fixCard.getByRole('button', { name: 'Stop recording' });
+    this.fixNext = this.fixCard.getByRole('button', { name: 'Next', exact: true });
+    this.nothingToFix = page.getByText(
+      'Nothing to fix from earlier days. Your mistakes are on schedule.',
+    );
+  }
+
+  async fix(sentence: string): Promise<void> {
+    await this.fixField.fill(sentence);
+    await this.fixCheck.click();
+  }
+
+  async sayItAloud(): Promise<void> {
+    await this.sayAloud.click();
+    await expect(this.stopRecording).toBeEnabled();
+    await this.page.waitForTimeout(CAPTURE_BUFFER_MS);
+    await this.stopRecording.click();
   }
 
   step(label: string): Locator {

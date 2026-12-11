@@ -105,6 +105,7 @@ export {
 export { DailyLessonViewSchema } from './schemas/lesson';
 export {
   DebriefSelfFixSchema,
+  FixYesterdayViewSchema,
   LockInAnsweredSchema,
   LockInOfferSchema,
   LockInViewSchema,

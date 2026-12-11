@@ -1116,3 +1116,54 @@ fn migrates_version_thirty_nine_adding_connector_targets_and_answer_shapes() {
     );
     assert!(second.is_err());
 }
+
+#[test]
+fn migrates_version_forty_one_turning_the_warm_up_into_fix_yesterday_and_keeping_lessons() {
+    let path = test_database_path();
+    let db = SessionDatabase::open(&path).unwrap();
+    db.connection
+        .execute_batch(
+            "DROP TABLE fix_yesterday_items;
+             ALTER TABLE lessons RENAME COLUMN fix_yesterday TO warmup;
+             INSERT INTO lessons (day, warmup, talk, debrief, lock_in, retell, started_at, updated_at)
+             VALUES ('2026-12-10', 'pending', 'pending', 'pending', 'pending', 'pending', 1, 1),
+                    ('2026-12-09', 'done', 'done', 'skipped', 'done', 'done', 1, 1);
+             PRAGMA user_version = 41;",
+        )
+        .unwrap();
+    drop(db);
+
+    let db = SessionDatabase::open(&path).unwrap();
+
+    let version: i64 = db
+        .connection
+        .pragma_query_value(None, "user_version", |row| row.get(0))
+        .unwrap();
+    assert_eq!(version, SCHEMA_VERSION);
+    let steps: Vec<(String, String)> = db
+        .connection
+        .prepare("SELECT day, fix_yesterday FROM lessons ORDER BY day")
+        .unwrap()
+        .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))
+        .unwrap()
+        .collect::<Result<_, _>>()
+        .unwrap();
+    assert_eq!(
+        steps,
+        [
+            ("2026-12-09".to_string(), "done".to_string()),
+            ("2026-12-10".to_string(), "pending".to_string())
+        ]
+    );
+    let refused = db.connection.execute(
+        "UPDATE lessons SET fix_yesterday = 'other' WHERE day = '2026-12-10'",
+        [],
+    );
+    assert!(refused.is_err());
+    db.connection
+        .execute_batch(
+            "SELECT day, position, mistake_id, item_json, input, answer, passed, new_step, heard,
+                    said_passed, created_at, answered_at, said_at FROM fix_yesterday_items;",
+        )
+        .unwrap();
+}

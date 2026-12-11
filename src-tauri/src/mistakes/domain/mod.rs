@@ -1,6 +1,7 @@
 pub mod answer;
 pub mod answer_context;
 pub mod check_prompt;
+pub mod fix_yesterday;
 pub mod ladder;
 pub mod lesson;
 pub mod lock_in;

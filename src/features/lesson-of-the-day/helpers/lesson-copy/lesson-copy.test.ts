@@ -6,7 +6,7 @@ describe('lesson card', () => {
   test('invites the learner to start when there is no lesson', () => {
     expect(cardCopy(null)).toEqual({
       title: 'Lesson of the day · about 15 min',
-      detail: 'Warm-up, talk, Debrief, Lock it in, a short retell.',
+      detail: 'Fix yesterday, talk, Debrief, Lock it in, a short retell.',
       action: 'Start lesson',
       isDone: false,
     });
@@ -78,7 +78,7 @@ describe('result rows', () => {
     sessionId: 4,
     retellWordsPerMinute: 104,
     statuses: {
-      warmup: 'not_needed',
+      fix_yesterday: 'not_needed',
       talk: 'done',
       debrief: 'done',
       lock_in: 'skipped',
@@ -105,7 +105,7 @@ describe('result rows', () => {
       lessonView({
         current: 'result',
         statuses: {
-          warmup: 'done',
+          fix_yesterday: 'done',
           talk: 'skipped',
           debrief: 'not_needed',
           lock_in: 'not_needed',

@@ -925,6 +925,33 @@ pub(super) fn migrate(connection: &Connection) -> rusqlite::Result<()> {
         if !has_column(&transaction, "coaching_failures", "reason")? {
             transaction.execute_batch("ALTER TABLE coaching_failures ADD COLUMN reason TEXT;")?;
         }
+        transaction.pragma_update(None, "user_version", 41)?;
+        transaction.commit()?;
+    }
+    if version < 42 {
+        let transaction = connection.unchecked_transaction()?;
+        if has_column(&transaction, "lessons", "warmup")? {
+            transaction
+                .execute_batch("ALTER TABLE lessons RENAME COLUMN warmup TO fix_yesterday;")?;
+        }
+        transaction.execute_batch(
+            "CREATE TABLE IF NOT EXISTS fix_yesterday_items (
+                day TEXT NOT NULL,
+                position INTEGER NOT NULL,
+                mistake_id INTEGER NOT NULL REFERENCES mistakes(id) ON DELETE CASCADE,
+                item_json TEXT NOT NULL,
+                input TEXT CHECK(input IN ('typed', 'spoken', 'shown')),
+                answer TEXT,
+                passed INTEGER CHECK(passed IN (0, 1)),
+                new_step INTEGER,
+                heard TEXT,
+                said_passed INTEGER CHECK(said_passed IN (0, 1)),
+                created_at INTEGER NOT NULL,
+                answered_at INTEGER,
+                said_at INTEGER,
+                PRIMARY KEY(day, position)
+            );",
+        )?;
         transaction.pragma_update(None, "user_version", SCHEMA_VERSION)?;
         transaction.commit()?;
     }

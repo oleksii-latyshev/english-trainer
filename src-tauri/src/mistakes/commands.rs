@@ -1,9 +1,10 @@
+use super::domain::fix_yesterday::FixYesterdayView;
 use super::domain::lock_in_view::{LockInAnswered, LockInOffer, LockInView};
 use super::domain::practice::{ExerciseView, InputKind, RunKind, RunView};
 use super::domain::rules::RuleKey;
 use super::domain::self_fix::DebriefSelfFix;
 use super::domain::view::{MistakeDetail, MistakeGroups, RuleCardView};
-use super::{LockInService, MistakesService, PracticeService, SelfFixService};
+use super::{FixYesterdayService, LockInService, MistakesService, PracticeService, SelfFixService};
 use crate::core::IpcError;
 
 #[tauri::command]
@@ -252,4 +253,42 @@ pub async fn answer_debrief_self_fix(
     .await
     .map_err(IpcError::task_failed("Could not save your answer."))?
     .map_err(IpcError::from)
+}
+
+#[tauri::command]
+pub async fn start_fix_yesterday(
+    service: tauri::State<'_, FixYesterdayService>,
+) -> Result<FixYesterdayView, IpcError> {
+    let service = service.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || service.start())
+        .await
+        .map_err(IpcError::task_failed("Could not open Fix yesterday."))?
+        .map_err(IpcError::from)
+}
+
+#[tauri::command]
+pub async fn answer_fix_yesterday(
+    service: tauri::State<'_, FixYesterdayService>,
+    position: u32,
+    answer: Option<String>,
+    input: InputKind,
+) -> Result<FixYesterdayView, IpcError> {
+    let service = service.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || service.answer(position, answer.as_deref(), input))
+        .await
+        .map_err(IpcError::task_failed("Could not save your answer."))?
+        .map_err(IpcError::from)
+}
+
+#[tauri::command]
+pub async fn say_fix_yesterday(
+    service: tauri::State<'_, FixYesterdayService>,
+    position: u32,
+    transcript: Option<String>,
+) -> Result<FixYesterdayView, IpcError> {
+    let service = service.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || service.say(position, transcript.as_deref()))
+        .await
+        .map_err(IpcError::task_failed("Could not save what you said."))?
+        .map_err(IpcError::from)
 }

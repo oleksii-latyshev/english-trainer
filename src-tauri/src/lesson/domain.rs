@@ -8,7 +8,7 @@ const ONE_ROUND_SECONDS: [u32; 1] = [120];
 #[ts(export)]
 #[serde(rename_all = "snake_case")]
 pub enum LessonStep {
-    Warmup,
+    FixYesterday,
     Talk,
     Debrief,
     LockIn,
@@ -17,7 +17,7 @@ pub enum LessonStep {
 }
 
 pub const ACTIVE_STEPS: [LessonStep; 5] = [
-    LessonStep::Warmup,
+    LessonStep::FixYesterday,
     LessonStep::Talk,
     LessonStep::Debrief,
     LessonStep::LockIn,
@@ -72,7 +72,7 @@ pub struct StepEvidence {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Lesson {
     pub day: String,
-    pub warmup: StepStatus,
+    pub fix_yesterday: StepStatus,
     pub talk: StepStatus,
     pub debrief: StepStatus,
     pub lock_in: StepStatus,
@@ -83,10 +83,10 @@ pub struct Lesson {
 }
 
 impl Lesson {
-    pub fn new(day: String, has_due_review: bool) -> Self {
+    pub fn new(day: String, has_fix_items: bool) -> Self {
         Self {
             day,
-            warmup: if has_due_review {
+            fix_yesterday: if has_fix_items {
                 StepStatus::Pending
             } else {
                 StepStatus::NotNeeded
@@ -103,7 +103,7 @@ impl Lesson {
 
     pub fn status(&self, step: LessonStep) -> StepStatus {
         match step {
-            LessonStep::Warmup => self.warmup,
+            LessonStep::FixYesterday => self.fix_yesterday,
             LessonStep::Talk => self.talk,
             LessonStep::Debrief => self.debrief,
             LessonStep::LockIn => self.lock_in,
@@ -114,7 +114,7 @@ impl Lesson {
 
     fn set_status(&mut self, step: LessonStep, status: StepStatus) {
         match step {
-            LessonStep::Warmup => self.warmup = status,
+            LessonStep::FixYesterday => self.fix_yesterday = status,
             LessonStep::Talk => self.talk = status,
             LessonStep::Debrief => self.debrief = status,
             LessonStep::LockIn => self.lock_in = status,
@@ -261,14 +261,14 @@ mod tests {
     }
 
     #[test]
-    fn a_new_lesson_starts_at_the_warm_up_when_a_review_is_due() {
-        assert_eq!(lesson().current(), LessonStep::Warmup);
+    fn a_new_lesson_starts_at_fix_yesterday_when_a_mistake_is_waiting() {
+        assert_eq!(lesson().current(), LessonStep::FixYesterday);
     }
 
     #[test]
-    fn a_new_lesson_skips_the_warm_up_when_nothing_is_due() {
+    fn a_new_lesson_skips_fix_yesterday_when_nothing_is_waiting() {
         let lesson = Lesson::new("2026-12-09".into(), false);
-        assert_eq!(lesson.warmup, StepStatus::NotNeeded);
+        assert_eq!(lesson.fix_yesterday, StepStatus::NotNeeded);
         assert_eq!(lesson.current(), LessonStep::Talk);
     }
 
@@ -276,7 +276,7 @@ mod tests {
     fn completing_each_step_in_order_ends_at_the_result() {
         let mut lesson = lesson();
         lesson
-            .complete(LessonStep::Warmup, StepEvidence::default())
+            .complete(LessonStep::FixYesterday, StepEvidence::default())
             .unwrap();
         lesson.complete(LessonStep::Talk, talk_evidence()).unwrap();
         lesson
@@ -309,11 +309,11 @@ mod tests {
     fn completing_a_done_step_again_changes_nothing() {
         let mut lesson = lesson();
         lesson
-            .complete(LessonStep::Warmup, StepEvidence::default())
+            .complete(LessonStep::FixYesterday, StepEvidence::default())
             .unwrap();
         let before = lesson.clone();
         lesson
-            .complete(LessonStep::Warmup, StepEvidence::default())
+            .complete(LessonStep::FixYesterday, StepEvidence::default())
             .unwrap();
         assert_eq!(lesson, before);
     }
@@ -358,8 +358,8 @@ mod tests {
     #[test]
     fn skipping_a_step_moves_on_and_leaves_the_others_untouched() {
         let mut lesson = lesson();
-        lesson.skip(LessonStep::Warmup).unwrap();
-        assert_eq!(lesson.warmup, StepStatus::Skipped);
+        lesson.skip(LessonStep::FixYesterday).unwrap();
+        assert_eq!(lesson.fix_yesterday, StepStatus::Skipped);
         assert_eq!(lesson.current(), LessonStep::Talk);
         assert_eq!(lesson.debrief, StepStatus::Pending);
     }
@@ -367,7 +367,7 @@ mod tests {
     #[test]
     fn skipping_the_conversation_leaves_nothing_to_debrief_or_lock_in() {
         let mut lesson = lesson();
-        lesson.skip(LessonStep::Warmup).unwrap();
+        lesson.skip(LessonStep::FixYesterday).unwrap();
         lesson.skip(LessonStep::Talk).unwrap();
         assert_eq!(lesson.debrief, StepStatus::NotNeeded);
         assert_eq!(lesson.lock_in, StepStatus::NotNeeded);
@@ -381,8 +381,8 @@ mod tests {
             lesson.skip(LessonStep::Retell),
             Err(StepError::NotCurrentStep)
         );
-        lesson.skip(LessonStep::Warmup).unwrap();
-        assert!(lesson.skip(LessonStep::Warmup).is_ok());
+        lesson.skip(LessonStep::FixYesterday).unwrap();
+        assert!(lesson.skip(LessonStep::FixYesterday).is_ok());
         assert_eq!(lesson.current(), LessonStep::Talk);
     }
 

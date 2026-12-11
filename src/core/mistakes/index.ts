@@ -16,6 +16,8 @@ export type {
   DebriefSelfFix,
   ExerciseResult,
   ExerciseView,
+  FixYesterdayCard,
+  FixYesterdayView,
   InputKind,
   LockInAnswered,
   LockInCard,

@@ -9,7 +9,7 @@ type Overrides = {
 };
 
 const ACTIVE: readonly Exclude<LessonStepId, 'result'>[] = [
-  'warmup',
+  'fix_yesterday',
   'talk',
   'debrief',
   'lock_in',
@@ -19,7 +19,7 @@ const ACTIVE: readonly Exclude<LessonStepId, 'result'>[] = [
 export function lessonView(overrides: Overrides = {}): LessonView {
   return {
     day: '2026-12-09',
-    current: overrides.current ?? 'warmup',
+    current: overrides.current ?? 'fix_yesterday',
     steps: ACTIVE.map((step) => ({ step, status: overrides.statuses?.[step] ?? 'pending' })),
     session_id: overrides.sessionId ?? null,
     retell: {

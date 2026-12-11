@@ -21,7 +21,7 @@ export function cardCopy(view: LessonView | null): CardCopy {
   if (view === null) {
     return {
       title: 'Lesson of the day · about 15 min',
-      detail: 'Warm-up, talk, Debrief, Lock it in, a short retell.',
+      detail: 'Fix yesterday, talk, Debrief, Lock it in, a short retell.',
       action: 'Start lesson',
       isDone: false,
     };
@@ -73,7 +73,7 @@ export function retellHandoff(view: LessonView): RetellHandoff {
 function statusNote(step: LessonStepId, status: LessonStepStatus): string {
   if (status === 'done') return 'Done';
   if (status === 'skipped') return 'Skipped';
-  return step === 'warmup' ? 'Nothing due' : 'No conversation today';
+  return step === 'fix_yesterday' ? 'Nothing due' : 'No conversation today';
 }
 
 function retellNote(view: LessonView, status: LessonStepStatus): string {

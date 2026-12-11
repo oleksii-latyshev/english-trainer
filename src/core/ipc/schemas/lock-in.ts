@@ -3,6 +3,8 @@ import type { AnswerContext } from '../bindings/AnswerContext';
 import type { DebriefSelfFix } from '../bindings/DebriefSelfFix';
 import type { DiffMark } from '../bindings/DiffMark';
 import type { DiffWord } from '../bindings/DiffWord';
+import type { FixYesterdayCard } from '../bindings/FixYesterdayCard';
+import type { FixYesterdayView } from '../bindings/FixYesterdayView';
 import type { FlaggedWord } from '../bindings/FlaggedWord';
 import type { HintKind } from '../bindings/HintKind';
 import type { LockInAnswered } from '../bindings/LockInAnswered';
@@ -15,6 +17,7 @@ import type { LockInSheet } from '../bindings/LockInSheet';
 import type { LockInSheetLine } from '../bindings/LockInSheetLine';
 import type { LockInSummaryItem } from '../bindings/LockInSummaryItem';
 import type { LockInView } from '../bindings/LockInView';
+import type { SaidAloud } from '../bindings/SaidAloud';
 import type { SelfFixPrompt } from '../bindings/SelfFixPrompt';
 import type { SelfFixResult } from '../bindings/SelfFixResult';
 import { bindingSchema } from './binding-schema';
@@ -83,6 +86,23 @@ export const DebriefSelfFixSchema = bindingSchema<DebriefSelfFix>()(
     prompt: SelfFixPromptSchema,
     result: Schema.NullOr(SelfFixResultSchema),
   }),
+);
+
+const SaidAloudSchema = bindingSchema<SaidAloud>()(
+  Schema.Struct({ heard: Schema.NullOr(Schema.String), passed: Schema.Boolean }),
+);
+
+const FixYesterdayCardSchema = bindingSchema<FixYesterdayCard>()(
+  Schema.Struct({
+    position: Count,
+    prompt: SelfFixPromptSchema,
+    result: Schema.NullOr(SelfFixResultSchema),
+    said: Schema.NullOr(SaidAloudSchema),
+  }),
+);
+
+export const FixYesterdayViewSchema = bindingSchema<FixYesterdayView>()(
+  Schema.Struct({ cards: Schema.Array(FixYesterdayCardSchema) }),
 );
 
 const LockInPhaseSchema = bindingSchema<LockInPhase>()(

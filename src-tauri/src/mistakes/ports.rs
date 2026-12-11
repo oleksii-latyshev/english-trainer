@@ -1,4 +1,5 @@
 use super::domain::check_prompt::{CheckRequest, Verdict};
+use super::domain::fix_yesterday::{FixAttempt, FixCandidate, FixEntry, SaidAloud};
 use super::domain::ladder::{Progress, ScheduleUpdate};
 use super::domain::lesson::{
     Lesson, LessonBatchRequest, LessonRequest, RawLessonBatch, RuleCardContent,
@@ -186,6 +187,35 @@ pub trait LockInStore: Send + Sync {
         fix: &NewSelfFix,
         update: Option<ScheduleUpdate>,
     ) -> Result<bool, MistakesError>;
+}
+
+pub trait FixYesterdayStore: Send + Sync {
+    fn today(&self) -> Result<String, MistakesError>;
+    fn fix_candidates(&self, day: &str, now_ms: i64) -> Result<Vec<FixCandidate>, MistakesError>;
+    fn fix_entries(&self, day: &str) -> Result<Vec<FixEntry>, MistakesError>;
+    fn create_fix_entries(
+        &self,
+        day: &str,
+        items: &[LockInItem],
+        now_ms: i64,
+    ) -> Result<Vec<FixEntry>, MistakesError>;
+    fn save_fix(
+        &self,
+        day: &str,
+        entry: &FixEntry,
+        fix: &FixAttempt,
+        update: Option<ScheduleUpdate>,
+        now_ms: i64,
+    ) -> Result<bool, MistakesError>;
+    fn save_said(
+        &self,
+        day: &str,
+        position: u32,
+        said: &SaidAloud,
+        now_ms: i64,
+    ) -> Result<bool, MistakesError>;
+    fn ladder_progress(&self, mistake_id: u64) -> Result<Option<Progress>, MistakesError>;
+    fn local_offset_ms(&self, at_ms: i64) -> Result<i64, MistakesError>;
 }
 
 pub trait AnswerChecker: Send + Sync {

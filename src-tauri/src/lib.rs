@@ -278,6 +278,12 @@ pub fn run() {
                 std::sync::Arc::new(mistakes::TauriMistakesNotifier::new(app.handle().clone())),
                 std::sync::Arc::new(mistakes::SystemClock),
             ));
+            let fix_yesterday = mistakes::FixYesterdayService::new(
+                lesson_store.clone(),
+                std::sync::Arc::new(mistakes::TauriMistakesNotifier::new(app.handle().clone())),
+                std::sync::Arc::new(mistakes::SystemClock),
+            );
+            app.manage(fix_yesterday.clone());
             app.manage(mistakes::LockInService::new(
                 lesson_store.clone(),
                 std::sync::Arc::new(mistakes::TauriMistakesNotifier::new(app.handle().clone())),
@@ -426,7 +432,12 @@ pub fn run() {
             app.manage(retelling_service.clone());
             app.manage(lesson::LessonService::new(
                 lesson::SessionLessonStore::new(sessions.clone()),
-                lesson::ContextSources::new(sessions.clone(), progress_service, retelling_service),
+                lesson::ContextSources::new(
+                    sessions.clone(),
+                    progress_service,
+                    retelling_service,
+                    fix_yesterday,
+                ),
             ));
             app.manage(work_writing::WorkWritingService::new(
                 work_writing::SessionWorkStore::new(sessions.clone()),
@@ -559,6 +570,9 @@ pub fn run() {
             mistakes::commands::start_lock_in,
             mistakes::commands::answer_lock_in,
             mistakes::commands::show_lock_in_answer,
+            mistakes::commands::start_fix_yesterday,
+            mistakes::commands::answer_fix_yesterday,
+            mistakes::commands::say_fix_yesterday,
             mistakes::commands::get_debrief_self_fix,
             mistakes::commands::answer_debrief_self_fix,
             say_better::commands::get_say_better_overview,
