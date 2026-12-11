@@ -375,7 +375,9 @@ mod tests {
     fn failed_coaching_counts_as_not_met_and_unknown_ids_are_ignored() {
         let debrief = INCIDENT.check_goal(&[
             ready(&["impact", "made_up"]),
-            TurnCoaching::Failed,
+            TurnCoaching::Failed {
+                reason: super::super::CoachingFailure::Other,
+            },
             ready(&["cause"]),
         ]);
         assert_eq!(debrief.status, GoalStatus::NotReached);

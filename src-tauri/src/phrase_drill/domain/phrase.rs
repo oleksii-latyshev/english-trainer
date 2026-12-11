@@ -13,9 +13,12 @@ pub struct DrillPhrase {
 
 pub fn coaching_settled(coaching: &[TurnCoaching]) -> bool {
     !coaching.is_empty()
-        && coaching
-            .iter()
-            .all(|state| matches!(state, TurnCoaching::Ready { .. } | TurnCoaching::Failed))
+        && coaching.iter().all(|state| {
+            matches!(
+                state,
+                TurnCoaching::Ready { .. } | TurnCoaching::Failed { .. }
+            )
+        })
 }
 
 pub fn drill_phrases(words: &[DebriefWord], coaching: &[TurnCoaching]) -> Vec<DrillPhrase> {
@@ -80,7 +83,12 @@ mod tests {
     #[test]
     fn coaching_is_settled_only_when_every_answer_is_ready_or_failed() {
         let done = ready(TurnFeedback::default());
-        assert!(coaching_settled(&[done.clone(), TurnCoaching::Failed]));
+        assert!(coaching_settled(&[
+            done.clone(),
+            TurnCoaching::Failed {
+                reason: crate::conversation::domain::CoachingFailure::Other
+            }
+        ]));
         assert!(!coaching_settled(&[done.clone(), TurnCoaching::Pending]));
         assert!(!coaching_settled(&[done, TurnCoaching::Paused]));
         assert!(!coaching_settled(&[]));

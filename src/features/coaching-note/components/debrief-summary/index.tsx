@@ -4,6 +4,7 @@ import { AsyncResult } from 'effect/reactivity';
 import { lockInOfferAtom } from '@/core/mistakes';
 import { Button } from '@/shared/ui/button';
 import { Chip } from '@/shared/ui/chip';
+import type { FailureCopy } from '../../helpers/failure-copy';
 import { focusRuleLine } from '../../helpers/focus-rule-line';
 import { habitLine } from '../../helpers/habit-line';
 import { wonPhrases } from '../../helpers/win-line';
@@ -11,6 +12,7 @@ import type { DebriefWin, DebriefWord, FocusRule, Habit, RuleKey } from '../../t
 import { AnswerShapeCardBlock } from '../answer-shape-card';
 import { ConnectorCardBlock } from '../connector-card';
 import { CrutchCardBlock } from '../crutch-card';
+import { FailureLine } from '../failure-line';
 import { LockInOffer } from '../lock-in-offer';
 import { SummaryWords } from '../summary-words';
 
@@ -20,6 +22,7 @@ type Props = {
   wins: readonly DebriefWin[];
   habits: readonly Habit[];
   focusRule: FocusRule | null;
+  unchecked: FailureCopy | null;
   isStartingRun: boolean;
   onPractiseRule: (ruleKey: RuleKey) => void;
   onLockIn: (sessionId: number) => void;
@@ -96,6 +99,7 @@ export function DebriefSummary({
   wins,
   habits,
   focusRule,
+  unchecked,
   isStartingRun,
   onPractiseRule,
   onLockIn,
@@ -111,6 +115,11 @@ export function DebriefSummary({
       aria-label="Debrief summary"
       className="border-line bg-surface flex flex-col gap-3 rounded-2xl border px-4.5 py-3.5"
     >
+      {unchecked && (
+        <p className="text-caption text-muted leading-copy m-0" role="status">
+          <FailureLine copy={unchecked} />
+        </p>
+      )}
       {offer ? (
         <LockInOffer
           offer={offer}

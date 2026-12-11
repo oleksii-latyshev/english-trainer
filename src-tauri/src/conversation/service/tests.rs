@@ -1638,10 +1638,10 @@ fn the_dialogue_says_where_the_coaching_of_each_answer_stands() {
         .save_feedback(session.session_id, 1, "I work in there", &sample_feedback())
         .unwrap();
     store
-        .record_coaching_failures(session.session_id, &[2])
+        .record_coaching_failures(session.session_id, &[2], CoachingFailure::Timeout)
         .unwrap();
     store
-        .record_coaching_failures(session.session_id, &[3, 3])
+        .record_coaching_failures(session.session_id, &[3, 3], CoachingFailure::SignedOut)
         .unwrap();
 
     let coaching = store.dialogue(session.session_id).unwrap().coaching;
@@ -1651,7 +1651,12 @@ fn the_dialogue_says_where_the_coaching_of_each_answer_stands() {
         TurnCoaching::Pending,
         "one failure leaves a retry"
     );
-    assert_eq!(coaching[2], TurnCoaching::Failed);
+    assert_eq!(
+        coaching[2],
+        TurnCoaching::Failed {
+            reason: CoachingFailure::SignedOut
+        }
+    );
     assert_eq!(
         store
             .coaching_queue(session.session_id)

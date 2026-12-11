@@ -6,9 +6,11 @@ import { createPlayback } from '@/core/speech';
 import { Button } from '@/shared/ui/button';
 import { MarkedRewrite } from '@/shared/ui/marked-rewrite';
 import { answerKey } from '../../helpers/answer-key';
+import { answerFailureCopy, type FailureCopy } from '../../helpers/failure-copy';
 import { reviewView } from '../../helpers/review-view';
 import { retryCoachingAtom } from '../../model/atoms';
 import type { AnswerTarget, TurnCoaching, TurnFeedback } from '../../types';
+import { FailureLine } from '../failure-line';
 import { SayAgain } from '../say-again';
 
 type Props = {
@@ -17,8 +19,10 @@ type Props = {
   coaching: TurnCoaching | undefined;
 };
 
-const PAUSED_MESSAGE =
-  'Coaching is paused for now because Claude has no quota left. Talking is not affected.';
+const PAUSED_COPY: FailureCopy = {
+  message: 'Coaching is paused for now because Claude has no quota left. Talking is not affected.',
+  command: null,
+};
 
 function Why({ feedback }: { feedback: TurnFeedback }) {
   const focus = feedback.focus_feedback[0];
@@ -37,13 +41,13 @@ function Why({ feedback }: { feedback: TurnFeedback }) {
   );
 }
 
-function RetryLine(props: { target: AnswerTarget; message: string; actionLabel: string }) {
-  const { target, message, actionLabel } = props;
+function RetryLine(props: { target: AnswerTarget; copy: FailureCopy; actionLabel: string }) {
+  const { target, copy, actionLabel } = props;
   const [result, retry] = useAtom(retryCoachingAtom(answerKey(target)));
   const hasFailed = AsyncResult.isFailure(result) && !AsyncResult.isWaiting(result);
   return (
     <div className="text-caption text-muted flex flex-wrap items-center gap-2">
-      <span>{message}</span>
+      <FailureLine copy={copy} />
       <Button
         disabled={AsyncResult.isWaiting(result)}
         onClick={() => retry(target)}
@@ -98,10 +102,10 @@ export function AnswerReview({ target, transcript, coaching }: Props) {
         </p>
       )}
       {view.tag === 'paused' && (
-        <RetryLine actionLabel="Try again" message={PAUSED_MESSAGE} target={target} />
+        <RetryLine actionLabel="Try again" copy={PAUSED_COPY} target={target} />
       )}
       {view.tag === 'failed' && (
-        <RetryLine actionLabel="Retry" message="Couldn’t check this answer." target={target} />
+        <RetryLine actionLabel="Retry" copy={answerFailureCopy(view.reason)} target={target} />
       )}
       {view.tag === 'ready' && (
         <ReadyReview feedback={view.feedback} target={target} transcript={transcript} />

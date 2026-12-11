@@ -178,13 +178,13 @@ describe('turn order', () => {
           { learner: 'First', assistant_reply: 'Ok.', assistant_question: 'And?' },
           { learner: 'Second', assistant_reply: 'Ok.', assistant_question: 'Why?' },
         ],
-        coaching: [{ state: 'failed' }, { state: 'pending' }],
+        coaching: [{ state: 'failed', reason: 'other' }, { state: 'pending' }],
       }),
     );
     const learner = msgs.filter((message) => message.sender === 'learner');
     expect(learner.map((message) => message.sequence)).toEqual([1, 2]);
     expect(learner.map((message) => message.coaching)).toEqual([
-      { state: 'failed' },
+      { state: 'failed', reason: 'other' },
       { state: 'pending' },
     ]);
     expect(msgs.filter((message) => message.sender === 'assistant')[0].sequence).toBeUndefined();

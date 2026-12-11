@@ -14,6 +14,8 @@ import type { LockInOffer as MistakesLockInOffer } from '@/core/mistakes';
 
 export type TurnCoaching = typeof TurnCoachingSchema.Type;
 
+export type CoachingFailure = Extract<TurnCoaching, { state: 'failed' }>['reason'];
+
 export type TurnFeedback = typeof TurnFeedbackSchema.Type;
 
 export type DebriefWord = ReviewedConversation['debrief_words'][number];

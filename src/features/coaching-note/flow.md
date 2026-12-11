@@ -20,7 +20,12 @@ plain words Rust counted across recent conversations (`habits`, at most three) a
 (`focus_rule`: title, one-line summary, "3 times in this conversation · 5 open", a "Came back" chip) with Practise this
 rule, which calls `onPractiseRule(rule_key)` from the wrap-up screen; the block is absent when Rust sends none.
 With open mistakes the summary opens with the Lock it in offer instead (below) and has no Practise this rule. A pending, paused or failed answer shows the same status line and retry as
-`AnswerReview`.
+`AnswerReview`. A failed answer names its reason (`reason` on the failed coaching state, from Rust):
+signed out shows "Claude Code is not signed in" with the `claude auth login` command, a missing CLI
+says to install it, a timeout says the check took too long, anything else "Couldn’t check this
+answer."; each has Retry. When any answer failed, the summary opens with how many could not be
+checked and the most fixable reason (`uncheckedCopy`), so skipping failed answers never ends on an
+unexplained empty summary.
 
 ```mermaid
 sequenceDiagram
@@ -48,13 +53,13 @@ sequenceDiagram
         Card-->>Learner: better version, why, findings, words to take
         Card->>Take: each word Rust offered for this answer
     else pending, paused or failed
-        Card-->>Learner: "Checking your answer…" or Retry
+        Card-->>Learner: "Checking your answer…", or the paused or failed reason with Retry
     end
     Learner->>Debrief: Next
     Debrief->>Step: step + 1
     Learner->>Debrief: Finish on the last card
     Debrief->>Step: step N
-    Debrief-->>Learner: summary of the words taken, "N of M taken"
+    Debrief-->>Learner: summary: answers not checked and why (when any failed), the words taken, "N of M taken"
     Learner->>Debrief: Back
     Debrief->>Step: step - 1
 ```
@@ -99,7 +104,7 @@ sequenceDiagram
     Service->>Ipc: get_practice_dialogue
     Ipc->>Rust: invoke (works for a finished session)
     alt turns and coaching
-        Rust-->>View: every turn, each answer pending, ready, failed or paused, and debrief_words
+        Rust-->>View: every turn, each answer pending, ready, failed with its reason or paused, and debrief_words
     else IpcError or decode failure
         Rust-->>View: notice with Retry (an earlier read stays visible)
     end

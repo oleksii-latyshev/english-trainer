@@ -1,6 +1,6 @@
 use super::{SessionStore, State};
 use crate::conversation::domain::rules::MAX_SAFE_SESSION_ID;
-use crate::conversation::domain::TurnCoaching;
+use crate::conversation::domain::{CoachingFailure, TurnCoaching};
 use crate::conversation::error::ConversationError;
 use crate::persistence::CoachingProgress;
 use crate::providers::TurnFeedback;
@@ -53,7 +53,7 @@ impl SessionStore {
         for (index, progress) in progress.into_iter().enumerate() {
             coaching.push(match (progress, reviewed.remove(&(index + 1))) {
                 (_, Some(feedback)) => TurnCoaching::Ready { feedback },
-                (CoachingProgress::GaveUp, None) => TurnCoaching::Failed,
+                (CoachingProgress::GaveUp(reason), None) => TurnCoaching::Failed { reason },
                 (_, None) if is_paused => TurnCoaching::Paused,
                 _ => TurnCoaching::Pending,
             });
@@ -110,12 +110,13 @@ impl SessionStore {
         &self,
         session_id: u64,
         sequences: &[usize],
+        failure: CoachingFailure,
     ) -> Result<(), ConversationError> {
         let mut state = self.lock();
         for sequence in sequences {
             state
                 .database
-                .record_coaching_failure(session_id, *sequence)?;
+                .record_coaching_failure(session_id, *sequence, failure)?;
         }
         Ok(())
     }

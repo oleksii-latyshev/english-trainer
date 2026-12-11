@@ -1,5 +1,6 @@
 use super::SessionStore;
 use crate::conversation::domain::interview::InterviewKind;
+use crate::conversation::domain::CoachingFailure;
 use crate::conversation::error::ConversationError;
 use crate::providers::{CoachedAnswer, CoachingAnswer, ProviderError, ProviderErrorCode};
 use serde::Serialize;
@@ -290,7 +291,7 @@ impl Shared {
                         failed.push(answer.sequence);
                     }
                 }
-                self.count_failures(session_id, &failed);
+                self.count_failures(session_id, &failed, CoachingFailure::Other);
             }
             Err(error) if error.code == ProviderErrorCode::RateLimited => {
                 self.store
@@ -303,17 +304,23 @@ impl Shared {
                     format_args!("Coaching failed ({:?}): {}", error.code, error.message),
                 );
                 let sequences: Vec<usize> = answers.iter().map(|answer| answer.sequence).collect();
-                self.count_failures(session_id, &sequences);
+                self.count_failures(
+                    session_id,
+                    &sequences,
+                    CoachingFailure::from_code(error.code),
+                );
             }
         }
         (self.notify)(CoachingEvent { session_id });
     }
 
-    fn count_failures(&self, session_id: u64, sequences: &[usize]) {
+    fn count_failures(&self, session_id: u64, sequences: &[usize], failure: CoachingFailure) {
         if sequences.is_empty() {
             return;
         }
-        let _ = self.store.record_coaching_failures(session_id, sequences);
+        let _ = self
+            .store
+            .record_coaching_failures(session_id, sequences, failure);
     }
 }
 

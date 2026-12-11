@@ -257,7 +257,9 @@ mod tests {
     fn answers_without_feedback_offer_nothing() {
         let words = pick_debrief_words_plain(&[
             TurnCoaching::Pending,
-            TurnCoaching::Failed,
+            TurnCoaching::Failed {
+                reason: super::super::CoachingFailure::Other,
+            },
             TurnCoaching::Paused,
         ]);
 

@@ -14,11 +14,14 @@ describe('reviewView', () => {
   it('turns each coaching state into what the review shows', () => {
     expect(reviewView({ state: 'pending' })).toEqual({ tag: 'pending' });
     expect(reviewView({ state: 'paused' })).toEqual({ tag: 'paused' });
-    expect(reviewView({ state: 'failed' })).toEqual({ tag: 'failed' });
+    expect(reviewView({ state: 'failed', reason: 'signed_out' })).toEqual({
+      tag: 'failed',
+      reason: 'signed_out',
+    });
     expect(reviewView({ state: 'ready', feedback })).toEqual({ tag: 'ready', feedback });
   });
 
   it('treats an answer without a coaching state as one that could not be checked', () => {
-    expect(reviewView(undefined)).toEqual({ tag: 'failed' });
+    expect(reviewView(undefined)).toEqual({ tag: 'failed', reason: 'other' });
   });
 });

@@ -1,5 +1,6 @@
 import { Schema } from 'effect';
 import type { AttemptComparison } from '../bindings/AttemptComparison';
+import type { CoachingFailure } from '../bindings/CoachingFailure';
 import type { DebriefWin } from '../bindings/DebriefWin';
 import type { DebriefWord } from '../bindings/DebriefWord';
 import type { FocusFeedback } from '../bindings/FocusFeedback';
@@ -213,11 +214,15 @@ export const TurnFeedbackSchema = bindingSchema<TurnFeedback>()(
   }),
 );
 
+const CoachingFailureSchema = bindingSchema<CoachingFailure>()(
+  Schema.Literals(['signed_out', 'unavailable', 'timeout', 'other']),
+);
+
 export const TurnCoachingSchema = bindingSchema<TurnCoaching>()(
   Schema.Union([
     Schema.Struct({ state: Schema.Literal('pending') }),
     Schema.Struct({ state: Schema.Literal('paused') }),
-    Schema.Struct({ state: Schema.Literal('failed') }),
+    Schema.Struct({ state: Schema.Literal('failed'), reason: CoachingFailureSchema }),
     Schema.Struct({ state: Schema.Literal('ready'), feedback: TurnFeedbackSchema }),
   ]),
 );

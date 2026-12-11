@@ -296,7 +296,12 @@ fn an_empty_or_failed_batch_is_retried_once_then_the_answer_shows_it_could_not_b
     assert_eq!(fixture.next_batch(), [1], "first try came back empty");
     assert_eq!(fixture.next_batch(), [1], "retried once, right away");
     fixture.assert_no_batch_within(Duration::from_millis(300));
-    assert_eq!(fixture.coaching(session.session_id), [TurnCoaching::Failed]);
+    assert_eq!(
+        fixture.coaching(session.session_id),
+        [TurnCoaching::Failed {
+            reason: CoachingFailure::Timeout
+        }]
+    );
 
     fixture.queue.retry(session.session_id, 1).unwrap();
     assert_eq!(fixture.next_batch(), [1]);
