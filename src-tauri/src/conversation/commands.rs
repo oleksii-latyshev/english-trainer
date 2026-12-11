@@ -8,12 +8,13 @@ use super::{
 };
 use crate::ai_settings::{AiSettings, AiSettingsService};
 use crate::core::IpcError;
+use crate::daily_phrases::DailyPhrasesService;
 use crate::learning::recall::{DailyRecallPlan, SpokenRecallResult};
 use crate::learning::UsageReviewQueue;
 use crate::phrase_drill::{DrillKick, DrillQueue};
 use crate::providers::{
     AnswerPlan, AppleHelper, AttemptComparison, ConversationContext, ConversationTurn,
-    ReplyStreamEvent, RescueRequest, RescueResponse,
+    ReplyStreamEvent, RescueRequest, RescueResponse, TalkPhrase,
 };
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
@@ -84,12 +85,30 @@ pub async fn retry_practice_turn(
 #[tauri::command]
 pub async fn start_practice_session(
     sessions: tauri::State<'_, SessionStore>,
+    daily_phrases: tauri::State<'_, DailyPhrasesService>,
     options: Option<StartPracticeOptions>,
 ) -> Result<PracticeSession, IpcError> {
+    let daily_phrases = daily_phrases.inner().clone();
     blocking(
         sessions,
         "Could not start the practice session. Please retry.",
-        move |store| store.start_practice_session(options),
+        move |store| {
+            let talk_phrases = if options
+                .as_ref()
+                .is_some_and(|options| options.phrases_of_the_day)
+            {
+                daily_phrases
+                    .today()?
+                    .into_iter()
+                    .map(|today| TalkPhrase::new(today.phrase, today.forms, false))
+                    .collect()
+            } else {
+                Vec::new()
+            };
+            store
+                .start_practice_session_with_phrases(options, talk_phrases)
+                .map_err(IpcError::from)
+        },
     )
     .await
 }

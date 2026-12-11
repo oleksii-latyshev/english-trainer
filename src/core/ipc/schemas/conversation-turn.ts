@@ -4,6 +4,7 @@ import type { AnswerProvider } from '../bindings/AnswerProvider';
 import type { ConversationTurn } from '../bindings/ConversationTurn';
 import type { InterviewProgress } from '../bindings/InterviewProgress';
 import type { ReplyStreamEvent } from '../bindings/ReplyStreamEvent';
+import type { TalkPhrase } from '../bindings/TalkPhrase';
 import { bindingSchema } from './binding-schema';
 
 const AnswerProviderSchema = bindingSchema<AnswerProvider>()(
@@ -26,6 +27,10 @@ export const InterviewProgressSchema = bindingSchema<InterviewProgress>()(
   }),
 );
 
+export const TalkPhraseSchema = bindingSchema<TalkPhrase>()(
+  Schema.Struct({ phrase: Schema.String, used: Schema.Boolean }),
+);
+
 const Milliseconds = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
 
 export const ConversationTurnSchema = bindingSchema<ConversationTurn>()(
@@ -38,8 +43,12 @@ export const ConversationTurnSchema = bindingSchema<ConversationTurn>()(
     first_token_ms: Schema.optionalKey(Milliseconds),
     answered_by: Schema.optionalKey(AnsweredBySchema),
     interview: Schema.optionalKey(InterviewProgressSchema),
+    phrase_hint: Schema.optionalKey(Schema.String),
+    phrases: Schema.optionalKey(Schema.Array(TalkPhraseSchema)),
   }),
 );
+
+export type DecodedConversationTurn = typeof ConversationTurnSchema.Type;
 
 export const ReplyStreamEventSchema = bindingSchema<ReplyStreamEvent>()(
   Schema.Struct({

@@ -22,6 +22,8 @@ export function aSessionDetails(overrides: Partial<SessionDetails> = {}): Sessio
     isMistakePractice: false,
     interview: null,
     rolePlay: null,
+    phrases: [],
+    phraseHint: null,
     ...overrides,
   };
 }

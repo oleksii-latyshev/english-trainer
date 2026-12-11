@@ -1,18 +1,17 @@
 import type { AtomRegistry } from 'effect/reactivity';
-import type { ConversationTurn } from '@/core/ipc';
 import {
   advancePractice,
   reviseTurn,
   setTurnPending,
   updatePracticeClock,
 } from '../helpers/practice-state';
-import type { PracticeSession, PracticeState } from '../types';
+import type { AcceptedTurn, PracticeSession, PracticeState } from '../types';
 import { practiceErrorAtom, practiceStateAtom } from './atoms';
 
 export function acceptTurn(
   registry: AtomRegistry.AtomRegistry,
   sessionId: number,
-  turn: Pick<ConversationTurn, 'question' | 'spoken_reply' | 'interview'>,
+  turn: AcceptedTurn,
 ) {
   registry.update(practiceStateAtom, (state) => advancePractice(state, sessionId, turn));
 }
@@ -20,7 +19,7 @@ export function acceptTurn(
 export function reviseAcceptedTurn(
   registry: AtomRegistry.AtomRegistry,
   sessionId: number,
-  turn: Pick<ConversationTurn, 'question' | 'spoken_reply' | 'interview'>,
+  turn: AcceptedTurn,
 ) {
   registry.update(practiceStateAtom, (state) => reviseTurn(state, sessionId, turn));
 }

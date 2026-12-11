@@ -2,7 +2,10 @@ use super::{ConversationTurn, ProviderError, ProviderErrorCode};
 
 const MAX_REPLY_CHARS: usize = 520;
 
+const HINT_OPENER: char = '[';
+
 pub(super) fn plain_turn(raw: &str) -> Result<ConversationTurn, ProviderError> {
+    let (raw, phrase_hint) = split_hint(raw);
     let text = cap_at_sentence(&strip_markdown(raw));
     if text.is_empty() {
         return Err(ProviderError::new(
@@ -20,7 +23,42 @@ pub(super) fn plain_turn(raw: &str) -> Result<ConversationTurn, ProviderError> {
         provider_latency_ms: None,
         first_token_ms: None,
         answered_by: None,
+        phrase_hint,
+        phrases: None,
     })
+}
+
+fn split_hint(raw: &str) -> (&str, Option<String>) {
+    let Some((reply, tail)) = raw.split_once(HINT_OPENER) else {
+        return (raw, None);
+    };
+    let tag = tail.split(']').next().unwrap_or_default().trim();
+    let hint = tag
+        .split_once(':')
+        .filter(|(label, _)| label.trim().eq_ignore_ascii_case("hint"))
+        .map(|(_, phrase)| phrase.trim().to_string())
+        .filter(|phrase| !phrase.is_empty());
+    (reply, hint)
+}
+
+#[derive(Default)]
+pub(super) struct HintGate {
+    is_closed: bool,
+}
+
+impl HintGate {
+    pub(super) fn spoken<'a>(&mut self, delta: &'a str) -> &'a str {
+        if self.is_closed {
+            return "";
+        }
+        match delta.split_once(HINT_OPENER) {
+            Some((before, _)) => {
+                self.is_closed = true;
+                before
+            }
+            None => delta,
+        }
+    }
 }
 
 fn strip_markdown(raw: &str) -> String {
@@ -165,6 +203,33 @@ mod tests {
                 ProviderErrorCode::InvalidOutput
             );
         }
+    }
+
+    #[test]
+    fn a_trailing_hint_tag_becomes_the_phrase_hint_and_leaves_the_reply() {
+        let turn = plain_turn("Deadlines shift a lot. How do you handle it?\n[hint: push back on]")
+            .unwrap();
+        assert_eq!(turn.spoken_reply, "Deadlines shift a lot.");
+        assert_eq!(turn.question.as_deref(), Some("How do you handle it?"));
+        assert_eq!(turn.phrase_hint.as_deref(), Some("push back on"));
+    }
+
+    #[test]
+    fn a_bracket_that_is_not_a_hint_is_dropped_without_a_hint() {
+        let turn = plain_turn("Nice one. Why? [smiles]").unwrap();
+        assert_eq!(turn.question.as_deref(), Some("Why?"));
+        assert_eq!(turn.phrase_hint, None);
+        assert_eq!(plain_turn("Nice. Why?").unwrap().phrase_hint, None);
+    }
+
+    #[test]
+    fn the_stream_stops_at_the_hint_tag_even_when_it_is_split_across_deltas() {
+        let mut gate = HintGate::default();
+        let spoken: String = ["Nice. How do", " you do it?\n", "[hi", "nt: keep track of]"]
+            .into_iter()
+            .map(|delta| gate.spoken(delta).to_string())
+            .collect();
+        assert_eq!(spoken, "Nice. How do you do it?\n");
     }
 
     #[test]

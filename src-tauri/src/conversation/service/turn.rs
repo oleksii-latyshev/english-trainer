@@ -10,7 +10,8 @@ use crate::conversation::error::ConversationError;
 use crate::conversation::ports::ReplyEngine;
 use crate::persistence::TargetKey;
 use crate::providers::{
-    cancelled_reply, ConversationContext, ConversationTurn, InterviewDirective,
+    cancelled_reply, tick_said_phrases, unused_phrase_named, ConversationContext, ConversationTurn,
+    InterviewDirective,
 };
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -99,6 +100,7 @@ impl SessionStore {
         let directive = interview.and_then(|(_, directive)| directive);
         let steering = if !session.is_mistake_practice
             && session.interview.is_none()
+            && session.talk_phrases.is_empty()
             && is_steering_turn(session.turns.len())
         {
             state.database.next_learning_target(
@@ -112,6 +114,12 @@ impl SessionStore {
         let profile = state.database.get_personal_profile()?.without_name();
         let session = active_session_mut(&mut state, session_id)?;
         session.in_flight = true;
+        tick_said_phrases(&mut session.talk_phrases, transcript);
+        let talk_phrases = if session.talk_phrases.iter().any(|phrase| !phrase.used) {
+            session.talk_phrases.clone()
+        } else {
+            Vec::new()
+        };
         let steered = steering.as_ref().map(|target| target.key);
         let learning_targets = steering.into_iter().map(|target| target.prompt).collect();
         session.reply_cancelled = Arc::new(AtomicBool::new(false));
@@ -126,6 +134,7 @@ impl SessionStore {
         });
         let context = ConversationContext {
             interview: directive,
+            talk_phrases,
             ..context
         };
         Ok(PreparedTurn {
@@ -181,6 +190,11 @@ impl SessionStore {
         let session = active_session_mut(&mut state, session_id)?;
         session.turns.push(stored);
         turn.interview = session.interview_progress();
+        turn.phrase_hint = turn
+            .phrase_hint
+            .take()
+            .and_then(|named| unused_phrase_named(&session.talk_phrases, &named));
+        turn.phrases = Some(session.talk_phrases.clone()).filter(|phrases| !phrases.is_empty());
         Ok(turn)
     }
 
@@ -342,6 +356,8 @@ mod continuation_tests {
             provider_latency_ms: None,
             first_token_ms: None,
             answered_by: None,
+            phrase_hint: None,
+            phrases: None,
         }
     }
 

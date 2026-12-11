@@ -51,6 +51,8 @@ pub struct StartPracticeOptions {
     pub mock_interview: bool,
     #[serde(default)]
     pub steer_to_rule: bool,
+    #[serde(default)]
+    pub phrases_of_the_day: bool,
 }
 
 fn explicit_or_absent<'de, D>(deserializer: D) -> Result<Option<Option<u32>>, D::Error>
@@ -395,6 +397,7 @@ mod tests {
             duration_goal_seconds: Some(Some(900)),
             mock_interview: false,
             steer_to_rule: false,
+            phrases_of_the_day: false,
         };
         assert!(validate_start_options(&valid).is_ok());
         assert!(validate_start_options(&StartPracticeOptions {

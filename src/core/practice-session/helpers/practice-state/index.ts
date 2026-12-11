@@ -1,5 +1,5 @@
-import type { ConversationTurn } from '@/core/ipc';
 import type {
+  AcceptedTurn,
   AttemptComparison,
   PracticeSession,
   PracticeState,
@@ -46,7 +46,7 @@ function spokenAfterTurn(current: SessionDetails): number {
 export function advancePractice(
   current: PracticeState,
   sessionId: number,
-  turn: Pick<ConversationTurn, 'question' | 'spoken_reply' | 'interview'>,
+  turn: AcceptedTurn,
 ): PracticeState {
   if (current.tag !== 'active' && current.tag !== 'waiting') return current;
   if (current.sessionId !== sessionId) return current;
@@ -54,6 +54,8 @@ export function advancePractice(
     ...current,
     question: turn.question ?? turn.spoken_reply,
     interview: interviewStateFrom(turn.interview) ?? current.interview,
+    phrases: turn.phrases ?? current.phrases,
+    phraseHint: turn.phrase_hint ?? null,
     turnCount: current.turnCount + 1,
     writtenTurnCount: writtenAfterTurn(current),
     spokenTurnCount: spokenAfterTurn(current),
@@ -63,7 +65,7 @@ export function advancePractice(
 export function reviseTurn(
   current: PracticeState,
   sessionId: number,
-  turn: Pick<ConversationTurn, 'question' | 'spoken_reply' | 'interview'>,
+  turn: AcceptedTurn,
 ): PracticeState {
   if (current.tag !== 'active' && current.tag !== 'waiting') return current;
   if (current.sessionId !== sessionId) return current;
@@ -71,6 +73,8 @@ export function reviseTurn(
     ...current,
     question: turn.question ?? turn.spoken_reply,
     interview: interviewStateFrom(turn.interview) ?? current.interview,
+    phrases: turn.phrases ?? current.phrases,
+    phraseHint: turn.phrase_hint ?? null,
   };
 }
 

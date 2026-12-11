@@ -25,7 +25,7 @@ import type { TurnFeedback } from '../bindings/TurnFeedback';
 import type { Upgrade } from '../bindings/Upgrade';
 import type { WordToTake } from '../bindings/WordToTake';
 import { bindingSchema } from './binding-schema';
-import { AnsweredBySchema, InterviewProgressSchema } from './conversation-turn';
+import { AnsweredBySchema, InterviewProgressSchema, TalkPhraseSchema } from './conversation-turn';
 import { FocusCategorySchema } from './learning';
 import { RuleKeySchema } from './mistakes';
 
@@ -111,6 +111,7 @@ export const PracticeSessionSchema = bindingSchema<PracticeSession>()(
     is_mistake_practice: Schema.Boolean,
     interview: Schema.NullOr(InterviewProgressSchema),
     role_play: Schema.NullOr(RolePlayBriefSchema),
+    phrases: Schema.Array(TalkPhraseSchema),
   }),
 );
 
