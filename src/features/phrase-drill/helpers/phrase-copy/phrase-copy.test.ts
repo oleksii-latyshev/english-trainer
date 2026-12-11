@@ -1,0 +1,126 @@
+import { describe, expect, test } from 'bun:test';
+import type { PhraseStage } from '@/core/phrase-drill';
+import {
+  bubbleText,
+  buildNote,
+  fillNote,
+  headLine,
+  highlight,
+  placedAnswer,
+  placedMarks,
+  poolIndexes,
+  sourceLabel,
+  stageIndex,
+  summaryTitle,
+  usedNote,
+} from './index';
+
+describe('source labels', () => {
+  test('names each source in the learner’s terms', () => {
+    expect(sourceLabel('word_gap', null)).toBe('A word you were missing');
+    expect(sourceLabel('calque', 'Word for word from «если говорить о»')).toBe(
+      'Instead of a Russian pattern',
+    );
+    expect(sourceLabel('linking_word', null)).toBe('Linking word of the week');
+    expect(sourceLabel('upgrade', null)).toBe('One step up');
+    expect(sourceLabel('debrief', null)).toBe('From your Debrief');
+    expect(sourceLabel('topic', null)).toBe('For today’s topic');
+  });
+
+  test('a plain word names the word it replaces', () => {
+    expect(sourceLabel('plain_word', 'also')).toBe('Instead of “also”');
+  });
+});
+
+describe('stage copy', () => {
+  test('orders the stages Meet, Build, Fill, Use', () => {
+    const stages: PhraseStage[] = ['meet', 'build', 'fill', 'use'];
+    expect(stages.map(stageIndex)).toEqual([0, 1, 2, 3]);
+  });
+
+  test('Eva says the phrase question in the Use stage', () => {
+    expect(bubbleText('build', 'Q?')).toBe('Now build the sentence.');
+    expect(bubbleText('use', 'How does your team plan?')).toBe('How does your team plan?');
+  });
+
+  test('numbers the phrase from one', () => {
+    expect(headLine({ position: 1, stage: 'build' }, 4)).toBe('Phrase 2 of 4 · Build');
+  });
+
+  test('titles the summary by count', () => {
+    expect(summaryTitle(1)).toBe('1 phrase for today’s talk.');
+    expect(summaryTitle(4)).toBe('4 phrases for today’s talk.');
+  });
+});
+
+describe('results', () => {
+  test('Build says right, not quite or here it is', () => {
+    expect(buildNote(false, true)).toBe('Right.');
+    expect(buildNote(false, false)).toBe('Not quite. Compare with this order.');
+    expect(buildNote(true, false)).toBe('Here it is.');
+  });
+
+  test('Fill names what was written and what fits', () => {
+    expect(fillNote(false, false, 'roll', 'roll out')).toBe(
+      'Not quite. You wrote “roll”; the sentence needs “roll out”.',
+    );
+    expect(fillNote(false, true, 'roll out', 'roll out')).toBe('Right.');
+    expect(fillNote(true, false, null, 'roll out')).toBe('Here it is.');
+  });
+
+  test('Use says whether the phrase was heard', () => {
+    expect(usedNote('roll out', true)).toBe('You used it.');
+    expect(usedNote('roll out', false)).toBe('I did not hear “roll out”.');
+  });
+});
+
+describe('build words', () => {
+  const words = ['I', 'moved', 'the', 'ticket', 'the'];
+
+  test('joins the placed words in the order they were tapped', () => {
+    expect(placedAnswer(words, [0, 1, 4])).toBe('I moved the');
+  });
+
+  test('keeps duplicate words apart by position', () => {
+    expect(poolIndexes(words, [2])).toEqual([0, 1, 3, 4]);
+  });
+});
+
+describe('placed marks', () => {
+  test('each placed word is right only in its place in the sentence', () => {
+    const words = ['out', 'We', 'rolled', 'it'];
+    expect(placedMarks(words, [1, 2, 0, 3], 'We rolled out it.')).toEqual([true, true, true, true]);
+    expect(placedMarks(words, [1, 0, 2], 'We rolled out it.')).toEqual([true, false, false]);
+  });
+});
+
+describe('highlight', () => {
+  test('marks the phrase in any case', () => {
+    expect(highlight('When it comes to testing, we do it.', ['when it comes to'])).toEqual([
+      { text: 'When it comes to', isMatch: true },
+      { text: ' testing, we do it.', isMatch: false },
+    ]);
+  });
+
+  test('marks the longest matching form', () => {
+    expect(highlight('We rolled out the fix.', ['roll out', 'rolled out'])).toEqual([
+      { text: 'We ', isMatch: false },
+      { text: 'rolled out', isMatch: true },
+      { text: ' the fix.', isMatch: false },
+    ]);
+  });
+
+  test('leaves text without a form alone', () => {
+    expect(highlight('Nothing here.', ['roll out'])).toEqual([
+      { text: 'Nothing here.', isMatch: false },
+    ]);
+  });
+
+  test('does not read the phrase as a pattern', () => {
+    expect(highlight('Use a (b) c.', ['(b)'])).toEqual([
+      { text: 'Use a ', isMatch: false },
+      { text: '(b)', isMatch: true },
+      { text: ' c.', isMatch: false },
+    ]);
+  });
+});

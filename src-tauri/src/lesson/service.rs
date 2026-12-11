@@ -36,7 +36,11 @@ impl LessonService {
         let lesson = match self.store.load(&day)? {
             Some(existing) => existing,
             None => {
-                let created = Lesson::new(day, self.sources.has_fix_items()?);
+                let created = Lesson::new(
+                    day,
+                    self.sources.has_fix_items()?,
+                    self.sources.has_phrases()?,
+                );
                 self.store.save(&created)?;
                 created
             }
@@ -189,6 +193,7 @@ mod tests {
 
     struct FakeSources {
         due: bool,
+        phrases: bool,
         pace: PaceReading,
         came_back_calls: Arc<Mutex<Vec<Vec<u64>>>>,
     }
@@ -205,6 +210,10 @@ mod tests {
     impl LessonSources for FakeSources {
         fn has_fix_items(&self) -> Result<bool, LessonError> {
             Ok(self.due)
+        }
+
+        fn has_phrases(&self) -> Result<bool, LessonError> {
+            Ok(self.phrases)
         }
 
         fn pace(&self) -> Result<PaceReading, LessonError> {
@@ -282,6 +291,7 @@ mod tests {
                 store.clone(),
                 FakeSources {
                     due,
+                    phrases: false,
                     pace,
                     came_back_calls: came_back_calls.clone(),
                 },

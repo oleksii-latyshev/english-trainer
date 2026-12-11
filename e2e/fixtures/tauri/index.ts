@@ -5,6 +5,7 @@ import { CheckInBackend } from './check-in';
 import { ClaudeLoginBackend } from './claude-login';
 import { CoachingBackend } from './coaching';
 import { CrutchBackend } from './crutch';
+import { DailyPhrasesBackend } from './daily-phrases';
 import { EvaGrowthBackend } from './eva-growth';
 import type { IpcCall } from './harness';
 import { HistoryBackend } from './history';
@@ -68,6 +69,7 @@ export class FakeBackend {
   readonly rescue: RescueBackend;
   readonly retell: RetellBackend;
   readonly lesson: LessonBackend;
+  readonly dailyPhrases: DailyPhrasesBackend;
   readonly workWriting: WorkWritingBackend;
   readonly interview: InterviewBackend;
   readonly rolePlay: RolePlayBackend;
@@ -109,6 +111,7 @@ export class FakeBackend {
     this.rescue = new RescueBackend(page);
     this.retell = new RetellBackend(page);
     this.lesson = new LessonBackend(page);
+    this.dailyPhrases = new DailyPhrasesBackend(page, this.lesson);
     this.workWriting = new WorkWritingBackend(page);
     this.interview = new InterviewBackend(page);
     this.rolePlay = new RolePlayBackend(page);
@@ -162,6 +165,7 @@ export class FakeBackend {
     await this.rescue.install();
     await this.retell.install();
     await this.lesson.install();
+    await this.dailyPhrases.install();
     await this.workWriting.install();
     await this.interview.install();
     await this.rolePlay.install();

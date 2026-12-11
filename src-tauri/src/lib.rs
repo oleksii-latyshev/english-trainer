@@ -5,6 +5,7 @@ mod claude_login;
 mod conversation;
 mod core;
 mod crutches;
+mod daily_phrases;
 mod diagnostics;
 mod dock_icon;
 mod eva_growth;
@@ -308,6 +309,7 @@ pub fn run() {
                 learning::now_ms,
             );
             app.manage(crutch_service.clone());
+            let crutch_service_for_phrases = crutch_service.clone();
             let crutch_handle = app.handle().clone();
             let crutch_queue = crutches::CrutchQueue::start(crutch_service, move |session_id| {
                 conversation::infra::events::announce_coaching_update(&crutch_handle, session_id)
@@ -392,7 +394,7 @@ pub fn run() {
                 learning_service.clone(),
                 std::sync::Arc::new(move || self_talk_lesson_kick.kick()),
             )?;
-            install_word_capture(app, &app_data, learning_service)?;
+            install_word_capture(app, &app_data, learning_service.clone())?;
             app.manage(learning::ReviewService::new(
                 learning::SessionLearningStore::new(sessions.clone()),
             ));
@@ -431,6 +433,19 @@ pub fn run() {
                 retelling::SessionRetellStore::new(sessions.clone()),
             );
             app.manage(retelling_service.clone());
+            let daily_phrases = daily_phrases::DailyPhrasesService::new(
+                std::sync::Arc::new(daily_phrases::SessionPhraseStore::new(sessions.clone())),
+                std::sync::Arc::new(daily_phrases::ContextPhraseSources::new(
+                    sessions.clone(),
+                    mistakes::SessionMistakeStore::new(sessions.clone()),
+                    crutch_service_for_phrases,
+                )),
+                std::sync::Arc::new(daily_phrases::LearningPhraseBook::new(
+                    learning_service.clone(),
+                )),
+                learning::now_ms,
+            );
+            app.manage(daily_phrases.clone());
             app.manage(lesson::LessonService::new(
                 lesson::SessionLessonStore::new(sessions.clone()),
                 lesson::ContextSources::new(
@@ -439,6 +454,7 @@ pub fn run() {
                     retelling_service,
                     fix_yesterday,
                     lock_in,
+                    daily_phrases,
                 ),
             ));
             app.manage(work_writing::WorkWritingService::new(
@@ -575,6 +591,9 @@ pub fn run() {
             mistakes::commands::start_fix_yesterday,
             mistakes::commands::answer_fix_yesterday,
             mistakes::commands::say_fix_yesterday,
+            daily_phrases::commands::start_daily_phrases,
+            daily_phrases::commands::answer_daily_phrase,
+            daily_phrases::commands::get_today_phrases,
             mistakes::commands::get_debrief_self_fix,
             mistakes::commands::answer_debrief_self_fix,
             say_better::commands::get_say_better_overview,

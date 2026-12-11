@@ -1,0 +1,169 @@
+import type { Page } from '@playwright/test';
+import type { PhraseSeed } from '../../data/daily-phrases';
+import type { LessonBackend } from './lesson';
+
+export class DailyPhrasesBackend {
+  private phrases: readonly PhraseSeed[] = [];
+
+  constructor(
+    private readonly page: Page,
+    private readonly lesson: LessonBackend,
+  ) {}
+
+  withPhrases(phrases: readonly PhraseSeed[]): this {
+    this.phrases = phrases;
+    this.lesson.withPhrasesStep();
+    return this;
+  }
+
+  opensStepWithoutPhrases(): this {
+    this.lesson.withPhrasesStep();
+    return this;
+  }
+
+  async install(): Promise<void> {
+    await this.page.addInitScript((phrases: readonly PhraseSeed[]) => {
+      const harness = window.__ET_HARNESS__;
+      const internals = window.__TAURI_INTERNALS__;
+      const originalInvoke = internals.invoke;
+
+      function refuse(message: string): never {
+        throw { code: 'invalid_request', message };
+      }
+      function plain(text: string): string {
+        return text
+          .toLowerCase()
+          .replace(/[^a-z' ]/g, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+      function matches(expected: string, text: string): boolean {
+        return plain(text).includes(plain(expected));
+      }
+      type Stage = 'meet' | 'build' | 'fill' | 'use';
+      type Outcome = { passed: boolean; answer: string | null };
+      type Entry = {
+        met: boolean;
+        build: Outcome | null;
+        fill: Outcome | null;
+        use: { answer: string | null; used: boolean; tries: number; done: boolean };
+      };
+      const STAGES: Stage[] = ['meet', 'build', 'fill', 'use'];
+      const MAX_USE_TRIES = 2;
+      const entries: Entry[] = phrases.map(() => ({
+        met: false,
+        build: null,
+        fill: null,
+        use: { answer: null, used: false, tries: 0, done: false },
+      }));
+      function isDone(entry: Entry, stage: Stage): boolean {
+        if (stage === 'meet') return entry.met;
+        if (stage === 'build') return entry.build !== null;
+        if (stage === 'fill') return entry.fill !== null;
+        return entry.use.done;
+      }
+      function nextPhrase() {
+        for (const stage of STAGES) {
+          const position = entries.findIndex((entry) => !isDone(entry, stage));
+          if (position >= 0) return { position, stage };
+        }
+        return null;
+      }
+      function phrasesView() {
+        return {
+          entries: phrases.map((phrase, position) => ({
+            position,
+            material: {
+              phrase: phrase.phrase,
+              source: phrase.source,
+              source_note: phrase.source_note,
+              said: phrase.said,
+              better: phrase.better,
+              meaning: phrase.meaning,
+              when: phrase.when,
+              not_when: phrase.not_when,
+              pattern: phrase.pattern,
+              collocations: phrase.collocations,
+              examples: phrase.examples,
+              forms: phrase.forms,
+              build_sentence: phrase.build_sentence,
+              build_words: phrase.build_sentence.split(' ').reverse(),
+              gap: phrase.gap,
+              hint: phrase.hint,
+              question: phrase.question,
+              session_id: null,
+            },
+            met: entries[position].met,
+            build: entries[position].build,
+            fill: entries[position].fill,
+            use_result: entries[position].use,
+          })),
+          next: nextPhrase(),
+        };
+      }
+      function apply(entry: Entry, phrase: PhraseSeed, stage: Stage, text: string | null) {
+        if (stage === 'meet') entry.met = true;
+        if (stage === 'build') {
+          entry.build = {
+            passed: text !== null && plain(text) === plain(phrase.build_sentence),
+            answer: text,
+          };
+        }
+        if (stage === 'fill') {
+          entry.fill = {
+            passed: text !== null && phrase.forms.some((form) => plain(form) === plain(text)),
+            answer: text,
+          };
+        }
+        if (stage === 'use') applyUse(entry, phrase, text);
+      }
+      function applyUse(entry: Entry, phrase: PhraseSeed, text: string | null) {
+        if (text === null) {
+          entry.use.done = true;
+          return;
+        }
+        entry.use.answer = text;
+        entry.use.used = phrase.forms.some((form) => matches(form, text));
+        entry.use.tries += 1;
+        entry.use.done = entry.use.used || entry.use.tries >= MAX_USE_TRIES;
+      }
+      function answerPhrase(args: Record<string, unknown>) {
+        const position = Number(args.position);
+        const stage = STAGES.find((item) => item === args.stage);
+        const entry = entries[position];
+        const phrase = phrases[position];
+        if (!entry || !stage) refuse('That phrase is no longer available.');
+        const text = typeof args.answer === 'string' ? args.answer.trim() : null;
+        if (stage !== 'meet' && text === '') refuse('Write or say an answer first.');
+        if (isDone(entry, stage)) return phrasesView();
+        const next = nextPhrase();
+        if (!next || next.position !== position || next.stage !== stage) {
+          refuse('That is not the next step of today’s phrases.');
+        }
+        apply(entry, phrase, stage, text);
+        return phrasesView();
+      }
+      function todayPhrases() {
+        return phrases.map((phrase, position) => ({
+          phrase: phrase.phrase,
+          forms: phrase.forms,
+          meaning: phrase.meaning,
+          source: phrase.source,
+          use_answer: entries[position].use.answer,
+          used: entries[position].use.used,
+        }));
+      }
+      const handlers: Record<string, (args: Record<string, unknown>) => unknown> = {
+        start_daily_phrases: phrasesView,
+        answer_daily_phrase: answerPhrase,
+        get_today_phrases: todayPhrases,
+      };
+      internals.invoke = async (command, args = {}) => {
+        const handler = handlers[command];
+        if (!handler) return originalInvoke(command, args);
+        harness.calls.push({ command, args });
+        return handler(args);
+      };
+    }, this.phrases);
+  }
+}

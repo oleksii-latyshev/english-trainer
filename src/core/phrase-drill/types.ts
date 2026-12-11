@@ -1,8 +1,11 @@
 import type {
+  DailyPhrasesViewSchema,
+  InputKindSchema,
   IpcDecodeError,
   IpcError,
   PhraseDrillAnsweredSchema,
   PhraseDrillViewSchema,
+  TodayPhraseSchema,
 } from '@/core/ipc';
 
 export type PhraseDrillFailure = IpcError | IpcDecodeError;
@@ -23,4 +26,27 @@ export type DrillAnswer = {
   readonly step: DrillStep;
   readonly tryNumber: number;
   readonly answer: string;
+};
+
+export type DailyPhrasesView = typeof DailyPhrasesViewSchema.Type;
+
+export type PhraseCard = DailyPhrasesView['entries'][number];
+
+export type PhraseMaterial = PhraseCard['material'];
+
+export type PhraseSource = PhraseMaterial['source'];
+
+export type NextPhraseStep = NonNullable<DailyPhrasesView['next']>;
+
+export type PhraseStage = NextPhraseStep['stage'];
+
+export type TodayPhrase = typeof TodayPhraseSchema.Type;
+
+type PhraseInput = typeof InputKindSchema.Type;
+
+export type PhraseAnswer = {
+  readonly position: number;
+  readonly stage: PhraseStage;
+  readonly answer: string | null;
+  readonly input: PhraseInput;
 };

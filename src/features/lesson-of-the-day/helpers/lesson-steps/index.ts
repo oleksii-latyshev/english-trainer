@@ -2,6 +2,7 @@ import type { LessonStepId, LessonView } from '../../types';
 
 export const STEP_ORDER: readonly LessonStepId[] = [
   'fix_yesterday',
+  'phrases',
   'talk',
   'debrief',
   'lock_in',
@@ -11,6 +12,7 @@ export const STEP_ORDER: readonly LessonStepId[] = [
 
 export const STEP_LABELS: Readonly<Record<LessonStepId, string>> = {
   fix_yesterday: 'Fix yesterday',
+  phrases: 'Phrases',
   talk: 'Talk',
   debrief: 'Debrief',
   lock_in: 'Lock it in',

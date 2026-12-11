@@ -16,7 +16,7 @@ describe('lesson card', () => {
   test('invites the learner to start when there is no lesson', () => {
     expect(cardCopy(null)).toEqual({
       title: 'Lesson of the day · about 15 min',
-      detail: 'Fix yesterday, talk, Debrief, Lock it in, say it again.',
+      detail: 'Fix yesterday, phrases, talk, Debrief, Lock it in, say it again.',
       action: 'Start lesson',
       isDone: false,
     });
@@ -24,7 +24,7 @@ describe('lesson card', () => {
 
   test('shows the step number and the next step while in progress', () => {
     const copy = cardCopy(lessonView({ current: 'lock_in' }));
-    expect(copy.title).toBe('Lesson of the day · step 4 of 6');
+    expect(copy.title).toBe('Lesson of the day · step 5 of 7');
     expect(copy.detail).toBe('Next: Lock it in');
     expect(copy.action).toBe('Continue lesson');
   });
@@ -93,6 +93,7 @@ describe('result rows', () => {
     retellWordsPerMinute: 104,
     statuses: {
       fix_yesterday: 'not_needed',
+      phrases: 'done',
       talk: 'done',
       debrief: 'done',
       lock_in: 'skipped',
@@ -105,13 +106,14 @@ describe('result rows', () => {
       'Nothing due',
       'Done',
       'Done',
+      'Done',
       'Skipped',
       '104 words a minute · target 120',
     ]);
   });
 
   test('counts the steps that were needed', () => {
-    expect(stepsDoneLine(view)).toBe('3 of 4 steps today.');
+    expect(stepsDoneLine(view)).toBe('4 of 5 steps today.');
   });
 
   test('a skipped conversation leaves nothing to debrief', () => {
@@ -120,6 +122,7 @@ describe('result rows', () => {
         current: 'result',
         statuses: {
           fix_yesterday: 'done',
+          phrases: 'not_needed',
           talk: 'skipped',
           debrief: 'not_needed',
           lock_in: 'not_needed',
@@ -129,6 +132,7 @@ describe('result rows', () => {
     );
     expect(rows.map((row) => row.note)).toEqual([
       'Done',
+      'No phrases today',
       'Skipped',
       'No conversation today',
       'No conversation today',

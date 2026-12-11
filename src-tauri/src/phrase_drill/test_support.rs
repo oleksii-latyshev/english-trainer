@@ -114,6 +114,9 @@ pub fn good_drill() -> RawDrill {
             after: "from the others.".into(),
         },
         question: "What helps a new colleague get noticed quickly?".into(),
+        pattern: String::new(),
+        collocations: Vec::new(),
+        better: String::new(),
     }
 }
 
@@ -131,6 +134,9 @@ pub fn good_content() -> DrillContent {
             after: raw.gap.after,
         },
         question: raw.question,
+        pattern: None,
+        collocations: Vec::new(),
+        better: None,
     }
 }
 

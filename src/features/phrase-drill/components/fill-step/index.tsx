@@ -1,22 +1,35 @@
 import { useAtom } from '@effect/atom-react';
 import { type FormEvent, useId } from 'react';
-import type { PhraseDrillItem } from '@/core/phrase-drill';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { fillDraftAtom } from '../../model/run';
 
 type Props = {
-  item: PhraseDrillItem;
+  intro: string;
+  before: string;
+  after: string;
   draftKey: string;
   filled: string | null;
   isSaving: boolean;
+  startsWith?: string;
   onSubmit: (answer: string) => void;
+  onShow?: () => void;
 };
 
 const GAP =
   'border-accent text-accent inline-block min-w-40 border-b-2 px-2 text-center font-semibold';
 
-export function FillStep({ item, draftKey, filled, isSaving, onSubmit }: Props) {
+export function FillStep({
+  intro,
+  before,
+  after,
+  draftKey,
+  filled,
+  isSaving,
+  startsWith,
+  onSubmit,
+  onShow,
+}: Props) {
   const inputId = useId();
   const [draft, setDraft] = useAtom(fillDraftAtom(draftKey));
   const answer = draft.trim();
@@ -26,14 +39,15 @@ export function FillStep({ item, draftKey, filled, isSaving, onSubmit }: Props) 
   }
   return (
     <>
-      <p className="text-muted m-0">
-        Type the phrase that fits. Change its form if the sentence needs it.
-      </p>
+      <p className="text-muted m-0">{intro}</p>
       <p className="m-0 text-2xl leading-relaxed whitespace-pre-wrap" data-word-lookup>
-        {item.gap_before}
+        {before}
         <span className={GAP}>{filled ?? ' '}</span>
-        {item.gap_after}
+        {after}
       </p>
+      {startsWith && filled === null && (
+        <p className="text-caption text-muted m-0">Starts with: {startsWith}</p>
+      )}
       {filled === null && (
         <form className="flex items-end gap-3" onSubmit={submit}>
           <label className="flex flex-1 flex-col gap-1.5" htmlFor={inputId}>
@@ -47,6 +61,11 @@ export function FillStep({ item, draftKey, filled, isSaving, onSubmit }: Props) 
               value={draft}
             />
           </label>
+          {onShow && (
+            <Button disabled={isSaving} onClick={onShow} tone="secondary">
+              Show me
+            </Button>
+          )}
           <Button disabled={answer === ''} pending={isSaving} tone="primary" type="submit">
             Check
           </Button>

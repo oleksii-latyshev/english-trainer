@@ -68,10 +68,12 @@ export function DrillStage({ runKey, view, item, step, shown, micBlockedReason }
         )}
         {step.step === 'fill' && (
           <FillStep
+            after={item.gap_after}
+            before={item.gap_before}
             draftKey={stepKey}
             filled={answered?.expected ?? null}
+            intro="Type the phrase that fits. Change its form if the sentence needs it."
             isSaving={AsyncResult.isWaiting(submitted)}
-            item={item}
             onSubmit={(answer) => submit({ key: runKey, view, step, answer })}
           />
         )}

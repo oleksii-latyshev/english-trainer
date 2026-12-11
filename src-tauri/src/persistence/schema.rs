@@ -952,6 +952,46 @@ pub(super) fn migrate(connection: &Connection) -> rusqlite::Result<()> {
                 PRIMARY KEY(day, position)
             );",
         )?;
+        transaction.pragma_update(None, "user_version", 42)?;
+        transaction.commit()?;
+    }
+    if version < 43 {
+        let transaction = connection.unchecked_transaction()?;
+        if !has_column(&transaction, "lessons", "phrases")? {
+            transaction.execute_batch(
+                "ALTER TABLE lessons ADD COLUMN phrases TEXT NOT NULL DEFAULT 'not_needed'
+                    CHECK(phrases IN ('pending', 'done', 'skipped', 'not_needed'));",
+            )?;
+        }
+        transaction.execute_batch(
+            "CREATE TABLE IF NOT EXISTS daily_phrase_items (
+                day TEXT NOT NULL,
+                position INTEGER NOT NULL,
+                phrase TEXT NOT NULL,
+                normalized_phrase TEXT NOT NULL,
+                source TEXT NOT NULL,
+                item_json TEXT NOT NULL,
+                card_id INTEGER REFERENCES phrase_cards(id) ON DELETE SET NULL,
+                met_at INTEGER,
+                build_passed INTEGER CHECK(build_passed IN (0, 1)),
+                build_answer TEXT,
+                build_input TEXT CHECK(build_input IN ('typed', 'spoken')),
+                build_at INTEGER,
+                fill_passed INTEGER CHECK(fill_passed IN (0, 1)),
+                fill_answer TEXT,
+                fill_input TEXT CHECK(fill_input IN ('typed', 'spoken')),
+                fill_at INTEGER,
+                use_answer TEXT,
+                use_used INTEGER NOT NULL DEFAULT 0 CHECK(use_used IN (0, 1)),
+                use_tries INTEGER NOT NULL DEFAULT 0,
+                use_input TEXT CHECK(use_input IN ('typed', 'spoken')),
+                use_at INTEGER,
+                created_at INTEGER NOT NULL,
+                PRIMARY KEY(day, position)
+            );
+            CREATE INDEX IF NOT EXISTS daily_phrase_items_by_phrase
+                ON daily_phrase_items(normalized_phrase);",
+        )?;
         transaction.pragma_update(None, "user_version", SCHEMA_VERSION)?;
         transaction.commit()?;
     }

@@ -1167,3 +1167,51 @@ fn migrates_version_forty_one_turning_the_warm_up_into_fix_yesterday_and_keeping
         )
         .unwrap();
 }
+
+#[test]
+fn migrates_version_forty_two_adding_phrases_to_lessons_and_the_daily_phrase_table() {
+    let path = test_database_path();
+    let db = SessionDatabase::open(&path).unwrap();
+    db.connection
+        .execute_batch(
+            "DROP TABLE daily_phrase_items;
+             ALTER TABLE lessons DROP COLUMN phrases;
+             INSERT INTO lessons (day, fix_yesterday, talk, debrief, lock_in, retell, started_at, updated_at)
+             VALUES ('2026-12-10', 'done', 'pending', 'pending', 'pending', 'pending', 1, 1);
+             PRAGMA user_version = 42;",
+        )
+        .unwrap();
+    drop(db);
+
+    let db = SessionDatabase::open(&path).unwrap();
+
+    let version: i64 = db
+        .connection
+        .pragma_query_value(None, "user_version", |row| row.get(0))
+        .unwrap();
+    assert_eq!(version, SCHEMA_VERSION);
+    let (fix, phrases): (String, String) = db
+        .connection
+        .query_row(
+            "SELECT fix_yesterday, phrases FROM lessons WHERE day = '2026-12-10'",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .unwrap();
+    assert_eq!((fix.as_str(), phrases.as_str()), ("done", "not_needed"));
+    let refused = db.connection.execute(
+        "UPDATE lessons SET phrases = 'other' WHERE day = '2026-12-10'",
+        [],
+    );
+    assert!(refused.is_err());
+    db.connection
+        .execute_batch(
+            "INSERT INTO daily_phrase_items (day, position, phrase, normalized_phrase, source, item_json, created_at)
+             VALUES ('2026-12-11', 0, 'Keep track of', 'keep track of', 'topic', '{}', 1);
+             SELECT day, position, phrase, normalized_phrase, source, item_json, card_id, met_at,
+                    build_passed, build_answer, build_input, build_at, fill_passed, fill_answer,
+                    fill_input, fill_at, use_answer, use_used, use_tries, use_input, use_at,
+                    created_at FROM daily_phrase_items;",
+        )
+        .unwrap();
+}

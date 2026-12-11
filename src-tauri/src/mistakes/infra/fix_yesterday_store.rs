@@ -2,7 +2,9 @@ use super::practice_store::{apply, local_offset_ms, read_progress};
 use super::sqlite_store::{
     from_json, json, latest_occurrence, question_for, sql_id, to_id, SessionMistakeStore,
 };
-use crate::mistakes::domain::fix_yesterday::{FixAttempt, FixCandidate, FixEntry, SaidAloud};
+use crate::mistakes::domain::fix_yesterday::{
+    calque_items, FixAttempt, FixCandidate, FixEntry, SaidAloud,
+};
 use crate::mistakes::domain::ladder::{Progress, ScheduleUpdate};
 use crate::mistakes::domain::lesson::WordRange;
 use crate::mistakes::domain::lock_in::{LockInCandidate, LockInItem};
@@ -28,6 +30,16 @@ const CANDIDATES: &str = "SELECT * FROM (
      WHERE m.status != 'archived' AND m.fixed_at IS NULL)
  WHERE next_review_at <= ?1 OR rule_conversations > 1 OR from_last_lesson
  ORDER BY id";
+
+const CALQUES: &str =
+    "SELECT m.id, m.rule_key, m.next_review_at, m.original_example, m.corrected_example,
+           m.explanation AS review_explanation,
+           l.state, l.explanation AS lesson_explanation, l.gaps_json, l.accepted_json,
+           l.situations_json, l.contrast_json, l.calque_json, 1, 0
+      FROM mistakes m JOIN mistake_lessons l ON l.mistake_id = m.id
+     WHERE m.status != 'archived' AND l.state = 'ready' AND l.calque_json IS NOT NULL
+       AND m.last_seen_at >= ?1
+     ORDER BY m.last_seen_at DESC, m.id DESC";
 
 const LAST_LESSON: &str = "SELECT session_id FROM lessons
   WHERE day < ?1 AND session_id IS NOT NULL ORDER BY day DESC LIMIT 1";
@@ -142,6 +154,33 @@ fn read_candidates(
     rows.into_iter()
         .map(|row| candidate_of(connection, row, now_ms))
         .collect()
+}
+
+fn read_calques(
+    connection: &Connection,
+    since_ms: i64,
+    now_ms: i64,
+) -> rusqlite::Result<Vec<FixCandidate>> {
+    let mut statement = connection.prepare(CALQUES)?;
+    let rows: Vec<CandidateRow> = statement
+        .query_map([since_ms], candidate_row)?
+        .collect::<Result<_, _>>()?;
+    rows.into_iter()
+        .map(|row| candidate_of(connection, row, now_ms))
+        .collect()
+}
+
+impl SessionMistakeStore {
+    pub fn recent_calques(
+        &self,
+        since_ms: i64,
+        now_ms: i64,
+    ) -> Result<Vec<LockInItem>, MistakesError> {
+        self.run("read", |connection| {
+            read_calques(connection, since_ms, now_ms)
+        })
+        .map(calque_items)
+    }
 }
 
 fn item_from(text: &str) -> rusqlite::Result<LockInItem> {

@@ -2,7 +2,7 @@ import { RegistryContext, useAtom, useAtomMount, useAtomValue } from '@effect/at
 import { AsyncResult } from 'effect/reactivity';
 import { useContext } from 'react';
 import { phraseDrillUpdatesAtom } from '@/core/phrase-drill';
-import { headLine, stepIndex } from '../../helpers/drill-copy';
+import { headLine, STEP_NAMES, stepIndex } from '../../helpers/drill-copy';
 import { type DrillKey, drillLoadAtom, drillRunAtom, retryDrillAtom } from '../../model/run';
 import { spokenEffectsAtom, spokenGuardAtom } from '../../model/spoken';
 import { DrillHeader } from '../drill-header';
@@ -54,6 +54,8 @@ export function DrillRun({ sessionId, micBlockedReason, onLeave }: Props) {
   return (
     <>
       <DrillHeader
+        names={STEP_NAMES}
+        title="Rehearse"
         isRetry={step.try_number === 2}
         line={headLine(step, view.items.length, view.attempts)}
         onLeave={onLeave}

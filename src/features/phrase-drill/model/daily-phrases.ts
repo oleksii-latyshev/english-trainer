@@ -1,0 +1,82 @@
+import { Effect } from 'effect';
+import { Atom, type AtomRegistry } from 'effect/reactivity';
+import { ipcFailureMessage } from '@/core/ipc';
+import {
+  DailyPhrasesService,
+  type DailyPhrasesView,
+  type PhraseAnswer,
+  type PhraseDrillFailure,
+  type PhraseStage,
+  phraseDrillRuntime,
+} from '@/core/phrase-drill';
+import { toast } from '@/shared/ui/toast';
+
+const ANSWER_FAILED = 'Could not save your answer. Please try again.';
+
+export type ShownStep = { readonly position: number; readonly stage: PhraseStage };
+
+export const dailyPhrasesViewAtom = Atom.make<DailyPhrasesView | null>(null);
+
+export const shownStepAtom = Atom.make<ShownStep | null>(null);
+
+export const placedWordsAtom = Atom.family((_key: string) => Atom.make<readonly number[]>([]));
+
+export const answerDraftAtom = Atom.family((_key: string) => Atom.make(''));
+
+export const isTypingUseAtom = Atom.family((_key: string) => Atom.make(false));
+
+export const dailyPhrasesLoadAtom = phraseDrillRuntime.atom((get) =>
+  Effect.gen(function* () {
+    const service = yield* DailyPhrasesService;
+    const view = yield* service.start();
+    get.registry.set(dailyPhrasesViewAtom, view);
+    get.registry.set(shownStepAtom, null);
+    return view;
+  }),
+);
+
+function reportFailure<A>(effect: Effect.Effect<A, PhraseDrillFailure, DailyPhrasesService>) {
+  return effect.pipe(
+    Effect.tapError((failure) =>
+      Effect.sync(() => toast.danger(ipcFailureMessage(failure, ANSWER_FAILED))),
+    ),
+  );
+}
+
+export const saveDailyPhraseAnswer = Effect.fn('saveDailyPhraseAnswer')(function* (
+  registry: AtomRegistry.AtomRegistry,
+  request: PhraseAnswer,
+) {
+  const service = yield* DailyPhrasesService;
+  const view = yield* reportFailure(service.answer(request));
+  registry.set(dailyPhrasesViewAtom, view);
+  registry.set(
+    shownStepAtom,
+    request.stage === 'meet' ? null : { position: request.position, stage: request.stage },
+  );
+});
+
+export const answerDailyPhraseAtom = Atom.keepAlive(
+  phraseDrillRuntime.fn(
+    Effect.fn('answerDailyPhrase')(function* (request: PhraseAnswer, get: Atom.FnContext) {
+      yield* saveDailyPhraseAnswer(get.registry, request);
+    }),
+  ),
+);
+
+export const leaveUseStageAtom = Atom.keepAlive(
+  phraseDrillRuntime.fn(
+    Effect.fn('leaveUseStage')(function* (position: number, get: Atom.FnContext) {
+      const service = yield* DailyPhrasesService;
+      const view = yield* reportFailure(
+        service.answer({ position, stage: 'use', answer: null, input: 'typed' }),
+      );
+      get.registry.set(dailyPhrasesViewAtom, view);
+      get.registry.set(shownStepAtom, null);
+    }),
+  ),
+);
+
+export function showNextStep(registry: AtomRegistry.AtomRegistry) {
+  registry.set(shownStepAtom, null);
+}

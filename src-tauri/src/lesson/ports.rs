@@ -13,6 +13,7 @@ pub trait LessonStore: Send + Sync {
 
 pub trait LessonSources: Send + Sync {
     fn has_fix_items(&self) -> Result<bool, LessonError>;
+    fn has_phrases(&self) -> Result<bool, LessonError>;
     fn pace(&self) -> Result<PaceReading, LessonError>;
     fn conversation_prompt(&self, session_id: u64) -> Result<Option<String>, LessonError>;
     fn fallback_prompt(&self) -> String;

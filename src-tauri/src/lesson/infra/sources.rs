@@ -1,4 +1,5 @@
 use crate::conversation::SessionStore;
+use crate::daily_phrases::DailyPhrasesService;
 use crate::lesson::{
     domain::{LessonPace, TomorrowFix},
     error::LessonError,
@@ -17,6 +18,7 @@ pub struct ContextSources {
     retelling: RetellingService,
     fix_yesterday: FixYesterdayService,
     lock_in: LockInService,
+    daily_phrases: DailyPhrasesService,
 }
 
 impl ContextSources {
@@ -26,6 +28,7 @@ impl ContextSources {
         retelling: RetellingService,
         fix_yesterday: FixYesterdayService,
         lock_in: LockInService,
+        daily_phrases: DailyPhrasesService,
     ) -> Self {
         Self {
             sessions,
@@ -33,6 +36,7 @@ impl ContextSources {
             retelling,
             fix_yesterday,
             lock_in,
+            daily_phrases,
         }
     }
 }
@@ -79,6 +83,13 @@ impl LessonSources for ContextSources {
         self.fix_yesterday
             .start()
             .map(|view| !view.cards.is_empty())
+            .map_err(|error| LessonError::Source(error.to_string()))
+    }
+
+    fn has_phrases(&self) -> Result<bool, LessonError> {
+        self.daily_phrases
+            .start()
+            .map(|view| !view.entries.is_empty())
             .map_err(|error| LessonError::Source(error.to_string()))
     }
 

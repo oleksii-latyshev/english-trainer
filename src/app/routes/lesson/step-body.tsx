@@ -4,6 +4,7 @@ import type { RetellFinished } from '@/features/retell-drill';
 import { DebriefStep } from './debrief-step';
 import { FixYesterdayStep } from './fix-yesterday-step';
 import { LockInStep } from './lock-in-step';
+import { PhrasesStep } from './phrases-step';
 import { RetellStep } from './retell-step';
 import { TalkStep } from './talk-step';
 
@@ -35,6 +36,8 @@ export function StepBody({
   switch (step) {
     case 'fix_yesterday':
       return <FixYesterdayStep onDone={() => onDone('fix_yesterday')} />;
+    case 'phrases':
+      return <PhrasesStep onDone={() => onDone('phrases')} />;
     case 'talk':
       return <TalkStep isBusy={isBusy} isFixSkipped={isFixSkipped(view)} />;
     case 'debrief':
