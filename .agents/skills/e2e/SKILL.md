@@ -16,6 +16,7 @@ Rules and layout: `docs/engineering/TESTING.md` §3. In short:
 - Locate by role, label and visible English text only.
 - Cover the flow and its failure path; leave details to unit and behaviour tests.
 
-Run: `bunx playwright test e2e/specs/<flow>.e2e.ts` (set `E2E_PORT` to a free port when another worktree
-is testing; default 1431); on failure read the trace before changing code
+CI runs the suite on every PR. Run one spec locally only to debug a CI failure:
+`bunx playwright test e2e/specs/<flow>.e2e.ts` (set `E2E_PORT` to a free port when another worktree is
+testing; default 1431), and read the trace before changing code
 (`bunx playwright show-trace test-results/<dir>/trace.zip`).

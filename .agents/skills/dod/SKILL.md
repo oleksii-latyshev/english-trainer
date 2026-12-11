@@ -26,8 +26,8 @@ description: Review a finished English Trainer change before it is committed or 
 
    Skip rules a tool already enforces (`AGENTS.md` › Rules and what enforces them); the checks in step 3
    cover them.
-3. Run the narrowest complete set: `bun run typecheck`, `bun run check`, `bun run check:knip`, `bun test src`; add
-   `sh ./scripts/check-rust.sh` for Rust and `bun run test:e2e` for flows. `bun run verify` before a
-   roadmap feature commit.
+3. Locally run only the fast static checks: `bun run typecheck`, `bun run check`, `bun run check:knip`,
+   `bun run check:conventions`. Tests, Clippy, Effect diagnostics and e2e run in CI: push and read the
+   result there (`gh pr checks`). Run one test locally only to debug a CI failure.
 4. Report: what changed, checks run with results, and what still needs the physical Mac (microphone,
    Whisper, TTS, latency). Never call a roadmap feature accepted.

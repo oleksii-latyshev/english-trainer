@@ -50,7 +50,7 @@ shape.
   types use `type`, files are `kebab-case`.
 - Rust: one context folder layered `domain · ports · service · infra · commands · error`; commands
   thin; `IpcError` is the only error over IPC; IPC types derive `ts_rs::TS`. After changing such a
-  type run `bun run test:rust` and commit the regenerated `src/core/ipc/bindings` with it.
+  type run `bun run bindings` and commit the regenerated `src/core/ipc/bindings` with it.
 - Look things up instead of guessing: Effect 4 APIs differ from Effect 3 (e.g. `Context.Service`,
   `Schema.Literals`, atoms in `effect/reactivity`). Before using an API you have not seen in this
   repo, check the pilot, the relevant section of `node_modules/effect/AGENTS.md` (the official guide
@@ -71,9 +71,10 @@ corrected twice, add a tool check for it and a row here.
 | No comments; every feature has a `flow.md` with a `sequenceDiagram`; no `.css` besides `src/app/styles.css`; no HeroUI; every function atom declares a lifetime (`Atom.keepAlive` or `Atom.setIdleTTL`) | `bun run check:conventions` |
 | No unused files, exports or dependencies | `bun run check:knip` |
 | Effect APIs used correctly | `bun run check:effect` |
-| IPC bindings regenerated and committed with the Rust type | `scripts/check-rust.sh` (stale-bindings check) |
+| IPC bindings regenerated and committed with the Rust type | `scripts/check-rust.sh` (stale-bindings check, CI) |
 | No `unwrap`, `expect` or `panic` in Rust | Clippy `deny` in `src-tauri/Cargo.toml` |
-| All of the above before commit | Lefthook `pre-commit`, CI |
+| Biome, typecheck, conventions, knip and rustfmt before commit | Lefthook `pre-commit` |
+| Tests, Clippy, Effect diagnostics, e2e and everything above on every PR | CI |
 | Errors typed end to end, no swallowed `Result`, no `throw` | *review* (`dod`) |
 | The conversation never waits for coaching, help or wrap-up | *review* (`dod`), e2e for flows |
 | No raw audio kept, no key or transcript in logs | *review* (`dod`) |
@@ -94,8 +95,9 @@ corrected twice, add a tool check for it and a row here.
   one PR, squash merge after CI is green. Nothing is pushed to `main` directly.
 - A roadmap feature is not accepted because code exists; acceptance is checked in the built app on
   a physical Mac, and the PR says what was checked by hand.
-- While iterating run one targeted check (`bun test <path>`, `bunx biome check <path>`); run
-  `bun run verify` once at the end. Report what was verified automatically and what by hand.
+- Tests run in CI, not locally: the repository is public and CI is free, while local suites load the
+  Mac for minutes. Write or update the tests, push, and read the CI result. Run one test locally
+  only to debug a CI failure. The PR says what CI verified and what was checked by hand.
 
 ## Codebase Memory
 

@@ -18,7 +18,7 @@ Open it first and mirror its shape; read `docs/engineering/FRONTEND.md` §2 only
 
 1. **Rust first** (if data crosses IPC): types derive `ts_rs::TS` + `#[ts(export)]`; command in the
    context's `commands.rs`; errors via the context's `thiserror` enum → `IpcError`. Run
-   `bun run test:rust` to regenerate `src/core/ipc/bindings/`.
+   `bun run bindings` to regenerate `src/core/ipc/bindings/`.
 2. **Schema**: `src/core/ipc/schemas/<name>.ts` with `bindingSchema<Generated>()(...)`; export from
    `src/core/ipc/index.ts`.
 3. **Service** `services/<name>-service.ts`: `Context.Service` class + static `layer`, methods return
@@ -37,5 +37,4 @@ No comments anywhere: when a line needs explaining, extract a named function or 
 
 ## Check
 
-`bun run typecheck && bun run check && bun test src` — plus `bun run test:rust` if Rust changed and
-`bun run test:e2e` if a flow changed.
+`bun run typecheck && bun run check` locally; unit, Rust and e2e tests run in CI on the PR.
