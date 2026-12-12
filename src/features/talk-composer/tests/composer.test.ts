@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { Effect, Layer } from 'effect';
-import { AsyncResult, AtomRegistry } from 'effect/reactivity';
+import { AtomRegistry } from 'effect/reactivity';
 import { captureRequestIdAtom, captureStateAtom } from '@/core/answer-capture';
-import { microphoneSnapshotAtom } from '@/core/audio';
 import { conversationFlowAtom, DEFAULT_CONVERSATION_FLOW } from '@/core/conversation-flow';
 import { IpcError } from '@/core/ipc';
 import { type PracticeState, practiceStateAtom } from '@/core/practice-session';
@@ -40,14 +39,9 @@ function fakeTurns(script: Script) {
   });
 }
 
-const READY_MICROPHONE = AsyncResult.success({ status: 'ready' as const, error: '' });
-
 function opened(flow: Partial<typeof DEFAULT_CONVERSATION_FLOW>, script: Script) {
   const registry = AtomRegistry.make({
-    initialValues: [
-      [turnRuntime.layer, fakeTurns(script)],
-      [microphoneSnapshotAtom, READY_MICROPHONE],
-    ],
+    initialValues: [[turnRuntime.layer, fakeTurns(script)]],
   });
   const state: PracticeState = { tag: 'active', ...aSessionDetails() };
   registry.set(practiceStateAtom, state);

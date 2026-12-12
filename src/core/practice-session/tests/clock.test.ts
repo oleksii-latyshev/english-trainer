@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { Effect, Layer } from 'effect';
-import { AsyncResult, AtomRegistry } from 'effect/reactivity';
-import { microphoneSnapshotAtom } from '@/core/audio';
+import { AtomRegistry } from 'effect/reactivity';
 import { Ipc, IpcError } from '@/core/ipc';
 import { practiceErrorAtom, practiceStateAtom } from '../model/atoms';
 import { sessionClockAtom } from '../model/clock';
@@ -50,14 +49,9 @@ function layerOf(backend: Backend) {
   return PracticeSessions.layer.pipe(Layer.provide(ipc));
 }
 
-const READY_MICROPHONE = AsyncResult.success({ status: 'ready' as const, error: '' });
-
 function opened(backend: Backend, state: PracticeState) {
   const registry = AtomRegistry.make({
-    initialValues: [
-      [practiceSessionRuntime.layer, layerOf(backend)],
-      [microphoneSnapshotAtom, READY_MICROPHONE],
-    ],
+    initialValues: [[practiceSessionRuntime.layer, layerOf(backend)]],
   });
   registry.mount(practiceStateAtom);
   registry.mount(practiceErrorAtom);
