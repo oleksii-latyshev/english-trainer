@@ -125,7 +125,7 @@ export {
   RuleCardViewSchema,
   RunViewSchema,
 } from './schemas/mistakes';
-export { ModelAnswerViewSchema, ShadowTakeSchema } from './schemas/model-answer';
+export { GapCheckSchema, ModelAnswerViewSchema, ShadowTakeSchema } from './schemas/model-answer';
 export { PersonalProfileSchema } from './schemas/personal-profile';
 export {
   PHRASE_DRILLS_UPDATED_EVENT,
