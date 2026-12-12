@@ -563,12 +563,16 @@ minutes. **Another prompt** moves to the next one, and a field takes the learner
 
 ### 9.6a Lesson of the day
 
-One button on Start runs a lesson of about 15 minutes in a fixed order: Fix yesterday, Phrases of the day, a
-conversation with Eva, its Debrief, Lock it in, saying the opening question again, and a one-screen result. The card on Start says "Start lesson",
+One button on Start runs a lesson in a fixed order: Fix yesterday, Phrases of the day, a conversation with Eva,
+its Debrief, Lock it in, saying the opening question again, and a one-screen result. The standard lesson takes
+30–45 minutes; the long one (about an hour) adds Listen before the conversation and Write after Say it again. The card on Start says "Start lesson",
 then "Continue lesson" with the next step, then "See result" once the lesson is done; a new lesson is ready the next
 day.
 
 - Every step has Skip this step, and Finish later leaves the lesson; Continue lesson returns to the same step.
+- Before the day's lesson starts, the card offers Standard · 30–45 min or Long · about 1 hour. The choice is
+  remembered for the next days; once the lesson has started its length stays. The step strip and "step N of M"
+  show only the steps of that length.
 - Fix yesterday takes up to six of the learner's own mistakes, chosen once a day: those due on the review ladder
   (oldest first), then one mistake for each rule that came up in more than one conversation, then the mistakes of the
   last lesson's conversation. Archived and fixed mistakes never come back here.
@@ -596,6 +600,16 @@ day.
   Debrief. A summary lists each phrase as Ready to use or Needs practice and leads to Talk.
 - Picking and checking never wait for AI. With no phrases the step is not needed.
 - Today's phrases, with the learner's answer to each question, are what the later steps of the lesson read.
+- In the long lesson, Listen comes after the phrases. Claude Code writes Eva's answer to today's opening question
+  in the background from the moment the lesson starts: five to seven short spoken sentences that use the phrases
+  of the day. The learner first listens with the text hidden (Show the text reveals it with the phrases marked),
+  then catches the phrases: the text comes back with up to four gaps where the phrases of the day were, the learner
+  types what Eva said (Hear each sentence again, Check, Show the answers; case, punctuation, articles and other forms
+  of the phrase do not matter). Then the learner shadows Eva one sentence at a time (Hear it, Slower, say it) and
+  sees how many of its words were heard, with the missed ones marked. All checks are local and never wait for AI.
+- When Eva's answer is not ready on reaching Listen, the step says so in one calm line, with the reason when
+  Claude Code failed, and Next: Talk skips it. Nothing waits for it; if the answer arrives while that screen is
+  open, Listen opens.
 - Skipping Talk leaves nothing to debrief or lock in, so those two steps are not needed and the lesson moves on to
   Say it again.
 - The lesson Debrief is short: it opens with up to three main fixes, the first three Lock it in would drill
@@ -618,9 +632,12 @@ day.
   wording again) or Not said this time. A fix that came back misses a step on the ladder, so it returns tomorrow.
   The same check as the Debrief looks for each phrase of the day: Used both times, New in Say it again, Only in the
   conversation or Not used yet.
+- In the long lesson, Write comes after Say it again: Write for work (§9.8) with the phrases of the day as chips
+  under the draft, each ticked once one of its forms is in the message. Done moves on to the result.
 - The result shows the pace of the conversation next to the pace of the retelling against the target, one row per fix
   with what was heard, one row per phrase of the day with its sentence from Say it again, a Back tomorrow list of what Fix yesterday will bring (the fixes that came back today are
-  marked), and each step as Done, Skipped or Nothing due, with Open its Debrief for the conversation.
+  marked), and each step as Done, Skipped or Nothing due, with Open its Debrief for the conversation. In the long
+  lesson Listen reads how many phrases were caught and sentences shadowed.
 - The conversation never waits for the lesson; the lesson only follows what the learner finishes.
 
 ### 9.7 Check-ins from the menu bar

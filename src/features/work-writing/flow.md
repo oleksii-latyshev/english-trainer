@@ -90,3 +90,10 @@ sequenceDiagram
 The spoken check is local and has no provider: extra words are ignored and a missing word is marked.
 A microphone or transcription failure shows its message with Cancel and, when possible, Retry
 transcription. The part is checked again from the same recording only on Retry transcription.
+
+## In the long lesson
+
+The Write step of the long Lesson of the day renders the same run with two more inputs from the route: the
+phrases of the day, shown as chips under the draft and ticked once one of a phrase's forms is in it (a local
+check on whole words, case ignored), and a Next on the done stage that completes the lesson step. Without them
+the run behaves as above.

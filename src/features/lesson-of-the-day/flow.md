@@ -1,7 +1,7 @@
 # Lesson of the day flow
 
-One button on Start runs a whole lesson of about 15 minutes in a fixed order, so the learner never
-has to choose: Fix yesterday on the learner's own mistakes, Phrases of the day, a conversation with Eva, its Debrief,
+One button on Start runs a whole lesson in a fixed order, standard (30–45 minutes) or long (about an hour),
+so the learner never has to choose more than the length: Fix yesterday on the learner's own mistakes, Phrases of the day, a conversation with Eva, its Debrief,
 Lock it in, saying the opening question again and a one-screen result. Every step can be skipped, and leaving
 ("Finish later") resumes the same step. Rust owns the steps and their order (context `lesson`, one row
 per local day); this feature owns the card, the step strip, the Talk intro, the Lock it in notices
@@ -12,13 +12,17 @@ screens: features never import each other.
 | :--- | :--- | :--- |
 | Fix yesterday | `FixYesterdayRun` from `features/mistake-run` | Next on the last item, or Next on "Nothing to fix". Not needed when no mistake waits |
 | Phrases | `PhrasesRun` from `features/phrase-drill` | Next: Talk on its summary, or Next on "No phrases today". Not needed when no phrase can be picked |
+| Listen (long only) | `ListenRun` from `features/model-answer`: listen, catch the phrases, shadow | Next after the last sentence; "Next: Talk" skips it when Eva's answer is not ready |
 | Talk | `TalkIntro`, then the normal `/conversation` | a conversation with answers finishes (see below) |
 | Debrief | `LessonDebriefScreen`: the three main fixes of that conversation, live while coaching lands, with All answers | "Lock it in" or "Next" under the fixes, or "Next step" in the frame |
 | Lock it in | `LockInScreen`, only once the Debrief offers it | "Done" on its summary, "Next" when nothing is left to lock in, or Rehearse |
 | Say it again | `RetellDrill` in lesson mode (step id `retell`) | the retelling is saved; its "Next" opens the result |
+| Write (long only) | `WorkWritingRun` from `features/work-writing` with the phrases of the day | "Next" on its done stage |
 | Result | `LessonResult` | "Done" returns to Start |
 
-Skipping Talk makes Debrief and Lock it in not needed: there is no conversation to debrief.
+Skipping Talk makes Debrief and Lock it in not needed: there is no conversation to debrief. A standard
+lesson has no Listen or Write: the view leaves them out, so the strip and "step N of M" count only the
+lesson's own steps.
 
 ## Start and resume
 
@@ -33,18 +37,22 @@ sequenceDiagram
     Card->>Atoms: read today's lesson
     Atoms->>Rust: get_lesson
     Rust-->>Card: none, a lesson in progress, or a finished one
-    Card-->>Learner: Start lesson, Continue lesson (step N of 7, Next: step) or See result
-    Learner->>Card: Start lesson
-    Card->>Rust: start_lesson
+    Card-->>Learner: Start lesson with Standard or Long (remembered), Continue lesson (step N of M, Next: step) or See result
+    Learner->>Card: picks a length, Start lesson
+    Card->>Rust: start_lesson(length)
     Rust->>Rust: today's lesson, created once; it opens today's Fix yesterday set (mistakes context) and today's phrases (daily_phrases context); each step is not needed when its set is empty
     Rust-->>Card: the lesson view
     Card->>Route: open /lesson
     Route-->>Learner: the current step under the step strip
+    opt a long lesson before or at Listen
+        Route->>Rust: prepare_model_answer(today's topic), see features/model-answer
+    end
     Learner->>Route: Finish later
     Route-->>Learner: Start, where the card reads Continue lesson
 ```
 
-A lesson belongs to one local day. The card is hidden while a conversation is open, because Start then
+The length is remembered on this Mac (`lessonLengthAtom`, local storage) and sent with `start_lesson`; an
+existing lesson keeps the length it was created with. A lesson belongs to one local day. The card is hidden while a conversation is open, because Start then
 shows the conversation to continue.
 
 ## Complete or skip a step
