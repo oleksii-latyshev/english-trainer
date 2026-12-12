@@ -2,7 +2,6 @@ import { describe, expect, it } from 'bun:test';
 import { Effect, Layer } from 'effect';
 import { AtomRegistry } from 'effect/reactivity';
 import { captureRequestIdAtom, captureStateAtom } from '@/core/answer-capture';
-import { microphoneSnapshotAtom } from '@/core/audio';
 import { conversationFlowAtom, DEFAULT_CONVERSATION_FLOW } from '@/core/conversation-flow';
 import { IpcError } from '@/core/ipc';
 import { type PracticeState, practiceStateAtom } from '@/core/practice-session';
@@ -53,8 +52,6 @@ function opened(flow: Partial<typeof DEFAULT_CONVERSATION_FLOW>, script: Script)
   registry.mount(submitAtom);
   registry.mount(isSendingAtom);
   registry.mount(composerEffectsAtom);
-  registry.mount(microphoneSnapshotAtom);
-  registry.set(microphoneSnapshotAtom, { status: 'ready', error: '' });
   return registry;
 }
 

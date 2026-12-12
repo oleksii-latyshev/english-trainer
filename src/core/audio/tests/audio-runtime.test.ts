@@ -9,15 +9,20 @@ describe('audio runtime', () => {
   it('shares one warm microphone between atoms and imperative callers', async () => {
     const registry = AtomRegistry.make();
     const unmount = registry.mount(microphoneSnapshotAtom);
-    await audioRuntime.runPromise(
+    const original = await audioRuntime.runPromise(
       Effect.gen(function* () {
         const warm = yield* WarmMicrophone;
+        const before = yield* SubscriptionRef.get(warm.snapshot);
         yield* SubscriptionRef.set(warm.snapshot, { status: 'paused' as const, error: '' });
+        return before;
       }),
     );
     await Effect.runPromise(Effect.sleep(20));
     const result = registry.get(microphoneSnapshotAtom);
-    expect(AsyncResult.isSuccess(result) && result.value.status).toBe('paused');
     unmount();
+    await audioRuntime.runPromise(
+      Effect.flatMap(WarmMicrophone, (warm) => SubscriptionRef.set(warm.snapshot, original)),
+    );
+    expect(AsyncResult.isSuccess(result) && result.value.status).toBe('paused');
   });
 });

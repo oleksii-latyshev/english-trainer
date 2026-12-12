@@ -46,6 +46,7 @@ export const initialSession: PracticeSession = {
   is_mistake_practice: false,
   interview: null,
   role_play: null,
+  phrases: [],
 };
 
 export const finishedSession: FinishedPracticeSession = {

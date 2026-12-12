@@ -148,17 +148,47 @@ export class DailyPhrasesBackend {
           phrase: phrase.phrase,
           forms: phrase.forms,
           meaning: phrase.meaning,
+          example: phrase.examples[0] ?? null,
           source: phrase.source,
           use_answer: entries[position].use.answer,
           used: entries[position].use.used,
         }));
       }
+      type TalkPin = { phrase: string; used: boolean };
+      let pins: TalkPin[] = [];
+      async function startTalk(args: Record<string, unknown>) {
+        const session = Object(await originalInvoke('start_practice_session', args));
+        const options = Object(args.options ?? {});
+        pins = options.phrases_of_the_day
+          ? phrases.map((phrase) => ({ phrase: phrase.phrase, used: false }))
+          : [];
+        const withPins = { ...session, phrases: pins };
+        harness.activeSession = withPins;
+        return withPins;
+      }
+      async function sendTurn(args: Record<string, unknown>) {
+        const turn = Object(await originalInvoke('send_practice_turn', args));
+        if (pins.length === 0) return turn;
+        const transcript = typeof args.transcript === 'string' ? args.transcript : '';
+        pins = pins.map((pin, position) => ({
+          ...pin,
+          used: pin.used || phrases[position].forms.some((form) => matches(form, transcript)),
+        }));
+        const hint = pins.find((pin) => !pin.used)?.phrase;
+        return { ...turn, phrases: pins, ...(hint ? { phrase_hint: hint } : {}) };
+      }
+      const talkHandlers: Record<string, (args: Record<string, unknown>) => Promise<unknown>> = {
+        start_practice_session: startTalk,
+        send_practice_turn: sendTurn,
+      };
       const handlers: Record<string, (args: Record<string, unknown>) => unknown> = {
         start_daily_phrases: phrasesView,
         answer_daily_phrase: answerPhrase,
         get_today_phrases: todayPhrases,
       };
       internals.invoke = async (command, args = {}) => {
+        const talkHandler = talkHandlers[command];
+        if (talkHandler) return talkHandler(Object(args));
         const handler = handlers[command];
         if (!handler) return originalInvoke(command, args);
         harness.calls.push({ command, args });

@@ -16,6 +16,8 @@ fn reply() -> ConversationTurn {
         provider_latency_ms: None,
         first_token_ms: None,
         answered_by: None,
+        phrase_hint: None,
+        phrases: None,
     }
 }
 

@@ -84,6 +84,7 @@ impl SessionStore {
                     .as_deref()
                     .and_then(|json| serde_json::from_str(json).ok()),
                 steers_to_rule: false,
+                talk_phrases: Vec::new(),
             })
         } else {
             None

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { Effect, Layer } from 'effect';
 import { AtomRegistry } from 'effect/reactivity';
-import { microphoneSnapshotAtom } from '@/core/audio';
 import { Ipc, IpcError } from '@/core/ipc';
 import { practiceErrorAtom, practiceStateAtom } from '../model/atoms';
 import { sessionClockAtom } from '../model/clock';
@@ -43,6 +42,7 @@ function layerOf(backend: Backend) {
             is_mistake_practice: false,
             interview: null,
             role_play: null,
+            phrases: [],
           });
         }),
       ),
@@ -56,8 +56,6 @@ function opened(backend: Backend, state: PracticeState) {
   });
   registry.mount(practiceStateAtom);
   registry.mount(practiceErrorAtom);
-  registry.mount(microphoneSnapshotAtom);
-  registry.set(microphoneSnapshotAtom, { status: 'ready', error: '' });
   registry.set(practiceStateAtom, state);
   registry.mount(sessionClockAtom);
   return registry;

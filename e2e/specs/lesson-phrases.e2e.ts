@@ -1,5 +1,6 @@
 import { phrases } from '../data/daily-phrases';
 import { expect, test } from '../fixtures';
+import { prepareConversation } from './lesson-flow';
 
 test('Phrases of the day meets, builds, fills and uses each phrase, then hands over to Talk', async ({
   app,
@@ -123,4 +124,34 @@ test('a lesson step with no phrases says so and moves on to Talk', async ({
   await expect(lesson.noPhrases).toBeVisible();
   await lesson.phraseNext.click();
   await expect(lesson.step('Talk')).toHaveAttribute('aria-current', 'step');
+});
+
+test('the lesson talk plans with the phrases, ticks the one said and shows Eva’s hint for the next', async ({
+  app,
+  lesson,
+  talk,
+  tauri,
+}) => {
+  prepareConversation(tauri);
+  tauri.dailyPhrases.withPhrases(phrases);
+  await app.open();
+  await lesson.startLesson.click();
+  await lesson.skipStep.click();
+
+  await expect(lesson.step('Talk')).toHaveAttribute('aria-current', 'step');
+  await expect(lesson.planTimer).toBeVisible();
+  await expect(lesson.planPhrases).toContainText(phrases[0].phrase);
+  await expect(lesson.planPhrases).toContainText(phrases[0].meaning);
+  await expect(lesson.planPhrases).toContainText(phrases[0].examples[0]);
+  await lesson.startTalk.click();
+
+  const [started] = await tauri.calls('start_practice_session');
+  expect(started.args.options).toMatchObject({ phrases_of_the_day: true });
+  await expect(talk.phrasePins).toHaveAccessibleName('Phrases of the day, 0 of 2 used');
+  await expect(talk.phraseHint).toHaveCount(0);
+
+  await talk.composer.typeInsteadAndSend('We moved the card on the Kanban board.');
+  await expect(talk.phrasePins).toHaveAccessibleName('Phrases of the day, 1 of 2 used');
+  await expect(talk.phrasePins).toContainText(`${phrases[0].phrase}, used`);
+  await expect(talk.phraseHint).toContainText(phrases[1].phrase);
 });

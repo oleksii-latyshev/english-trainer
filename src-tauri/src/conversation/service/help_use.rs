@@ -40,6 +40,8 @@ mod tests {
             provider_latency_ms: latency_ms,
             first_token_ms,
             answered_by: None,
+            phrase_hint: None,
+            phrases: None,
         }
     }
 
