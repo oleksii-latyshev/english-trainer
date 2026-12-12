@@ -23,9 +23,10 @@ import { PhrasesSummary } from '../phrases-summary';
 type Props = {
   micBlockedReason: string | null;
   onDone: () => void;
+  nextLabel?: string;
 };
 
-export function PhrasesRun({ micBlockedReason, onDone }: Props) {
+export function PhrasesRun({ micBlockedReason, onDone, nextLabel = 'Next: Talk' }: Props) {
   useAtomMount(spokenEffectsAtom);
   useAtomMount(spokenGuardAtom);
   const registry = useContext(RegistryContext);
@@ -66,7 +67,8 @@ export function PhrasesRun({ micBlockedReason, onDone }: Props) {
     );
   }
   const step = shown ?? view.next;
-  if (step === null) return <PhrasesSummary entries={view.entries} onNext={onDone} />;
+  if (step === null)
+    return <PhrasesSummary entries={view.entries} nextLabel={nextLabel} onNext={onDone} />;
   const card = entryAt(view.entries, step.position);
   if (card === undefined) return null;
   return (

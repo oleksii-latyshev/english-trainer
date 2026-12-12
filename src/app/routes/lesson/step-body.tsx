@@ -42,7 +42,12 @@ export function StepBody({
     case 'fix_yesterday':
       return <FixYesterdayStep onDone={() => onDone('fix_yesterday')} />;
     case 'phrases':
-      return <PhrasesStep onDone={() => onDone('phrases')} />;
+      return (
+        <PhrasesStep
+          nextLabel={view.length === 'long' ? 'Next: Listen' : 'Next: Talk'}
+          onDone={() => onDone('phrases')}
+        />
+      );
     case 'listen':
       return (
         <ListenStep

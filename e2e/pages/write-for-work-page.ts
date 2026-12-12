@@ -17,6 +17,9 @@ export class WriteForWorkPage {
   readonly nextPart: Locator;
   readonly finish: Locator;
   readonly summary: Locator;
+  readonly lessonHeading: Locator;
+  readonly dayPhrases: Locator;
+  readonly next: Locator;
 
   constructor(readonly page: Page) {
     this.openFromStart = page
@@ -35,10 +38,17 @@ export class WriteForWorkPage {
     this.nextPart = page.getByRole('button', { name: 'Next part' });
     this.finish = page.getByRole('button', { name: 'Finish', exact: true });
     this.summary = page.getByRole('region', { name: 'Write for work summary' });
+    this.lessonHeading = page.getByRole('heading', { name: 'Write it at work', level: 1 });
+    this.dayPhrases = page.getByRole('region', { name: 'Phrases of the day' });
+    this.next = this.summary.getByRole('button', { name: 'Next', exact: true });
   }
 
   kind(name: string): Locator {
     return this.page.getByRole('button', { name });
+  }
+
+  tick(phrase: string): Locator {
+    return this.dayPhrases.getByRole('listitem').filter({ hasText: phrase });
   }
 
   part(label: string): Locator {
