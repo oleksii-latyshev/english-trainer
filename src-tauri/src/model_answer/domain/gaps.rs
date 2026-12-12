@@ -183,7 +183,7 @@ mod tests {
     }
 
     #[test]
-    fn gaps_follow_sentence_order_take_one_per_sentence_and_stop_at_four() {
+    fn a_taken_sentence_leaves_the_next_phrase_without_a_gap_and_four_is_the_most() {
         let answer = sentences(&[
             "B one and A one.",
             "A two.",
@@ -205,7 +205,7 @@ mod tests {
             .iter()
             .map(|spot| (spot.gap.sentence, spot.gap.phrase.as_str()))
             .collect();
-        assert_eq!(order, [(0, "A"), (1, "B"), (2, "C"), (3, "D")]);
+        assert_eq!(order, [(0, "A"), (2, "C"), (3, "D"), (4, "E")]);
     }
 
     #[test]

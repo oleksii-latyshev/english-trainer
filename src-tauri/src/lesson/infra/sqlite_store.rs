@@ -148,6 +148,7 @@ mod tests {
         let db = SessionDatabase::open_in_memory().unwrap();
         let mut lesson = Lesson::new("2026-12-09".into(), true, false, LessonLength::Long);
         lesson.skip(LessonStep::FixYesterday).unwrap();
+        lesson.skip(LessonStep::Listen).unwrap();
         lesson
             .complete(
                 LessonStep::Talk,
