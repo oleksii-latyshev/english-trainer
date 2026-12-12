@@ -65,7 +65,7 @@ export class TalkPage {
     this.finishButton = page.getByRole('button', { name: 'Finish', exact: true });
     this.reply = page.getByText('That sounds useful.');
     this.phrasePins = page.getByRole('region', { name: /^Phrases of the day, / });
-    this.phraseHint = page.getByText('Good moment for');
+    this.phraseHint = page.getByRole('paragraph').filter({ hasText: 'Good moment for' });
     this.exactReply = page.getByText('That sounds useful.', { exact: true });
     this.beingChecked = page.getByRole('img', { name: 'Being checked' });
     this.learnerMessages = page.getByRole('article', { name: 'You said' });
