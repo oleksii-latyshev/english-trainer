@@ -1,5 +1,5 @@
 use super::{
-    domain::{DailyLessonView, LessonStep, StepEvidence},
+    domain::{DailyLessonView, LessonLength, LessonStep, StepEvidence},
     LessonService,
 };
 use crate::core::IpcError;
@@ -18,9 +18,10 @@ pub async fn get_lesson(
 #[tauri::command]
 pub async fn start_lesson(
     service: tauri::State<'_, LessonService>,
+    length: LessonLength,
 ) -> Result<DailyLessonView, IpcError> {
     let service = service.inner().clone();
-    tauri::async_runtime::spawn_blocking(move || service.start())
+    tauri::async_runtime::spawn_blocking(move || service.start(length))
         .await
         .map_err(IpcError::task_failed("Could not start today's lesson."))?
         .map_err(IpcError::from)

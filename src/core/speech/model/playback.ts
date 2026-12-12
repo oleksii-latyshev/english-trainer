@@ -35,7 +35,7 @@ export function createPlayback(registry: AtomRegistry.AtomRegistry) {
     lastStreamId += 1;
     const streamId = lastStreamId;
     registry.set(replyLogAtom, startReplyLog(streamId));
-    registry.set(speakAtom, { streamId, engine, rate: rateNow(registry), options });
+    registry.set(speakAtom, { streamId, engine, rate: options.rate ?? rateNow(registry), options });
     return {
       append: (delta) =>
         registry.set(replyLogAtom, appendDelta(registry.get(replyLogAtom), streamId, delta)),
@@ -52,8 +52,9 @@ export function createPlayback(registry: AtomRegistry.AtomRegistry) {
     onStart?: (latencyMs: number) => void,
     onEnd?: () => void,
     voiceURI?: string,
+    rate?: number,
   ) {
-    beginStream({ onStart, onEnd }, voiceURI).finish(text);
+    beginStream({ onStart, onEnd, rate }, voiceURI).finish(text);
   }
 
   return {

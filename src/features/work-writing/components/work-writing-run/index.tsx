@@ -3,11 +3,11 @@ import { useContext } from 'react';
 import type { WorkKind } from '@/core/ipc';
 import type { EvaMood } from '@/shared/ui/eva';
 import { kindName } from '../../helpers/kinds';
-import { bubbleLine, headLine, stepOf } from '../../helpers/run-copy';
+import { bubbleLine, headLine, runTitle, stepOf } from '../../helpers/run-copy';
 import { stageAtom } from '../../model/atoms';
 import { cancelCheck, leaveToPick, openSituationAtom, startSaying } from '../../model/run';
 import { spokenEffectsAtom, spokenGuardAtom } from '../../model/spoken';
-import type { RunStage } from '../../types';
+import type { DayPhrase, RunStage } from '../../types';
 import { CheckingStep } from '../checking-step';
 import { DoneStep } from '../done-step';
 import { EvaLine } from '../eva-line';
@@ -17,7 +17,14 @@ import { RunHeader } from '../run-header';
 import { SayStep } from '../say-step';
 import { WriteStep } from '../write-step';
 
-type Props = { micBlockedReason: string | null; onLeave: () => void };
+type Props = {
+  micBlockedReason: string | null;
+  onLeave: () => void;
+  phrases?: readonly DayPhrase[];
+  onDone?: () => void;
+};
+
+const NO_PHRASES: readonly DayPhrase[] = [];
 
 const MOODS: Record<RunStage['tag'], EvaMood> = {
   pick: 'curious',
@@ -29,7 +36,7 @@ const MOODS: Record<RunStage['tag'], EvaMood> = {
   done: 'happy',
 };
 
-export function WorkWritingRun({ micBlockedReason, onLeave }: Props) {
+export function WorkWritingRun({ micBlockedReason, onLeave, phrases = NO_PHRASES, onDone }: Props) {
   useAtomMount(spokenEffectsAtom);
   useAtomMount(spokenGuardAtom);
   const registry = useContext(RegistryContext);
@@ -39,14 +46,16 @@ export function WorkWritingRun({ micBlockedReason, onLeave }: Props) {
   function another() {
     if (kind !== null && stage.tag !== 'pick') open({ kind, offset: stage.offset + 1 });
   }
+  const isInLesson = onDone !== undefined;
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col items-center gap-5">
       <RunHeader
         hasKind={kind !== null}
         isDone={stage.tag === 'done'}
-        line={headLine(stage, kind === null ? '' : kindName(kind))}
+        line={headLine(stage, kind === null ? '' : kindName(kind), isInLesson)}
         onBack={() => (kind === null ? onLeave() : leaveToPick(registry))}
         step={stepOf(stage)}
+        title={runTitle(isInLesson)}
       />
       <EvaLine line={bubbleLine(stage)} mood={MOODS[stage.tag]} />
       {(stage.tag === 'pick' || stage.tag === 'loading') && (
@@ -55,7 +64,9 @@ export function WorkWritingRun({ micBlockedReason, onLeave }: Props) {
           onPick={(picked) => open({ kind: picked, offset: 0 })}
         />
       )}
-      {stage.tag === 'write' && <WriteStep onAnother={another} situation={stage.situation} />}
+      {stage.tag === 'write' && (
+        <WriteStep onAnother={another} phrases={phrases} situation={stage.situation} />
+      )}
       {stage.tag === 'checking' && (
         <CheckingStep draft={stage.draft} onCancel={() => cancelCheck(registry)} />
       )}
@@ -81,6 +92,7 @@ export function WorkWritingRun({ micBlockedReason, onLeave }: Props) {
           feedback={stage.feedback}
           onAnother={another}
           onDone={() => leaveToPick(registry)}
+          onNext={onDone}
           results={stage.results}
         />
       )}

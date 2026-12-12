@@ -59,7 +59,7 @@ test('one button runs Fix yesterday, talk, Debrief, Lock it in, say it again and
   ]);
   await app.useFakeClock();
   await app.open();
-  await expect(lesson.card).toContainText('Lesson of the day · about 15 min');
+  await expect(lesson.card).toContainText('Lesson of the day · 30–45 min');
   await lesson.startLesson.click();
 
   await expect(lesson.step('Fix yesterday')).toHaveAttribute('aria-current', 'step');

@@ -9,9 +9,9 @@ import {
   summaryTitle,
 } from '../../helpers/phrase-copy';
 
-type Props = { entries: readonly PhraseCard[]; onNext: () => void };
+type Props = { entries: readonly PhraseCard[]; nextLabel: string; onNext: () => void };
 
-export function PhrasesSummary({ entries, onNext }: Props) {
+export function PhrasesSummary({ entries, nextLabel, onNext }: Props) {
   return (
     <section
       aria-label="Phrases summary"
@@ -39,7 +39,7 @@ export function PhrasesSummary({ entries, onNext }: Props) {
       <p className="text-muted m-0">{SUMMARY_NOTE}</p>
       <div>
         <Button onClick={onNext} tone="primary">
-          Next: Talk
+          {nextLabel}
         </Button>
       </div>
     </section>

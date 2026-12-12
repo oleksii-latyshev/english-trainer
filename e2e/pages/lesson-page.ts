@@ -99,7 +99,7 @@ export class LessonPage {
     this.phrasesHeading = page.getByRole('heading', { name: 'Phrases of the day', level: 1 });
     this.phrasesLine = page.getByText(/^Phrase \d+ of \d+ · /);
     this.phrasesSummary = page.getByRole('region', { name: 'Phrases summary' });
-    this.phrasesNext = this.phrasesSummary.getByRole('button', { name: 'Next: Talk' });
+    this.phrasesNext = this.phrasesSummary.getByRole('button', { name: /^Next: (Talk|Listen)$/ });
     this.noPhrases = page.getByText('No phrases today');
     this.nextPhrase = page.getByRole('button', { name: 'Next phrase', exact: true });
     this.startPractising = page.getByRole('button', { name: 'Start practising', exact: true });
@@ -165,6 +165,12 @@ export class LessonPage {
     if (await this.typeInstead.isVisible()) await this.typeInstead.click();
     await this.useField.fill(text);
     await this.useCheck.click();
+  }
+
+  lengthOption(label: string): Locator {
+    return this.card
+      .getByRole('group', { name: 'Lesson length' })
+      .getByRole('button', { name: label });
   }
 
   step(label: string): Locator {

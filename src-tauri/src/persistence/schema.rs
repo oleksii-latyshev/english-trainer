@@ -992,6 +992,38 @@ pub(super) fn migrate(connection: &Connection) -> rusqlite::Result<()> {
             CREATE INDEX IF NOT EXISTS daily_phrase_items_by_phrase
                 ON daily_phrase_items(normalized_phrase);",
         )?;
+        transaction.pragma_update(None, "user_version", 43)?;
+        transaction.commit()?;
+    }
+    if version < 44 {
+        let transaction = connection.unchecked_transaction()?;
+        if !has_column(&transaction, "lessons", "length")? {
+            transaction.execute_batch(
+                "ALTER TABLE lessons ADD COLUMN length TEXT NOT NULL DEFAULT 'standard'
+                    CHECK(length IN ('standard', 'long'));",
+            )?;
+        }
+        for step in ["listen", "write"] {
+            if !has_column(&transaction, "lessons", step)? {
+                transaction.execute_batch(&format!(
+                    "ALTER TABLE lessons ADD COLUMN {step} TEXT NOT NULL DEFAULT 'not_needed'
+                        CHECK({step} IN ('pending', 'done', 'skipped', 'not_needed'));"
+                ))?;
+            }
+        }
+        transaction.execute_batch(
+            "CREATE TABLE IF NOT EXISTS model_answers (
+                day TEXT PRIMARY KEY,
+                status TEXT NOT NULL CHECK(status IN ('preparing', 'ready', 'failed')),
+                question TEXT NOT NULL,
+                sentences_json TEXT NOT NULL,
+                failure TEXT,
+                shadowed_json TEXT NOT NULL DEFAULT '[]',
+                caught_json TEXT NOT NULL DEFAULT '[]',
+                created_at INTEGER NOT NULL,
+                updated_at INTEGER NOT NULL
+            );",
+        )?;
         transaction.pragma_update(None, "user_version", SCHEMA_VERSION)?;
         transaction.commit()?;
     }

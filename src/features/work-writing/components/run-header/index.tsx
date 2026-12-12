@@ -7,13 +7,14 @@ type Props = {
   hasKind: boolean;
   isDone: boolean;
   onBack: () => void;
+  title: string;
 };
 
-export function RunHeader({ line, step, hasKind, isDone, onBack }: Props) {
+export function RunHeader({ line, step, hasKind, isDone, onBack, title }: Props) {
   return (
     <div className="flex w-full flex-wrap items-center gap-x-4 gap-y-2">
       <div className="flex min-w-0 flex-col gap-0.5">
-        <h1 className="m-0 text-xl font-semibold">Write for work</h1>
+        <h1 className="m-0 text-xl font-semibold">{title}</h1>
         <span className="text-caption text-muted">{line}</span>
       </div>
       {hasKind && (

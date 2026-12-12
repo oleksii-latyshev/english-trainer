@@ -5,17 +5,7 @@ import {
   type LessonPhraseSeed,
   lessonPrompt,
 } from '../../data/lesson';
-
-type Pace = { recent: number; target: number };
-
-type LessonSeed = {
-  fixItems: readonly FixItemSeed[];
-  heard: readonly HeardSeed[];
-  hasPhrasesStep: boolean;
-  phrases: readonly LessonPhraseSeed[];
-  pace: Pace | null;
-  prompt: string;
-};
+import type { LessonSeed, Pace } from './lesson-seed';
 
 export class LessonBackend {
   private seed: LessonSeed = {
@@ -54,14 +44,26 @@ export class LessonBackend {
 
   async install(): Promise<void> {
     await this.page.addInitScript((seed: LessonSeed) => {
-      type Step = 'fix_yesterday' | 'phrases' | 'talk' | 'debrief' | 'lock_in' | 'retell';
+      type Step =
+        | 'fix_yesterday'
+        | 'phrases'
+        | 'listen'
+        | 'talk'
+        | 'debrief'
+        | 'lock_in'
+        | 'retell'
+        | 'write';
+      type Length = 'standard' | 'long';
       type Status = 'pending' | 'done' | 'skipped' | 'not_needed';
       type Lesson = {
-        statuses: Record<Step, Status>;
+        length: Length;
+        statuses: Partial<Record<Step, Status>>;
         sessionId: number | null;
         retellWordsPerMinute: number | null;
       };
-      const ORDER: Step[] = ['fix_yesterday', 'phrases', 'talk', 'debrief', 'lock_in', 'retell'];
+      const STANDARD: Step[] = ['fix_yesterday', 'phrases', 'talk', 'debrief', 'lock_in', 'retell'];
+      const LONG: Step[] = [...STANDARD.slice(0, 2), 'listen', ...STANDARD.slice(2), 'write'];
+      const orderOf = (of: Lesson): Step[] => (of.length === 'long' ? LONG : STANDARD);
       const harness = window.__ET_HARNESS__;
       const internals = window.__TAURI_INTERNALS__;
       const originalInvoke = internals.invoke;
@@ -75,7 +77,7 @@ export class LessonBackend {
         return lesson;
       }
       function current(of: Lesson): Step | 'result' {
-        return ORDER.find((step) => of.statuses[step] === 'pending') ?? 'result';
+        return orderOf(of).find((step) => of.statuses[step] === 'pending') ?? 'result';
       }
       function isBelowTarget(): boolean {
         return seed.pace !== null && seed.pace.recent < seed.pace.target;
@@ -115,8 +117,9 @@ export class LessonBackend {
       function view(of: Lesson) {
         return {
           day: '2026-12-09',
+          length: of.length,
           current: current(of),
-          steps: ORDER.map((step) => ({ step, status: of.statuses[step] })),
+          steps: orderOf(of).map((step) => ({ step, status: of.statuses[step] })),
           session_id: of.sessionId,
           retell: {
             prompt: seed.prompt,
@@ -133,23 +136,27 @@ export class LessonBackend {
       }
       function step(args: Record<string, unknown>): Step {
         const named = args.step;
-        const found = ORDER.find((item) => item === named);
+        const found = LONG.find((item) => item === named);
         if (!found) refuse('That step is not up next in today’s lesson.');
         return found;
       }
       function requireCurrent(of: Lesson, named: Step): void {
         if (current(of) !== named) refuse('That step is not up next in today’s lesson.');
       }
-      function start() {
+      function start(args: Record<string, unknown>) {
         if (!lesson) {
+          const length: Length = args.length === 'long' ? 'long' : 'standard';
           lesson = {
+            length,
             statuses: {
               fix_yesterday: seed.fixItems.length > 0 ? 'pending' : 'not_needed',
               phrases: seed.hasPhrasesStep ? 'pending' : 'not_needed',
+              listen: 'pending',
               talk: 'pending',
               debrief: 'pending',
               lock_in: 'pending',
               retell: 'pending',
+              write: 'pending',
             },
             sessionId: null,
             retellWordsPerMinute: null,

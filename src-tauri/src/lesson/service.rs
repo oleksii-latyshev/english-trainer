@@ -1,7 +1,7 @@
 use super::{
     domain::{
-        retell_rounds, DailyLessonView, Lesson, LessonPhrase, LessonStep, RetellPlan, SayAgainView,
-        StepEvidence, StepStatus, TomorrowFix,
+        retell_rounds, DailyLessonView, Lesson, LessonLength, LessonPhrase, LessonStep, RetellPlan,
+        SayAgainView, StepEvidence, StepStatus, TomorrowFix,
     },
     error::LessonError,
     ports::{LessonSources, LessonStore},
@@ -31,7 +31,7 @@ impl LessonService {
             .transpose()
     }
 
-    pub fn start(&self) -> Result<DailyLessonView, LessonError> {
+    pub fn start(&self, length: LessonLength) -> Result<DailyLessonView, LessonError> {
         let day = self.store.today()?;
         let lesson = match self.store.load(&day)? {
             Some(existing) => existing,
@@ -40,6 +40,7 @@ impl LessonService {
                     day,
                     self.sources.has_fix_items()?,
                     self.sources.has_phrases()?,
+                    length,
                 );
                 self.store.save(&created)?;
                 created
@@ -350,9 +351,9 @@ mod tests {
     #[test]
     fn starting_twice_returns_the_same_lesson_without_resetting_it() {
         let (service, store) = service(true, slow());
-        service.start().unwrap();
+        service.start(LessonLength::Standard).unwrap();
         service.skip(LessonStep::FixYesterday).unwrap();
-        let again = service.start().unwrap();
+        let again = service.start(LessonLength::Standard).unwrap();
         assert_eq!(again.current, LessonStep::Talk);
         assert_eq!(*store.saves.lock().unwrap(), 2);
     }
@@ -360,7 +361,7 @@ mod tests {
     #[test]
     fn a_lesson_with_nothing_to_fix_skips_fix_yesterday() {
         let (service, _) = service(false, slow());
-        let view = service.start().unwrap();
+        let view = service.start(LessonLength::Standard).unwrap();
         assert_eq!(view.current, LessonStep::Talk);
         assert_eq!(view.steps[0].status, StepStatus::NotNeeded);
     }
@@ -377,7 +378,7 @@ mod tests {
     #[test]
     fn a_wrong_step_is_refused_and_nothing_is_saved() {
         let (service, store) = service(true, slow());
-        service.start().unwrap();
+        service.start(LessonLength::Standard).unwrap();
         let saves = *store.saves.lock().unwrap();
         assert!(matches!(
             service.complete(LessonStep::Talk, talk(4)),
@@ -389,7 +390,7 @@ mod tests {
     #[test]
     fn completing_a_done_step_again_saves_nothing() {
         let (service, store) = service(false, slow());
-        service.start().unwrap();
+        service.start(LessonLength::Standard).unwrap();
         service.complete(LessonStep::Talk, talk(4)).unwrap();
         let saves = *store.saves.lock().unwrap();
         service.complete(LessonStep::Talk, talk(4)).unwrap();
@@ -399,7 +400,7 @@ mod tests {
     #[test]
     fn the_retell_uses_the_conversation_topic_and_three_short_rounds_when_pace_is_low() {
         let (service, _) = service(false, slow());
-        service.start().unwrap();
+        service.start(LessonLength::Standard).unwrap();
         let view = service.complete(LessonStep::Talk, talk(4)).unwrap();
         assert!(view.retell.from_conversation);
         assert_eq!(view.retell.prompt, "Earlier you were asked: Where?");
@@ -414,7 +415,7 @@ mod tests {
             is_below_target: false,
         };
         let (service, _) = service(false, on_target);
-        service.start().unwrap();
+        service.start(LessonLength::Standard).unwrap();
         let view = service.skip(LessonStep::Talk).unwrap();
         assert!(!view.retell.from_conversation);
         assert_eq!(
@@ -429,7 +430,7 @@ mod tests {
     #[test]
     fn finishing_the_retell_ends_the_lesson_with_its_pace() {
         let (service, _) = service(false, slow());
-        service.start().unwrap();
+        service.start(LessonLength::Standard).unwrap();
         service.skip(LessonStep::Talk).unwrap();
         let view = service
             .complete(
@@ -457,7 +458,7 @@ mod tests {
     #[test]
     fn say_again_compares_the_pace_and_lists_what_was_heard() {
         let (service, _) = service(false, slow());
-        service.start().unwrap();
+        service.start(LessonLength::Standard).unwrap();
         let before = talk_through_lock_in(&service);
         assert_eq!(before.say_again, None);
         let view = service.complete(LessonStep::Retell, retold()).unwrap();
@@ -470,7 +471,7 @@ mod tests {
     #[test]
     fn the_fixes_that_came_back_miss_a_step_once() {
         let (service, _, calls) = service_with_calls(false, slow());
-        service.start().unwrap();
+        service.start(LessonLength::Standard).unwrap();
         talk_through_lock_in(&service);
         service.complete(LessonStep::Retell, retold()).unwrap();
         service.complete(LessonStep::Retell, retold()).unwrap();
@@ -481,7 +482,7 @@ mod tests {
     #[test]
     fn tomorrow_waits_for_the_result_and_marks_what_came_back() {
         let (service, _) = service(false, slow());
-        service.start().unwrap();
+        service.start(LessonLength::Standard).unwrap();
         let talking = talk_through_lock_in(&service);
         assert!(talking.tomorrow.is_empty());
         let view = service.complete(LessonStep::Retell, retold()).unwrap();
@@ -496,7 +497,7 @@ mod tests {
     #[test]
     fn the_phrases_follow_the_conversation_then_say_it_again() {
         let (service, _) = service(false, slow());
-        let started = service.start().unwrap();
+        let started = service.start(LessonLength::Standard).unwrap();
         assert!(started.phrases.is_empty());
         let talked = talk_through_lock_in(&service);
         assert_eq!(
@@ -509,5 +510,41 @@ mod tests {
             view.phrases[0].in_say_again.as_deref(),
             Some("Say it again 9.")
         );
+    }
+
+    #[test]
+    fn starting_again_keeps_the_length_the_lesson_was_created_with() {
+        let (service, _) = service(false, slow());
+        service.start(LessonLength::Long).unwrap();
+        let again = service.start(LessonLength::Standard).unwrap();
+        assert_eq!(again.length, LessonLength::Long);
+    }
+
+    #[test]
+    fn a_long_lesson_goes_through_listen_and_write_before_the_result() {
+        let (service, _) = service(false, slow());
+        let started = service.start(LessonLength::Long).unwrap();
+        assert_eq!(started.current, LessonStep::Listen);
+        service
+            .complete(LessonStep::Listen, StepEvidence::default())
+            .unwrap();
+        talk_through_lock_in(&service);
+        let retold = service.complete(LessonStep::Retell, retold()).unwrap();
+        assert_eq!(retold.current, LessonStep::Write);
+        assert!(retold.tomorrow.is_empty());
+        let done = service
+            .complete(LessonStep::Write, StepEvidence::default())
+            .unwrap();
+        assert_eq!(done.current, LessonStep::Result);
+    }
+
+    #[test]
+    fn a_standard_lesson_view_leaves_out_listen_and_write() {
+        let (service, _) = service(false, slow());
+        let view = service.start(LessonLength::Standard).unwrap();
+        assert!(view
+            .steps
+            .iter()
+            .all(|step| step.step != LessonStep::Listen && step.step != LessonStep::Write));
     }
 }

@@ -17,11 +17,27 @@ import {
 describe('lesson card', () => {
   test('invites the learner to start when there is no lesson', () => {
     expect(cardCopy(null)).toEqual({
-      title: 'Lesson of the day · about 15 min',
+      title: 'Lesson of the day · 30–45 min',
       detail: 'Fix yesterday, phrases, talk, Debrief, Lock it in, say it again.',
       action: 'Start lesson',
       isDone: false,
     });
+  });
+
+  test('follows the chosen length before the lesson starts', () => {
+    expect(cardCopy(null, 'long')).toEqual({
+      title: 'Lesson of the day · about an hour',
+      detail:
+        'Fix yesterday, phrases, Eva’s example to shadow, talk, Debrief, Lock it in, say it again, write it.',
+      action: 'Start lesson',
+      isDone: false,
+    });
+  });
+
+  test('a started long lesson counts its own steps and says it is long', () => {
+    const copy = cardCopy(lessonView({ length: 'long', current: 'listen' }), 'standard');
+    expect(copy.title).toBe('Lesson of the day · step 3 of 9');
+    expect(copy.detail).toBe('Long · Next: Listen');
   });
 
   test('shows the step number and the next step while in progress', () => {
@@ -112,6 +128,19 @@ describe('result rows', () => {
       'Skipped',
       '104 words a minute · target 120',
     ]);
+  });
+
+  test('describes the long steps in the result', () => {
+    const long = lessonView({
+      length: 'long',
+      current: 'result',
+      statuses: { listen: 'done', write: 'skipped' },
+    });
+    const rows = resultRows(long, '3 of 4 phrases caught · 6 sentences shadowed');
+    expect(rows.find((row) => row.step === 'listen')?.note).toBe(
+      '3 of 4 phrases caught · 6 sentences shadowed',
+    );
+    expect(rows.find((row) => row.step === 'write')?.note).toBe('Skipped');
   });
 
   test('counts the steps that were needed', () => {

@@ -9,9 +9,10 @@ type Props = {
   results: readonly SpokenPartView[];
   onAnother: () => void;
   onDone: () => void;
+  onNext?: () => void;
 };
 
-export function DoneStep({ feedback, results, onAnother, onDone }: Props) {
+export function DoneStep({ feedback, results, onAnother, onDone, onNext }: Props) {
   return (
     <GlassPanel
       aria-label="Write for work summary"
@@ -42,12 +43,18 @@ export function DoneStep({ feedback, results, onAnother, onDone }: Props) {
         })}
       </ul>
       <div className="flex flex-wrap gap-2">
-        <Button onClick={onAnother} tone="primary">
+        <Button onClick={onAnother} tone={onNext ? 'secondary' : 'primary'}>
           Write another
         </Button>
-        <Button onClick={onDone} tone="secondary">
-          Done
-        </Button>
+        {onNext ? (
+          <Button onClick={onNext} tone="primary">
+            Next
+          </Button>
+        ) : (
+          <Button onClick={onDone} tone="secondary">
+            Done
+          </Button>
+        )}
       </div>
     </GlassPanel>
   );

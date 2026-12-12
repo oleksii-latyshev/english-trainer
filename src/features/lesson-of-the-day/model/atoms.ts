@@ -1,12 +1,15 @@
 import { Effect, Option } from 'effect';
 import { AsyncResult, Atom, type AtomRegistry } from 'effect/reactivity';
-import { ipcFailureMessage } from '@/core/ipc';
+import { ipcFailureMessage, LessonLengthSchema } from '@/core/ipc';
+import { withFallback } from '@/shared/schema/with-fallback';
 import { toast } from '@/shared/ui/toast';
 import { LessonService } from '../services/lesson-service';
 import type { LessonFailure, LessonStepId, StepEvidence } from '../types';
-import { runtime } from './runtime';
+import { lengthRuntime, runtime } from './runtime';
 
 const LESSON = ['lesson'];
+
+const LESSON_LENGTH_KEY = 'english_trainer_lesson_length';
 
 const START_FAILED = 'Could not start today’s lesson. Please try again.';
 const STEP_FAILED = 'Could not save your place in the lesson. Please try again.';
@@ -25,11 +28,19 @@ function warnAbout<A>(effect: Effect.Effect<A, LessonFailure, never>, message: s
   );
 }
 
+export const lessonLengthAtom = Atom.kvs({
+  runtime: lengthRuntime,
+  key: LESSON_LENGTH_KEY,
+  schema: withFallback(LessonLengthSchema, 'standard'),
+  defaultValue: () => 'standard' as const,
+  mode: 'sync',
+});
+
 export const startLessonAtom = Atom.keepAlive(
   runtime.fn(
     Effect.fn('startLesson')(function* (onStarted: () => void, get: Atom.FnContext) {
       const service = yield* LessonService;
-      yield* warnAbout(service.start, START_FAILED);
+      yield* warnAbout(service.start(get(lessonLengthAtom)), START_FAILED);
       get.registry.refresh(lessonAtom);
       onStarted();
     }),

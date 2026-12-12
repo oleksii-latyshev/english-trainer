@@ -22,6 +22,7 @@ export type { KeySource } from './bindings/KeySource';
 export type { LearningItemType } from './bindings/LearningItemType';
 export type { LearningMemoryView } from './bindings/LearningMemoryView';
 export type { LearningStatus } from './bindings/LearningStatus';
+export type { LessonLength } from './bindings/LessonLength';
 export type { LimitNote } from './bindings/LimitNote';
 
 export type { MemoryReviewRun } from './bindings/MemoryReviewRun';
@@ -108,7 +109,7 @@ export {
   MemoryUsageEvidenceSchema,
   PhraseCardRecordSchema,
 } from './schemas/learning';
-export { DailyLessonViewSchema } from './schemas/lesson';
+export { DailyLessonViewSchema, LessonLengthSchema } from './schemas/lesson';
 export {
   DebriefSelfFixSchema,
   FixYesterdayViewSchema,
@@ -126,6 +127,7 @@ export {
   RuleCardViewSchema,
   RunViewSchema,
 } from './schemas/mistakes';
+export { GapCheckSchema, ModelAnswerViewSchema, ShadowTakeSchema } from './schemas/model-answer';
 export { PersonalProfileSchema } from './schemas/personal-profile';
 export {
   PHRASE_DRILLS_UPDATED_EVENT,

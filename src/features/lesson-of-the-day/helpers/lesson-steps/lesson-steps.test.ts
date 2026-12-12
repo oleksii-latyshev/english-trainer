@@ -60,6 +60,28 @@ describe('step strip', () => {
   });
 
   test('numbers a step by its place', () => {
-    expect(stepNumber('lock_in')).toBe(5);
+    expect(stepNumber(lessonView(), 'lock_in')).toBe(5);
+  });
+
+  test('a standard lesson leaves out Listen and Write', () => {
+    const steps = stripItems(lessonView()).map((item) => item.step);
+    expect(steps).not.toContain('listen');
+    expect(steps).not.toContain('write');
+  });
+
+  test('a long lesson listens before Talk and writes after Say it again', () => {
+    const items = stripItems(lessonView({ length: 'long' }));
+    expect(items.map((item) => item.label)).toEqual([
+      'Fix yesterday',
+      'Phrases',
+      'Listen',
+      'Talk',
+      'Debrief',
+      'Lock it in',
+      'Say it again',
+      'Write',
+      'Result',
+    ]);
+    expect(stepNumber(lessonView({ length: 'long' }), 'talk')).toBe(4);
   });
 });

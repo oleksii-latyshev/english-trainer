@@ -16,6 +16,7 @@ import { LockInBackend } from './lock-in';
 import { MemoryBackend } from './memory';
 import { MistakeRunBackend } from './mistake-run';
 import { MistakesBackend } from './mistakes';
+import { ModelAnswerBackend } from './model-answer';
 import { NaturalVoiceBackend } from './natural-voice';
 import { PersonalProfileBackend } from './personal-profile';
 import { PhraseDrillBackend } from './phrase-drill';
@@ -71,6 +72,7 @@ export class FakeBackend {
   readonly lesson: LessonBackend;
   readonly dailyPhrases: DailyPhrasesBackend;
   readonly workWriting: WorkWritingBackend;
+  readonly modelAnswer: ModelAnswerBackend;
   readonly interview: InterviewBackend;
   readonly rolePlay: RolePlayBackend;
   readonly naturalVoice: NaturalVoiceBackend;
@@ -113,6 +115,7 @@ export class FakeBackend {
     this.lesson = new LessonBackend(page);
     this.dailyPhrases = new DailyPhrasesBackend(page, this.lesson);
     this.workWriting = new WorkWritingBackend(page);
+    this.modelAnswer = new ModelAnswerBackend(page);
     this.interview = new InterviewBackend(page);
     this.rolePlay = new RolePlayBackend(page);
     this.naturalVoice = new NaturalVoiceBackend(page);
@@ -167,6 +170,7 @@ export class FakeBackend {
     await this.lesson.install();
     await this.dailyPhrases.install();
     await this.workWriting.install();
+    await this.modelAnswer.install();
     await this.interview.install();
     await this.rolePlay.install();
     await this.naturalVoice.install();

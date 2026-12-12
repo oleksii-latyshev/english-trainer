@@ -11,21 +11,50 @@ const ONE_ROUND_SECONDS: [u32; 1] = [120];
 pub enum LessonStep {
     FixYesterday,
     Phrases,
+    Listen,
     Talk,
     Debrief,
     LockIn,
     Retell,
+    Write,
     Result,
 }
 
-pub const ACTIVE_STEPS: [LessonStep; 6] = [
+pub const ACTIVE_STEPS: [LessonStep; 8] = [
     LessonStep::FixYesterday,
     LessonStep::Phrases,
+    LessonStep::Listen,
     LessonStep::Talk,
     LessonStep::Debrief,
     LessonStep::LockIn,
     LessonStep::Retell,
+    LessonStep::Write,
 ];
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ts_rs::TS)]
+#[ts(export)]
+#[serde(rename_all = "snake_case")]
+pub enum LessonLength {
+    Standard,
+    Long,
+}
+
+impl LessonLength {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Standard => "standard",
+            Self::Long => "long",
+        }
+    }
+
+    pub fn parse(value: &str) -> Option<Self> {
+        match value {
+            "standard" => Some(Self::Standard),
+            "long" => Some(Self::Long),
+            _ => None,
+        }
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ts_rs::TS)]
 #[ts(export)]
@@ -76,20 +105,28 @@ pub struct StepEvidence {
 pub struct Lesson {
     pub day: String,
     pub fix_yesterday: StepStatus,
+    pub length: LessonLength,
     pub phrases: StepStatus,
+    pub listen: StepStatus,
     pub talk: StepStatus,
     pub debrief: StepStatus,
     pub lock_in: StepStatus,
     pub retell: StepStatus,
+    pub write: StepStatus,
     pub session_id: Option<u64>,
     pub retell_session_id: Option<u64>,
     pub retell_words_per_minute: Option<u32>,
 }
 
 impl Lesson {
-    pub fn new(day: String, has_fix_items: bool, has_phrases: bool) -> Self {
+    pub fn new(day: String, has_fix_items: bool, has_phrases: bool, length: LessonLength) -> Self {
+        let long_step = match length {
+            LessonLength::Long => StepStatus::Pending,
+            LessonLength::Standard => StepStatus::NotNeeded,
+        };
         Self {
             day,
+            length,
             fix_yesterday: if has_fix_items {
                 StepStatus::Pending
             } else {
@@ -100,10 +137,12 @@ impl Lesson {
             } else {
                 StepStatus::NotNeeded
             },
+            listen: long_step,
             talk: StepStatus::Pending,
             debrief: StepStatus::Pending,
             lock_in: StepStatus::Pending,
             retell: StepStatus::Pending,
+            write: long_step,
             session_id: None,
             retell_session_id: None,
             retell_words_per_minute: None,
@@ -114,10 +153,12 @@ impl Lesson {
         match step {
             LessonStep::FixYesterday => self.fix_yesterday,
             LessonStep::Phrases => self.phrases,
+            LessonStep::Listen => self.listen,
             LessonStep::Talk => self.talk,
             LessonStep::Debrief => self.debrief,
             LessonStep::LockIn => self.lock_in,
             LessonStep::Retell => self.retell,
+            LessonStep::Write => self.write,
             LessonStep::Result => StepStatus::Pending,
         }
     }
@@ -126,11 +167,20 @@ impl Lesson {
         match step {
             LessonStep::FixYesterday => self.fix_yesterday = status,
             LessonStep::Phrases => self.phrases = status,
+            LessonStep::Listen => self.listen = status,
             LessonStep::Talk => self.talk = status,
             LessonStep::Debrief => self.debrief = status,
             LessonStep::LockIn => self.lock_in = status,
             LessonStep::Retell => self.retell = status,
+            LessonStep::Write => self.write = status,
             LessonStep::Result => {}
+        }
+    }
+
+    fn belongs_to_length(&self, step: LessonStep) -> bool {
+        match step {
+            LessonStep::Listen | LessonStep::Write => self.length == LessonLength::Long,
+            _ => true,
         }
     }
 
@@ -249,6 +299,7 @@ pub struct TomorrowFix {
 #[ts(export)]
 pub struct DailyLessonView {
     pub day: String,
+    pub length: LessonLength,
     pub current: LessonStep,
     pub steps: Vec<StepView>,
     pub session_id: Option<u64>,
@@ -269,9 +320,11 @@ impl DailyLessonView {
     ) -> Self {
         Self {
             day: lesson.day.clone(),
+            length: lesson.length,
             current: lesson.current(),
             steps: ACTIVE_STEPS
                 .into_iter()
+                .filter(|step| lesson.belongs_to_length(*step))
                 .map(|step| StepView {
                     step,
                     status: lesson.status(step),
@@ -292,7 +345,7 @@ mod tests {
     use super::*;
 
     fn lesson() -> Lesson {
-        Lesson::new("2026-12-09".into(), true, false)
+        Lesson::new("2026-12-09".into(), true, false, LessonLength::Standard)
     }
 
     fn talk_evidence() -> StepEvidence {
@@ -316,14 +369,14 @@ mod tests {
 
     #[test]
     fn a_new_lesson_skips_fix_yesterday_when_nothing_is_waiting() {
-        let lesson = Lesson::new("2026-12-09".into(), false, false);
+        let lesson = Lesson::new("2026-12-09".into(), false, false, LessonLength::Standard);
         assert_eq!(lesson.fix_yesterday, StepStatus::NotNeeded);
         assert_eq!(lesson.current(), LessonStep::Talk);
     }
 
     #[test]
     fn phrases_come_right_after_fix_yesterday_when_there_are_some() {
-        let mut lesson = Lesson::new("2026-12-09".into(), true, true);
+        let mut lesson = Lesson::new("2026-12-09".into(), true, true, LessonLength::Standard);
         lesson.skip(LessonStep::FixYesterday).unwrap();
         assert_eq!(lesson.current(), LessonStep::Phrases);
         lesson
@@ -334,7 +387,7 @@ mod tests {
 
     #[test]
     fn a_lesson_without_phrases_skips_the_step() {
-        let lesson = Lesson::new("2026-12-09".into(), false, false);
+        let lesson = Lesson::new("2026-12-09".into(), false, false, LessonLength::Standard);
         assert_eq!(lesson.phrases, StepStatus::NotNeeded);
     }
 
@@ -386,7 +439,7 @@ mod tests {
 
     #[test]
     fn the_result_step_has_nothing_to_complete_or_skip() {
-        let mut lesson = Lesson::new("2026-12-09".into(), false, false);
+        let mut lesson = Lesson::new("2026-12-09".into(), false, false, LessonLength::Standard);
         lesson.skip(LessonStep::Talk).unwrap();
         lesson.skip(LessonStep::Retell).unwrap();
         assert_eq!(lesson.current(), LessonStep::Result);
@@ -402,7 +455,7 @@ mod tests {
 
     #[test]
     fn talk_needs_a_conversation_and_retell_needs_a_retelling_with_its_pace() {
-        let mut lesson = Lesson::new("2026-12-09".into(), false, false);
+        let mut lesson = Lesson::new("2026-12-09".into(), false, false, LessonLength::Standard);
         assert_eq!(
             lesson.complete(LessonStep::Talk, StepEvidence::default()),
             Err(StepError::MissingEvidence)
@@ -473,5 +526,103 @@ mod tests {
             assert_eq!(StepStatus::parse(status.as_str()), Some(status));
         }
         assert_eq!(StepStatus::parse("other"), None);
+    }
+    fn long_lesson() -> Lesson {
+        Lesson::new("2026-12-09".into(), false, true, LessonLength::Long)
+    }
+
+    fn view_of(lesson: &Lesson) -> DailyLessonView {
+        let plan = RetellPlan {
+            prompt: String::new(),
+            from_conversation: false,
+            round_seconds: vec![120],
+            pace: None,
+            is_below_target: false,
+        };
+        DailyLessonView::new(lesson, plan, None, Vec::new(), Vec::new())
+    }
+
+    #[test]
+    fn a_long_lesson_listens_after_the_phrases_and_writes_after_the_retelling() {
+        let mut lesson = long_lesson();
+        let mut order = Vec::new();
+        while lesson.current() != LessonStep::Result {
+            let step = lesson.current();
+            order.push(step);
+            lesson.complete(step, evidence_for(step)).unwrap();
+        }
+        assert_eq!(
+            order,
+            vec![
+                LessonStep::Phrases,
+                LessonStep::Listen,
+                LessonStep::Talk,
+                LessonStep::Debrief,
+                LessonStep::LockIn,
+                LessonStep::Retell,
+                LessonStep::Write,
+            ]
+        );
+    }
+
+    fn evidence_for(step: LessonStep) -> StepEvidence {
+        match step {
+            LessonStep::Talk => talk_evidence(),
+            LessonStep::Retell => retell_evidence(),
+            _ => StepEvidence::default(),
+        }
+    }
+
+    #[test]
+    fn a_standard_lesson_has_no_listen_or_write_and_hides_them_from_the_view() {
+        let lesson = lesson();
+        assert_eq!(lesson.listen, StepStatus::NotNeeded);
+        assert_eq!(lesson.write, StepStatus::NotNeeded);
+        let steps: Vec<LessonStep> = view_of(&lesson)
+            .steps
+            .into_iter()
+            .map(|view| view.step)
+            .collect();
+        assert!(!steps.contains(&LessonStep::Listen));
+        assert!(!steps.contains(&LessonStep::Write));
+        assert_eq!(view_of(&lesson).length, LessonLength::Standard);
+    }
+
+    #[test]
+    fn a_long_lesson_view_lists_listen_and_write() {
+        let steps: Vec<LessonStep> = view_of(&long_lesson())
+            .steps
+            .into_iter()
+            .map(|view| view.step)
+            .collect();
+        assert!(steps.contains(&LessonStep::Listen));
+        assert_eq!(steps.last(), Some(&LessonStep::Write));
+    }
+
+    #[test]
+    fn skipping_the_conversation_of_a_long_lesson_still_retells_then_writes() {
+        let mut lesson = long_lesson();
+        lesson
+            .complete(LessonStep::Phrases, StepEvidence::default())
+            .unwrap();
+        lesson.skip(LessonStep::Listen).unwrap();
+        lesson.skip(LessonStep::Talk).unwrap();
+        assert_eq!(lesson.current(), LessonStep::Retell);
+        lesson
+            .complete(LessonStep::Retell, retell_evidence())
+            .unwrap();
+        assert_eq!(lesson.current(), LessonStep::Write);
+        lesson
+            .complete(LessonStep::Write, StepEvidence::default())
+            .unwrap();
+        assert_eq!(lesson.current(), LessonStep::Result);
+    }
+
+    #[test]
+    fn lesson_lengths_round_trip_through_their_stored_text() {
+        for length in [LessonLength::Standard, LessonLength::Long] {
+            assert_eq!(LessonLength::parse(length.as_str()), Some(length));
+        }
+        assert_eq!(LessonLength::parse("medium"), None);
     }
 }

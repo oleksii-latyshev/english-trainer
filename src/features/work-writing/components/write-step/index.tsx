@@ -6,13 +6,18 @@ import { Textarea } from '@/shared/ui/textarea';
 import { MIN_WORDS, wordCount, wordCountLabel } from '../../helpers/run-copy';
 import { checkFailureAtom, draftAtom } from '../../model/atoms';
 import { checkMessageAtom } from '../../model/run';
-import type { WorkSituationView } from '../../types';
+import type { DayPhrase, WorkSituationView } from '../../types';
+import { PhraseTicks } from '../phrase-ticks';
 
 const ASK_ID = 'work-writing-ask';
 
-type Props = { situation: WorkSituationView; onAnother: () => void };
+type Props = {
+  situation: WorkSituationView;
+  phrases: readonly DayPhrase[];
+  onAnother: () => void;
+};
 
-export function WriteStep({ situation, onAnother }: Props) {
+export function WriteStep({ situation, phrases, onAnother }: Props) {
   const [draft, setDraft] = useAtom(draftAtom);
   const failure = useAtomValue(checkFailureAtom);
   const check = useAtomSet(checkMessageAtom);
@@ -44,6 +49,7 @@ export function WriteStep({ situation, onAnother }: Props) {
           value={draft}
         />
       </div>
+      <PhraseTicks draft={draft} phrases={phrases} />
       {failure !== null && (
         <Notice className="rounded-control flex items-center gap-3 border" role="alert" tone="warn">
           <span className="flex-1">{failure}</span>
