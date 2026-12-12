@@ -16,6 +16,7 @@ type Props = {
   view: LessonView;
   onOpenDebrief: (sessionId: number) => void;
   onDone: () => void;
+  listenNote?: string;
 };
 
 function SayAgainSection({ view }: { view: LessonView }) {
@@ -91,7 +92,7 @@ function TomorrowSection({ view }: { view: LessonView }) {
   );
 }
 
-export function LessonResult({ view, onOpenDebrief, onDone }: Props) {
+export function LessonResult({ view, onOpenDebrief, onDone, listenNote }: Props) {
   const sessionId = view.session_id;
   return (
     <section aria-label="Lesson result" className="flex flex-col items-center gap-4 text-center">
@@ -100,7 +101,7 @@ export function LessonResult({ view, onOpenDebrief, onDone }: Props) {
       <SayAgainSection view={view} />
       <GlassPanel className="w-full max-w-130 py-1">
         <ul aria-label="Steps" className="m-0 flex list-none flex-col p-0">
-          {resultRows(view).map((row) => (
+          {resultRows(view, listenNote ?? null).map((row) => (
             <li
               className="border-line-soft flex items-center gap-3 border-b px-4 py-2.5 last:border-b-0"
               data-state={row.state}

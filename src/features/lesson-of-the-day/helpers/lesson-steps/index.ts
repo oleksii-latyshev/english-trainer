@@ -1,6 +1,6 @@
 import type { LessonStepId, LessonView } from '../../types';
 
-export const STEP_ORDER: readonly LessonStepId[] = [
+const STEP_ORDER: readonly LessonStepId[] = [
   'fix_yesterday',
   'phrases',
   'listen',

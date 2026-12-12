@@ -5,7 +5,7 @@ import { LessonFrame, type LessonStepId } from '@/features/lesson-of-the-day';
 import { Eva } from '@/shared/ui/eva';
 import type { LessonScreenProps } from './types';
 
-const STEPS_WITH_EVA: readonly LessonStepId[] = ['talk', 'retell', 'result'];
+const STEPS_WITH_EVA: readonly LessonStepId[] = ['listen', 'talk', 'retell', 'result'];
 
 export function LessonScreen({ view, isBusy, onSkip, onFinishLater, children }: LessonScreenProps) {
   const stage = useAtomValue(evaStageAtom);

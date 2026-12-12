@@ -13,6 +13,7 @@ import type { RetellFinished } from '@/features/retell-drill';
 import { LessonScreen } from '@/screens/lesson';
 import { Notice } from '@/shared/ui/notice';
 import { StepBody } from './step-body';
+import { usePrepareExample } from './use-prepare-example';
 
 export function LessonRoute() {
   const navigate = useNavigate();
@@ -23,6 +24,7 @@ export function LessonRoute() {
   const isBusy = AsyncResult.isWaiting(completing) || AsyncResult.isWaiting(skipping);
   const lesson = AsyncResult.value(loaded);
   const view = Option.isSome(lesson) ? lesson.value : null;
+  usePrepareExample(view);
 
   if (view === null) {
     if (AsyncResult.isFailure(loaded)) {
@@ -66,6 +68,7 @@ export function LessonRoute() {
       <StepBody
         isBusy={isBusy}
         onDone={(finished) => complete({ step: finished })}
+        onSkip={(skipped) => skip(skipped)}
         onLeave={() => void navigate({ to: '/' })}
         onRetellFinished={finishRetell}
         onRetellNext={() => setIsRetellResultOpen(false)}

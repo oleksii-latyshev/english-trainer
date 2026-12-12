@@ -1,4 +1,10 @@
-import type { LessonStepId, LessonStepStatus, LessonView, RetellHandoff } from '../../types';
+import type {
+  LessonLength,
+  LessonStepId,
+  LessonStepStatus,
+  LessonView,
+  RetellHandoff,
+} from '../../types';
 import { lessonSteps, STEP_LABELS, stepNumber } from '../lesson-steps';
 
 export type CardCopy = {
@@ -30,14 +36,26 @@ export type TomorrowLine = {
   readonly note: string | null;
 };
 
-export function cardCopy(view: LessonView | null): CardCopy {
+export const LENGTH_OPTIONS: readonly { readonly value: LessonLength; readonly label: string }[] = [
+  { value: 'standard', label: 'Standard · 30–45 min' },
+  { value: 'long', label: 'Long · about 1 hour' },
+];
+
+const START_COPY: Readonly<Record<LessonLength, Pick<CardCopy, 'title' | 'detail'>>> = {
+  standard: {
+    title: 'Lesson of the day · 30–45 min',
+    detail: 'Fix yesterday, phrases, talk, Debrief, Lock it in, say it again.',
+  },
+  long: {
+    title: 'Lesson of the day · about an hour',
+    detail:
+      'Fix yesterday, phrases, Eva’s example to shadow, talk, Debrief, Lock it in, say it again, write it.',
+  },
+};
+
+export function cardCopy(view: LessonView | null, length: LessonLength = 'standard'): CardCopy {
   if (view === null) {
-    return {
-      title: 'Lesson of the day · about 15 min',
-      detail: 'Fix yesterday, phrases, talk, Debrief, Lock it in, say it again.',
-      action: 'Start lesson',
-      isDone: false,
-    };
+    return { ...START_COPY[length], action: 'Start lesson', isDone: false };
   }
   if (view.current === 'result') {
     return {
@@ -49,7 +67,7 @@ export function cardCopy(view: LessonView | null): CardCopy {
   }
   return {
     title: `Lesson of the day · step ${stepNumber(view, view.current)} of ${lessonSteps(view).length}`,
-    detail: `Next: ${STEP_LABELS[view.current]}`,
+    detail: `${view.length === 'long' ? 'Long · ' : ''}Next: ${STEP_LABELS[view.current]}`,
     action: 'Continue lesson',
     isDone: false,
   };
@@ -93,7 +111,8 @@ function statusNote(step: LessonStepId, status: LessonStepStatus): string {
   if (status === 'done') return 'Done';
   if (status === 'skipped') return 'Skipped';
   if (step === 'fix_yesterday') return 'Nothing due';
-  return step === 'phrases' ? 'No phrases today' : 'No conversation today';
+  if (step === 'phrases') return 'No phrases today';
+  return 'No conversation today';
 }
 
 function retellNote(view: LessonView, status: LessonStepStatus): string {
@@ -103,12 +122,26 @@ function retellNote(view: LessonView, status: LessonStepStatus): string {
   return view.retell.pace ? `${pace} · target ${view.retell.pace.target}` : pace;
 }
 
-export function resultRows(view: LessonView): readonly ResultRow[] {
+function rowNote(
+  view: LessonView,
+  step: LessonStepId,
+  status: LessonStepStatus,
+  listenNote: string | null,
+): string {
+  if (step === 'retell') return retellNote(view, status);
+  if (step === 'listen' && listenNote !== null) return listenNote;
+  return statusNote(step, status);
+}
+
+export function resultRows(
+  view: LessonView,
+  listenNote: string | null = null,
+): readonly ResultRow[] {
   return view.steps.map(({ step, status }) => ({
     step,
     label: STEP_LABELS[step],
     state: status === 'done' ? 'done' : 'skipped',
-    note: step === 'retell' ? retellNote(view, status) : statusNote(step, status),
+    note: rowNote(view, step, status, listenNote),
   }));
 }
 

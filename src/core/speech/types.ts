@@ -16,6 +16,7 @@ export type StreamOptions = {
   onStart?: (latencyMs: number) => void;
   onEnd?: () => void;
   onError?: () => void;
+  rate?: number;
 };
 
 export type StreamHandle = {

@@ -63,3 +63,5 @@ export type RunStage =
 export type SpokenTarget = { readonly index: number; readonly part: string };
 
 export type SpokenView = CaptureView;
+
+export type DayPhrase = { readonly phrase: string; readonly forms: readonly string[] };

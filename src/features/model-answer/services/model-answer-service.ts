@@ -1,6 +1,18 @@
 import { Context, Effect, Layer } from 'effect';
-import { Ipc, invokeCommand, ModelAnswerViewSchema, ShadowTakeSchema } from '@/core/ipc';
-import type { AnswerTopic, ModelAnswer, ModelAnswerFailure, ShadowResult } from '../types';
+import {
+  GapCheckSchema,
+  Ipc,
+  invokeCommand,
+  ModelAnswerViewSchema,
+  ShadowTakeSchema,
+} from '@/core/ipc';
+import type {
+  AnswerTopic,
+  GapResult,
+  ModelAnswer,
+  ModelAnswerFailure,
+  ShadowResult,
+} from '../types';
 
 type ModelAnswerServiceShape = {
   readonly today: Effect.Effect<ModelAnswer, ModelAnswerFailure>;
@@ -9,6 +21,7 @@ type ModelAnswerServiceShape = {
     index: number,
     transcript: string,
   ) => Effect.Effect<ShadowResult, ModelAnswerFailure>;
+  readonly checkGap: (index: number, typed: string) => Effect.Effect<GapResult, ModelAnswerFailure>;
 };
 
 export class ModelAnswerService extends Context.Service<
@@ -28,6 +41,8 @@ export class ModelAnswerService extends Context.Service<
           }),
         checkTake: (index, transcript) =>
           invokeCommand(ipc, 'check_shadow_take', ShadowTakeSchema, { index, transcript }),
+        checkGap: (index, typed) =>
+          invokeCommand(ipc, 'check_phrase_gap', GapCheckSchema, { index, typed }),
       };
     }),
   );

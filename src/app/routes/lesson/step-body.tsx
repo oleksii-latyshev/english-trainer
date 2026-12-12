@@ -1,18 +1,22 @@
 import { useNavigate } from '@tanstack/react-router';
-import { LessonResult, type LessonStepId, type LessonView } from '@/features/lesson-of-the-day';
+import type { LessonStepId, LessonView } from '@/features/lesson-of-the-day';
 import type { RetellFinished } from '@/features/retell-drill';
 import { DebriefStep } from './debrief-step';
 import { FixYesterdayStep } from './fix-yesterday-step';
+import { ListenStep } from './listen-step';
 import { LockInStep } from './lock-in-step';
 import { PhrasesStep } from './phrases-step';
+import { ResultStep } from './result-step';
 import { RetellStep } from './retell-step';
 import { TalkStep } from './talk-step';
+import { WriteStep } from './write-step';
 
 type Props = {
   view: LessonView;
   step: LessonStepId;
   isBusy: boolean;
   onDone: (step: LessonStepId) => void;
+  onSkip: (step: LessonStepId) => void;
   onLeave: () => void;
   onRetellFinished: (finished: RetellFinished) => void;
   onRetellNext: () => void;
@@ -27,6 +31,7 @@ export function StepBody({
   step,
   isBusy,
   onDone,
+  onSkip,
   onLeave,
   onRetellFinished,
   onRetellNext,
@@ -38,6 +43,14 @@ export function StepBody({
       return <FixYesterdayStep onDone={() => onDone('fix_yesterday')} />;
     case 'phrases':
       return <PhrasesStep onDone={() => onDone('phrases')} />;
+    case 'listen':
+      return (
+        <ListenStep
+          isBusy={isBusy}
+          onDone={() => onDone('listen')}
+          onSkip={() => onSkip('listen')}
+        />
+      );
     case 'talk':
       return <TalkStep isBusy={isBusy} isFixSkipped={isFixSkipped(view)} />;
     case 'debrief':
@@ -54,9 +67,11 @@ export function StepBody({
       );
     case 'retell':
       return <RetellStep onFinished={onRetellFinished} onNext={onRetellNext} view={view} />;
+    case 'write':
+      return <WriteStep onDone={() => onDone('write')} onLeave={onLeave} />;
     case 'result':
       return (
-        <LessonResult
+        <ResultStep
           onDone={onLeave}
           onOpenDebrief={(id) =>
             void navigate({ to: '/conversations/$sessionId', params: { sessionId: String(id) } })

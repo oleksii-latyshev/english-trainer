@@ -46,9 +46,17 @@ export function bubbleLine(stage: RunStage): string {
   }
 }
 
-export function headLine(stage: RunStage, kindLabel: string): string {
+const LESSON_TITLE = 'Write it at work';
+
+export function runTitle(isInLesson: boolean): string {
+  return isInLesson ? LESSON_TITLE : 'Write for work';
+}
+
+export function headLine(stage: RunStage, kindLabel: string, isInLesson = false): string {
   if (stage.tag === 'pick' || stage.tag === 'loading')
-    return 'Real tasks from your job, in English';
+    return isInLesson
+      ? 'The same phrases, in a message to your team.'
+      : 'Real tasks from your job, in English';
   if (stage.tag === 'say') {
     return `${kindLabel} · part ${stage.index + 1} of ${stage.feedback.parts.length}`;
   }

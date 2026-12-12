@@ -2,6 +2,8 @@ import type { DailyLessonViewSchema, IpcDecodeError, IpcError } from '@/core/ipc
 
 export type LessonView = typeof DailyLessonViewSchema.Type;
 
+export type LessonLength = LessonView['length'];
+
 export type LessonStepId = LessonView['current'];
 
 export type LessonStepStatus = LessonView['steps'][number]['status'];
