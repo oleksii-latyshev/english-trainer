@@ -14,7 +14,7 @@ test('the lesson Debrief opens with the three main fixes and keeps every answer 
   tauri.lockIn.offering();
   await app.open();
   await lesson.startLesson.click();
-  await lesson.talkToEva.click();
+  await lesson.startTalk.click();
   await talkOnce(talk);
   await tauri.coaching.checkEveryAnswer();
 
@@ -47,7 +47,7 @@ test('the Debrief fills in while Eva reviews and never holds Lock it in', async 
   prepareConversation(tauri, 1);
   await app.open();
   await lesson.startLesson.click();
-  await lesson.talkToEva.click();
+  await lesson.startTalk.click();
   await talkOnce(talk);
 
   await expect(lesson.debriefStatus).toHaveText(
@@ -72,7 +72,7 @@ test('Lock it in says so when the Debrief leaves nothing to lock in', async ({
   prepareConversation(tauri);
   await app.open();
   await lesson.startLesson.click();
-  await lesson.talkToEva.click();
+  await lesson.startTalk.click();
   await talkOnce(talk);
   await tauri.coaching.checkEveryAnswer();
   await expect(lesson.debrief).toContainText('Nothing to fix today');
@@ -94,7 +94,7 @@ test('the lesson Debrief shows which phrases of the day were used and the senten
   tauri.lesson.usingPhrases(lessonPhrases);
   await app.open();
   await lesson.startLesson.click();
-  await lesson.talkToEva.click();
+  await lesson.startTalk.click();
   await talkOnce(talk);
 
   await expect(lesson.phrasesUsed).toContainText('Phrases of the day · 2 of 3 used');
@@ -114,7 +114,7 @@ test('the lesson Debrief leaves the phrases out on a day without them', async ({
   prepareConversation(tauri);
   await app.open();
   await lesson.startLesson.click();
-  await lesson.talkToEva.click();
+  await lesson.startTalk.click();
   await talkOnce(talk);
 
   await expect(lesson.debrief).toBeVisible();

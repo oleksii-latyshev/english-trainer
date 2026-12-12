@@ -9,7 +9,6 @@ export type { ClaudeLogin } from './bindings/ClaudeLogin';
 export type { ComponentCheck } from './bindings/ComponentCheck';
 export type { ComponentStatus } from './bindings/ComponentStatus';
 export type { ConversationProvider } from './bindings/ConversationProvider';
-export type { ConversationTurn } from './bindings/ConversationTurn';
 
 export type { DiagnosticEvent } from './bindings/DiagnosticEvent';
 export type { EvaStyle } from './bindings/EvaStyle';
@@ -86,7 +85,10 @@ export {
   SelfTalkResultSchema,
 } from './schemas/check-in';
 export { ClaudeLoginSchema } from './schemas/claude-login';
-export { ConversationTurnSchema } from './schemas/conversation-turn';
+export {
+  ConversationTurnSchema,
+  type DecodedConversationTurn as ConversationTurn,
+} from './schemas/conversation-turn';
 export { ConnectorCardSchema, CrutchCardSchema } from './schemas/crutch';
 export {
   DailyPhrasesViewSchema,

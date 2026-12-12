@@ -22,6 +22,8 @@ export function aSessionDetails(overrides: Partial<SessionDetails> = {}): Sessio
     isMistakePractice: false,
     interview: null,
     rolePlay: null,
+    phrases: [],
+    phraseHint: null,
     ...overrides,
   };
 }
@@ -33,6 +35,7 @@ export function aPracticeSession(overrides: Partial<PracticeSession> = {}): Prac
     turn_count: 0,
     target_turns: 8,
     retry_evidence: [],
+    phrases: [],
     topic_id: 'daily_life',
     topic_label: 'Daily life',
     topic_custom: null,
