@@ -33,9 +33,7 @@ export function RuleGroup({ group, isStartingRun, onOpen, onPractise }: Props) {
             <Chip>{group.mistake_count}</Chip>
           </span>
         </div>
-        <p className="text-control text-muted m-0" data-word-lookup>
-          {group.summary}
-        </p>
+        <p className="text-control text-muted m-0">{group.summary}</p>
         <ProgressBar
           label={`${group.fixed_count} of ${group.mistake_count} fixed`}
           max={group.mistake_count}

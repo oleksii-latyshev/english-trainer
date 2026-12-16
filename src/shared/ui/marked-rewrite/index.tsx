@@ -7,7 +7,7 @@ type Props = {
 
 export function MarkedRewrite({ transcript, rewrite }: Props) {
   return (
-    <p className="text-body text-foreground leading-copy m-0" data-word-lookup>
+    <p className="text-body text-foreground leading-copy m-0">
       {highlightRewrite(transcript, rewrite).map((part, index) =>
         part.isChanged ? (
           // biome-ignore lint/suspicious/noArrayIndexKey: The runs are positional output of one rewrite.

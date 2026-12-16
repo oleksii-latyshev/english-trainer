@@ -36,10 +36,7 @@ export function LearnerMessage({ message }: Props) {
     .join(' · ');
   return (
     <article aria-label="You said" className="flex w-4/5 flex-col items-end gap-2 self-end">
-      <div
-        className="border-accent-line bg-accent-soft text-body text-foreground leading-copy rounded-2xl rounded-tr-md border px-4.5 py-3.5 wrap-anywhere"
-        data-word-lookup
-      >
+      <div className="border-accent-line bg-accent-soft text-body text-foreground leading-copy rounded-2xl rounded-tr-md border px-4.5 py-3.5 wrap-anywhere">
         {message.text}
       </div>
       <div className="text-caption text-faint flex h-5 items-center gap-2.5 pr-1">

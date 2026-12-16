@@ -14,7 +14,7 @@ const FLAGGED =
 
 export function MarkedSentence({ words, before = '', after = '' }: Props) {
   return (
-    <p className="text-body text-foreground leading-copy m-0 wrap-anywhere" data-word-lookup>
+    <p className="text-body text-foreground leading-copy m-0 wrap-anywhere">
       {before && <span className="text-faint">{before} </span>}
       {words.map((word, index) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: The words are the positional output of one sentence.

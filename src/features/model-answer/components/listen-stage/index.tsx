@@ -41,7 +41,7 @@ export function ListenStage({ answer, onNext }: Props) {
           </Button>
         </div>
         {isTextShown ? (
-          <p className="leading-copy m-0" data-word-lookup>
+          <p className="leading-copy m-0">
             {answer.sentences.map((sentence) => (
               <span key={sentence}>
                 <MarkedSentence

@@ -58,21 +58,19 @@ export function DrillResult({ step, item, answered, onNext }: Props) {
           <>
             <Words answered={answered} />
             {answered.heard && (
-              <span className="text-caption text-muted" data-word-lookup>
-                You said: “{answered.heard}”
-              </span>
+              <span className="text-caption text-muted">You said: “{answered.heard}”</span>
             )}
           </>
         )}
         {step === 'fill' ? (
-          <p className="m-0 whitespace-pre-wrap" data-word-lookup>
+          <p className="m-0 whitespace-pre-wrap">
             <span className="text-muted">The sentence: </span>
             {item.gap_before}
             <b>{answered.expected}</b>
             {item.gap_after}
           </p>
         ) : (
-          <p className="m-0" data-word-lookup>
+          <p className="m-0">
             <span className="text-muted">The phrase: </span>
             <b>{item.phrase}</b>
           </p>

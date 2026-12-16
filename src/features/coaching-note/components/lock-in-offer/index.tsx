@@ -57,7 +57,7 @@ function Previews({ offer }: { offer: Offer }) {
           {mistake.rule_title && (
             <span className="text-caption text-faint">{mistake.rule_title}</span>
           )}
-          <span className="flex flex-wrap items-baseline gap-x-2" data-word-lookup>
+          <span className="flex flex-wrap items-baseline gap-x-2">
             <s className="text-caption text-muted">{mistake.said}</s>
             <span aria-hidden="true">→</span>
             <MarkedRewrite rewrite={mistake.corrected} transcript={mistake.said} />
@@ -123,9 +123,7 @@ function CheatSheetLine({ line }: { line: SheetLine }) {
         <MarkedRewrite rewrite={line.corrected} transcript={line.said} />
         <span className="text-caption text-faint">— not “{line.said}”</span>
       </span>
-      <p className="text-caption text-muted leading-copy m-0" data-word-lookup>
-        {line.explanation}
-      </p>
+      <p className="text-caption text-muted leading-copy m-0">{line.explanation}</p>
       {calque && <CalqueNote {...calque} />}
       <ContrastPair lines={line.contrast} />
     </li>

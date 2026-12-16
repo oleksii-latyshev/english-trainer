@@ -13,7 +13,7 @@ export function ChooseAnswer({ context, options, isSaving, onSubmit }: Props) {
   return (
     <div className="flex w-full max-w-xl flex-col items-center gap-2">
       {context && (
-        <p className="text-body leading-copy m-0 mb-3 text-center" data-word-lookup>
+        <p className="text-body leading-copy m-0 mb-3 text-center">
           {context.before}{' '}
           <span
             aria-label="blank"

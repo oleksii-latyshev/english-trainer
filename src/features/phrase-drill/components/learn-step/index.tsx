@@ -8,9 +8,7 @@ function Fact({ title, text }: { title: string; text: string }) {
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <span className="text-caption text-muted font-semibold">{title}</span>
-      <p className="text-body leading-copy m-0" data-word-lookup>
-        {text}
-      </p>
+      <p className="text-body leading-copy m-0">{text}</p>
     </div>
   );
 }
@@ -23,7 +21,7 @@ export function LearnStep({ item, onContinue }: Props) {
         <HearButton label="Hear it" showLabel text={item.phrase} />
       </div>
       {item.said && (
-        <p className="text-muted m-0" data-word-lookup>
+        <p className="text-muted m-0">
           In your answer you said “<s className="text-warn-text">{item.said}</s>”.
         </p>
       )}
@@ -39,7 +37,7 @@ export function LearnStep({ item, onContinue }: Props) {
             className="border-line bg-surface-2 flex items-center gap-3 rounded-xl border px-4 py-2.5"
             key={`${example.before}${example.phrase}${example.after}`}
           >
-            <span className="leading-copy flex-1" data-word-lookup>
+            <span className="leading-copy flex-1">
               {example.before}
               <mark className="bg-ok-bg text-ok rounded-sm px-1">{example.phrase}</mark>
               {example.after}

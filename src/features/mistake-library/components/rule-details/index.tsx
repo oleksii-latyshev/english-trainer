@@ -11,13 +11,9 @@ export function RuleDetails({ ruleKey }: Props) {
     onFailure: () => <p className="m-0">Could not open this rule. Please try again.</p>,
     onSuccess: ({ value }) => (
       <>
-        {value.body && (
-          <p className="m-0" data-word-lookup>
-            {value.body}
-          </p>
-        )}
+        {value.body && <p className="m-0">{value.body}</p>}
         {value.examples.length > 0 && (
-          <ul className="m-0 flex list-none flex-col gap-1 p-0" data-word-lookup>
+          <ul className="m-0 flex list-none flex-col gap-1 p-0">
             {value.examples.map((example) => (
               <li key={example}>{example}</li>
             ))}

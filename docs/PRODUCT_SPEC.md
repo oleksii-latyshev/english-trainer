@@ -86,8 +86,9 @@ mistakes continue into the existing spoken Memory review.
 
 ### 4.2 Translate a word
 
-On demand, the learner can select one English word in Talk, the wrap-up review or Memory
-and request its translation into the native language chosen in Settings (ROADMAP › Decisions has the default).
+On demand, the learner can select an English word or short phrase anywhere on a learning screen
+(Talk, Lesson of the day, Debrief, Lock it in, Mistakes, Memory, Progress; not Settings or the first
+run) and request its translation into the native language chosen in Settings (ROADMAP › Decisions has the default).
 The original text stays in English. Selecting another word while a translation is open
 translates the new word at once and replaces the open one. A keyboard word field offers the same lookup. Translation
 runs through macOS Translation; a short English explanation uses local Apple Intelligence.

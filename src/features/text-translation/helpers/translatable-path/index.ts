@@ -1,14 +1,8 @@
-const TRANSLATABLE_PATHS = new Set(['/conversation', '/memory', '/memory/review', '/summary']);
+import { FIRST_RUN_PATH } from '@/core/first-run';
 
-const MISTAKES_PATH = '/mistakes';
-
-const LOCK_IN_PATH = '/lock-in';
+const SETTINGS_PATH = '/settings';
 
 export function isTranslatablePath(pathname: string): boolean {
-  return (
-    TRANSLATABLE_PATHS.has(pathname) ||
-    pathname.startsWith(`${LOCK_IN_PATH}/`) ||
-    pathname === MISTAKES_PATH ||
-    pathname.startsWith(`${MISTAKES_PATH}/`)
-  );
+  const isSettings = pathname === SETTINGS_PATH || pathname.startsWith(`${SETTINGS_PATH}/`);
+  return !isSettings && pathname !== FIRST_RUN_PATH;
 }

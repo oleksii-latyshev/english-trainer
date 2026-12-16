@@ -565,8 +565,9 @@ answers instead. Typical latency is 1.5 to 3 s.
 - A valid lookup records cue exposure for the active session before native work (existing help/mastery
   exclusion) and never changes learning rules or scores an answer.
 - Selection alone does no lookup. A visible "Translate" button appears next to a valid selection;
-  Talk, notes and Memory share one opaque panel and keyboard path; selections that are longer than the
-  bound, editable or unmarked are excluded. Requests are invalidated when the text changes, the panel
+  every learning screen shares one opaque panel and keyboard path (Settings and the first run opt out);
+  selections that are longer than the bound or editable are excluded, and the context sent is the
+  selection's nearest block of text. Requests are invalidated when the text changes, the panel
   closes or the route changes, so a stale result never replaces a newer one. Practice audio stays
   usable.
 

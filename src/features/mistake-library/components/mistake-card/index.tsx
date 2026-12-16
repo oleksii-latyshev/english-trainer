@@ -56,15 +56,11 @@ function Sentences({ mistake }: { mistake: MistakeDetail }) {
   return (
     <>
       <Label>Eva asked</Label>
-      <p className="text-body m-0" data-word-lookup>
-        {mistake.question}
-      </p>
+      <p className="text-body m-0">{mistake.question}</p>
       <Label>You said</Label>
-      <p className="text-muted decoration-warn/70 m-0 text-lg line-through" data-word-lookup>
-        {mistake.said}
-      </p>
+      <p className="text-muted decoration-warn/70 m-0 text-lg line-through">{mistake.said}</p>
       <Label>Version to keep</Label>
-      <p className="m-0 text-xl" data-word-lookup>
+      <p className="m-0 text-xl">
         <MarkedSentence corrected={mistake.corrected} said={mistake.said} />
       </p>
     </>

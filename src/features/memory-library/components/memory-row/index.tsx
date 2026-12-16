@@ -48,12 +48,8 @@ export function MemoryRow({ entry, isOpen, now, onToggle, sayNow }: Props) {
         type="button"
       >
         <span className="flex min-w-0 flex-col gap-0.5">
-          <span className="text-body font-semibold" data-word-lookup>
-            {entry.card.phrase}
-          </span>
-          <span className="text-faint text-xs" data-word-lookup>
-            {source}
-          </span>
+          <span className="text-body font-semibold">{entry.card.phrase}</span>
+          <span className="text-faint text-xs">{source}</span>
         </span>
         <span className="text-caption text-quiet-foreground flex items-center gap-1.5">
           <StatusDot status={item.status} />

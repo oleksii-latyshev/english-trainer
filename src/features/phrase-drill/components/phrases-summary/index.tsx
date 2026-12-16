@@ -25,7 +25,7 @@ export function PhrasesSummary({ entries, nextLabel, onNext }: Props) {
             <GlassPanel className="flex items-center gap-4 rounded-2xl px-5 py-4">
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <span className="text-ok text-lg font-bold">{entry.material.phrase}</span>
-                <span className="text-muted" data-word-lookup>
+                <span className="text-muted">
                   {materialSourceLabel(entry.material)} · {entry.material.meaning}
                 </span>
               </div>

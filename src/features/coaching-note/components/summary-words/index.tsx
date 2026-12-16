@@ -21,9 +21,7 @@ function WordItem({ word, isRich }: { word: DebriefWord; isRich: boolean }) {
       <span className="text-caption text-muted leading-copy">{word.meaning}</span>
       {isRich && (
         <span className="flex flex-wrap items-center gap-2">
-          <span className="text-caption text-faint leading-copy" data-word-lookup>
-            {word.example}
-          </span>
+          <span className="text-caption text-faint leading-copy">{word.example}</span>
           <Button
             onClick={() => void createPlayback(registry).play(word.example)}
             size="sm"

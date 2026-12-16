@@ -1,3 +1,4 @@
+import { phrases } from '../data/daily-phrases';
 import { noAudio } from '../data/sessions';
 import { wordDialogue, wordSession } from '../data/translation';
 import { expect, test } from '../fixtures';
@@ -28,7 +29,10 @@ test('Memory translates a selected word only after an explicit action', async ({
   await expect(translation.text('A simple English explanation of university.')).toBeVisible();
   const requests = await tauri.calls('translate_text');
   expect(requests).toHaveLength(1);
-  expect(requests[0]?.args.request).toMatchObject({ text: 'university' });
+  expect(requests[0]?.args.request).toMatchObject({
+    text: 'university',
+    context: 'What did you enjoy about studying at university?',
+  });
   expect(await tauri.speech.counts()).toEqual(noAudio);
 });
 
@@ -51,7 +55,7 @@ test('a new selection translates at once while a translation is open', async ({
   expect(requests[1]?.args.request).toMatchObject({ text: 'studying' });
 });
 
-test('a selected phrase is translated whole and unmarked text offers nothing', async ({
+test('a selected phrase is translated whole and any learning text offers translation', async ({
   app,
   mistakes,
   tauri,
@@ -66,8 +70,23 @@ test('a selected phrase is translated whole and unmarked text offers nothing', a
   await expect(translation.text('A simple English explanation of at university.')).toBeVisible();
   await translation.close();
   await translation.select(mistakes.eyebrow, 'Eva');
-  await expect(translation.anyOffer).toHaveCount(0);
+  await expect(translation.offerFor('Eva')).toBeVisible();
   expect(await tauri.calls('translate_text')).toHaveLength(1);
+});
+
+test('Settings offers no translation', async ({ app, settings }) => {
+  await app.open();
+  await app.sidebar.openSettings();
+  await expect(settings.nativeLanguage).toBeVisible();
+  const { translation } = app;
+  await translation.select(
+    app.exactText(
+      'Selected English words and short phrases are translated into this language on demand.',
+    ),
+    'English words',
+  );
+  await expect(translation.anyOffer).toHaveCount(0);
+  await expect(translation.openButton).toHaveCount(0);
 });
 
 test('a whole sentence of up to eight words can be translated from Talk', async ({
@@ -221,4 +240,27 @@ test('an unavailable English explanation preserves the translation and can be re
   ).toBeVisible();
   await translation.explanationRetryButton.click();
   await expect(translation.text('A simple English explanation of useful.')).toBeVisible();
+});
+
+test('an instruction line in a lesson step is translated with its own line as context', async ({
+  app,
+  lesson,
+  tauri,
+}) => {
+  tauri.dailyPhrases.withPhrases(phrases);
+  await app.open();
+  await lesson.startLesson.click();
+  await lesson.nextPhrase.click();
+  await lesson.startPractising.click();
+  const build = lesson.phraseStage('Build');
+  await expect(build).toContainText('Tap the words in order. Meaning:');
+  const { translation } = app;
+  await translation.select(build, 'words in order');
+  await translation.translateSelected('words in order');
+  await expect(translation.text('Перевод: words in order')).toBeVisible();
+  const [request] = await tauri.calls('translate_text');
+  expect(request?.args.request).toMatchObject({
+    text: 'words in order',
+    context: expect.stringMatching(/^Tap the words in order\. Meaning:/),
+  });
 });
