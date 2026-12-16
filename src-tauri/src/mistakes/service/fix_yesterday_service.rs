@@ -1,3 +1,4 @@
+use crate::mistakes::domain::answer::has_words;
 use crate::mistakes::domain::fix_yesterday::{
     fix_passes, said_aloud, select_fix_items, view_of, FixAttempt, FixEntry, FixYesterdayView,
 };
@@ -48,7 +49,7 @@ impl FixYesterdayService {
         answer: Option<&str>,
         input: InputKind,
     ) -> Result<FixYesterdayView, MistakesError> {
-        if answer.is_some_and(|text| text.trim().is_empty()) {
+        if answer.is_some_and(|text| !has_words(text)) {
             return Err(MistakesError::Rejected(Rejection::EmptyAnswer));
         }
         let _gate = lock(&self.gate);

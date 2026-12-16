@@ -230,11 +230,13 @@ fn an_empty_answer_is_refused_but_meeting_needs_none() {
     f.service
         .answer(2, PhraseStage::Meet, None, InputKind::Typed)
         .unwrap();
-    assert!(matches!(
-        f.service
-            .answer(0, PhraseStage::Build, Some("  "), InputKind::Typed),
-        Err(DailyPhrasesError::EmptyAnswer)
-    ));
+    for wordless in ["  ", "-"] {
+        assert!(matches!(
+            f.service
+                .answer(0, PhraseStage::Build, Some(wordless), InputKind::Spoken),
+            Err(DailyPhrasesError::EmptyAnswer)
+        ));
+    }
 }
 
 #[test]

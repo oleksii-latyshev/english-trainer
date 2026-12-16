@@ -26,7 +26,7 @@ export function startShadow(registry: AtomRegistry.AtomRegistry, index: number) 
   registry.set(shadowOutcomeAtom, null);
   registry.set(shadowTargetAtom, index);
   resetCapture(registry);
-  startListening(registry, { mode: 'manual', discardPreRoll: false });
+  startListening(registry, { mode: 'manual', discardPreRoll: false, untilStopped: true });
 }
 
 export function stopShadow(registry: AtomRegistry.AtomRegistry) {

@@ -180,7 +180,7 @@ fn empty_and_overlong_answers_are_rejected_without_using_the_step() {
     let id = ready_session(&f, &["stand out"]);
     f.service.answer(id, 0, DrillStep::Learn, 1, "").unwrap();
 
-    for bad in ["  ".to_string(), "x".repeat(401)] {
+    for bad in ["  ".to_string(), "-".to_string(), "x".repeat(401)] {
         assert!(matches!(
             f.service.answer(id, 0, DrillStep::Fill, 1, &bad),
             Err(PhraseDrillError::InvalidAnswer)

@@ -6,6 +6,7 @@ use crate::daily_phrases::domain::progress::{
 };
 use crate::daily_phrases::error::DailyPhrasesError;
 use crate::daily_phrases::ports::{PhraseBook, PhraseSources, PhraseStore};
+use crate::mistakes::domain::answer::has_words;
 use crate::mistakes::domain::practice::InputKind;
 use std::sync::{Arc, Mutex, MutexGuard};
 
@@ -66,7 +67,7 @@ impl DailyPhrasesService {
         answer: Option<&str>,
         input: InputKind,
     ) -> Result<DailyPhrasesView, DailyPhrasesError> {
-        if stage != PhraseStage::Meet && answer.is_some_and(|text| text.trim().is_empty()) {
+        if stage != PhraseStage::Meet && answer.is_some_and(|text| !has_words(text)) {
             return Err(DailyPhrasesError::EmptyAnswer);
         }
         let _gate = lock(&self.gate);

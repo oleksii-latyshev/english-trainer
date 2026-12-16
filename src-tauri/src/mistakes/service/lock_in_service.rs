@@ -1,3 +1,4 @@
+use crate::mistakes::domain::answer::has_words;
 use crate::mistakes::domain::lock_in::{
     attempt_passes, finishing_moves, next_card, select_items, LockInAttempt, LockInRecord,
     FIX_ROUND,
@@ -91,7 +92,7 @@ impl LockInService {
         answer: &str,
         input: InputKind,
     ) -> Result<LockInAnswered, MistakesError> {
-        if answer.trim().is_empty() {
+        if !has_words(answer) {
             return Err(MistakesError::Rejected(Rejection::EmptyAnswer));
         }
         self.record(lock_in_id, answer, Some(input))

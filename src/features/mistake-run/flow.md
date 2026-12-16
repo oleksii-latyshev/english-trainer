@@ -86,7 +86,7 @@ sequenceDiagram
     participant Service as MistakesService
 
     Learner->>Stage: Record answer
-    Stage->>Capture: startListening (manual)
+    Stage->>Capture: startListening (manual, until stopped: a pause never ends it)
     Capture-->>Stage: live transcript while recording
     opt Esc or Cancel before the answer is sent
         Learner->>Stage: Esc
@@ -104,8 +104,8 @@ sequenceDiagram
         Service-->>Stage: checking, Eva checks in the background
         Note over Stage: Next works while it checks
     end
-    alt unreadable audio or engine failure
-        Capture-->>Stage: failed with a record-again or retry recovery
+    alt no words heard, unreadable audio or engine failure
+        Capture-->>Stage: failed with a record-again or retry recovery, no attempt stored
     end
 ```
 

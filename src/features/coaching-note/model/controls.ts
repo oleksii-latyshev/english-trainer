@@ -13,7 +13,7 @@ export function startSayAgain(registry: AtomRegistry.AtomRegistry, target: Answe
   registry.set(compareFailureAtom, null);
   registry.set(sayAgainTargetAtom, target);
   resetCapture(registry);
-  startListening(registry, { mode: 'manual', discardPreRoll: false });
+  startListening(registry, { mode: 'manual', discardPreRoll: false, untilStopped: true });
 }
 
 export function stopSayAgain(registry: AtomRegistry.AtomRegistry) {
