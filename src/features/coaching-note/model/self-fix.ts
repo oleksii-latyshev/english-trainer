@@ -81,7 +81,7 @@ const transcriptAtom = Atom.make((get): string => capturedTranscript(get(capture
 export function startSelfFixSpeech(registry: AtomRegistry.AtomRegistry, target: AnswerTarget) {
   registry.set(speechTargetAtom, target);
   resetCapture(registry);
-  startListening(registry, { mode: 'manual', discardPreRoll: false });
+  startListening(registry, { mode: 'manual', discardPreRoll: false, untilStopped: true });
 }
 
 export function stopSelfFixSpeech(registry: AtomRegistry.AtomRegistry) {

@@ -40,8 +40,9 @@ pm`) and the home directory go through `src/platform`. Off macOS the Apple conve
 - **Turn detection** is energy based with an adaptive noise floor. A turn needs about 300 ms of
   speech and ends after the configured pause (default 1.5 s, range 1.0-3.0 s). Auto-listening with no
   speech for 20 s cancels to idle. Esc cancels without sending. "Keep listening" holds the turn open.
-  Card exercises that say "then stop" (Say it, Use it, Phrases › Say, Say it again, the retelling)
-  record until the learner stops (`untilStopped`): the end pause never cuts them short.
+  Card exercises that say "then stop" (Say it, Use it, Phrases › Say, Say it again, Fix it aloud,
+  Say better, Write for work, shadowing, the retelling) record until the learner stops
+  (`untilStopped`): the end pause never cuts them short.
 - **Flow preferences** (localStorage): auto-listen (on), hands-free turn end (on), end-of-turn pause
   (1500 ms), auto-send of voice answers (on), edit window before sending (2000 ms, 0-5000 ms).
   Editing the draft stops the countdown; an unedited auto-sent transcript is still `voice`. Auto-listen
