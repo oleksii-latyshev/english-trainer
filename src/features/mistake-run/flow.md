@@ -71,7 +71,11 @@ sequenceDiagram
 Recording, the live transcript and the local transcription are `core/answer-capture`, the same
 path as Say it again on the wrap-up. The microphone button is disabled while a Talk conversation is
 open or Eva is busy (`micBlockedReason` in the route). `spokenGuardAtom` cancels an unfinished
-recording when the run screen closes.
+recording when the run screen closes. While the learner speaks, `SpokenAnswer` shows the live
+transcript in the bubble Talk uses (`shared/ui/live-transcript`); `liveTranscriptAtom` keeps the
+last text on screen until the answer is checked, so a misheard word is visible before the result.
+Esc (`spokenKeyboardAtom`) or Cancel drops the recording before it is sent, and the learner says it
+again.
 
 ```mermaid
 sequenceDiagram
@@ -84,7 +88,13 @@ sequenceDiagram
     Learner->>Stage: Record answer
     Stage->>Capture: startListening (manual)
     Capture-->>Stage: live transcript while recording
+    opt Esc or Cancel before the answer is sent
+        Learner->>Stage: Esc
+        Stage->>Capture: reset, nothing is sent
+        Learner->>Stage: Record answer again
+    end
     Learner->>Stage: Stop recording
+    Note over Stage: the live transcript stays until the answer is checked
     Capture-->>Effects: transcript
     Effects->>Service: answer_mistake_step (spoken)
     Effects->>Capture: reset
