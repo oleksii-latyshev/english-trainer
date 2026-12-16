@@ -203,6 +203,7 @@ const LockInResultSchema = bindingSchema<LockInResult>()(
     note: Schema.String,
     keep: Schema.String,
     typed: Schema.NullOr(Schema.Array(DiffWordSchema)),
+    said: Schema.NullOr(Schema.Array(DiffWordSchema)),
     explanation: Schema.String,
     contrast: Schema.Array(ContrastLineSchema),
     calque: Schema.NullOr(CalqueSourceSchema),

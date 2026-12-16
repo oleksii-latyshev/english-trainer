@@ -238,6 +238,10 @@ export class LockInBackend {
               !passed && (card.round === 3 || (card.round === 0 && input === 'typed'))
                 ? diff(text, card.item.corrected)
                 : null,
+            said:
+              !passed && card.round === 4 && input === 'spoken'
+                ? diff(text, card.item.corrected)
+                : null,
             explanation: card.item.explanation,
             contrast: card.item.contrast,
             calque: null,

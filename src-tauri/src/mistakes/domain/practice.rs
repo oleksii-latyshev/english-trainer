@@ -1,7 +1,8 @@
-use super::answer::{has_words, said_in_order, same_sentence};
+use super::answer::{has_words, same_sentence};
 use super::ladder::CHOOSE_STEP;
 use super::lesson::WordRange;
 use super::rules::{RuleKey, RULES};
+use super::spoken_match::said_close_enough;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -246,7 +247,7 @@ pub fn local_match(item: &RunItem, answer: &str) -> bool {
             same_sentence(&item.corrected, answer)
                 || item.accepted.iter().any(|kept| same_sentence(kept, answer))
         }
-        _ => said_in_order(&item.corrected, answer),
+        _ => said_close_enough(&item.corrected, &item.gaps, answer),
     }
 }
 

@@ -114,6 +114,7 @@ pub struct LockInResult {
     pub note: String,
     pub keep: String,
     pub typed: Option<Vec<DiffWord>>,
+    pub said: Option<Vec<DiffWord>>,
     pub explanation: String,
     pub contrast: Vec<ContrastLine>,
     pub calque: Option<CalqueSource>,
@@ -149,6 +150,8 @@ pub fn result_of(
         WRITE_ROUND => (!passed).then(|| typed_diff(answer, &item.corrected)),
         _ => None,
     };
+    let said = (card.round == ROUNDS && input == Some(InputKind::Spoken) && !passed)
+        .then(|| typed_diff(answer, &item.corrected));
     LockInResult {
         passed,
         shown,
@@ -156,6 +159,7 @@ pub fn result_of(
         note: note.to_string(),
         keep: item.corrected.clone(),
         typed,
+        said,
         explanation: item.explanation.clone(),
         contrast: item.contrast.clone(),
         calque: item.calque.clone(),
@@ -458,6 +462,40 @@ mod tests {
             .typed
             .is_none());
         assert_eq!(missed.explanation, "Looks takes an adjective.");
+    }
+
+    #[test]
+    fn only_a_missed_say_it_marks_the_spoken_words_against_the_version_to_keep() {
+        let item = record(vec![], None).items.remove(0);
+        let card = |round| Card {
+            round,
+            index: 0,
+            try_number: 1,
+        };
+        let spoken = Some(InputKind::Spoken);
+        let missed = result_of(&item, card(4), false, "it looks like", spoken);
+        let said = missed.said.unwrap();
+        assert_eq!(said.len(), 4);
+        assert_eq!(
+            said[2].mark,
+            crate::mistakes::domain::typed_diff::DiffMark::Wrong
+        );
+        assert!(missed.typed.is_none());
+        assert!(result_of(&item, card(4), true, "it looks nice", spoken)
+            .said
+            .is_none());
+        assert!(result_of(&item, card(0), false, "it looks like", spoken)
+            .said
+            .is_none());
+        assert!(result_of(
+            &item,
+            card(3),
+            false,
+            "it looks like",
+            Some(InputKind::Typed)
+        )
+        .said
+        .is_none());
     }
 
     #[test]

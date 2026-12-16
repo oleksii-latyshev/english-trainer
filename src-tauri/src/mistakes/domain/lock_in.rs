@@ -1,4 +1,4 @@
-use super::answer::{said_in_order, same_sentence};
+use super::answer::same_sentence;
 use super::answer_context::{context_of, AnswerContext};
 use super::ladder::{next_local_day_start, Progress, TOP_STEP};
 use super::lesson::{ContrastLine, WordRange};
@@ -7,6 +7,7 @@ use super::practice::{
 };
 use super::rules::RuleKey;
 use super::self_fix::is_self_fixed;
+use super::spoken_match::said_close_enough;
 use super::words::{changed_word_indexes, sentence_words};
 use crate::learning::calque::CalqueSource;
 use serde::{Deserialize, Serialize};
@@ -321,7 +322,7 @@ pub fn is_right(item: &LockInItem, round: u8, answer: &str) -> bool {
             same_sentence(&item.corrected, answer)
                 || item.accepted.iter().any(|kept| same_sentence(kept, answer))
         }
-        _ => said_in_order(&item.corrected, answer),
+        _ => said_close_enough(&item.corrected, &item.gaps, answer),
     }
 }
 
