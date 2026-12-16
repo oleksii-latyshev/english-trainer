@@ -19,6 +19,7 @@ export class LockInPage {
   readonly onceMore: Locator;
   readonly recordAnswer: Locator;
   readonly stopRecording: Locator;
+  readonly liveTranscript: Locator;
   readonly blank: Locator;
   readonly check: Locator;
   readonly showMe: Locator;
@@ -43,6 +44,7 @@ export class LockInPage {
     this.onceMore = page.getByText('Once more. Practice only, it does not change your schedule.');
     this.recordAnswer = page.getByRole('button', { name: 'Record answer' });
     this.stopRecording = page.getByRole('button', { name: 'Stop recording' });
+    this.liveTranscript = page.getByRole('article', { name: 'Live transcript', exact: true });
     this.blank = page.getByRole('img', { name: 'blank' });
     this.check = page.getByRole('button', { name: 'Check', exact: true });
     this.showMe = page.getByRole('button', { name: 'Show me', exact: true });
@@ -99,5 +101,9 @@ export class LockInPage {
     await expect(this.stopRecording).toBeEnabled();
     await this.page.waitForTimeout(CAPTURE_BUFFER_MS);
     await this.stopRecording.click();
+  }
+
+  async cancelWithEscape(): Promise<void> {
+    await this.page.keyboard.press('Escape');
   }
 }

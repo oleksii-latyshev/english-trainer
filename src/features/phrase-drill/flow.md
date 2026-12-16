@@ -106,3 +106,32 @@ sequenceDiagram
     Learner->>Run: Next: Talk
     Run->>Route: onDone, complete_lesson_step(phrases)
 ```
+
+## Spoken answer (Use)
+
+`DrillCapture` records through `core/answer-capture`, the same path as Say it in Lock it in. While
+the learner speaks it shows the live transcript in the bubble Talk uses (`shared/ui/live-transcript`);
+`liveTranscriptAtom` keeps the last text on screen until the answer is checked. Esc
+(`spokenKeyboardAtom`) or Cancel drops the recording before it is sent.
+
+```mermaid
+sequenceDiagram
+    actor Learner
+    participant Capture as DrillCapture
+    participant Core as core/answer-capture
+    participant Effects as spokenEffectsAtom
+    participant Run as PhrasesRun
+
+    Learner->>Capture: press the microphone
+    Capture->>Core: startListening (manual)
+    Core-->>Capture: live transcript while recording
+    opt Esc or Cancel before the answer is sent
+        Learner->>Capture: Esc
+        Capture->>Core: reset, nothing is sent
+    end
+    Learner->>Capture: press again to stop
+    Core-->>Effects: local transcript
+    Note over Capture: the live transcript stays until the answer is checked
+    Effects->>Run: onTranscript(transcript), answer with input spoken
+    Effects->>Core: reset
+```

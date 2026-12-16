@@ -1,6 +1,7 @@
-import { Effect } from 'effect';
+import { Effect, Stream } from 'effect';
 import { Atom, type AtomRegistry } from 'effect/reactivity';
 import {
+  cancelsAnswer,
   capturedTranscript,
   captureStateAtom,
   captureView,
@@ -60,3 +61,24 @@ export const spokenViewAtom = Atom.family((key: string) =>
     return captureView(get(captureStateAtom));
   }),
 );
+
+function cancelOnEscape(registry: AtomRegistry.AtomRegistry, event: KeyboardEvent) {
+  const target = registry.get(spokenTargetAtom);
+  if (target === null) return;
+  const press = {
+    key: event.key,
+    isRepeat: event.repeat,
+    isComposing: event.isComposing,
+    hasModifier: event.metaKey || event.ctrlKey || event.altKey,
+  };
+  if (!cancelsAnswer(press, registry.get(spokenViewAtom(target.key)).tag)) return;
+  event.preventDefault();
+  cancelSpoken(registry);
+}
+
+export const spokenKeyboardAtom = mistakesRuntime.atom((get) => {
+  const { registry } = get;
+  return Stream.fromEventListener<KeyboardEvent>(window, 'keydown').pipe(
+    Stream.runForEach((event) => Effect.sync(() => cancelOnEscape(registry, event))),
+  );
+});
