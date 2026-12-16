@@ -25,6 +25,7 @@ function exercise(outcome: ExerciseResult['outcome'] | null, checkFailed = false
             retried: false,
             retry_note: null,
             check_failed: checkFailed,
+            said: null,
           },
   };
 }

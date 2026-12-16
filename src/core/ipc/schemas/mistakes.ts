@@ -1,6 +1,8 @@
 import { Schema } from 'effect';
 import type { AttemptOutcome } from '../bindings/AttemptOutcome';
 import type { ContrastLine } from '../bindings/ContrastLine';
+import type { DiffMark } from '../bindings/DiffMark';
+import type { DiffWord } from '../bindings/DiffWord';
 import type { ExerciseResult } from '../bindings/ExerciseResult';
 import type { ExerciseView } from '../bindings/ExerciseView';
 import type { GapSentenceView } from '../bindings/GapSentenceView';
@@ -160,6 +162,12 @@ export const GapSentenceViewSchema = bindingSchema<GapSentenceView>()(
   }),
 );
 
+const DiffMarkSchema = bindingSchema<DiffMark>()(Schema.Literals(['kept', 'wrong', 'missing']));
+
+export const DiffWordSchema = bindingSchema<DiffWord>()(
+  Schema.Struct({ text: Schema.String, mark: DiffMarkSchema }),
+);
+
 const ExerciseResultSchema = bindingSchema<ExerciseResult>()(
   Schema.Struct({
     attempt_id: Schema.Int,
@@ -171,6 +179,7 @@ const ExerciseResultSchema = bindingSchema<ExerciseResult>()(
     retried: Schema.Boolean,
     retry_note: Schema.NullOr(Schema.String),
     check_failed: Schema.Boolean,
+    said: Schema.NullOr(Schema.Array(DiffWordSchema)),
   }),
 );
 

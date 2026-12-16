@@ -12,6 +12,7 @@ const RESULT: ExerciseResult = {
   retried: false,
   retry_note: null,
   check_failed: false,
+  said: null,
 };
 
 function exercise(result: Partial<ExerciseResult> | null): ExerciseView {

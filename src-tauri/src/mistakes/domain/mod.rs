@@ -11,6 +11,7 @@ pub mod prompt;
 pub mod rules;
 pub mod say_again;
 pub mod self_fix;
+pub mod spoken_match;
 pub mod typed_diff;
 pub mod view;
 pub mod words;

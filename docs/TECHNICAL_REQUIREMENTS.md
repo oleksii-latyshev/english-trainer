@@ -823,13 +823,23 @@ skips it, and skipping Talk makes Debrief and Lock it in not needed. `finish_ret
   collocation) or, without a rule, from the word diff (same words in another order, only
   articles, only prepositions, a tense auxiliary or `-ed`, else grammar). Each kind has one label
   and one line that never holds the answer. `is_self_fixed` passes `same_sentence` with the
-  version to keep or an accepted variant; spoken input also passes `said_in_order`. A record has
+  version to keep or an accepted variant; spoken input also passes `said_in_order` on any of them
+  or `said_close_enough` on the version to keep. A record has
   the fix round when it has no attempts or an attempt with round 0, so a lock-in already in
   progress never goes back to it.
 - *Cards:* round 0 takes every item once with no second try; round r from 1 takes every item once
   in order, then a second try for each item whose first try missed; the order is computed from the attempts, so resume needs no cursor. Checks reuse
   `domain::answer` (Choose and Fill by sentence or gap words, Write by sentence or accepted
-  variant, Say by `said_in_order`); no AI.
+  variant, Say by `said_close_enough`); no AI. A missed spoken Say it, here and in a mistake run
+  (`ExerciseResult.said`), returns `said`, the spoken words diffed against the version to keep
+  (`typed_diff`), shown in the same marks as a typed miss.
+- *Spoken tolerance* (`domain/spoken_match`, Say it in Lock it in and mistake runs, a spoken Fix
+  it): the recogniser can slip on words that are not the point of the card. After `normalize`, the
+  version to keep must be said in order inside the answer, and every word of its `gaps` must be said
+  exactly. Outside the gaps at most 2 slips are allowed in total. A slip is a singular/plural pair
+  (`service`/`services`, `box`/`boxes`; both forms at least 3 letters), a dropped article
+  (`a`, `an`, `the`) or an extra one. Any other missing, extra or changed word fails. Typed rounds
+  stay strict (`same_sentence`).
 - *Finishing,* in the transaction that saves the last attempt: each unfixed item's `ladder_step`
   becomes `max(current, 1 + consecutive first-try passes of rounds 2, 3, 4 + 1 for a first-try
   pass of round 0)` capped at 4 and

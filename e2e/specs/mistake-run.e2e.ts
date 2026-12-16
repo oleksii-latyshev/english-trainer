@@ -111,8 +111,9 @@ test('Fix it asks Eva to check a miss and the result fills in later', async ({
   ]);
 });
 
-test('Say it records the answer and compares the local transcript', async ({
+test('Say it records the answer and marks the spoken words that differ', async ({
   app,
+  page,
   mistakes,
   mistakeRun,
   tauri,
@@ -127,7 +128,9 @@ test('Say it records the answer and compares the local transcript', async ({
   await mistakeRun.answerAloud();
 
   await expect(mistakeRun.notQuite).toBeVisible();
-  await expect(mistakeRun.position(`You said: “${SPOKEN_WRONG}”`)).toBeVisible();
+  await expect(mistakeRun.position('You said:')).toBeVisible();
+  await expect(page.locator('s', { hasText: /^work$/ })).toBeVisible();
+  await expect(page.locator('mark', { hasText: /^working$/ })).toBeVisible();
   expect(await tauri.calls('answer_mistake_step')).toEqual([
     expect.objectContaining({
       args: { runId: 7, position: 0, answer: SPOKEN_WRONG, input: 'spoken' },

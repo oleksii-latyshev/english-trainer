@@ -1,8 +1,6 @@
 import { Schema } from 'effect';
 import type { AnswerContext } from '../bindings/AnswerContext';
 import type { DebriefSelfFix } from '../bindings/DebriefSelfFix';
-import type { DiffMark } from '../bindings/DiffMark';
-import type { DiffWord } from '../bindings/DiffWord';
 import type { FixReason } from '../bindings/FixReason';
 import type { FixYesterdayCard } from '../bindings/FixYesterdayCard';
 import type { FixYesterdayView } from '../bindings/FixYesterdayView';
@@ -23,18 +21,17 @@ import type { SelfFixPrompt } from '../bindings/SelfFixPrompt';
 import type { SelfFixResult } from '../bindings/SelfFixResult';
 import { bindingSchema } from './binding-schema';
 import { CalqueSourceSchema } from './calque';
-import { ContrastLineSchema, GapSentenceViewSchema, RuleKeySchema } from './mistakes';
+import {
+  ContrastLineSchema,
+  DiffWordSchema,
+  GapSentenceViewSchema,
+  RuleKeySchema,
+} from './mistakes';
 
 const Count = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
 
 const AnswerContextSchema = bindingSchema<AnswerContext>()(
   Schema.Struct({ before: Schema.String, after: Schema.String }),
-);
-
-const DiffMarkSchema = bindingSchema<DiffMark>()(Schema.Literals(['kept', 'wrong', 'missing']));
-
-export const DiffWordSchema = bindingSchema<DiffWord>()(
-  Schema.Struct({ text: Schema.String, mark: DiffMarkSchema }),
 );
 
 const HintKindSchema = bindingSchema<HintKind>()(
@@ -203,6 +200,7 @@ const LockInResultSchema = bindingSchema<LockInResult>()(
     note: Schema.String,
     keep: Schema.String,
     typed: Schema.NullOr(Schema.Array(DiffWordSchema)),
+    said: Schema.NullOr(Schema.Array(DiffWordSchema)),
     explanation: Schema.String,
     contrast: Schema.Array(ContrastLineSchema),
     calque: Schema.NullOr(CalqueSourceSchema),

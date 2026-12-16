@@ -99,7 +99,7 @@ sequenceDiagram
     Effects->>Service: answer_mistake_step (spoken)
     Effects->>Capture: reset
     alt Say it
-        Service-->>Stage: pass or miss at once (local match)
+        Service-->>Stage: pass or miss at once (local match), a miss marks the spoken words that differ
     else Use it
         Service-->>Stage: checking, Eva checks in the background
         Note over Stage: Next works while it checks
@@ -180,7 +180,7 @@ sequenceDiagram
         Service->>Rust: answer_lock_in, checked locally
     end
     Rust-->>State: result and the next card
-    Run-->>Learner: Right., You fixed it yourself. or Not quite, your typed words marked on a Fix it or Write it miss, version to keep, Hear it, explanation, calque note when the native language matches, and Use / Not pair
+    Run-->>Learner: Right., You fixed it yourself. or Not quite, your typed words marked on a Fix it or Write it miss and your spoken words on a Say it miss, version to keep, Hear it, explanation, calque note when the native language matches, and Use / Not pair
     alt first try missed after Fix it
         Run-->>Learner: comes back once more at the end of the round
     end

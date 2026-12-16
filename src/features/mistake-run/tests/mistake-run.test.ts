@@ -34,6 +34,7 @@ function exercise(position: number, answered: boolean) {
           retried: false,
           retry_note: null,
           check_failed: false,
+          said: null,
         }
       : null,
   };

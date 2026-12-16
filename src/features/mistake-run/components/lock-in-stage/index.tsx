@@ -134,7 +134,14 @@ function Outcome({ view, shown }: { view: LockInView; shown: LockInShown }) {
           </>
         )}
         <MarkedRewrite rewrite={result.keep} transcript={card.said} />
-        {heard && <span className="text-muted">You said: “{heard}”</span>}
+        {result.said ? (
+          <>
+            <span className="text-muted">You said:</span>
+            <MarkedTyped words={result.said} />
+          </>
+        ) : (
+          heard && <span className="text-muted">You said: “{heard}”</span>
+        )}
         {result.explanation && <p className="text-muted leading-copy m-0">{result.explanation}</p>}
         {calque && <CalqueNote {...calque} />}
         <ContrastPair lines={result.contrast} />

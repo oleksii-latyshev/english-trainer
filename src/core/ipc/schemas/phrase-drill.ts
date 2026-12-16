@@ -11,7 +11,7 @@ import type { PhraseDrillView } from '../bindings/PhraseDrillView';
 import type { PhraseTranslation } from '../bindings/PhraseTranslation';
 import type { SayWord } from '../bindings/SayWord';
 import { bindingSchema } from './binding-schema';
-import { DiffWordSchema } from './lock-in';
+import { DiffWordSchema } from './mistakes';
 
 const Count = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
 

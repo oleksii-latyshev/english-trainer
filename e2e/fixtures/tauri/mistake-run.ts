@@ -70,6 +70,7 @@ export class MistakeRunBackend {
         by: 'local' | 'ai';
         note: string;
         failed: boolean;
+        said: string | null;
       };
       const harness = window.__ET_HARNESS__;
       const internals = window.__TAURI_INTERNALS__;
@@ -144,6 +145,10 @@ export class MistakeRunBackend {
                 retried: Boolean(retry),
                 retry_note: retry ? retry.note : null,
                 check_failed: decisive.outcome === 'checking' && decisive.failed,
+                said:
+                  item.step === 3 && decisive.outcome === 'miss' && decisive.said !== null
+                    ? window.__ET_TEXT__.diff(decisive.said, item.corrected)
+                    : null,
               }
             : null,
         };
@@ -158,7 +163,7 @@ export class MistakeRunBackend {
       }
       function attempt(outcome: Attempt['outcome'], by: Attempt['by'], note: string): Attempt {
         nextId += 1;
-        return { id: nextId, outcome, by, note, failed: false };
+        return { id: nextId, outcome, by, note, failed: false, said: null };
       }
       function firstAttempt(index: number, text: string): Attempt {
         if (state.items[index].step === 4) return attempt('checking', 'ai', '');
@@ -172,11 +177,11 @@ export class MistakeRunBackend {
           ? 'That matches the version to keep.'
           : 'Still not the version to keep.';
       }
-      function answer(index: number, text: string): void {
+      function answer(index: number, text: string, spoken: boolean): void {
         const own = attempts[index];
         const decisive = own.find((entry) => entry.outcome !== 'retry');
         if (!decisive) {
-          own.push(firstAttempt(index, text));
+          own.push({ ...firstAttempt(index, text), said: spoken ? text : null });
           return;
         }
         const isOpen =
@@ -224,7 +229,7 @@ export class MistakeRunBackend {
         get_mistake_run: () => runView(),
         answer_mistake_step: (args) => {
           if (finished) throw { code: 'invalid_request', message: 'This practice is over.' };
-          answer(Number(args.position), String(args.answer));
+          answer(Number(args.position), String(args.answer), args.input === 'spoken');
           return view(Number(args.position));
         },
         check_mistake_answer: (args) => checkAnswer(Number(args.position)),

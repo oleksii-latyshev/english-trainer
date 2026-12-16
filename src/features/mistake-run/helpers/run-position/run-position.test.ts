@@ -23,6 +23,7 @@ function item(position: number, answered: boolean): ExerciseView {
           retried: false,
           retry_note: null,
           check_failed: false,
+          said: null,
         }
       : null,
   };

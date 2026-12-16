@@ -8,7 +8,7 @@ import type { WorkFix } from '../bindings/WorkFix';
 import type { WorkKind } from '../bindings/WorkKind';
 import type { WorkSituation } from '../bindings/WorkSituation';
 import { bindingSchema } from './binding-schema';
-import { DiffWordSchema } from './lock-in';
+import { DiffWordSchema } from './mistakes';
 
 const WorkKindSchema = bindingSchema<WorkKind>()(
   Schema.Literals(['slack_reply', 'pr_review', 'incident_update', 'client_email', 'standup']),

@@ -4,6 +4,7 @@ use super::lesson::ContrastLine;
 use super::lock_in::{first_difference, LockInItem};
 use super::practice::{InputKind, MISS_NOTE};
 use super::rules::RuleKey;
+use super::spoken_match::said_close_enough;
 use super::typed_diff::{typed_diff, DiffWord};
 use super::words::{changed_word_indexes, sentence_words};
 use serde::Serialize;
@@ -168,11 +169,12 @@ pub fn is_self_fixed(item: &LockInItem, answer: &str, input: InputKind) -> bool 
     if answer.trim().is_empty() {
         return false;
     }
+    let spoken = input == InputKind::Spoken;
     let versions = std::iter::once(&item.corrected).chain(item.accepted.iter());
-    versions.into_iter().any(|version| {
-        same_sentence(version, answer)
-            || (input == InputKind::Spoken && said_in_order(version, answer))
-    })
+    (spoken && said_close_enough(&item.corrected, &item.gaps, answer))
+        || versions.into_iter().any(|version| {
+            same_sentence(version, answer) || (spoken && said_in_order(version, answer))
+        })
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
