@@ -151,6 +151,23 @@ describe('hands-free turns', () => {
     expect(registry.get(captureStateAtom).tag).toBe('recording');
   });
 
+  it('keeps a card answer recording past the pause until the learner stops', async () => {
+    const { registry } = opened(
+      aMicrophone({ turns: [{ _tag: 'SpeechStarted' }, { _tag: 'TurnEnded' }] }),
+    );
+    registry.set(conversationFlowAtom, { ...DEFAULT_CONVERSATION_FLOW, handsFree: true });
+    startListening(registry, { ...MANUAL, untilStopped: true });
+    await until(() => {
+      const state = registry.get(captureStateAtom);
+      return state.tag === 'recording' && state.heardSpeech;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(registry.get(captureStateAtom).tag).toBe('recording');
+    stopListening(registry);
+    await until(() => registry.get(captureStateAtom).tag === 'transcript');
+    expect(registry.get(captureStateAtom)).toMatchObject({ endedByPause: false });
+  });
+
   it('treats a stop before any speech as a cancel', async () => {
     const { registry } = opened(aMicrophone({ turns: [] }));
     startListening(registry, MANUAL);

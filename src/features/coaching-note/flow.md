@@ -225,7 +225,7 @@ sequenceDiagram
 
     Learner->>UI: Say it again
     UI->>Controls: target
-    Controls->>Capture: reset, startListening (manual)
+    Controls->>Capture: reset, startListening (manual, until stopped)
     Capture-->>UI: requesting, then recording (Stop is enabled once it records)
     Learner->>UI: Stop recording
     Capture->>Capture: transcribe locally

@@ -667,10 +667,12 @@ fn an_empty_answer_is_rejected_and_the_target_must_be_complete() {
     let mut f = fixture();
     let id = f.mistake("I work there", "I worked there", Some(RuleKey::Articles));
     let view = f.one(id);
-    assert!(matches!(
-        f.answer(view.run_id, 0, "   "),
-        Err(MistakesError::Rejected(_))
-    ));
+    for wordless in ["   ", "-"] {
+        assert!(matches!(
+            f.answer(view.run_id, 0, wordless),
+            Err(MistakesError::Rejected(_))
+        ));
+    }
     assert!(matches!(
         PracticeService::target(RunKind::One, None, None),
         Err(MistakesError::MissingTarget)

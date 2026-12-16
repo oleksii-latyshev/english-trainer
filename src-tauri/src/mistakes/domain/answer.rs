@@ -62,6 +62,10 @@ pub fn normalize(text: &str) -> String {
         .join(" ")
 }
 
+pub fn has_words(text: &str) -> bool {
+    !normalize(text).is_empty()
+}
+
 pub fn same_sentence(left: &str, right: &str) -> bool {
     let left = normalize(left);
     !left.is_empty() && left == normalize(right)
@@ -102,6 +106,15 @@ mod tests {
         assert!(!same_sentence("I have worked there", "I worked there"));
         assert!(!same_sentence("It's mine", "Its mine"));
         assert!(!same_sentence("", ""));
+    }
+
+    #[test]
+    fn punctuation_alone_has_no_words() {
+        assert!(!has_words("-"));
+        assert!(!has_words(" \u{2013} ... "));
+        assert!(!has_words(""));
+        assert!(has_words("I"));
+        assert!(has_words("42"));
     }
 
     #[test]

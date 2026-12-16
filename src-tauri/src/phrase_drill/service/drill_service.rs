@@ -1,3 +1,4 @@
+use crate::mistakes::domain::answer::has_words;
 use crate::mistakes::domain::typed_diff::DiffWord;
 use crate::phrase_drill::domain::check::{check_fill, check_say, SayWord};
 use crate::phrase_drill::domain::run::{
@@ -104,7 +105,7 @@ impl DrillService {
         }
         let answer = answer.trim();
         if answer.chars().count() > MAX_ANSWER_CHARS
-            || (step != DrillStep::Learn && answer.is_empty())
+            || (step != DrillStep::Learn && !has_words(answer))
         {
             return Err(PhraseDrillError::InvalidAnswer);
         }

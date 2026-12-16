@@ -194,14 +194,23 @@ fn a_miss_comes_back_once_at_the_end_of_its_round_and_resuming_keeps_the_progres
 }
 
 #[test]
-fn an_empty_answer_is_rejected_and_nothing_is_saved() {
+fn an_answer_without_words_is_rejected_and_nothing_is_saved() {
     let mut f = fixture();
     f.mistake("I go there", "I went there", None);
     let view = f.service.start(f.session()).unwrap();
-    assert!(matches!(
-        f.answer(&view, "   "),
-        Err(MistakesError::Rejected(_))
-    ));
+    for wordless in ["   ", "-", " \u{2013} ..."] {
+        assert!(matches!(
+            f.answer(&view, wordless),
+            Err(MistakesError::Rejected(_))
+        ));
+    }
+    assert!(f
+        .store
+        .lock_in(view.lock_in_id)
+        .unwrap()
+        .unwrap()
+        .attempts
+        .is_empty());
     assert_eq!(card_of(&f.service.start(f.session()).unwrap()).0, 0);
 }
 

@@ -1,3 +1,4 @@
+use crate::mistakes::domain::answer::has_words;
 use crate::mistakes::domain::ladder::schedule;
 use crate::mistakes::domain::lock_in::item_at;
 use crate::mistakes::domain::lock_in::LockInItem;
@@ -53,7 +54,7 @@ impl SelfFixService {
         answer: Option<&str>,
         input: InputKind,
     ) -> Result<Option<DebriefSelfFix>, MistakesError> {
-        if answer.is_some_and(|text| text.trim().is_empty()) {
+        if answer.is_some_and(|text| !has_words(text)) {
             return Err(MistakesError::Rejected(Rejection::EmptyAnswer));
         }
         let _gate = lock(&self.gate);

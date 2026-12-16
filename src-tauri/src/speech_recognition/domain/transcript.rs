@@ -31,6 +31,9 @@ pub fn without_annotations(text: &str) -> String {
             (None, _) => kept.push(character),
         }
     }
+    if !kept.chars().any(char::is_alphanumeric) {
+        return String::new();
+    }
     kept.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
@@ -45,6 +48,13 @@ mod tests {
             "I deploy with Docker."
         );
         assert_eq!(without_annotations(" [ Silence ] (music)"), "");
+    }
+
+    #[test]
+    fn punctuation_without_words_is_no_speech() {
+        assert_eq!(without_annotations(" -"), "");
+        assert_eq!(without_annotations(" \u{2013} ..."), "");
+        assert_eq!(without_annotations("[BLANK_AUDIO] ."), "");
     }
 
     #[test]

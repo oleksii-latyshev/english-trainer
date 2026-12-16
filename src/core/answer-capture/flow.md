@@ -38,7 +38,7 @@ sequenceDiagram
     Listen->>Whisper: transcribe(wav)
     alt text
         Whisper-->>State: transcript (request id, duration, speech end time)
-    else no speech
+    else no speech (no letter or digit in the text)
         Whisper-->>State: error with a record-again recovery
     else engine failure
         Whisper-->>State: ready with the recording kept and a retry or setup recovery

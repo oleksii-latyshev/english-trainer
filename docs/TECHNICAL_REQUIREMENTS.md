@@ -40,6 +40,8 @@ pm`) and the home directory go through `src/platform`. Off macOS the Apple conve
 - **Turn detection** is energy based with an adaptive noise floor. A turn needs about 300 ms of
   speech and ends after the configured pause (default 1.5 s, range 1.0-3.0 s). Auto-listening with no
   speech for 20 s cancels to idle. Esc cancels without sending. "Keep listening" holds the turn open.
+  Card exercises that say "then stop" (Say it, Use it, Phrases › Say, Say it again, the retelling)
+  record until the learner stops (`untilStopped`): the end pause never cuts them short.
 - **Flow preferences** (localStorage): auto-listen (on), hands-free turn end (on), end-of-turn pause
   (1500 ms), auto-send of voice answers (on), edit window before sending (2000 ms, 0-5000 ms).
   Editing the draft stops the countdown; an unedited auto-sent transcript is still `voice`. Auto-listen
@@ -53,6 +55,10 @@ pm`) and the home directory go through `src/platform`. Off macOS the Apple conve
 
 - `transcribe_audio` receives raw WAV bytes; Rust validates RIFF/WAVE, mono, 16-bit, 16 kHz, at most
   60 MB.
+- Whisper's non-speech annotations (`[BLANK_AUDIO]`, `(music)`) are dropped, and a transcript with
+  no letter or digit left (`-`, `...`) is empty: the capture reports no speech and asks to record
+  again. Every answer check refuses an answer with no words after normalising, without storing an
+  attempt (`has_words`).
 - **Model:** `<app data>/models/<model_file>`, chosen in Settings (any plain `ggml-*.bin` name,
   never a path). With no choice stored (`speech_settings.model_file` empty) Rust resolves
   `ggml-small.en.bin` if installed, else `ggml-base.en.bin` (`SpeechSettings::resolved`).

@@ -20,7 +20,7 @@ const transcriptAtom = Atom.make((get): string => capturedTranscript(get(capture
 export function startSpoken(registry: AtomRegistry.AtomRegistry, target: SpokenTarget) {
   registry.set(spokenTargetAtom, target);
   resetCapture(registry);
-  startListening(registry, { mode: 'manual', discardPreRoll: false });
+  startListening(registry, { mode: 'manual', discardPreRoll: false, untilStopped: true });
 }
 
 export function stopSpoken(registry: AtomRegistry.AtomRegistry) {

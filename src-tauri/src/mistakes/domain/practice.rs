@@ -1,4 +1,4 @@
-use super::answer::{said_in_order, same_sentence};
+use super::answer::{has_words, said_in_order, same_sentence};
 use super::ladder::CHOOSE_STEP;
 use super::lesson::WordRange;
 use super::rules::{RuleKey, RULES};
@@ -251,7 +251,7 @@ pub fn local_match(item: &RunItem, answer: &str) -> bool {
 }
 
 pub fn decide(item: &RunItem, attempts: &[AttemptRecord], answer: &str) -> Decision {
-    if answer.trim().is_empty() {
+    if !has_words(answer) {
         return Decision::Reject(Rejection::EmptyAnswer);
     }
     let own: Vec<&AttemptRecord> = attempts
