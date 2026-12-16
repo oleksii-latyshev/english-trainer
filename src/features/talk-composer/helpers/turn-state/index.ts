@@ -228,7 +228,7 @@ export function describeTurn(state: TurnState, flow: FlowSignals): TurnPresentat
         mood: 'concerned',
         actor: 'neutral',
         stageLabel: 'Eva',
-        stateWord: 'Stuck',
+        stateWord: 'Needs a fix',
         stageHint: 'Your answer is safe. Pick a fix below.',
         micVariant: 'busy',
         micName: 'Speak',

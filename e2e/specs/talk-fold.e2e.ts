@@ -47,6 +47,7 @@ test('the folded choice shows Eva in the header, survives a reload and unfolds a
 }) => {
   const { session, dialogue } = longConversation(3);
   tauri.session.withOpenSession(session, dialogue);
+  tauri.speech.grantMicrophone();
   await app.open();
   await start.continueSession();
   await expect(talk.evaStage).toBeVisible();
