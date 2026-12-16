@@ -324,6 +324,7 @@ pub fn run() {
             })?;
             let crutch_kick = crutch_queue.kicker();
             app.manage(crutch_queue);
+            let translation = translation_service(app, sessions.clone());
             let drill_store =
                 std::sync::Arc::new(phrase_drill::SessionDrillStore::new(sessions.clone()));
             let drills = phrase_drill::DrillQueue::start(
@@ -349,6 +350,10 @@ pub fn run() {
                 drills.kicker(),
                 std::sync::Arc::new(phrase_drill::TauriDrillNotifier::new(app.handle().clone())),
                 std::sync::Arc::new(phrase_drill::SystemClock),
+                std::sync::Arc::new(phrase_drill::NativePhraseTranslator::new(
+                    sessions.clone(),
+                    translation.clone(),
+                )),
             ));
             let drill_kick = drills.kicker();
             app.manage(drills);
@@ -474,7 +479,6 @@ pub fn run() {
             app.manage(personal_profile::PersonalProfileService::new(
                 personal_profile::SessionProfileStore::new(sessions.clone()),
             ));
-            let translation = translation_service(app, sessions.clone());
             app.manage(translation_settings::TranslationSettingsService::new(
                 translation_settings::SessionLanguageStore::new(sessions.clone()),
                 translation_settings::AppleLanguageAvailability::new(translation.clone()),
@@ -613,6 +617,7 @@ pub fn run() {
             phrase_drill::commands::start_phrase_drill,
             phrase_drill::commands::answer_phrase_drill,
             phrase_drill::commands::retry_phrase_drill,
+            phrase_drill::commands::translate_phrase_drill_item,
             ai_settings::commands::save_ai_settings,
             ai_settings::commands::prewarm_conversation_provider,
             claude_login::commands::get_claude_login,

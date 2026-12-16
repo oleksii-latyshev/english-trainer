@@ -3,6 +3,7 @@ use crate::conversation::SessionStore;
 use crate::phrase_drill::domain::content::DrillContent;
 use crate::phrase_drill::domain::phrase::{coaching_settled, drill_phrases, DrillPhrase};
 use crate::phrase_drill::domain::run::{DrillRecord, DrillStatus, DrillStep, StepAttempt};
+use crate::phrase_drill::domain::translation::PhraseTranslation;
 use crate::phrase_drill::error::PhraseDrillError;
 use crate::phrase_drill::ports::{DrillSave, DrillStore, SessionWork};
 use rusqlite::{params, Connection};
@@ -245,6 +246,55 @@ impl DrillStore for SessionDrillStore {
                  WHERE session_id = ?1 AND status = 'failed'",
                 params![sql_id(session_id), now_ms],
             )
+        })
+    }
+
+    fn translation(
+        &self,
+        session_id: u64,
+        phrase_key: &str,
+    ) -> Result<Option<PhraseTranslation>, PhraseDrillError> {
+        self.run("read", |connection| {
+            let row = connection.query_row(
+                "SELECT translation_language, translation FROM phrase_drills
+                 WHERE session_id = ?1 AND phrase_key = ?2",
+                params![sql_id(session_id), phrase_key],
+                |row| {
+                    Ok((
+                        row.get::<_, Option<String>>(0)?,
+                        row.get::<_, Option<String>>(1)?,
+                    ))
+                },
+            );
+            match row {
+                Ok((Some(native_language), Some(translation))) => Ok(Some(PhraseTranslation {
+                    native_language,
+                    translation,
+                })),
+                Ok(_) | Err(rusqlite::Error::QueryReturnedNoRows) => Ok(None),
+                Err(error) => Err(error),
+            }
+        })
+    }
+
+    fn save_translation(
+        &self,
+        session_id: u64,
+        phrase_key: &str,
+        translation: &PhraseTranslation,
+    ) -> Result<(), PhraseDrillError> {
+        self.run("save", |connection| {
+            connection.execute(
+                "UPDATE phrase_drills SET translation_language = ?3, translation = ?4
+                 WHERE session_id = ?1 AND phrase_key = ?2",
+                params![
+                    sql_id(session_id),
+                    phrase_key,
+                    translation.native_language,
+                    translation.translation
+                ],
+            )?;
+            Ok(())
         })
     }
 }

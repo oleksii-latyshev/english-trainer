@@ -15,6 +15,8 @@ pub enum PhraseDrillError {
     NotNextStep,
     #[error("the answer is empty or too long")]
     InvalidAnswer,
+    #[error("the phrase could not be translated")]
+    Translation(#[source] crate::translation::TranslationError),
 }
 
 impl PhraseDrillError {
@@ -56,6 +58,7 @@ impl From<PhraseDrillError> for IpcError {
                 IpcErrorCode::InvalidRequest,
                 "Write or say your answer first.",
             ),
+            PhraseDrillError::Translation(error) => Self::from(error),
         }
     }
 }

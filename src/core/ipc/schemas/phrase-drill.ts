@@ -8,6 +8,7 @@ import type { PhraseDrillAnswered } from '../bindings/PhraseDrillAnswered';
 import type { PhraseDrillItem } from '../bindings/PhraseDrillItem';
 import type { PhraseDrillsUpdated } from '../bindings/PhraseDrillsUpdated';
 import type { PhraseDrillView } from '../bindings/PhraseDrillView';
+import type { PhraseTranslation } from '../bindings/PhraseTranslation';
 import type { SayWord } from '../bindings/SayWord';
 import { bindingSchema } from './binding-schema';
 import { DiffWordSchema } from './lock-in';
@@ -83,4 +84,8 @@ export const PhraseDrillAnsweredSchema = bindingSchema<PhraseDrillAnswered>()(
 
 export const PhraseDrillsUpdatedSchema = bindingSchema<PhraseDrillsUpdated>()(
   Schema.Struct({ session_id: Schema.Int, state: DrillStateSchema }),
+);
+
+export const PhraseTranslationSchema = bindingSchema<PhraseTranslation>()(
+  Schema.Struct({ native_language: Schema.String, translation: Schema.String }),
 );

@@ -60,6 +60,44 @@ sequenceDiagram
     Run-->>Learner: summary, Done leaves
 ```
 
+## Learn it translation
+
+Learn it shows the phrase's translation into the native language from Translation settings, muted,
+right after the phrase and Hear it. The card renders at once; `phraseTranslationAtom` loads the
+translation beside it. Rust translates the phrase through the same path as selection translation
+(macOS Translation on the Mac; elsewhere the cache, then Gemini, then Claude), with the phrase's
+first example as context, and keeps the answer in the `phrase_drills` row with its language. A
+later visit reads it from there; a new native language translates again. When translation fails or
+is unavailable, nothing is shown and the card works as before. Nothing else on the card is
+translated.
+
+```mermaid
+sequenceDiagram
+    actor Learner
+    participant Card as LearnStep
+    participant Atom as phraseTranslationAtom
+    participant Rust as translate_phrase_drill_item
+    participant Store as phrase_drills row
+    participant Translation as TranslationService
+
+    Card-->>Learner: phrase, Hear it, meaning, examples
+    Card->>Atom: sessionId, item
+    Atom->>Rust: translate_phrase_drill_item
+    Rust->>Store: cached translation for the native language?
+    alt cached
+        Store-->>Rust: translation
+    else not cached
+        Rust->>Translation: phrase, first example as context
+        Translation-->>Rust: translation
+        Rust->>Store: save with the language
+    end
+    alt success
+        Rust-->>Card: translation, shown muted next to Hear it
+    else unavailable or failed
+        Rust-->>Card: IpcError, nothing shown
+    end
+```
+
 ## Phrases of the day (lesson step)
 
 `PhrasesRun` is the lesson's second step, between Fix yesterday and Talk. Rust owns the order: every

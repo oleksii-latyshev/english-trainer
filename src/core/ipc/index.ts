@@ -134,6 +134,7 @@ export {
   PhraseDrillAnsweredSchema,
   PhraseDrillsUpdatedSchema,
   PhraseDrillViewSchema,
+  PhraseTranslationSchema,
 } from './schemas/phrase-drill';
 export { PlatformSchema } from './schemas/platform';
 export {

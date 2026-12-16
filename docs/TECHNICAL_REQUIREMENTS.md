@@ -579,7 +579,7 @@ SQLite at `<app data>/english-trainer.sqlite3`. Tables:
 | :--- | :--- |
 | Sessions | `sessions`, `turns`, `turn_input_sources`, `answer_help_uses`, `turn_feedback`, `attempt_comparisons`, `session_cue_exposures`, `session_phrase_recalls`, `mistake_practice_questions`, `coaching_failures`, `turn_steering` |
 | Mistakes | `mistake_lessons`, `rule_cards`, `mistake_attempts`, `mistake_runs`, `rule_relapses`, `lock_ins`, `lock_in_attempts`, `debrief_self_fixes` (§9.4) |
-| Phrase drill | `phrase_drills`, `phrase_drill_attempts` (migration 34, §9.4) |
+| Phrase drill | `phrase_drills`, `phrase_drill_attempts` (migration 34, §9.4; translation columns migration 45) |
 | Lesson of the day | `lessons` (migration 39): one row a day with the status of each step, the conversation session and the retell pace |
 | Memory | `mistakes`, `mistake_occurrences`, `phrase_cards`, `review_events`, `memory_review_runs`, `memory_review_items` (with `is_cued`), `review_material_preparations` |
 | Usage evidence | `turn_usage_assessments`, `learning_usage_events`, `learning_usage_counter_baselines` |
@@ -853,7 +853,7 @@ background worker.
 
 | Table | Columns |
 | :--- | :--- |
-| `phrase_drills` | `(session_id, phrase_key)` PK, `position`, `phrase`, `said` (nullable), `status` `pending · ready · failed`, `content_json` (nullable), `updated_at`; one row per Debrief word (`conversation::domain::pick_debrief_words`, at most 5, same order) |
+| `phrase_drills` | `(session_id, phrase_key)` PK, `position`, `phrase`, `said` (nullable), `status` `pending · ready · failed`, `content_json` (nullable), `updated_at`, `translation_language` and `translation` (nullable; the Learn it translation cached for that native language); one row per Debrief word (`conversation::domain::pick_debrief_words`, at most 5, same order) |
 | `phrase_drill_attempts` | `id`, `session_id`, `phrase_key`, `step` `learn · fill · say`, `try_number` 1 or 2, `passed`, `created_at`; UNIQUE per `(session_id, phrase_key, step, try_number)` |
 
 - *Content* per phrase, in `content_json`: `meaning`, `when`, `not_when`, 2–3 `examples`, `forms`

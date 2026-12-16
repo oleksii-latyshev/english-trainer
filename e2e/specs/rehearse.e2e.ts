@@ -43,6 +43,7 @@ test('the Start tile drills each phrase in three steps, brings misses back once 
   await expect(rehearse.position('Phrase 1 of 3 · Learn it')).toBeVisible();
   const learn = rehearse.step('Learn it');
   await expect(learn).toContainText(rollOut?.phrase ?? '');
+  await expect(learn).toContainText(`Перевод: ${rollOut?.phrase}`);
   await expect(learn).toContainText(`In your answer you said “${rollOut?.said}”`);
   await expect(learn).toContainText('What it means');
   await expect(learn).toContainText('Use it when');
@@ -141,6 +142,24 @@ test('Finish later leaves and reopening resumes at the same step', async ({
   await start.openRehearse();
   await expect(rehearse.position('Phrase 1 of 3 · Fill it in')).toBeVisible();
   await expect(rehearse.missingWords).toBeVisible();
+});
+
+test('Learn it works without a translation when translation is unavailable', async ({
+  app,
+  start,
+  rehearse,
+  tauri,
+}) => {
+  tauri.phraseDrill.withDrill().untranslated();
+  await app.open();
+  await start.openRehearse();
+
+  const learn = rehearse.step('Learn it');
+  await expect(learn).toContainText('What it means');
+  await expect.poll(() => tauri.calls('translate_phrase_drill_item')).toHaveLength(1);
+  await expect(learn).not.toContainText('Перевод');
+  await rehearse.gotIt.click();
+  await expect(rehearse.position('Phrase 1 of 3 · Fill it in')).toBeVisible();
 });
 
 test('the drill waits while the phrases are prepared and shows them when they are ready', async ({

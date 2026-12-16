@@ -375,7 +375,9 @@ contexts: first learn it, then type it into a new sentence, then use it in a spo
   bubble is Eva's question, which she says aloud when the step opens, with **Hear the question
   again**.
 - **Three steps per phrase.**
-  1. **Learn it:** the phrase with **Hear it**; "In your answer you said “…”" when the phrase came
+  1. **Learn it:** the phrase with **Hear it** and, muted beside them, its translation into the
+     native language (loaded without blocking the card; nothing when translation is unavailable;
+     the rest of the card stays English); "In your answer you said “…”" when the phrase came
      from a wording the learner used; What it means, Use it when, Not when; "In other sentences"
      with two or three examples, the phrase marked, each with **Hear it**. **Got it** continues.
   2. **Fill it in:** "Type the phrase that fits. Change its form if the sentence needs it." A new
