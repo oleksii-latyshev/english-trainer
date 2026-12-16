@@ -97,12 +97,18 @@ export class TalkPage {
     this.practiceComplete = page.getByText('Practice complete', { exact: true });
     this.sessionProgressLabel = page.getByText(/^\d\d:\d\d( of \d\d:\d\d)? · Speak$/);
     this.sessionTimeBar = page.getByRole('progressbar', { name: 'Suggested session time' });
-    this.foldEvaButton = page.getByRole('button', { name: 'Fold Eva', exact: true });
-    this.unfoldEvaButton = page.getByRole('button', { name: 'Unfold Eva', exact: true });
     this.evaStage = page.getByRole('complementary', { name: 'Eva', exact: true });
+    this.foldEvaButton = this.evaStage.getByRole('button', { name: 'Fold Eva', exact: true });
+    this.unfoldEvaButton = page.getByRole('button', { name: 'Unfold Eva', exact: true });
     this.foldedEvaStatus = page.locator('header').getByRole('status');
     this.interviewComplete = page.getByText('Interview complete', { exact: true });
     this.preparingQuestions = page.getByText('Preparing five questions…');
+  }
+
+  phrasePin(phrase: string): Locator {
+    return this.phrasePins
+      .locator('[data-slot="chip"]', { hasText: phrase })
+      .locator(':scope > span');
   }
 
   stepProgress(current: number, total: number): Locator {

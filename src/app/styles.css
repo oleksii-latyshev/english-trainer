@@ -7,10 +7,6 @@
 @custom-variant short (@media (max-height: 1000px));
 @custom-variant squat (@media (max-height: 760px));
 
-@utility mask-fade-top {
-  mask-image: linear-gradient(to bottom, transparent 6rem, #000 11rem);
-}
-
 @utility mask-fade-top-sm {
   mask-image: linear-gradient(to bottom, transparent 0, #000 1.5rem);
 }

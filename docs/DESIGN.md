@@ -79,6 +79,11 @@ cheeks and a smile — with a **sprout** on top that grows with speaking (see th
 - She appears on Talk, the start greeting, review, first run and the app icon — never twice on one
   screen. Colours (body, eyes, leaves, bloom) are adjustable in Settings › Eva; locked leaf and
   bloom colours are listed but not selectable.
+- On Talk she sits on her own stage above the conversation and never overlaps it, so no message
+  scrolls under her. On windows up to 1000 px tall the stage shrinks. The fold button beside her
+  folds her into the session header as a small avatar with one state word (Your turn, Listening,
+  Thinking, Speaking, Paused). Selecting the avatar unfolds her, and the choice is remembered
+  between sessions.
 - Animation: Full breathes, blinks and sways her leaf; Gentle only sways the leaf; Still changes
   faces and nothing else. The system Reduce Motion setting always stops all three.
 - App icon: Eva at stage 1 on a sky-blue squircle. The Dock setting offers Eva, Dark and Light (the

@@ -47,7 +47,7 @@ the answer it continues (`withContinuation` in `submitAtom`). See `core/practice
 
 `turnStateAtom` orders what the learner can act on above what is merely pending: paused, listening
 (manual or auto, live or still opening), transcribing, Eva speaking, thinking, an issue with its
-fixes, a transcript to review, idle. The presentation (Eva's mood, title, hint, the microphone
-name) comes from `helpers/turn-state`, so the picture, the status line and the control always
-agree. Releasing Space before the microphone is live abandons the start, even when the start waits
+fixes, a transcript to review, idle. The presentation (Eva's mood, title, hint, the short state
+word of the folded Eva, the microphone name) comes from `helpers/turn-state`, so the picture, the
+status line and the control always agree. Releasing Space before the microphone is live abandons the start, even when the start waits
 for a pending reply to be cancelled.

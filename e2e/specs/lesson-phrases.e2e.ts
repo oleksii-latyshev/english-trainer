@@ -153,5 +153,7 @@ test('the lesson talk plans with the phrases, ticks the one said and shows Evaâ€
   await talk.composer.typeInsteadAndSend('We moved the card on the Kanban board.');
   await expect(talk.phrasePins).toHaveAccessibleName('Phrases of the day, 1 of 2 used');
   await expect(talk.phrasePins).toContainText(`${phrases[0].phrase}, used`);
+  const usedPinLabel = await talk.phrasePin(phrases[0].phrase).boundingBox();
+  expect(usedPinLabel?.height).toBeLessThanOrEqual(24);
   await expect(talk.phraseHint).toContainText(phrases[1].phrase);
 });

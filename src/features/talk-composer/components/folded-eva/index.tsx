@@ -18,27 +18,37 @@ export function FoldedEva() {
   return (
     <button
       aria-label="Unfold Eva"
-      className="focus-visible:outline-accent shrink-0 cursor-pointer rounded-full transition-transform hover:scale-110 focus-visible:outline-2 motion-reduce:transition-none"
+      className="focus-visible:outline-accent group inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-full pr-2 focus-visible:outline-2"
       onClick={() => setFolded(false)}
       type="button"
     >
-      <span className="sr-only" role="status">
-        Eva, {presentation.stageTitle.toLowerCase()}
+      <span className="inline-flex transition-transform group-hover:scale-110 motion-reduce:transition-none">
+        <Eva
+          label=""
+          mood={evaMoodFor(state, flow, { isHelpOpen: false })}
+          size={AVATAR_SIZE}
+          stage={stage}
+        />
       </span>
-      <Eva
-        label=""
-        mood={evaMoodFor(state, flow, { isHelpOpen: false })}
-        size={AVATAR_SIZE}
-        stage={stage}
-      />
+      <span className="text-caption font-semibold" role="status">
+        <span className="sr-only">Eva, </span>
+        {presentation.stateWord}
+      </span>
     </button>
   );
 }
 
-export function FoldEvaButton() {
+export function FoldEvaButton({ className }: { className?: string }) {
   const setFolded = useAtomSet(evaFoldedAtom);
   return (
-    <Button aria-label="Fold Eva" iconOnly onClick={() => setFolded(true)} size="sm" tone="quiet">
+    <Button
+      aria-label="Fold Eva"
+      className={className}
+      iconOnly
+      onClick={() => setFolded(true)}
+      size="sm"
+      tone="quiet"
+    >
       <ChevronUp aria-hidden="true" />
     </Button>
   );

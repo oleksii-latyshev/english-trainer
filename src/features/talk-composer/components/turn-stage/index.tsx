@@ -7,6 +7,7 @@ import { Eva } from '@/shared/ui/eva';
 import { evaMoodFor, type MoodExtras } from '../../helpers/turn-state';
 import { useTurn } from '../../model/use-composer';
 import { flowSignalsAtom, isComposingAtom } from '../../model/view-atoms';
+import { FoldEvaButton } from '../folded-eva';
 
 type Props = {
   mood: MoodExtras;
@@ -41,10 +42,8 @@ export function TurnStage({ mood, isWriting }: Props) {
   if (isWriting) return <WritingStage />;
   if (isFolded) return null;
   return (
-    <aside
-      aria-label="Eva"
-      className="short:gap-1 pointer-events-none relative z-10 flex flex-col items-center gap-3"
-    >
+    <aside aria-label="Eva" className="short:gap-1 relative flex flex-col items-center gap-3">
+      <FoldEvaButton className="absolute top-2 left-[calc(50%+5rem)]" />
       <div
         className={`origin-top transition-[transform,margin] duration-200 motion-reduce:transition-none ${isCompact ? '-mb-16 scale-60' : 'short:-mb-11 short:scale-70'}`}
       >
