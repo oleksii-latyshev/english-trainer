@@ -33,9 +33,7 @@ export function PhraseBuild({ card, isAnswered, isSaving, onAnswer, onNext }: Pr
   const marks = placedMarks(words, placed, material.build_sentence);
   return (
     <>
-      <p className="text-muted m-0" data-word-lookup>
-        {buildInstruction(material.meaning)}
-      </p>
+      <p className="text-muted m-0">{buildInstruction(material.meaning)}</p>
       <ul
         aria-label="Your sentence"
         className="border-line bg-surface-2 rounded-control m-0 flex min-h-14 list-none flex-wrap items-center gap-2 border border-dashed p-3"
@@ -86,9 +84,7 @@ export function PhraseBuild({ card, isAnswered, isSaving, onAnswer, onNext }: Pr
       {isAnswered && build !== null && (
         <>
           <PhraseNote passed={build.passed} title={buildNote(build.answer === null, build.passed)}>
-            <p className="m-0" data-word-lookup>
-              {material.build_sentence}
-            </p>
+            <p className="m-0">{material.build_sentence}</p>
           </PhraseNote>
           <div className="flex justify-end">
             <Button onClick={onNext} tone="primary">

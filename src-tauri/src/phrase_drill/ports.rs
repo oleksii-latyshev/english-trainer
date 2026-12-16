@@ -1,6 +1,7 @@
 use super::domain::content::{DrillContent, RawBatch};
 use super::domain::phrase::DrillPhrase;
 use super::domain::run::{DrillRecord, DrillState, StepAttempt};
+use super::domain::translation::PhraseTranslation;
 use super::error::{DrillProviderError, PhraseDrillError};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -33,6 +34,27 @@ pub trait DrillStore: Send + Sync {
     ) -> Result<(), PhraseDrillError>;
     fn ready_sessions(&self, since_ms: i64) -> Result<Vec<u64>, PhraseDrillError>;
     fn reset_failed(&self, session_id: u64, now_ms: i64) -> Result<usize, PhraseDrillError>;
+    fn translation(
+        &self,
+        session_id: u64,
+        phrase_key: &str,
+    ) -> Result<Option<PhraseTranslation>, PhraseDrillError>;
+    fn save_translation(
+        &self,
+        session_id: u64,
+        phrase_key: &str,
+        translation: &PhraseTranslation,
+    ) -> Result<(), PhraseDrillError>;
+}
+
+pub trait PhraseTranslator: Send + Sync {
+    fn native_language(&self) -> Result<String, PhraseDrillError>;
+    fn translate(
+        &self,
+        phrase: &str,
+        context: &str,
+        native_language: &str,
+    ) -> Result<String, PhraseDrillError>;
 }
 
 pub trait DrillProvider: Send + Sync {

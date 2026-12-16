@@ -7,9 +7,14 @@ Swift helper (macOS Translation and Apple Intelligence); nothing goes to Gemini 
 queue. Off macOS the Rust side answers from the local cache, then Gemini, then the Claude CLI when
 Gemini is out of quota (TECHNICAL_REQUIREMENTS §7.3); the panel stays in its pending state until it arrives.
 
-`TranslationLayer` is mounted by the app shell on Talk, Memory, review and the summary
-(`isTranslatablePath`) and keyed by the path, so leaving a screen resets everything. Selectable text
-carries `data-word-lookup`; a selection must start and end inside the same element.
+Translation is opt-out. The app shell's main area is the lookup root (`data-word-lookup`), so any
+text on a learning screen can be selected, including a screen added later; no element marks itself.
+`TranslationLayer` is mounted by the shell on every path except Settings and the first run
+(`isTranslatablePath`), and keyed by the path, so leaving a screen resets everything. Editable
+fields and the translation UI itself never trigger it, and `check:conventions` rejects a
+per-element `data-word-lookup`. The context sent with a selection is its nearest block of text (a
+paragraph, list item or card), widened to the next enclosing block when that block holds only the
+selection, never the whole screen.
 
 ## Select text and translate
 
@@ -27,11 +32,11 @@ sequenceDiagram
     participant Panel as TranslationPanel
 
     Learner->>Session: selects text (selectionchange, mouseup, keyup)
-    Session->>Session: readTextSelection, normalizePhrase, selectText
+    Session->>Session: readTextSelection (text, nearest block as context), selectText
     opt the panel is open and the selection is finished (mouseup, keyup) and new
         Session->>Commands: translateSelection, replacing the open lookup
     end
-    alt not marked, editable, longer than 8 words or 120 characters
+    alt outside the main area, editable, longer than 8 words or 120 characters
         Session-->>Trigger: no selection, no trigger
     else valid
         Session-->>Trigger: selection with anchor

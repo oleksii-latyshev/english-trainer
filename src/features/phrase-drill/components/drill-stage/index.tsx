@@ -63,6 +63,9 @@ export function DrillStage({ runKey, view, item, step, shown, micBlockedReason }
         {step.step === 'learn' && (
           <LearnStep
             item={item}
+            source={
+              view.session_id === null ? null : { sessionId: view.session_id, item: step.item }
+            }
             onContinue={() => submit({ key: runKey, view, step, answer: '' })}
           />
         )}

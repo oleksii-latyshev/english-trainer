@@ -35,7 +35,7 @@ export function RunSummary({ run, onLeave }: Props) {
             key={exercise.position}
           >
             <Chip>{stepLabel(exercise.step)}</Chip>
-            <span className="min-w-0 flex-1 truncate" data-word-lookup>
+            <span className="min-w-0 flex-1 truncate">
               {exercise.result?.keep || exercise.question}
             </span>
             <Chip tone={TONES[exercisePhase(exercise)]}>{outcomeLabel(exercise)}</Chip>

@@ -1,29 +1,48 @@
-import type { PhraseDrillItem } from '@/core/phrase-drill';
+import { useAtomValue } from '@effect/atom-react';
+import { Option } from 'effect';
+import { AsyncResult } from 'effect/reactivity';
+import {
+  type DrillItemRef,
+  drillItemKey,
+  type PhraseDrillItem,
+  phraseTranslationAtom,
+} from '@/core/phrase-drill';
 import { Button } from '@/shared/ui/button';
 import { HearButton } from '../hear-button';
 
-type Props = { item: PhraseDrillItem; onContinue: () => void };
+type Props = { item: PhraseDrillItem; source: DrillItemRef | null; onContinue: () => void };
+
+function NativeTranslation({ source }: { source: DrillItemRef }) {
+  const translated = Option.getOrNull(
+    AsyncResult.value(useAtomValue(phraseTranslationAtom(drillItemKey(source)))),
+  );
+  if (translated === null) return null;
+  return (
+    <span className="text-body text-muted" lang={translated.native_language}>
+      {translated.translation}
+    </span>
+  );
+}
 
 function Fact({ title, text }: { title: string; text: string }) {
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <span className="text-caption text-muted font-semibold">{title}</span>
-      <p className="text-body leading-copy m-0" data-word-lookup>
-        {text}
-      </p>
+      <p className="text-body leading-copy m-0">{text}</p>
     </div>
   );
 }
 
-export function LearnStep({ item, onContinue }: Props) {
+export function LearnStep({ item, source, onContinue }: Props) {
   return (
     <>
       <div className="flex flex-wrap items-center gap-3">
         <h2 className="text-ok m-0 text-3xl font-bold">{item.phrase}</h2>
         <HearButton label="Hear it" showLabel text={item.phrase} />
+        {source !== null && <NativeTranslation source={source} />}
       </div>
       {item.said && (
-        <p className="text-muted m-0" data-word-lookup>
+        <p className="text-muted m-0">
           In your answer you said “<s className="text-warn-text">{item.said}</s>”.
         </p>
       )}
@@ -39,7 +58,7 @@ export function LearnStep({ item, onContinue }: Props) {
             className="border-line bg-surface-2 flex items-center gap-3 rounded-xl border px-4 py-2.5"
             key={`${example.before}${example.phrase}${example.after}`}
           >
-            <span className="leading-copy flex-1" data-word-lookup>
+            <span className="leading-copy flex-1">
               {example.before}
               <mark className="bg-ok-bg text-ok rounded-sm px-1">{example.phrase}</mark>
               {example.after}

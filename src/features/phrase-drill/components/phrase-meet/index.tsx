@@ -22,9 +22,7 @@ function Fact({ title, text }: { title: string; text: string | null }) {
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-1">
       <span className="text-caption text-muted font-semibold">{title}</span>
-      <p className="text-body leading-copy m-0" data-word-lookup>
-        {text}
-      </p>
+      <p className="text-body leading-copy m-0">{text}</p>
     </div>
   );
 }
@@ -34,11 +32,7 @@ function Better({ material }: { material: PhraseMaterial }) {
   return (
     <div className="border-line bg-surface-2 rounded-control flex flex-col gap-1.5 border px-4 py-3">
       <span className="text-caption text-muted font-semibold">Your sentence, better</span>
-      {material.said && (
-        <s className="text-warn-text" data-word-lookup>
-          {material.said}
-        </s>
-      )}
+      {material.said && <s className="text-warn-text">{material.said}</s>}
       <div className="flex items-center gap-3">
         <span className="flex-1">
           <MarkedPhrase forms={material.forms} text={material.better} />

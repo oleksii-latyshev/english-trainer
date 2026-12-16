@@ -3,6 +3,7 @@ use super::ladder::CHOOSE_STEP;
 use super::lesson::WordRange;
 use super::rules::{RuleKey, RULES};
 use super::spoken_match::said_close_enough;
+use super::typed_diff::{typed_diff, DiffWord};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -322,6 +323,7 @@ pub struct ExerciseResult {
     pub retried: bool,
     pub retry_note: Option<String>,
     pub check_failed: bool,
+    pub said: Option<Vec<DiffWord>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
@@ -385,6 +387,8 @@ pub(super) fn sentence_view_of(corrected: &str, gaps: &[WordRange]) -> GapSenten
     }
 }
 
+const SAY_STEP: u8 = 3;
+
 fn result_view(item: &RunItem, attempts: &[&AttemptRecord]) -> Option<ExerciseResult> {
     let decisive = attempts
         .iter()
@@ -406,6 +410,10 @@ fn result_view(item: &RunItem, attempts: &[&AttemptRecord]) -> Option<ExerciseRe
         retried: retry.is_some(),
         retry_note: retry.map(|attempt| attempt.note.clone()),
         check_failed: false,
+        said: (item.step == SAY_STEP
+            && decisive.input == InputKind::Spoken
+            && decisive.outcome == AttemptOutcome::Miss)
+            .then(|| typed_diff(&decisive.answer, &item.corrected)),
     })
 }
 
@@ -494,6 +502,37 @@ mod tests {
             note: "n".into(),
             created_at: 1,
         }
+    }
+
+    #[test]
+    fn only_a_missed_spoken_say_it_marks_the_words_against_the_version_to_keep() {
+        let say = item(3);
+        let spoken_miss = AttemptRecord {
+            input: InputKind::Spoken,
+            answer: "something else entirely".into(),
+            ..attempt(1, AttemptOutcome::Miss, CheckedBy::Local)
+        };
+        let said = exercise_view(&say, std::slice::from_ref(&spoken_miss))
+            .result
+            .and_then(|result| result.said)
+            .unwrap();
+        assert!(said
+            .iter()
+            .any(|word| word.mark == super::super::typed_diff::DiffMark::Wrong));
+        let spoken_pass = AttemptRecord {
+            outcome: AttemptOutcome::Pass,
+            ..spoken_miss.clone()
+        };
+        assert!(exercise_view(&say, &[spoken_pass])
+            .result
+            .unwrap()
+            .said
+            .is_none());
+        assert!(exercise_view(&item(2), &[spoken_miss])
+            .result
+            .unwrap()
+            .said
+            .is_none());
     }
 
     #[test]

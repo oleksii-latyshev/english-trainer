@@ -11,6 +11,7 @@ import {
   hasSequenceDiagram,
   importsLegacyUiLibrary,
   isGlobalStylesheet,
+  marksLookupPerElement,
 } from './check-conventions';
 
 it('finds line, block and JSDoc comments in TypeScript', () => {
@@ -96,6 +97,12 @@ it('detects HeroUI imports in static, side-effect and dynamic form', () => {
   expect(importsLegacyUiLibrary('import "@heroui/styles";')).toBe(true);
   expect(importsLegacyUiLibrary("const mod = await import('@heroui/react');")).toBe(true);
   expect(importsLegacyUiLibrary("import { Button } from '@base-ui/react/button';")).toBe(false);
+});
+
+it('flags a per-element word lookup marker but not the shell root constant', () => {
+  expect(marksLookupPerElement('<p className="m-0" data-word-lookup>text</p>')).toBe(true);
+  expect(marksLookupPerElement('<p\n  className="m-0"\n  data-word-lookup={lookup}\n>')).toBe(true);
+  expect(marksLookupPerElement('<main className="flex" {...LOOKUP_ROOT}>')).toBe(false);
 });
 
 it('accepts only src/app/styles.css as the global stylesheet', () => {

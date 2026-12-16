@@ -142,11 +142,7 @@ function Outcome({ view, shown }: { view: LockInView; shown: LockInShown }) {
         ) : (
           heard && <span className="text-muted">You said: “{heard}”</span>
         )}
-        {result.explanation && (
-          <p className="text-muted leading-copy m-0" data-word-lookup>
-            {result.explanation}
-          </p>
-        )}
+        {result.explanation && <p className="text-muted leading-copy m-0">{result.explanation}</p>}
         {calque && <CalqueNote {...calque} />}
         <ContrastPair lines={result.contrast} />
         {result.retry_queued && <span className="text-muted">{RETRY_QUEUED_NOTE}</span>}
@@ -177,16 +173,8 @@ export function LockInStage({ view, shown, micBlockedReason }: Props) {
       className="flex flex-1 flex-col items-center justify-center gap-6 px-10 py-10 text-center"
     >
       <div className="text-faint text-xs tracking-wide uppercase">{roundName(card.round)}</div>
-      {card.question && (
-        <p className="text-muted m-0" data-word-lookup>
-          Eva asked: {card.question}
-        </p>
-      )}
-      {card.round >= 2 && (
-        <p className="m-0" data-word-lookup>
-          In the conversation you said: “{card.said}”
-        </p>
-      )}
+      {card.question && <p className="text-muted m-0">Eva asked: {card.question}</p>}
+      {card.round >= 2 && <p className="m-0">In the conversation you said: “{card.said}”</p>}
       <p className="text-faint m-0 text-xs">{instruction(card.round, card.is_retry)}</p>
       {shown ? (
         <Outcome shown={shown} view={view} />

@@ -28,7 +28,7 @@ export function RunSummary({ run, onLeave }: Props) {
             className="border-line flex min-h-12 items-center gap-3 rounded-xl border px-4 py-2 text-left"
             key={`${card.session_id}:${card.sequence}`}
           >
-            <span className="min-w-0 flex-1 truncate" data-word-lookup>
+            <span className="min-w-0 flex-1 truncate">
               {result?.comparison.target || card.said}
             </span>
             <Chip tone={result?.passed ? 'success' : 'neutral'}>{outcomeLabel(result)}</Chip>

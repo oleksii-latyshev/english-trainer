@@ -14,7 +14,11 @@ import {
   startOrResumePractice,
 } from '@/core/practice-session';
 import { dueSayBetterCountAtom } from '@/core/say-better';
-import { isTranslatablePath, TranslationLayer } from '@/features/text-translation';
+import {
+  isTranslatablePath,
+  LOOKUP_ROOT_ATTRIBUTE,
+  TranslationLayer,
+} from '@/features/text-translation';
 import { GROWTH_PATH } from '@/screens/growth';
 import { LESSON_PATH } from '@/screens/lesson';
 import { PROGRESS_PATH } from '@/screens/progress';
@@ -26,6 +30,8 @@ import {
 } from '@/screens/settings';
 import type { DueCounts, NavEntry } from './navigation';
 import { Sidebar } from './sidebar';
+
+const LOOKUP_ROOT = { [LOOKUP_ROOT_ATTRIBUTE]: '' };
 
 function useNavigationLocked(): boolean {
   const canChangeSession = useAtomValue(canChangeSessionAtom);
@@ -111,7 +117,10 @@ export function AppShell() {
           onSettingsSection={handleSettingsSection}
         />
       )}
-      <main className="fills-screen:flex fills-screen:flex-col fills-screen:overflow-hidden fills-screen:p-0 max-rail:px-4 max-rail:pt-6 max-rail:pb-12 min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-8 pb-16 sm:px-8 xl:px-12">
+      <main
+        className="fills-screen:flex fills-screen:flex-col fills-screen:overflow-hidden fills-screen:p-0 max-rail:px-4 max-rail:pt-6 max-rail:pb-12 min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-8 pb-16 sm:px-8 xl:px-12"
+        {...LOOKUP_ROOT}
+      >
         <Outlet />
       </main>
       {isTranslatablePath(currentPath) && <TranslationLayer key={currentPath} />}

@@ -4,7 +4,7 @@ type Props = { text: string; forms: readonly string[] };
 
 export function MarkedPhrase({ text, forms }: Props) {
   return (
-    <span className="leading-copy" data-word-lookup>
+    <span className="leading-copy">
       {highlight(text, forms).map((part, index) =>
         part.isMatch ? (
           // biome-ignore lint/suspicious/noArrayIndexKey: The runs are positional output of one sentence.

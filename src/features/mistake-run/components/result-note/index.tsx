@@ -1,4 +1,5 @@
 import type { ExerciseView } from '@/core/mistakes';
+import { MarkedTyped } from '@/shared/ui/marked-typed';
 import { exercisePhase } from '../../helpers/exercise-phase';
 
 type Props = { exercise: ExerciseView; heard: string };
@@ -32,13 +33,16 @@ export function ResultNote({ exercise, heard }: Props) {
   return (
     <div className={NOTE} role="status">
       <b>{result.note}</b>
-      {phase === 'missed' && <span data-word-lookup>“{result.keep}”</span>}
-      {heard && <span className="text-muted">You said: “{heard}”</span>}
-      {result.lesson && (
-        <span className="text-muted" data-word-lookup>
-          {result.lesson}
-        </span>
+      {phase === 'missed' && <span>“{result.keep}”</span>}
+      {result.said ? (
+        <>
+          <span className="text-muted">You said:</span>
+          <MarkedTyped words={result.said} />
+        </>
+      ) : (
+        heard && <span className="text-muted">You said: “{heard}”</span>
       )}
+      {result.lesson && <span className="text-muted">{result.lesson}</span>}
       {result.retry_note && <span className="text-muted">{result.retry_note}</span>}
     </div>
   );

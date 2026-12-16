@@ -33,9 +33,7 @@ export function SelfFixOutcome({ result, said }: Props) {
       )}
       <MarkedRewrite rewrite={result.keep} transcript={said} />
       {result.explanation && (
-        <p className="text-caption text-muted leading-copy m-0" data-word-lookup>
-          {result.explanation}
-        </p>
+        <p className="text-caption text-muted leading-copy m-0">{result.explanation}</p>
       )}
       <ContrastPair lines={result.contrast} />
       {result.passed && result.new_step !== null && (

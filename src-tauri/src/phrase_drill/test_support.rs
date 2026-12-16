@@ -1,8 +1,8 @@
 use super::domain::content::{DrillContent, GapSentence, RawBatch, RawDrill, RawGap};
 use super::domain::phrase::DrillPhrase;
 use super::domain::run::DrillState;
-use super::error::DrillProviderError;
-use super::ports::{Clock, DrillKick, DrillNotifier, DrillProvider};
+use super::error::{DrillProviderError, PhraseDrillError};
+use super::ports::{Clock, DrillKick, DrillNotifier, DrillProvider, PhraseTranslator};
 use crate::conversation::SessionStore;
 use crate::learning::normalize_phrase;
 use crate::providers::{Gap, TurnFeedback, WordToTake};
@@ -244,4 +244,65 @@ pub fn drill_status(sessions: &SessionStore, session_id: u64, key: &str) -> Opti
             )
         })
         .ok()
+}
+
+pub struct FakeTranslator {
+    pub language: Mutex<String>,
+    pub calls: Mutex<Vec<(String, String, String)>>,
+    pub failing: bool,
+}
+
+impl FakeTranslator {
+    pub fn into(language: &str) -> Self {
+        Self {
+            language: Mutex::new(language.to_string()),
+            calls: Mutex::new(Vec::new()),
+            failing: false,
+        }
+    }
+
+    pub fn failing() -> Self {
+        Self {
+            failing: true,
+            ..Self::into("ru")
+        }
+    }
+
+    pub fn call_count(&self) -> usize {
+        self.calls.lock().map_or(0, |calls| calls.len())
+    }
+}
+
+impl PhraseTranslator for FakeTranslator {
+    fn native_language(&self) -> Result<String, PhraseDrillError> {
+        Ok(self
+            .language
+            .lock()
+            .map(|language| language.clone())
+            .unwrap_or_default())
+    }
+
+    fn translate(
+        &self,
+        phrase: &str,
+        context: &str,
+        native_language: &str,
+    ) -> Result<String, PhraseDrillError> {
+        if self.failing {
+            return Err(PhraseDrillError::Translation(
+                crate::translation::TranslationError::new(
+                    crate::translation::TranslationErrorCode::Unavailable,
+                    "Phrase translation is not available on this computer yet.",
+                ),
+            ));
+        }
+        if let Ok(mut calls) = self.calls.lock() {
+            calls.push((
+                phrase.to_string(),
+                context.to_string(),
+                native_language.to_string(),
+            ));
+        }
+        Ok(format!("{native_language}: {phrase}"))
+    }
 }

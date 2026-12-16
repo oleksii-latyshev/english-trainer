@@ -184,3 +184,34 @@ test('a missed Write it shows your own words with the wrong and missing ones mar
   await expect(card).toContainText(first.explanation);
   await expect(card).toContainText(first.contrast[1].sentence);
 });
+
+test('Say it shows the live transcript while speaking and Esc lets the learner say it again', async ({
+  app,
+  start,
+  talk,
+  wrapup,
+  lockIn,
+  tauri,
+}) => {
+  tauri.liveReview.withLiveTranscript();
+  await openSummary({ app, start, talk, wrapup, tauri });
+  await wrapup.lockItIn.click();
+  await skipFixRound(lockIn);
+  await roundOneAllRight(lockIn);
+  await playRound(lockIn, 2);
+  await playRound(lockIn, 3);
+  await expect(lockIn.position('Say it · round 5 of 5 · 1 of 3')).toBeVisible();
+
+  await lockIn.recordAnswer.click();
+  await expect(lockIn.liveTranscript).toContainText('A provisional suggestion', {
+    timeout: 10_000,
+  });
+  await lockIn.cancelWithEscape();
+  await expect(lockIn.recordAnswer).toBeEnabled();
+  await expect(lockIn.liveTranscript).toHaveCount(0);
+  const spoken = await tauri.calls('answer_lock_in');
+  expect(spoken.filter((call) => call.args.input === 'spoken')).toHaveLength(0);
+
+  await lockIn.sayIt();
+  await expect(lockIn.right).toBeVisible();
+});

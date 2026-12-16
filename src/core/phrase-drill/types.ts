@@ -5,6 +5,7 @@ import type {
   IpcError,
   PhraseDrillAnsweredSchema,
   PhraseDrillViewSchema,
+  PhraseTranslationSchema,
   TodayPhraseSchema,
 } from '@/core/ipc';
 
@@ -15,6 +16,10 @@ export type PhraseDrillView = typeof PhraseDrillViewSchema.Type;
 export type PhraseDrillItem = PhraseDrillView['items'][number];
 
 export type PhraseDrillAnswered = typeof PhraseDrillAnsweredSchema.Type;
+
+export type PhraseTranslation = typeof PhraseTranslationSchema.Type;
+
+export type DrillItemRef = { readonly sessionId: number; readonly item: number };
 
 export type DrillStep = NonNullable<PhraseDrillView['next']>['step'];
 

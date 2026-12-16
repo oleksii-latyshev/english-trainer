@@ -149,6 +149,17 @@ describe('describeTurn', () => {
     );
   });
 
+  it('gives the folded Eva one short word for her state', () => {
+    const words = [
+      describeTurn({ tag: 'idle' }, FLOW),
+      describeTurn({ tag: 'auto-listen', isLive: true, isHeld: false }, FLOW),
+      describeTurn({ tag: 'thinking' }, FLOW),
+      describeTurn({ tag: 'speaking' }, FLOW),
+      describeTurn({ tag: 'paused' }, FLOW),
+    ].map((presentation) => presentation.stateWord);
+    expect(words).toEqual(['Your turn', 'Listening', 'Thinking', 'Speaking', 'Paused']);
+  });
+
   it('words a failed reply as no reply yet and keeps other problems accurate', () => {
     const reply = describeTurn(
       {

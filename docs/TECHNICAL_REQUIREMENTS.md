@@ -565,8 +565,9 @@ answers instead. Typical latency is 1.5 to 3 s.
 - A valid lookup records cue exposure for the active session before native work (existing help/mastery
   exclusion) and never changes learning rules or scores an answer.
 - Selection alone does no lookup. A visible "Translate" button appears next to a valid selection;
-  Talk, notes and Memory share one opaque panel and keyboard path; selections that are longer than the
-  bound, editable or unmarked are excluded. Requests are invalidated when the text changes, the panel
+  every learning screen shares one opaque panel and keyboard path (Settings and the first run opt out);
+  selections that are longer than the bound or editable are excluded, and the context sent is the
+  selection's nearest block of text. Requests are invalidated when the text changes, the panel
   closes or the route changes, so a stale result never replaces a newer one. Practice audio stays
   usable.
 
@@ -578,7 +579,7 @@ SQLite at `<app data>/english-trainer.sqlite3`. Tables:
 | :--- | :--- |
 | Sessions | `sessions`, `turns`, `turn_input_sources`, `answer_help_uses`, `turn_feedback`, `attempt_comparisons`, `session_cue_exposures`, `session_phrase_recalls`, `mistake_practice_questions`, `coaching_failures`, `turn_steering` |
 | Mistakes | `mistake_lessons`, `rule_cards`, `mistake_attempts`, `mistake_runs`, `rule_relapses`, `lock_ins`, `lock_in_attempts`, `debrief_self_fixes` (§9.4) |
-| Phrase drill | `phrase_drills`, `phrase_drill_attempts` (migration 34, §9.4) |
+| Phrase drill | `phrase_drills`, `phrase_drill_attempts` (migration 34, §9.4; translation columns migration 45) |
 | Lesson of the day | `lessons` (migration 39): one row a day with the status of each step, the conversation session and the retell pace |
 | Memory | `mistakes`, `mistake_occurrences`, `phrase_cards`, `review_events`, `memory_review_runs`, `memory_review_items` (with `is_cued`), `review_material_preparations` |
 | Usage evidence | `turn_usage_assessments`, `learning_usage_events`, `learning_usage_counter_baselines` |
@@ -829,8 +830,9 @@ skips it, and skipping Talk makes Debrief and Lock it in not needed. `finish_ret
 - *Cards:* round 0 takes every item once with no second try; round r from 1 takes every item once
   in order, then a second try for each item whose first try missed; the order is computed from the attempts, so resume needs no cursor. Checks reuse
   `domain::answer` (Choose and Fill by sentence or gap words, Write by sentence or accepted
-  variant, Say by `said_close_enough`); no AI. A missed Say it returns `said`, the spoken words
-  diffed against the version to keep (`typed_diff`), shown in the same marks as a typed miss.
+  variant, Say by `said_close_enough`); no AI. A missed spoken Say it, here and in a mistake run
+  (`ExerciseResult.said`), returns `said`, the spoken words diffed against the version to keep
+  (`typed_diff`), shown in the same marks as a typed miss.
 - *Spoken tolerance* (`domain/spoken_match`, Say it in Lock it in and mistake runs, a spoken Fix
   it): the recogniser can slip on words that are not the point of the card. After `normalize`, the
   version to keep must be said in order inside the answer, and every word of its `gaps` must be said
@@ -861,7 +863,7 @@ background worker.
 
 | Table | Columns |
 | :--- | :--- |
-| `phrase_drills` | `(session_id, phrase_key)` PK, `position`, `phrase`, `said` (nullable), `status` `pending · ready · failed`, `content_json` (nullable), `updated_at`; one row per Debrief word (`conversation::domain::pick_debrief_words`, at most 5, same order) |
+| `phrase_drills` | `(session_id, phrase_key)` PK, `position`, `phrase`, `said` (nullable), `status` `pending · ready · failed`, `content_json` (nullable), `updated_at`, `translation_language` and `translation` (nullable; the Learn it translation cached for that native language); one row per Debrief word (`conversation::domain::pick_debrief_words`, at most 5, same order) |
 | `phrase_drill_attempts` | `id`, `session_id`, `phrase_key`, `step` `learn · fill · say`, `try_number` 1 or 2, `passed`, `created_at`; UNIQUE per `(session_id, phrase_key, step, try_number)` |
 
 - *Content* per phrase, in `content_json`: `meaning`, `when`, `not_when`, 2–3 `examples`, `forms`

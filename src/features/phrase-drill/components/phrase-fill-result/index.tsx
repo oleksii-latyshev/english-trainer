@@ -15,7 +15,7 @@ export function PhraseFillResult({ card, onNext }: Props) {
         passed={fill.passed}
         title={fillNote(fill.answer === null, fill.passed, fill.answer, gap.answer)}
       >
-        <p className="m-0 whitespace-pre-wrap" data-word-lookup>
+        <p className="m-0 whitespace-pre-wrap">
           {gap.before}
           <b>{gap.answer}</b>
           {gap.after}

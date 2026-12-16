@@ -21,9 +21,7 @@ function Pending({ mistake }: Props) {
       {mistake.review_explanation && (
         <>
           <Label>From your review</Label>
-          <p className="m-0" data-word-lookup>
-            {mistake.review_explanation}
-          </p>
+          <p className="m-0">{mistake.review_explanation}</p>
         </>
       )}
     </>
@@ -49,9 +47,7 @@ function Ready({ mistake }: Props) {
   return (
     <>
       <Label>Why</Label>
-      <p className="m-0" data-word-lookup>
-        {lesson.explanation}
-      </p>
+      <p className="m-0">{lesson.explanation}</p>
       {lesson.contrast.length > 0 && (
         <>
           <Label>The rule</Label>
@@ -62,9 +58,7 @@ function Ready({ mistake }: Props) {
                 key={line.label}
               >
                 <b>{line.label}</b>
-                <span className="text-control text-muted" data-word-lookup>
-                  {line.sentence}
-                </span>
+                <span className="text-control text-muted">{line.sentence}</span>
               </div>
             ))}
           </div>
@@ -73,10 +67,7 @@ function Ready({ mistake }: Props) {
       {lesson.examples.length > 0 && (
         <>
           <Label>Examples</Label>
-          <ul
-            className="text-control text-muted m-0 flex list-none flex-col gap-1 p-0"
-            data-word-lookup
-          >
+          <ul className="text-control text-muted m-0 flex list-none flex-col gap-1 p-0">
             {lesson.examples.map((example) => (
               <li key={example}>{example}</li>
             ))}
@@ -86,7 +77,7 @@ function Ready({ mistake }: Props) {
       {lesson.word && (
         <>
           <Label>Word to learn</Label>
-          <p className="m-0" data-word-lookup>
+          <p className="m-0">
             <b>{lesson.word.word}</b> · {lesson.word.meaning}
           </p>
         </>

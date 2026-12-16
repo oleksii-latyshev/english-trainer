@@ -45,7 +45,7 @@ export function ShadowStage({ answer, micBlockedReason, onDone }: Props) {
         <ProgressBar className="w-full" label="Shadowing progress" max={total} value={index} />
       </div>
       <GlassPanel className="flex w-full max-w-130 flex-col items-center gap-3 px-5 py-4.5 text-center">
-        <p className="leading-copy m-0 text-xl font-semibold" data-word-lookup>
+        <p className="leading-copy m-0 text-xl font-semibold">
           <MarkedSentence
             text={sentence}
             wordings={sentenceWordings(sentence, answer.gaps, answer.phrases_in_it)}

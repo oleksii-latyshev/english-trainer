@@ -39,7 +39,7 @@ export function GapAnswer({ sentence, draftKey, isEditable, isSaving, keep, onSu
 
   return (
     <form className="flex flex-col items-center gap-6" onSubmit={submit}>
-      <p className={SENTENCE} data-word-lookup>
+      <p className={SENTENCE}>
         {parts.map((part) => {
           if (part.kind === 'word') return <span key={`w${part.text}`}>{part.text}</span>;
           if (isEditable) {

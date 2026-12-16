@@ -1,12 +1,15 @@
-import { RegistryContext, useAtomValue } from '@effect/atom-react';
+import { RegistryContext, useAtomMount, useAtomValue } from '@effect/atom-react';
 import { Mic, Square, Volume2 } from 'lucide-react';
 import { useContext } from 'react';
+import { liveTranscriptAtom } from '@/core/answer-capture';
 import { createPlayback } from '@/core/speech';
 import { Button } from '@/shared/ui/button';
+import { LiveTranscript } from '@/shared/ui/live-transcript';
 import { Notice } from '@/shared/ui/notice';
 import {
   cancelSpoken,
   retrySpokenTranscription,
+  spokenKeyboardAtom,
   spokenViewAtom,
   startSpoken,
   stopSpoken,
@@ -36,11 +39,11 @@ function Status({ view }: { view: SpokenView }) {
     );
   }
   if (view.tag === 'recording') {
-    return (
+    return view.liveText === '' ? (
       <span className="text-muted min-h-6" role="status">
-        {view.liveText || 'Recording. Answer aloud, then stop.'}
+        Recording. Answer aloud, then stop.
       </span>
-    );
+    ) : null;
   }
   const progress = PROGRESS[view.tag];
   return progress ? (
@@ -59,6 +62,8 @@ export function SpokenAnswer({
 }: Props) {
   const registry = useContext(RegistryContext);
   const view = useAtomValue(spokenViewAtom(target.key));
+  const liveText = useAtomValue(liveTranscriptAtom);
+  useAtomMount(spokenKeyboardAtom);
   const isRecording = view.tag === 'requesting' || view.tag === 'recording';
   const isWorking = isRecording || view.tag === 'transcribing' || view.tag === 'saving';
 
@@ -99,6 +104,7 @@ export function SpokenAnswer({
           </Button>
         )}
       </div>
+      {isWorking && <LiveTranscript className="w-full max-w-xl" text={liveText} />}
       <Status view={view} />
       {blockedReason && <p className="text-faint m-0 text-xs">{blockedReason}</p>}
     </div>

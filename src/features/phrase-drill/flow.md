@@ -60,6 +60,44 @@ sequenceDiagram
     Run-->>Learner: summary, Done leaves
 ```
 
+## Learn it translation
+
+Learn it shows the phrase's translation into the native language from Translation settings, muted,
+right after the phrase and Hear it. The card renders at once; `phraseTranslationAtom` loads the
+translation beside it. Rust translates the phrase through the same path as selection translation
+(macOS Translation on the Mac; elsewhere the cache, then Gemini, then Claude), with the phrase's
+first example as context, and keeps the answer in the `phrase_drills` row with its language. A
+later visit reads it from there; a new native language translates again. When translation fails or
+is unavailable, nothing is shown and the card works as before. Nothing else on the card is
+translated.
+
+```mermaid
+sequenceDiagram
+    actor Learner
+    participant Card as LearnStep
+    participant Atom as phraseTranslationAtom
+    participant Rust as translate_phrase_drill_item
+    participant Store as phrase_drills row
+    participant Translation as TranslationService
+
+    Card-->>Learner: phrase, Hear it, meaning, examples
+    Card->>Atom: sessionId, item
+    Atom->>Rust: translate_phrase_drill_item
+    Rust->>Store: cached translation for the native language?
+    alt cached
+        Store-->>Rust: translation
+    else not cached
+        Rust->>Translation: phrase, first example as context
+        Translation-->>Rust: translation
+        Rust->>Store: save with the language
+    end
+    alt success
+        Rust-->>Card: translation, shown muted next to Hear it
+    else unavailable or failed
+        Rust-->>Card: IpcError, nothing shown
+    end
+```
+
 ## Phrases of the day (lesson step)
 
 `PhrasesRun` is the lesson's second step, between Fix yesterday and Talk. Rust owns the order: every
@@ -105,4 +143,33 @@ sequenceDiagram
     Run-->>Learner: summary, Ready to use or Needs practice
     Learner->>Run: Next: Talk
     Run->>Route: onDone, complete_lesson_step(phrases)
+```
+
+## Spoken answer (Use)
+
+`DrillCapture` records through `core/answer-capture`, the same path as Say it in Lock it in. While
+the learner speaks it shows the live transcript in the bubble Talk uses (`shared/ui/live-transcript`);
+`liveTranscriptAtom` keeps the last text on screen until the answer is checked. Esc
+(`spokenKeyboardAtom`) or Cancel drops the recording before it is sent.
+
+```mermaid
+sequenceDiagram
+    actor Learner
+    participant Capture as DrillCapture
+    participant Core as core/answer-capture
+    participant Effects as spokenEffectsAtom
+    participant Run as PhrasesRun
+
+    Learner->>Capture: press the microphone
+    Capture->>Core: startListening (manual)
+    Core-->>Capture: live transcript while recording
+    opt Esc or Cancel before the answer is sent
+        Learner->>Capture: Esc
+        Capture->>Core: reset, nothing is sent
+    end
+    Learner->>Capture: press again to stop
+    Core-->>Effects: local transcript
+    Note over Capture: the live transcript stays until the answer is checked
+    Effects->>Run: onTranscript(transcript), answer with input spoken
+    Effects->>Core: reset
 ```

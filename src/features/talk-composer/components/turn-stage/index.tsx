@@ -7,6 +7,7 @@ import { Eva } from '@/shared/ui/eva';
 import { evaMoodFor, type MoodExtras } from '../../helpers/turn-state';
 import { useTurn } from '../../model/use-composer';
 import { flowSignalsAtom, isComposingAtom } from '../../model/view-atoms';
+import { FoldEvaButton } from '../folded-eva';
 
 type Props = {
   mood: MoodExtras;
@@ -41,20 +42,20 @@ export function TurnStage({ mood, isWriting }: Props) {
   if (isWriting) return <WritingStage />;
   if (isFolded) return null;
   return (
-    <aside
-      aria-label="Eva"
-      className="short:gap-1 pointer-events-none relative z-10 flex flex-col items-center gap-3"
-    >
-      <div
-        className={`origin-top transition-[transform,margin] duration-200 motion-reduce:transition-none ${isCompact ? '-mb-16 scale-60' : 'short:-mb-11 short:scale-70'}`}
-      >
-        <Eva
-          audioLevel={audioLevel}
-          label={`Eva, ${presentation.stageTitle.toLowerCase()}`}
-          mood={evaMoodFor(state, flow, mood)}
-          size={150}
-          stage={stage}
-        />
+    <aside aria-label="Eva" className="short:gap-1 flex flex-col items-center gap-3">
+      <div className="relative">
+        <FoldEvaButton className="absolute top-2 left-full ml-2" />
+        <div
+          className={`origin-top transition-[transform,margin] duration-200 motion-reduce:transition-none ${isCompact ? '-mb-16 scale-60' : 'short:-mb-11 short:scale-70'}`}
+        >
+          <Eva
+            audioLevel={audioLevel}
+            label={`Eva, ${presentation.stageTitle.toLowerCase()}`}
+            mood={evaMoodFor(state, flow, mood)}
+            size={150}
+            stage={stage}
+          />
+        </div>
       </div>
       <div className="flex flex-col items-center gap-1 text-center" role="status">
         <span

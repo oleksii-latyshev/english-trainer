@@ -1,12 +1,15 @@
-import { RegistryContext, useAtomValue } from '@effect/atom-react';
+import { RegistryContext, useAtomMount, useAtomValue } from '@effect/atom-react';
 import { Mic, Square } from 'lucide-react';
 import { useContext } from 'react';
+import { liveTranscriptAtom } from '@/core/answer-capture';
 import { Button } from '@/shared/ui/button';
+import { LiveTranscript } from '@/shared/ui/live-transcript';
 import { Notice } from '@/shared/ui/notice';
 import { RecordButton } from '@/shared/ui/record-button';
 import {
   cancelSpoken,
   retrySpokenTranscription,
+  spokenKeyboardAtom,
   spokenViewAtom,
   startSpoken,
   stopSpoken,
@@ -33,11 +36,11 @@ function Hint({ view, blockedReason }: { view: SpokenView; blockedReason: string
     );
   }
   if (view.tag === 'recording') {
-    return (
+    return view.liveText === '' ? (
       <span className="text-muted min-h-6" role="status">
-        {view.liveText || 'Listening… press again to stop'}
+        Listening… press again to stop
       </span>
-    );
+    ) : null;
   }
   const progress = PROGRESS[view.tag];
   if (progress) {
@@ -57,6 +60,8 @@ function Hint({ view, blockedReason }: { view: SpokenView; blockedReason: string
 export function DrillCapture({ target, blockedReason }: Props) {
   const registry = useContext(RegistryContext);
   const view = useAtomValue(spokenViewAtom(target.key));
+  const liveText = useAtomValue(liveTranscriptAtom);
+  useAtomMount(spokenKeyboardAtom);
   const isRecording = view.tag === 'requesting' || view.tag === 'recording';
   const isWorking = isRecording || view.tag === 'transcribing' || view.tag === 'saving';
   return (
@@ -92,6 +97,7 @@ export function DrillCapture({ target, blockedReason }: Props) {
           </Button>
         )}
       </div>
+      {isWorking && <LiveTranscript className="w-full max-w-xl" text={liveText} />}
       <Hint blockedReason={blockedReason} view={view} />
     </div>
   );

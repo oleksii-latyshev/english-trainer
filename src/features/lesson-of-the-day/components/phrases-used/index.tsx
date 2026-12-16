@@ -23,9 +23,7 @@ export function PhrasesUsed({ phrases }: Props) {
               {phrase.in_conversation === null ? (
                 <span className="text-caption text-muted">Not used this time</span>
               ) : (
-                <q className="text-caption text-muted" data-word-lookup>
-                  {phrase.in_conversation}
-                </q>
+                <q className="text-caption text-muted">{phrase.in_conversation}</q>
               )}
             </li>
           ))}

@@ -9,7 +9,7 @@ type Props = {
 
 export function MarkedTyped({ words }: Props) {
   return (
-    <p className="text-body text-foreground leading-copy m-0" data-word-lookup>
+    <p className="text-body text-foreground leading-copy m-0">
       {words.map((word, index) => {
         const separator = index > 0 ? ' ' : '';
         if (word.mark === 'wrong') {

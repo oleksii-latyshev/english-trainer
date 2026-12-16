@@ -133,7 +133,7 @@ function GapSlot({
     return (
       <span data-gap-state="correct">
         <Chip size="md" tone="success">
-          <Check aria-hidden="true" className="mr-1 inline size-3.5" />
+          <Check aria-hidden="true" className="size-3.5" />
           {outcome.answer}
         </Chip>
       </span>

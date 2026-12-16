@@ -13,6 +13,7 @@ const IDENTIFIER_CHARACTER = /[A-Za-z0-9_]/;
 const GLOBAL_STYLESHEET = join('src', 'app', 'styles.css');
 const LEGACY_UI_LIBRARY_IMPORT = /(?:\bfrom|\bimport)\s*\(?\s*['"]@heroui\//;
 const RAW_STRING_OPENING = /b?r(#*)"/y;
+const PER_ELEMENT_LOOKUP_MARKER = /<[A-Za-z][^>]*\sdata-word-lookup\b/;
 
 function lineOf(source: string, index: number): number {
   let line = 1;
@@ -73,6 +74,10 @@ export function findTypeScriptComments(source: string, fileName = 'file.ts'): Co
 
 export function importsLegacyUiLibrary(source: string): boolean {
   return LEGACY_UI_LIBRARY_IMPORT.test(source);
+}
+
+export function marksLookupPerElement(source: string): boolean {
+  return PER_ELEMENT_LOOKUP_MARKER.test(source);
 }
 
 export function isGlobalStylesheet(relativePath: string): boolean {
@@ -253,6 +258,13 @@ export function collectViolations(root: string): Violation[] {
       location: relative(root, file),
       message: 'HeroUI is removed; use the kit in src/shared/ui',
     }));
+  const lookupMarkers = filesUnder(join(root, 'src'), ['.tsx'])
+    .filter((file) => marksLookupPerElement(readFileSync(file, 'utf8')))
+    .map((file) => ({
+      location: relative(root, file),
+      message:
+        'data-word-lookup is not needed: every learning screen translates selections; opt a screen out in isTranslatablePath',
+    }));
   const lifetimes = filesUnder(join(root, 'src'), ['.ts', '.tsx'])
     .filter((file) => !file.includes('.test.'))
     .flatMap((file) =>
@@ -267,6 +279,7 @@ export function collectViolations(root: string): Violation[] {
     ...strayCss,
     ...globalCss,
     ...legacyUi,
+    ...lookupMarkers,
     ...rust,
     ...flowViolations(root),
     ...lifetimes,

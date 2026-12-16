@@ -43,7 +43,7 @@ sequenceDiagram
 
 Opening a row shows the details and loads the evidence for that one item from Rust
 (`memoryUsageEvidenceAtom`, see `core/learning-memory/flow.md`). Selecting text in a row does not
-toggle it, so a word can be translated (`data-word-lookup`).
+toggle it, so a word can be translated.
 
 The kind comes from Rust: a phrase card carries `kind` (computed on read, never stored). Each evidence event is tagged by its outcome: `correct` is "On your own",
 `with_help` is "With help" (the answer used help, or the item was cued first), `incorrect` is

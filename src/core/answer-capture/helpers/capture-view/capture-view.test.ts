@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import type { CaptureState } from '../../types';
-import { capturedTranscript, captureView } from '.';
+import { capturedTranscript, captureView, heldLiveText } from '.';
 
 const listening = {
   elapsedMs: 0,
@@ -38,5 +38,35 @@ describe('captureView', () => {
       message: 'No microphone.',
       canRetryTranscription: false,
     });
+  });
+});
+
+describe('heldLiveText', () => {
+  it('follows the recogniser while recording', () => {
+    expect(heldLiveText({ tag: 'recording', ...listening }, 'old')).toBe('hello');
+  });
+
+  it('keeps the last live text until the answer is checked', () => {
+    const transcribing: CaptureState = {
+      tag: 'transcribing',
+      playbackUrl: 'blob:answer',
+      durationMs: 1,
+      speechStoppedAtMs: 1,
+    };
+    const transcript: CaptureState = {
+      tag: 'transcript',
+      text: 'hello there',
+      durationMs: 1,
+      speechStoppedAtMs: 1,
+    };
+    expect(heldLiveText({ tag: 'stopping', ...listening, liveText: '' }, 'hello')).toBe('hello');
+    expect(heldLiveText(transcribing, 'hello')).toBe('hello');
+    expect(heldLiveText(transcript, 'hello')).toBe('hello');
+  });
+
+  it('clears it when a new answer starts, is cancelled or fails', () => {
+    expect(heldLiveText({ tag: 'idle' }, 'hello')).toBe('');
+    expect(heldLiveText({ tag: 'requesting' }, 'hello')).toBe('');
+    expect(heldLiveText({ tag: 'error', message: 'No microphone.' }, 'hello')).toBe('');
   });
 });

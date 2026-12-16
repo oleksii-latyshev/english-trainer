@@ -15,7 +15,6 @@ import { PlanningPause } from '@/features/planning-pause';
 import {
   Composer,
   FlowMenu,
-  FoldEvaButton,
   FoldedEva,
   LiveTranscript,
   TurnStage,
@@ -77,7 +76,6 @@ function Workspace({
           leading={isEvaFolded && <FoldedEva />}
           session={session}
         >
-          {!isWriting && !isEvaFolded && <FoldEvaButton />}
           <FlowMenu />
         </SessionHeader>
       </div>
@@ -94,16 +92,15 @@ function Workspace({
           writtenTurnCount={session.writtenTurnCount}
         />
       )}
-      <div className={`pointer-events-none relative z-10 ${entranceClass(isEntering, 'eva')}`}>
+      <div className={entranceClass(isEntering, 'eva')}>
         <TurnStage isWriting={isWriting} mood={{ isHelpOpen: guards.isHelpOpen }} />
       </div>
       <div
-        className={`flex min-h-56 w-full flex-1 flex-col ${isWriting || isEvaFolded ? '' : '-mt-24'} ${entranceClass(isEntering, 'message')}`}
+        className={`flex min-h-56 w-full flex-1 flex-col ${entranceClass(isEntering, 'message')}`}
       >
         <Dialogue
           canReplay={practiceStageUsesAudio(session)}
           currentQuestion={isReplayComplete ? undefined : session.question}
-          hasStageAbove={!isEvaFolded}
         >
           <TalkNotices />
           <PhraseHint phrase={isReplying ? null : session.phraseHint} />

@@ -45,14 +45,10 @@ function FixCard({ fix, number }: { fix: MainFix; number: number }) {
               {fix.reason && <Chip tone="warning">{reasonLabel(fix.reason)}</Chip>}
             </span>
           )}
-          <s className="text-caption text-muted" data-word-lookup>
-            {fix.said}
-          </s>
+          <s className="text-caption text-muted">{fix.said}</s>
           <MarkedRewrite rewrite={fix.corrected} transcript={fix.said} />
           {fix.explanation && (
-            <p className="text-caption text-muted leading-copy m-0" data-word-lookup>
-              {fix.explanation}
-            </p>
+            <p className="text-caption text-muted leading-copy m-0">{fix.explanation}</p>
           )}
         </div>
       </GlassPanel>

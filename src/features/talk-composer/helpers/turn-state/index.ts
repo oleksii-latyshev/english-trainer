@@ -70,6 +70,7 @@ export type TurnPresentation = {
   actor: 'learner' | 'eva' | 'neutral';
   stageLabel: string;
   stageTitle: string;
+  stateWord: string;
   stageHint: string;
   micVariant: 'ready' | 'live' | 'busy';
   micIcon: 'mic' | 'stop' | 'resume';
@@ -102,6 +103,7 @@ function listeningPresentation(
     actor: 'learner',
     stageLabel: 'Your turn',
     stageTitle: isAuto ? 'Listening…' : 'Listening',
+    stateWord: 'Listening',
     stageHint: isAuto ? 'Started automatically after Eva. Esc to cancel.' : stageHint,
     micVariant: 'live',
     micIcon: 'stop',
@@ -116,6 +118,7 @@ const IDLE: TurnPresentation = {
   actor: 'learner',
   stageLabel: 'Your turn',
   stageTitle: 'Ready when you are',
+  stateWord: 'Your turn',
   stageHint: 'Press the mic or hold Space to answer.',
   micVariant: 'ready',
   micIcon: 'mic',
@@ -159,6 +162,7 @@ export function describeTurn(state: TurnState, flow: FlowSignals): TurnPresentat
         ...IDLE,
         mood: 'processing',
         stageTitle: 'Got it',
+        stateWord: 'Got it',
         stageHint: 'Turning your speech into text…',
         micVariant: 'busy',
         micName: 'Transcribing',
@@ -169,6 +173,7 @@ export function describeTurn(state: TurnState, flow: FlowSignals): TurnPresentat
       return {
         ...IDLE,
         stageTitle: 'Check your words',
+        stateWord: 'Check',
         stageHint: 'Edit the text to stop the countdown.',
         micVariant: 'busy',
         micName: 'Re-record',
@@ -182,6 +187,7 @@ export function describeTurn(state: TurnState, flow: FlowSignals): TurnPresentat
         actor: 'eva',
         stageLabel: 'Eva',
         stageTitle: 'Thinking',
+        stateWord: 'Thinking',
         stageHint: 'You can speak anyway.',
         micVariant: 'busy',
         micName: 'Speak anyway',
@@ -195,6 +201,7 @@ export function describeTurn(state: TurnState, flow: FlowSignals): TurnPresentat
         actor: 'eva',
         stageLabel: 'Eva',
         stageTitle: 'Speaking',
+        stateWord: 'Speaking',
         stageHint: 'Press the mic or Esc to interrupt.',
         micVariant: 'busy',
         micName: 'Interrupt and speak',
@@ -208,6 +215,7 @@ export function describeTurn(state: TurnState, flow: FlowSignals): TurnPresentat
         actor: 'neutral',
         stageLabel: 'Paused',
         stageTitle: 'Session paused',
+        stateWord: 'Paused',
         stageHint: 'The microphone is released.',
         micIcon: 'resume',
         micName: 'Resume',
@@ -220,6 +228,7 @@ export function describeTurn(state: TurnState, flow: FlowSignals): TurnPresentat
         mood: 'concerned',
         actor: 'neutral',
         stageLabel: 'Eva',
+        stateWord: 'Needs a fix',
         stageHint: 'Your answer is safe. Pick a fix below.',
         micVariant: 'busy',
         micName: 'Speak',

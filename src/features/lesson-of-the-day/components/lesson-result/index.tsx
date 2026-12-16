@@ -52,9 +52,7 @@ function SayAgainSection({ view }: { view: LessonView }) {
               <span className="flex flex-1 flex-col text-left">
                 <span className="font-semibold">{phrase.phrase}</span>
                 {phrase.in_say_again === null ? null : (
-                  <q className="text-muted text-sm" data-word-lookup>
-                    {phrase.in_say_again}
-                  </q>
+                  <q className="text-muted text-sm">{phrase.in_say_again}</q>
                 )}
               </span>
               <span className="text-muted">{phraseAgainNote(phrase)}</span>

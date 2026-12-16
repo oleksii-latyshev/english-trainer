@@ -37,3 +37,19 @@ export function captureView(capture: CaptureState): CaptureView {
       return { tag: 'failed', message: problemOf(capture), canRetryTranscription: false };
   }
 }
+
+export function heldLiveText(capture: CaptureState, shown: string): string {
+  switch (capture.tag) {
+    case 'recording':
+      return capture.liveText;
+    case 'stopping':
+    case 'transcribing':
+    case 'transcript':
+      return shown;
+    case 'idle':
+    case 'requesting':
+    case 'ready':
+    case 'error':
+      return '';
+  }
+}

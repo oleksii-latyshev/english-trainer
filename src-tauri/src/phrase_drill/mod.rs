@@ -6,7 +6,10 @@ mod ports;
 mod service;
 
 pub(crate) use domain::content::DrillContent;
-pub use infra::{BackgroundDrillProvider, SessionDrillStore, SystemClock, TauriDrillNotifier};
+pub use infra::{
+    BackgroundDrillProvider, NativePhraseTranslator, SessionDrillStore, SystemClock,
+    TauriDrillNotifier,
+};
 pub use ports::DrillKick;
 pub use service::{DrillQueue, DrillService, DrillWorker};
 
