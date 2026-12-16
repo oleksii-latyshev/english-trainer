@@ -3,7 +3,13 @@ import { DRILL_SESSION_ID, type DrillSeed, drillItems } from '../../data/phrase-
 
 type Mode = 'empty' | 'ready' | 'preparing' | 'failed';
 
-type Seed = { mode: Mode; items: DrillSeed[]; spoken: string[]; sessionId: number };
+type Seed = {
+  mode: Mode;
+  items: DrillSeed[];
+  spoken: string[];
+  sessionId: number;
+  translates: boolean;
+};
 
 declare global {
   interface Window {
@@ -15,6 +21,7 @@ export class PhraseDrillBackend {
   private mode: Mode = 'empty';
   private items: DrillSeed[] = drillItems;
   private spoken: string[] = [];
+  private translates = true;
 
   constructor(private readonly page: Page) {}
 
@@ -34,6 +41,11 @@ export class PhraseDrillBackend {
     return this;
   }
 
+  untranslated(): this {
+    this.translates = false;
+    return this;
+  }
+
   hearing(...transcripts: string[]): this {
     this.spoken = transcripts;
     return this;
@@ -49,6 +61,7 @@ export class PhraseDrillBackend {
       items: this.items,
       spoken: this.spoken,
       sessionId: DRILL_SESSION_ID,
+      translates: this.translates,
     };
     await this.page.addInitScript((state: Seed) => {
       type Step = 'learn' | 'fill' | 'say';
@@ -235,6 +248,13 @@ export class PhraseDrillBackend {
         retry_phrase_drill: () => {
           mode = 'ready';
           return view();
+        },
+        translate_phrase_drill_item: (args) => {
+          const phrase = state.items[Number(args.item)]?.phrase;
+          if (!state.translates || phrase === undefined) {
+            throw { code: 'unavailable', message: 'Translation is not available.' };
+          }
+          return { native_language: 'ru', translation: `Перевод: ${phrase}` };
         },
         transcribe_audio: () => {
           const text = state.spoken[Math.min(heard, state.spoken.length - 1)] ?? '';

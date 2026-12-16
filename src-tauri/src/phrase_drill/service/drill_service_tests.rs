@@ -16,9 +16,14 @@ struct Fixture {
     kicks: Arc<CountingKick>,
     notifier: Arc<RecordingNotifier>,
     clock: Arc<FixedClock>,
+    translator: Arc<FakeTranslator>,
 }
 
 fn fixture(replies: Vec<Reply>) -> Fixture {
+    fixture_translating(replies, FakeTranslator::into("ru"))
+}
+
+fn fixture_translating(replies: Vec<Reply>, translator: FakeTranslator) -> Fixture {
     let sessions = SessionStore::default();
     let store = Arc::new(SessionDrillStore::new(sessions.clone()));
     let clock = Arc::new(FixedClock::at(NOW));
@@ -30,7 +35,14 @@ fn fixture(replies: Vec<Reply>) -> Fixture {
         notifier.clone(),
         clock.clone(),
     );
-    let service = DrillService::new(store, kicks.clone(), notifier.clone(), clock.clone());
+    let translator = Arc::new(translator);
+    let service = DrillService::new(
+        store,
+        kicks.clone(),
+        notifier.clone(),
+        clock.clone(),
+        translator.clone(),
+    );
     Fixture {
         sessions,
         worker,
@@ -38,6 +50,7 @@ fn fixture(replies: Vec<Reply>) -> Fixture {
         kicks,
         notifier,
         clock,
+        translator,
     }
 }
 
@@ -269,6 +282,7 @@ fn reopening_resumes_exactly_where_the_run_stopped() {
         f.kicks.clone(),
         f.notifier.clone(),
         f.clock.clone(),
+        f.translator.clone(),
     );
     let view: PhraseDrillView = reopened.start(None).unwrap();
 
@@ -304,4 +318,49 @@ fn a_drill_that_becomes_ready_mid_run_does_not_change_the_items() {
         .unwrap();
 
     assert_eq!(f.service.start(Some(id)).unwrap().items.len(), 1);
+}
+
+#[test]
+fn a_phrase_is_translated_once_with_its_first_example_and_then_read_from_the_cache() {
+    let f = fixture(vec![batch_for(&["stand out", "get by"])]);
+    let id = ready_session(&f, &["stand out", "get by"]);
+
+    let first = f.service.translate(id, 1).unwrap();
+    let again = f.service.translate(id, 1).unwrap();
+
+    assert_eq!(first.translation, "ru: get by");
+    assert_eq!(first.native_language, "ru");
+    assert_eq!(again, first);
+    assert_eq!(f.translator.call_count(), 1);
+    let calls = f.translator.calls.lock().unwrap();
+    assert_eq!(calls[0].0, "get by");
+    assert_eq!(calls[0].1, "My boss said get by is useful.");
+}
+
+#[test]
+fn a_new_native_language_translates_the_phrase_again() {
+    let f = fixture(vec![batch_for(&["stand out"])]);
+    let id = ready_session(&f, &["stand out"]);
+    f.service.translate(id, 0).unwrap();
+
+    *f.translator.language.lock().unwrap() = "uk".to_string();
+    let translated = f.service.translate(id, 0).unwrap();
+
+    assert_eq!(translated.translation, "uk: stand out");
+    assert_eq!(f.translator.call_count(), 2);
+}
+
+#[test]
+fn a_failed_or_unknown_translation_is_an_error() {
+    let f = fixture_translating(vec![batch_for(&["stand out"])], FakeTranslator::failing());
+    let id = ready_session(&f, &["stand out"]);
+
+    assert!(matches!(
+        f.service.translate(id, 0),
+        Err(PhraseDrillError::Translation(_))
+    ));
+    assert!(matches!(
+        f.service.translate(id, 3),
+        Err(PhraseDrillError::NotFound)
+    ));
 }

@@ -3,11 +3,12 @@ use crate::phrase_drill::domain::check::{check_fill, check_say, SayWord};
 use crate::phrase_drill::domain::run::{
     comes_back, next_step, snapshot_items, DrillState, DrillStep, StepAttempt, RECENT_MS,
 };
+use crate::phrase_drill::domain::translation::PhraseTranslation;
 use crate::phrase_drill::domain::view::{
     empty_view, next_view, view_of, PhraseDrillAnswered, PhraseDrillView,
 };
 use crate::phrase_drill::error::PhraseDrillError;
-use crate::phrase_drill::ports::{Clock, DrillKick, DrillNotifier, DrillStore};
+use crate::phrase_drill::ports::{Clock, DrillKick, DrillNotifier, DrillStore, PhraseTranslator};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 const MAX_ANSWER_CHARS: usize = 400;
@@ -18,6 +19,7 @@ pub struct DrillService {
     kicker: Arc<dyn DrillKick>,
     notifier: Arc<dyn DrillNotifier>,
     clock: Arc<dyn Clock>,
+    translator: Arc<dyn PhraseTranslator>,
     gate: Arc<Mutex<()>>,
 }
 
@@ -51,12 +53,14 @@ impl DrillService {
         kicker: Arc<dyn DrillKick>,
         notifier: Arc<dyn DrillNotifier>,
         clock: Arc<dyn Clock>,
+        translator: Arc<dyn PhraseTranslator>,
     ) -> Self {
         Self {
             store,
             kicker,
             notifier,
             clock,
+            translator,
             gate: Arc::default(),
         }
     }
@@ -152,6 +156,37 @@ impl DrillService {
             comes_back: comes_back(step, try_number, checked.passed),
             next: next_view(following),
         })
+    }
+
+    pub fn translate(
+        &self,
+        session_id: u64,
+        item: u32,
+    ) -> Result<PhraseTranslation, PhraseDrillError> {
+        let drills = self.store.drills(session_id)?;
+        let attempts = self.store.attempts(session_id)?;
+        let snapshot = snapshot_items(&drills, &attempts);
+        let index = usize::try_from(item).unwrap_or(usize::MAX);
+        let drill = snapshot.get(index).ok_or(PhraseDrillError::NotFound)?;
+        let native_language = self.translator.native_language()?;
+        let cached = self.store.translation(session_id, &drill.key)?;
+        if let Some(cached) = cached.filter(|cached| cached.native_language == native_language) {
+            return Ok(cached);
+        }
+        let context = drill
+            .content
+            .as_ref()
+            .and_then(|content| content.examples.first())
+            .map_or("", String::as_str);
+        let translation = PhraseTranslation {
+            translation: self
+                .translator
+                .translate(&drill.phrase, context, &native_language)?,
+            native_language,
+        };
+        self.store
+            .save_translation(session_id, &drill.key, &translation)?;
+        Ok(translation)
     }
 
     fn view(&self, session_id: u64) -> Result<PhraseDrillView, PhraseDrillError> {
