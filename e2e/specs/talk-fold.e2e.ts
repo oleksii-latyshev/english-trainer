@@ -47,13 +47,14 @@ test('the folded choice shows Eva in the header, survives a reload and unfolds a
 }) => {
   const { session, dialogue } = longConversation(3);
   tauri.session.withOpenSession(session, dialogue);
+  tauri.speech.grantMicrophone();
   await app.open();
   await start.continueSession();
   await expect(talk.evaStage).toBeVisible();
 
   await talk.foldEvaButton.click();
   await expect(talk.evaStage).toHaveCount(0);
-  await expect(talk.foldedEvaStatus).toHaveText(/^Eva, /);
+  await expect(talk.foldedEvaStatus).toHaveText('Eva, Your turn');
 
   await app.reload();
   await start.continueSession();

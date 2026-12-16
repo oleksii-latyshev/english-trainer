@@ -54,9 +54,9 @@ sequenceDiagram
     participant Fold as evaFoldedAtom (Atom.kvs)
     participant Store as KeyValueStore.layerStorage
 
-    Learner->>Talk: Fold Eva, or Unfold Eva in the session header
+    Learner->>Talk: Fold Eva beside her on the stage, or Unfold Eva in the session header
     Talk->>Fold: set(isFolded)
     Fold->>Store: write to localStorage
-    Fold-->>Talk: folded shows a small avatar and her state in the header, unfolded shows the full stage
+    Fold-->>Talk: folded shows a small avatar and one state word in the header, unfolded shows the full stage above the dialogue
     Note over Fold,Store: on start the stored boolean is read; missing or invalid means unfolded
 ```

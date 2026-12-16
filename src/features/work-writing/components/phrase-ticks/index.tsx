@@ -16,7 +16,7 @@ export function PhraseTicks({ phrases, draft }: Props) {
           return (
             <li data-written={isWritten} key={phrase.phrase}>
               <Chip tone={isWritten ? 'success' : 'neutral'}>
-                {isWritten && <Check aria-hidden="true" className="mr-1 inline size-3" />}
+                {isWritten && <Check aria-hidden="true" className="size-3" />}
                 {phrase.phrase}
                 <span className="sr-only">{isWritten ? ' written' : ' not written yet'}</span>
               </Chip>

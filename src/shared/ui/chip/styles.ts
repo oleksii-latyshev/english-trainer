@@ -3,7 +3,7 @@ import { tv } from '@/shared/ui/tv';
 export const chip = tv({
   slots: {
     root: 'inline-flex w-fit shrink-0 items-center gap-0.5 rounded-full border font-semibold whitespace-nowrap',
-    label: 'px-0.5',
+    label: 'inline-flex items-center gap-1 px-0.5',
   },
   variants: {
     tone: {
