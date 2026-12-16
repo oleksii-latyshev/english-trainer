@@ -40,7 +40,7 @@ export function FillStep({
   return (
     <>
       <p className="text-muted m-0">{intro}</p>
-      <p className="m-0 text-2xl leading-relaxed whitespace-pre-wrap" data-word-lookup>
+      <p className="m-0 text-2xl leading-relaxed whitespace-pre-wrap">
         {before}
         <span className={GAP}>{filled ?? ' '}</span>
         {after}

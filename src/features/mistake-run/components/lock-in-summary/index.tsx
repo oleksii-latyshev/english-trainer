@@ -45,7 +45,7 @@ export function LockInSummary({ items, onLeave, onRehearse }: Props) {
             className="border-line flex flex-col gap-1.5 rounded-xl border px-4 py-3 text-left"
             key={item.mistake_id}
           >
-            <div className="flex flex-wrap items-baseline gap-x-2" data-word-lookup>
+            <div className="flex flex-wrap items-baseline gap-x-2">
               <s className="text-muted">{item.said}</s>
               <span aria-hidden="true">→</span>
               <MarkedRewrite rewrite={item.corrected} transcript={item.said} />

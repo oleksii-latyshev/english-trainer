@@ -43,7 +43,7 @@ function Card({ card }: { card: ConnectorCard }) {
       {!card.is_done && (
         <>
           <p className="text-caption text-muted leading-copy m-0">{card.why}</p>
-          <p className="text-caption text-foreground leading-copy m-0" data-word-lookup>
+          <p className="text-caption text-foreground leading-copy m-0">
             <span className="text-faint">Try: </span>
             {card.example}
           </p>

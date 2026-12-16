@@ -32,13 +32,9 @@ export function ResultNote({ exercise, heard }: Props) {
   return (
     <div className={NOTE} role="status">
       <b>{result.note}</b>
-      {phase === 'missed' && <span data-word-lookup>“{result.keep}”</span>}
+      {phase === 'missed' && <span>“{result.keep}”</span>}
       {heard && <span className="text-muted">You said: “{heard}”</span>}
-      {result.lesson && (
-        <span className="text-muted" data-word-lookup>
-          {result.lesson}
-        </span>
-      )}
+      {result.lesson && <span className="text-muted">{result.lesson}</span>}
       {result.retry_note && <span className="text-muted">{result.retry_note}</span>}
     </div>
   );

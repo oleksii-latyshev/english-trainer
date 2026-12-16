@@ -150,13 +150,11 @@ export function ExerciseStage(props: Props) {
       className="flex flex-1 flex-col items-center justify-center gap-6 px-10 py-10 text-center"
     >
       <div className="text-faint text-xs tracking-wide uppercase">{stepLabel(exercise.step)}</div>
-      <p className="text-muted m-0" data-word-lookup>
+      <p className="text-muted m-0">
         {askedLabel(exercise.step)}: {exercise.question}
       </p>
       {exercise.step !== 0 && exercise.step !== 2 && (
-        <p className="m-0" data-word-lookup>
-          In the conversation you said: “{exercise.said}”
-        </p>
+        <p className="m-0">In the conversation you said: “{exercise.said}”</p>
       )}
       <p className="text-faint m-0 text-xs">
         {showsInput && isRetryOpen

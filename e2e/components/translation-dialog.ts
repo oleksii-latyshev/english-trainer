@@ -8,7 +8,7 @@ export class TranslationDialog {
   readonly prepareButton: Locator;
   readonly alert: Locator;
   readonly pendingStatus: Locator;
-  private readonly openButton: Locator;
+  readonly openButton: Locator;
   private readonly closeButton: Locator;
 
   constructor(private readonly page: Page) {

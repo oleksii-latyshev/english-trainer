@@ -13,9 +13,7 @@ function YouSaid({ shape }: { shape: AnswerShape }) {
     <div className="bg-quiet flex flex-col gap-1.5 rounded-xl px-3 py-2.5">
       <h5 className="text-caption text-faint m-0 font-normal">You said</h5>
       <p className="text-caption text-faint leading-copy m-0">{shape.question}</p>
-      <p className="text-body text-foreground leading-copy m-0" data-word-lookup>
-        {shape.answer}
-      </p>
+      <p className="text-body text-foreground leading-copy m-0">{shape.answer}</p>
     </div>
   );
 }
@@ -30,9 +28,7 @@ function Reshaped({ shape }: { shape: AnswerShape }) {
             <span className="text-caption text-faint w-16 shrink-0 font-semibold">
               {partLabel(line.part)}
             </span>
-            <span className="text-body text-foreground leading-copy" data-word-lookup>
-              {line.text}
-            </span>
+            <span className="text-body text-foreground leading-copy">{line.text}</span>
           </li>
         ))}
       </ul>

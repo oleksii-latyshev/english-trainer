@@ -58,9 +58,7 @@ export function SayStep({ part, index, total, step, blockedReason }: Props) {
           {hiddenText(part)}
         </p>
       ) : (
-        <p className="text-ok-text leading-copy m-0 text-2xl" data-word-lookup>
-          {part}
-        </p>
+        <p className="text-ok-text leading-copy m-0 text-2xl">{part}</p>
       )}
       {step.tag === 'read' && (
         <div className="flex flex-wrap justify-end gap-2">

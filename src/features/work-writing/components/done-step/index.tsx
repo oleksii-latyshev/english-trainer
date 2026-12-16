@@ -30,9 +30,7 @@ export function DoneStep({ feedback, results, onAnother, onDone, onNext }: Props
               className="border-line flex min-h-12 items-center gap-3 rounded-xl border px-4 py-2"
               key={part}
             >
-              <span className="min-w-0 flex-1" data-word-lookup>
-                {part}
-              </span>
+              <span className="min-w-0 flex-1">{part}</span>
               {result && (
                 <Chip tone={missedCount(result) === 0 ? 'success' : 'warning'}>
                   {missedLabel(result)}

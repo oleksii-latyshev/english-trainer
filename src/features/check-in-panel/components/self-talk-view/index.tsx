@@ -45,9 +45,7 @@ function Fix({ fix, index }: { fix: SelfTalkFix; index: number }) {
     <InfoCard label={`Fix ${index + 1}`}>
       <p className="text-muted m-0 text-sm">You said: “{fix.said}”</p>
       <MarkedRewrite rewrite={fix.better} transcript={fix.said} />
-      <p className="text-muted leading-copy m-0 text-sm" data-word-lookup>
-        {fix.why}
-      </p>
+      <p className="text-muted leading-copy m-0 text-sm">{fix.why}</p>
       {calque && <CalqueNote {...calque} />}
       <ContrastPair lines={fix.contrast} />
     </InfoCard>

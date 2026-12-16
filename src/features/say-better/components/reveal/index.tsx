@@ -18,9 +18,7 @@ export function Reveal({ result }: Props) {
       </div>
       <div className="border-line flex flex-col gap-2 rounded-xl border border-dashed px-4 py-3">
         <span className="text-caption text-faint">What you said now</span>
-        <p className="text-body text-foreground m-0" data-word-lookup>
-          {comparison.retry_transcript}
-        </p>
+        <p className="text-body text-foreground m-0">{comparison.retry_transcript}</p>
         <PhraseChecks checks={comparison.words_to_take} label="Words to take" />
         <PhraseChecks checks={comparison.corrections} label="Corrected fragments" />
       </div>

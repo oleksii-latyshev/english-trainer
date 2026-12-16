@@ -74,9 +74,7 @@ export function PhraseUse({
   const [isTyping, setIsTyping] = useAtom(isTypingUseAtom(`${position}`));
   return (
     <>
-      <p className="text-muted m-0" data-word-lookup>
-        {answerInstruction(material.phrase)}
-      </p>
+      <p className="text-muted m-0">{answerInstruction(material.phrase)}</p>
       {!isAnswered && !isTyping && (
         <>
           <DrillCapture
@@ -104,11 +102,7 @@ export function PhraseUse({
       )}
       {isAnswered && (
         <>
-          {result.answer && (
-            <p className="text-muted m-0" data-word-lookup>
-              You said: “{result.answer}”
-            </p>
-          )}
+          {result.answer && <p className="text-muted m-0">You said: “{result.answer}”</p>}
           <PhraseNote passed={result.used} title={usedNote(material.phrase, result.used)}>
             <span className="text-caption text-muted">
               {result.used ? USE_USED_NOTE : USE_MISSED_NOTE}

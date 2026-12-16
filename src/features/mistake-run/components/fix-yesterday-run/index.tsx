@@ -61,11 +61,7 @@ function FixCard({ card, heading, micBlockedReason }: CardProps) {
       className="flex flex-1 flex-col items-center justify-center gap-6 px-10 py-10 text-center"
     >
       <div className="text-faint text-xs tracking-wide uppercase">{heading}</div>
-      {prompt.question && (
-        <p className="text-muted m-0" data-word-lookup>
-          Eva asked: {prompt.question}
-        </p>
-      )}
+      {prompt.question && <p className="text-muted m-0">Eva asked: {prompt.question}</p>}
       <p className="text-faint m-0 text-xs">
         {phase === 'fix' ? FIX_INSTRUCTION : SAY_INSTRUCTION}
       </p>

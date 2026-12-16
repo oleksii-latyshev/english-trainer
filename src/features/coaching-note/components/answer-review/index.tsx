@@ -31,10 +31,8 @@ function Why({ feedback }: { feedback: TurnFeedback }) {
   }
   return (
     <div className="text-caption text-muted flex flex-col gap-1">
-      <p className="m-0" data-word-lookup>
-        {focus.explanation}
-      </p>
-      <p className="m-0" data-word-lookup>
+      <p className="m-0">{focus.explanation}</p>
+      <p className="m-0">
         You said “{focus.original}” · try “{focus.improved}”
       </p>
     </div>

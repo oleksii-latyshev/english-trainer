@@ -16,7 +16,7 @@ const BETTER_MARK = 'bg-ok-bg text-ok rounded-sm px-0.5';
 
 function Sentence({ example, isBetter }: { example: Example; isBetter: boolean }) {
   return (
-    <p className="text-body text-foreground leading-copy m-0" data-word-lookup>
+    <p className="text-body text-foreground leading-copy m-0">
       {example.before}
       <mark className={isBetter ? BETTER_MARK : SAID_MARK}>
         {isBetter ? example.replacement : example.said_phrase}

@@ -24,9 +24,7 @@ function Comparison({ comparison }: { comparison: AttemptComparison }) {
   return (
     <div className="border-line flex flex-col gap-2 rounded-xl border border-dashed px-3.5 py-3">
       <span className="text-caption text-faint">Second try</span>
-      <p className="text-body text-foreground m-0" data-word-lookup>
-        {comparison.retry_transcript}
-      </p>
+      <p className="text-body text-foreground m-0">{comparison.retry_transcript}</p>
       <PhraseChecks checks={comparison.words_to_take} label="Words to take" />
       <PhraseChecks checks={comparison.corrections} label="Corrected fragments" />
     </div>

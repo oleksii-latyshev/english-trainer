@@ -31,11 +31,7 @@ export function FixYesterdayOutcome({ result, said }: Props) {
         </>
       )}
       <MarkedRewrite rewrite={result.keep} transcript={said} />
-      {result.explanation && (
-        <p className="text-muted leading-copy m-0" data-word-lookup>
-          {result.explanation}
-        </p>
-      )}
+      {result.explanation && <p className="text-muted leading-copy m-0">{result.explanation}</p>}
       <ContrastPair lines={result.contrast} />
       {result.passed && result.new_step !== null && (
         <span className="text-ok font-semibold">{stepGainLine(result.new_step)}</span>

@@ -30,17 +30,14 @@ function Exchange({ card }: { card: DebriefCard }) {
   return (
     <div className="flex flex-col gap-2">
       {card.question && (
-        <p className="text-body text-muted leading-copy m-0 font-semibold" data-word-lookup>
+        <p className="text-body text-muted leading-copy m-0 font-semibold">
           <span className="sr-only">Eva asked: </span>
           {card.question}
         </p>
       )}
       <div className="flex flex-col gap-1">
         <span className={LABEL}>You said</span>
-        <p
-          className="border-accent-line bg-accent-soft text-body text-foreground leading-copy m-0 rounded-2xl border px-4.5 py-3.5 wrap-anywhere"
-          data-word-lookup
-        >
+        <p className="border-accent-line bg-accent-soft text-body text-foreground leading-copy m-0 rounded-2xl border px-4.5 py-3.5 wrap-anywhere">
           {card.said}
         </p>
       </div>
@@ -58,7 +55,6 @@ function Findings({ feedback }: { feedback: TurnFeedback }) {
             {group.findings.map((finding) => (
               <li
                 className="text-caption text-muted leading-copy"
-                data-word-lookup
                 key={`${finding.said}:${finding.better}`}
               >
                 <span>“{finding.said}”</span>
@@ -110,12 +106,8 @@ function WordsToTake({
                 <span className="text-body text-foreground font-semibold wrap-anywhere">
                   {word.phrase}
                 </span>
-                <span className="text-caption text-muted leading-copy" data-word-lookup>
-                  {word.meaning}
-                </span>
-                <span className="text-caption text-faint leading-copy" data-word-lookup>
-                  “{word.example}”
-                </span>
+                <span className="text-caption text-muted leading-copy">{word.meaning}</span>
+                <span className="text-caption text-faint leading-copy">“{word.example}”</span>
               </div>
               {offer && renderTake(offer)}
             </li>
@@ -137,9 +129,7 @@ function ReadyBody({ card, feedback, renderTake }: Props & { feedback: TurnFeedb
         <span className={LABEL}>Better version</span>
         <MarkedRewrite rewrite={feedback.b2_rewrite} transcript={card.said} />
       </div>
-      <p className="text-caption text-muted m-0" data-word-lookup>
-        {reasonLine(feedback)}
-      </p>
+      <p className="text-caption text-muted m-0">{reasonLine(feedback)}</p>
       <Findings feedback={feedback} />
       <StarCheck feedback={feedback} />
       <WordsToTake feedback={feedback} offered={card.offered} renderTake={renderTake} />
