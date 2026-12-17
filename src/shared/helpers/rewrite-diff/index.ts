@@ -22,14 +22,20 @@ function commonLengths(original: string[], rewrite: string[]): number[][] {
   return lengths;
 }
 
-function changedFlags(original: string[], rewrite: string[]): boolean[] {
+type Matches = { original: boolean[]; rewrite: boolean[] };
+
+function matchedWords(original: string[], rewrite: string[]): Matches {
   const lengths = commonLengths(original, rewrite);
-  const flags = new Array<boolean>(rewrite.length).fill(true);
+  const matches: Matches = {
+    original: new Array<boolean>(original.length).fill(false),
+    rewrite: new Array<boolean>(rewrite.length).fill(false),
+  };
   let i = 0;
   let j = 0;
   while (i < original.length && j < rewrite.length) {
     if (original[i] === rewrite[j]) {
-      flags[j] = false;
+      matches.original[i] = true;
+      matches.rewrite[j] = true;
       i++;
       j++;
     } else if (lengths[i + 1][j] >= lengths[i][j + 1]) {
@@ -38,7 +44,7 @@ function changedFlags(original: string[], rewrite: string[]): boolean[] {
       j++;
     }
   }
-  return flags;
+  return matches;
 }
 
 function mergeParts(parts: RewritePart[]): RewritePart[] {
@@ -58,7 +64,7 @@ export function highlightRewrite(original: string, rewrite: string): RewritePart
   const tokens = rewrite.split(/(\s+)/).filter((token) => token !== '');
   const wordIndexes = tokens.flatMap((token, index) => (/^\s+$/.test(token) ? [] : [index]));
   const words = wordIndexes.map((index) => normalizeWord(tokens[index]));
-  const flags = changedFlags(originalWords, words);
+  const flags = matchedWords(originalWords, words).rewrite.map((isMatched) => !isMatched);
 
   const isChangedAt = new Map(
     wordIndexes.map((tokenIndex, wordIndex) => [tokenIndex, flags[wordIndex]]),
@@ -72,4 +78,19 @@ export function highlightRewrite(original: string, rewrite: string): RewritePart
     };
   });
   return mergeParts(parts);
+}
+
+export type StruckWord = { text: string; mark: 'kept' | 'wrong' };
+
+export function strikeOriginal(original: string, rewrite: string): StruckWord[] {
+  const tokens = original.split(/\s+/).filter(Boolean);
+  const rewriteWords = rewrite.split(/\s+/).map(normalizeWord).filter(Boolean);
+  const wordIndexes = tokens.flatMap((token, index) => (normalizeWord(token) ? [index] : []));
+  if (rewriteWords.length === 0) return tokens.map((text) => ({ text, mark: 'kept' }));
+  const matched = matchedWords(
+    wordIndexes.map((index) => normalizeWord(tokens[index])),
+    rewriteWords,
+  ).original;
+  const struck = new Set(wordIndexes.filter((_, wordIndex) => !matched[wordIndex]));
+  return tokens.map((text, index) => ({ text, mark: struck.has(index) ? 'wrong' : 'kept' }));
 }

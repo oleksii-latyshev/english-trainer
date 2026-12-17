@@ -211,7 +211,9 @@ lesson). See `features/lesson-of-the-day/flow.md`.
 The first step of the lesson of the day (PRODUCT_SPEC §9.6a). `FixYesterdayRun` loads today's set with
 `start_fix_yesterday` (Rust `FixYesterdayService`, table `fix_yesterday_items`, one row per item and day) and keeps
 the returned view in `fixYesterdayViewAtom`. Each card reuses `FixItAnswer` and `SpokenAnswer`; the outcome shows the
-version to keep, why and Hear it. Once a card is fixed it asks to say it aloud; what was heard is pinned on screen
+learner's own sentence from the conversation (`prompt.prefill`) with the dropped words struck (`strikeOriginal`), the
+typed attempt on a miss, the version to keep with the new words highlighted (`MarkedRewrite`), why and Hear it. The
+own sentence stays on the card while saying it aloud and after. Once a card is fixed it asks to say it aloud; what was heard is pinned on screen
 (`fixYesterdayPinAtom`) until Next. Next without saying sends `say_fix_yesterday` with no transcript, so a resumed
 lesson opens at the first card not yet finished. The route lives in `features/lesson-of-the-day/flow.md`.
 
@@ -229,6 +231,7 @@ sequenceDiagram
     Run->>Service: answerFixYesterday(position, answer, input)
     Rust->>Rust: local check, schedule pass or miss, mistakes-updated on a change
     Rust-->>Run: card with the result
+    Run-->>Learner: own sentence with the dropped words struck, version to keep with the new words highlighted
     Learner->>Run: Say it aloud
     Run->>Service: sayFixYesterday(position, transcript)
     Rust-->>Run: card with what was heard
