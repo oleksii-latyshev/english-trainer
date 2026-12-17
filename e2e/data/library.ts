@@ -117,3 +117,82 @@ export const figureOutEvidence: MemoryUsageEvidence = {
     },
   ],
 };
+
+function daysAgo(days: number): number {
+  const today = new Date();
+  return new Date(today.getFullYear(), today.getMonth(), today.getDate() - days, 9).getTime();
+}
+
+function isoDay(timestamp: number): string {
+  const day = new Date(timestamp);
+  const month = String(day.getMonth() + 1).padStart(2, '0');
+  return `${day.getFullYear()}-${month}-${String(day.getDate()).padStart(2, '0')}`;
+}
+
+const lessonOrigin = {
+  origin: 'phrase_of_the_day' as const,
+  lesson_day: isoDay(daysAgo(1)),
+  added_at: daysAgo(1),
+};
+
+const dictionaryCard: PhraseCardRecord = {
+  ...phrase,
+  id: 31,
+  phrase: 'keep track of',
+  kind: 'phrasal_verb',
+  normalized_phrase: 'keep track of',
+  meaning_or_note: 'to follow something so you always know how it is going',
+  session_id: null,
+  sequence: null,
+  session_topic: undefined,
+  created_at: daysAgo(1),
+  next_review_at: daysAgo(0),
+  status: 'learning',
+  is_due: true,
+  times_used_on_own: 0,
+  origins: [lessonOrigin],
+  translation: { native_language: 'ru', translation: 'следить за' },
+};
+
+export const dictionaryMemory: LearningMemoryView = {
+  phrase_cards: [
+    {
+      ...dictionaryCard,
+      id: 35,
+      phrase: 'figure out',
+      normalized_phrase: 'figure out',
+      session_id: 41,
+      session_topic: 'Daily stand-up',
+      created_at: daysAgo(3),
+      next_review_at: daysAgo(-5),
+      is_due: false,
+      origins: [{ origin: 'debrief', lesson_day: null, added_at: daysAgo(3) }],
+      translation: null,
+    },
+    dictionaryCard,
+    {
+      ...dictionaryCard,
+      id: 32,
+      phrase: 'sort out',
+      normalized_phrase: 'sort out',
+      created_at: daysAgo(1) + 60_000,
+      next_review_at: daysAgo(0) + 60_000,
+      translation: { native_language: 'ru', translation: 'разобраться с' },
+    },
+    {
+      ...dictionaryCard,
+      id: 33,
+      phrase: 'trade-off',
+      kind: 'phrase',
+      normalized_phrase: 'trade-off',
+      meaning_or_note: 'what you give up to get something else',
+      created_at: daysAgo(0),
+      next_review_at: daysAgo(-3),
+      is_due: false,
+      origins: [{ origin: 'other_app', lesson_day: null, added_at: daysAgo(0) }],
+      translation: { native_language: 'ru', translation: 'компромисс' },
+    },
+  ],
+  mistakes: [],
+  due_count: 2,
+};

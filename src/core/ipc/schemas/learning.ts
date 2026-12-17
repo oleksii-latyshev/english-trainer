@@ -4,6 +4,7 @@ import type { FocusCategory } from '../bindings/FocusCategory';
 import type { LearningItemType } from '../bindings/LearningItemType';
 import type { LearningMemoryView } from '../bindings/LearningMemoryView';
 import type { LearningStatus } from '../bindings/LearningStatus';
+import type { MemoryTranslated } from '../bindings/MemoryTranslated';
 import type { MemoryUsageEvidence } from '../bindings/MemoryUsageEvidence';
 import type { MistakeRecord } from '../bindings/MistakeRecord';
 import type { PhraseCardOrigin } from '../bindings/PhraseCardOrigin';
@@ -130,4 +131,10 @@ export const MemoryUsageEvidenceSchema = bindingSchema<MemoryUsageEvidence>()(
     streak: Count,
     events: Schema.Array(UsageEventRecordSchema),
   }),
+);
+
+export const MEMORY_TRANSLATED_EVENT = 'memory-translated';
+
+export const MemoryTranslatedSchema = bindingSchema<MemoryTranslated>()(
+  Schema.Struct({ translated: Count }),
 );

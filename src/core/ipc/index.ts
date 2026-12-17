@@ -106,6 +106,8 @@ export {
 export { GeminiKeyStatusSchema } from './schemas/gemini-key-status';
 export {
   LearningMemoryViewSchema,
+  MEMORY_TRANSLATED_EVENT,
+  MemoryTranslatedSchema,
   MemoryUsageEvidenceSchema,
   PhraseCardRecordSchema,
 } from './schemas/learning';

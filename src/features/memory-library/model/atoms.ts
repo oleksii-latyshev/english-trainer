@@ -7,12 +7,15 @@ import {
   openedLearningMemoryAtom,
 } from '@/core/learning-memory';
 import { toast } from '@/shared/ui/toast';
+import { filterEntries } from '../helpers/dictionary';
 import { type Library, libraryOf } from '../helpers/library-state';
 import { entryRef, searchEntries, visibleEntries } from '../helpers/memory-entries';
-import type { MemoryEntry } from '../types';
+import type { DictionaryFilter, DictionaryOrder, MemoryEntry } from '../types';
 
 export const searchQueryAtom = Atom.make('');
 export const showArchivedAtom = Atom.make(false);
+export const filterAtom = Atom.make<DictionaryFilter>('all');
+export const orderAtom = Atom.make<DictionaryOrder>('newest');
 export const openEntryKeyAtom = Atom.make<string | null>(null);
 export const pendingDeleteAtom = Atom.make<MemoryEntry | null>(null);
 
@@ -21,9 +24,10 @@ export const libraryAtom = Atom.make((get): Library => libraryOf(get(openedLearn
 export const shownEntriesAtom = Atom.make((get): readonly MemoryEntry[] => {
   const library = get(libraryAtom);
   if (library.tag !== 'ready') return [];
-  return searchEntries(
-    visibleEntries(library.entries, get(showArchivedAtom)),
-    get(searchQueryAtom),
+  return filterEntries(
+    searchEntries(visibleEntries(library.entries, get(showArchivedAtom)), get(searchQueryAtom)),
+    get(filterAtom),
+    Date.now(),
   );
 });
 

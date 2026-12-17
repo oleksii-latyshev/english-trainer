@@ -158,6 +158,12 @@ pub struct PhraseCardOrigin {
     pub added_at: i64,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
+pub struct MemoryTranslated {
+    pub translated: u32,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct CardTranslation {

@@ -1,8 +1,11 @@
-import { Context, Effect, Layer, Schema } from 'effect';
+import { Context, Effect, Layer, Schema, Stream } from 'effect';
 import {
   Ipc,
+  IpcEvents,
   invokeCommand,
   LearningMemoryViewSchema,
+  MEMORY_TRANSLATED_EVENT,
+  MemoryTranslatedSchema,
   MemoryUsageEvidenceSchema,
 } from '@/core/ipc';
 import type {
@@ -20,6 +23,7 @@ type LearningMemoryServiceShape = {
   ) => Effect.Effect<MemoryEvidence, LearningMemoryFailure>;
   readonly archive: (ref: LearningItemRef) => Effect.Effect<boolean, LearningMemoryFailure>;
   readonly remove: (ref: LearningItemRef) => Effect.Effect<boolean, LearningMemoryFailure>;
+  readonly translated: Stream.Stream<void>;
 };
 
 export class LearningMemoryService extends Context.Service<
@@ -30,6 +34,7 @@ export class LearningMemoryService extends Context.Service<
     LearningMemoryService,
     Effect.gen(function* () {
       const ipc = yield* Ipc;
+      const events = yield* IpcEvents;
       return {
         read: invokeCommand(ipc, 'get_learning_memory', LearningMemoryViewSchema),
         open: invokeCommand(ipc, 'view_learning_memory', LearningMemoryViewSchema),
@@ -47,6 +52,9 @@ export class LearningMemoryService extends Context.Service<
           itemType === 'phrase'
             ? invokeCommand(ipc, 'delete_phrase_card', Schema.Boolean, { phrase_id: itemId })
             : invokeCommand(ipc, 'delete_mistake', Schema.Boolean, { mistake_id: itemId }),
+        translated: events
+          .listen(MEMORY_TRANSLATED_EVENT, MemoryTranslatedSchema)
+          .pipe(Stream.map(() => undefined)),
       };
     }),
   );

@@ -35,7 +35,7 @@ pub(crate) use infra::ids::now_ms;
 pub(crate) use infra::{
     daily_plan, record_cue_exposure, record_daily_recall, recurring_mistakes, save_turn_feedback,
 };
-pub use infra::{NativeCardTranslator, SessionLearningStore};
+pub use infra::{memory_translated_notifier, NativeCardTranslator, SessionLearningStore};
 pub use memory_recall::{
     is_safe_phrase_cue, MemoryRecallResult, MemoryReviewItem, MemoryReviewRun,
 };

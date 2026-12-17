@@ -47,6 +47,7 @@ function matchesEntry(entry: MemoryEntry, query: string): boolean {
     entry.card.phrase,
     entry.card.meaning_or_note,
     entry.card.session_topic ?? '',
+    entry.card.translation?.translation ?? '',
   );
 }
 

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import type { LearningMemoryView, MemoryUsageEvidence } from '@/core/ipc';
+import type { LearningMemoryView, MemoryUsageEvidence, PhraseCardRecord } from '@/core/ipc';
 import { mistakeMemory, repeatedMistake } from '../../data/mistakes';
 
 type LibraryState = {
@@ -7,6 +7,14 @@ type LibraryState = {
   evidence: MemoryUsageEvidence[];
   failFirstRead: boolean;
 };
+
+type CardTranslation = NonNullable<PhraseCardRecord['translation']>;
+
+declare global {
+  interface Window {
+    __ET_MEMORY__: { translate(cardId: number, translation: CardTranslation): void };
+  }
+}
 
 export class MemoryBackend {
   view: LearningMemoryView = { mistakes: [], phrase_cards: [], due_count: 0 };
@@ -45,6 +53,13 @@ export class MemoryBackend {
     return this;
   }
 
+  async landTranslation(cardId: number, translation: CardTranslation): Promise<void> {
+    await this.page.evaluate(({ id, value }) => window.__ET_MEMORY__.translate(id, value), {
+      id: cardId,
+      value: translation,
+    });
+  }
+
   preparingMistakePracticeFor(ms: number): this {
     this.mistakePreparationDelayMs = ms;
     return this;
@@ -62,6 +77,24 @@ export class MemoryBackend {
       const invoke = internals.invoke;
       const state = structuredClone(seed);
       let remainingFailures = state.failFirstRead ? 1 : 0;
+      const originalTransform = internals.transformCallback;
+      const callbacks = new Map<number, (payload: unknown) => void>();
+      const translationListeners = new Set<number>();
+      internals.transformCallback = (callback, once) => {
+        const id = originalTransform(callback, once);
+        callbacks.set(id, callback);
+        return id;
+      };
+      window.__ET_MEMORY__ = {
+        translate: (cardId, translation) => {
+          for (const card of state.view.phrase_cards) {
+            if (card.id === cardId) card.translation = translation;
+          }
+          for (const id of translationListeners) {
+            callbacks.get(id)?.({ event: 'memory-translated', id, payload: { translated: 1 } });
+          }
+        },
+      };
       function setStatus(kind: 'phrase_cards' | 'mistakes', id: unknown, status: string) {
         for (const item of state.view[kind]) {
           if (item.id === id) Object.assign(item, { status });
@@ -70,6 +103,9 @@ export class MemoryBackend {
       internals.invoke = async (command, args = {}) => {
         const harness = window.__ET_HARNESS__;
         switch (command) {
+          case 'plugin:event|listen':
+            if (args.event === 'memory-translated') translationListeners.add(Number(args.handler));
+            return invoke(command, args);
           case 'get_learning_memory':
           case 'view_learning_memory':
             harness.calls.push({ command, args });

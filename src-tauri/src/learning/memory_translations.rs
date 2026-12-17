@@ -19,6 +19,7 @@ struct Inner {
     store: Arc<dyn LearningStore>,
     translator: Arc<dyn CardTranslator>,
     spawn: Arc<Spawn>,
+    on_filled: Arc<dyn Fn(usize) + Send + Sync>,
     in_flight: AtomicBool,
 }
 
@@ -32,12 +33,14 @@ impl MemoryTranslations {
         store: impl LearningStore + 'static,
         translator: impl CardTranslator + 'static,
         spawn: impl Fn(Job) + Send + Sync + 'static,
+        on_filled: impl Fn(usize) + Send + Sync + 'static,
     ) -> Self {
         Self {
             inner: Arc::new(Inner {
                 store: Arc::new(store),
                 translator: Arc::new(translator),
                 spawn: Arc::new(spawn),
+                on_filled: Arc::new(on_filled),
                 in_flight: AtomicBool::new(false),
             }),
         }
@@ -49,13 +52,16 @@ impl MemoryTranslations {
         }
         let service = self.clone();
         (self.inner.spawn)(Box::new(move || {
-            if let Err(error) = service.fill() {
-                crate::diagnostics::log(
+            let filled = service.fill();
+            service.inner.in_flight.store(false, Ordering::Release);
+            match filled {
+                Ok(0) => {}
+                Ok(translated) => (service.inner.on_filled)(translated),
+                Err(error) => crate::diagnostics::log(
                     "memory",
                     format_args!("Could not translate the Memory phrases: {error}"),
-                );
+                ),
             }
-            service.inner.in_flight.store(false, Ordering::Release);
         }));
     }
 
@@ -153,6 +159,7 @@ mod tests {
             SessionLearningStore::new(memory.sessions.clone()),
             translator.clone(),
             |job: Job| job(),
+            |_| {},
         )
     }
 
@@ -255,6 +262,7 @@ mod tests {
             SessionLearningStore::new(memory.sessions.clone()),
             translator.clone(),
             move |job: Job| queued.lock().unwrap().push(job),
+            |_| {},
         );
 
         service.fill_in_background();
@@ -266,5 +274,25 @@ mod tests {
 
         assert_eq!(jobs.lock().unwrap().len(), 1);
         assert!(translation_of(&memory, "keep track of").is_some());
+    }
+
+    #[test]
+    fn a_background_run_announces_only_new_translations() {
+        let memory = TestMemory::open();
+        save(&memory, "keep track of");
+        save(&memory, "ballpark figure");
+        let announced: Arc<Mutex<Vec<usize>>> = Arc::default();
+        let heard = announced.clone();
+        let service = MemoryTranslations::new(
+            SessionLearningStore::new(memory.sessions.clone()),
+            setting("uk"),
+            |job: Job| job(),
+            move |translated| heard.lock().unwrap().push(translated),
+        );
+
+        service.fill_in_background();
+        service.fill_in_background();
+
+        assert_eq!(*announced.lock().unwrap(), vec![2]);
     }
 }

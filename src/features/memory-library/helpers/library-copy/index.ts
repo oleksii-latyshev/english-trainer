@@ -1,15 +1,14 @@
 import type { LearningStatus, PhraseKind } from '@/core/ipc';
-import type { MemoryPhraseCard } from '@/core/learning-memory';
 import type { MemoryEntry } from '../../types';
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
-function startOfDay(timestampMs: number): number {
+export function startOfDay(timestampMs: number): number {
   const day = new Date(timestampMs);
   return new Date(day.getFullYear(), day.getMonth(), day.getDate()).getTime();
 }
 
-function calendarDaysBetween(fromMs: number, toMs: number): number {
+export function calendarDaysBetween(fromMs: number, toMs: number): number {
   return Math.round((startOfDay(toMs) - startOfDay(fromMs)) / MS_PER_DAY);
 }
 
@@ -32,17 +31,6 @@ export function kindLabel(entry: MemoryEntry): string {
   return PHRASE_KIND_LABELS[entry.card.kind];
 }
 
-export function whenLabel(timestampMs: number, now: number): string {
-  const days = calendarDaysBetween(timestampMs, now);
-  if (days <= 0) return 'today';
-  if (days === 1) return 'yesterday';
-  if (days < 7) return `${days} days ago`;
-  const weeks = Math.floor(days / 7);
-  if (weeks === 1) return 'last week';
-  if (days < 60) return `${weeks} weeks ago`;
-  return `${Math.floor(days / 30)} months ago`;
-}
-
 export function nextReviewLabel(nextReviewAt: number, status: LearningStatus, now: number): string {
   if (status === 'archived') return 'Archived';
   const days = calendarDaysBetween(now, nextReviewAt);
@@ -57,13 +45,4 @@ export function isDueToday(nextReviewAt: number, status: LearningStatus, now: nu
 
 export function gapLabel(intervalDays: number): string {
   return intervalDays === 1 ? '1 day' : `${intervalDays} days`;
-}
-
-export function phraseSourceLine(card: MemoryPhraseCard, now: number): string {
-  const note = card.meaning_or_note.trim();
-  const when = capitalise(whenLabel(card.created_at, now));
-  const topic = card.session_topic?.trim();
-  if (topic) return `${topic}${note ? ` · ${note}` : ''} · ${when}`;
-  const origin = note || (card.session_id === null ? 'Saved by hand' : 'From a conversation');
-  return `${origin} · ${when}`;
 }

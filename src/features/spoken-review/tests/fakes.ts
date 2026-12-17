@@ -1,7 +1,7 @@
-import { Effect, Layer } from 'effect';
+import { Effect, Layer, Stream } from 'effect';
 import { Reactivity } from 'effect/reactivity';
 import type { MicrophoneError, RecordedClip } from '@/core/audio';
-import { Ipc, IpcError } from '@/core/ipc';
+import { Ipc, IpcError, IpcEvents } from '@/core/ipc';
 import {
   LearningMemoryService,
   type RecallResult,
@@ -160,8 +160,12 @@ function ipcLayer(backend: Backend) {
 }
 
 export function learningLayer(backend: Backend) {
+  const events = Layer.succeed(IpcEvents, {
+    listen: () => Stream.empty,
+    listenAll: () => Stream.empty,
+  });
   return Layer.mergeAll(LearningMemoryService.layer, ReviewRunService.layer).pipe(
-    Layer.provide(ipcLayer(backend)),
+    Layer.provide(Layer.merge(ipcLayer(backend), events)),
     Layer.provideMerge(Reactivity.layer),
   );
 }

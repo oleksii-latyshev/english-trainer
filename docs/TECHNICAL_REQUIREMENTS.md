@@ -588,6 +588,10 @@ SQLite at `<app data>/english-trainer.sqlite3`. Tables:
 
 Session rows also carry the practice mode/phase columns and `is_mistake_practice` (default false).
 
+`view_learning_memory` returns the phrase cards with their origins and stored translation, then fills
+missing translations in the background (one run at a time). A run that saved at least one
+translation emits `memory-translated { translated }`, and the open Memory list reads again.
+
 - Migrations are additive and idempotent; tests cover upgrade from older schemas. The schema version
   is defined in the persistence schema module.
 - Writes that change learning state (answer + source, review + schedule, assessment + evidence +

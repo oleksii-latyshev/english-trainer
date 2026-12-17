@@ -9,7 +9,7 @@ export function MemorySearch() {
       className="max-narrow:w-full w-80"
       label="Search memory"
       onValueChange={setQuery}
-      placeholder="Search phrases"
+      placeholder="Phrase, meaning or translation"
       value={query}
     />
   );

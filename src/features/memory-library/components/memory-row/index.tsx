@@ -1,15 +1,10 @@
-import { ChevronDown, Sun } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { type MouseEvent, useId } from 'react';
-import {
-  isDueToday,
-  nextReviewLabel,
-  phraseSourceLine,
-  statusLabel,
-} from '../../helpers/library-copy';
-import { usedOnOwnCount } from '../../helpers/memory-entries';
+import { isDueToday, nextReviewLabel, statusLabel } from '../../helpers/library-copy';
 import { isSelectingInside } from '../../helpers/text-selection';
 import type { MemoryEntry, SayNow } from '../../types';
 import { EntryDetail } from '../entry-detail';
+import { SourceChips } from '../source-chips';
 import { StatusDot } from '../status-dot';
 import { memoryRow } from './styles';
 
@@ -24,10 +19,8 @@ type Props = {
 export function MemoryRow({ entry, isOpen, now, onToggle, sayNow }: Props) {
   const detailId = useId();
   const item = entry.card;
-  const source = phraseSourceLine(entry.card, now);
-  const ownCount = usedOnOwnCount(entry);
   const isDue = isDueToday(item.next_review_at, item.status, now);
-  const { item: itemClass, toggle, chevron } = memoryRow({ isOpen });
+  const { item: itemClass, toggle, cell, chevron } = memoryRow({ isOpen });
 
   function handleToggle(event: MouseEvent<HTMLButtonElement>) {
     const isKeyboard = event.detail === 0;
@@ -47,29 +40,34 @@ export function MemoryRow({ entry, isOpen, now, onToggle, sayNow }: Props) {
         onClick={handleToggle}
         type="button"
       >
-        <span className="flex min-w-0 flex-col gap-0.5">
-          <span className="text-body font-semibold">{entry.card.phrase}</span>
-          <span className="text-faint text-xs">{source}</span>
+        <span className="text-body min-w-0">
+          <span className="font-semibold">{item.phrase}</span>
+          {item.translation && (
+            <span className="text-faint" lang={item.translation.native_language}>
+              {' · '}
+              {item.translation.translation}
+            </span>
+          )}
         </span>
-        <span className="text-caption text-quiet-foreground flex items-center gap-1.5">
+        <span className={cell()}>
+          <SourceChips card={item} />
+        </span>
+        <span
+          className={cell({
+            className: 'text-caption text-quiet-foreground flex items-center gap-1.5',
+          })}
+        >
           <StatusDot status={item.status} />
           {statusLabel(item.status)}
         </span>
         <span
-          className={
-            isDue
+          className={cell({
+            className: isDue
               ? 'text-accent-text text-caption font-semibold'
-              : 'text-caption text-quiet-foreground'
-          }
+              : 'text-caption text-quiet-foreground',
+          })}
         >
           {nextReviewLabel(item.next_review_at, item.status, now)}
-        </span>
-        <span className="text-caption text-quiet-foreground flex items-center gap-1.5">
-          <Sun
-            aria-hidden="true"
-            className={ownCount > 0 ? 'text-warn size-4' : 'text-faint size-4 opacity-60'}
-          />
-          {ownCount}
         </span>
         <span className="text-faint flex justify-center">
           <ChevronDown aria-hidden="true" className={chevron()} />
