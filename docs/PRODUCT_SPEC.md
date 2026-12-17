@@ -685,6 +685,33 @@ it is withdrawn after 20 minutes: nothing piles up and nothing is counted agains
 Finishing any check-in restarts the interval; Snooze holds nudges for an hour; Not now closes the
 panel. No streaks, no counters of missed check-ins.
 
+**Prompts at breakpoints** (opt-in, Settings › Check-ins; evidence and examples in
+[research/proactive-practice.md](research/proactive-practice.md)) replace the clock-driven nudge. A
+small card slides in at the top right with one prompt the learner answers in place by voice or by
+typing, in under a minute:
+
+| Kind | The learner | Content from |
+| --- | --- | --- |
+| Say it in English | says a Russian work sentence in English with the target («Я сегодня устал, однако продолжаю работать» → *however*) | Phrases of the day, due phrases, About you |
+| Fix it again | says a Russian cue that leads into an open mistake rule | Open Mistakes |
+| One minute about now | answers a question about the moment ("Back from a call — what was decided?") through the self-talk path | The breakpoint and, opt-in, the frontmost app's kind |
+| Due phrase recall | hears the meaning and says the phrase in a sentence | Due phrases |
+| Quick gap | types the missing phrase | Phrases of the day |
+
+The native-language sentence is only the cue; the answer and the feedback are English. A sentence
+that keeps the meaning and uses the target passes; the card shows it, a natural version and, on a
+miss, one short why, and the answer moves the review date as a Memory review does. Kinds rotate,
+the same kind never twice in a row.
+
+A prompt waits for a breakpoint: back from idle after 3 minutes, a call ended (another app released
+the microphone), a switch of app after 20 minutes in one, the start of the day. It never comes while
+the learner types, another app holds the microphone, a full-screen app is in front, Focus is on, in
+quiet hours or on a weekend with weekdays only. Prompts keep at least 45 minutes apart and at most six
+a day (Rarely 3 · Sometimes 6 · Often 10). An untouched card slides away after 60 seconds; **Later**
+waits for the next breakpoint; **Busy** holds an hour. Each ignored or Busy prompt doubles the gap up
+to three hours, three in a row end prompts for the day, and any answer resets the gap. Only the
+prompt's kind, phrase, time and outcome are kept, for the gap and the rotation.
+
 **The desktop widget** (macOS, small and medium) shows today's construction with its meaning (and
 its example on the medium size) or a due phrase with its meaning, and on the medium size how many
 items are due. **Practise now** opens the check-in panel; **Next** steps through today's
