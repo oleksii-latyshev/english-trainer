@@ -1,10 +1,11 @@
 import { expect, it } from 'bun:test';
-import { Effect, Layer } from 'effect';
+import { Effect, Layer, Queue, Stream } from 'effect';
 import { AtomRegistry, Reactivity } from 'effect/reactivity';
-import { Ipc, IpcDecodeError, IpcError } from '@/core/ipc';
+import { Ipc, IpcDecodeError, IpcError, IpcEvents } from '@/core/ipc';
 import {
   evidenceKey,
   learningMemoryAtom,
+  memoryTranslationsAtom,
   memoryUsageEvidenceAtom,
   openedLearningMemoryAtom,
 } from '../model/atoms';
@@ -17,6 +18,7 @@ type Call = { command: string; args: unknown };
 
 function makeRegistry(answer: (command: string) => unknown) {
   const calls: Call[] = [];
+  const events = Effect.runSync(Queue.unbounded<{ translated: number }>());
   const ipc = Layer.succeed(Ipc, {
     invoke: (command, args) =>
       Effect.suspend(() => {
@@ -29,11 +31,22 @@ function makeRegistry(answer: (command: string) => unknown) {
     initialValues: [
       [
         runtime.layer,
-        LearningMemoryService.layer.pipe(Layer.provide(ipc), Layer.provideMerge(Reactivity.layer)),
+        LearningMemoryService.layer.pipe(
+          Layer.provide(
+            Layer.merge(
+              ipc,
+              Layer.succeed(IpcEvents, {
+                listen: <A>() => Stream.fromQueue(events) as unknown as Stream.Stream<A>,
+                listenAll: () => Stream.empty,
+              }),
+            ),
+          ),
+          Layer.provideMerge(Reactivity.layer),
+        ),
       ],
     ],
   });
-  return { registry, calls };
+  return { registry, calls, events };
 }
 
 it('reads the library without marking the cues as shown', async () => {
@@ -89,4 +102,19 @@ it('reads the evidence of one item', async () => {
     command: 'get_memory_usage_evidence',
     args: { item_type: 'mistake', item_id: 4 },
   });
+});
+
+it('re-reads Memory when translations arrive after it was opened', async () => {
+  const { registry, calls, events } = makeRegistry(() => EMPTY_VIEW);
+  registry.mount(memoryTranslationsAtom);
+  registry.mount(openedLearningMemoryAtom);
+  await Effect.runPromise(AtomRegistry.getResult(registry, openedLearningMemoryAtom));
+
+  await Effect.runPromise(Queue.offer(events, { translated: 2 }));
+  for (let attempt = 0; attempt < 200 && calls.length < 2; attempt += 1) await Bun.sleep(2);
+
+  expect(calls.map((call) => call.command)).toEqual([
+    'view_learning_memory',
+    'view_learning_memory',
+  ]);
 });

@@ -1,11 +1,12 @@
 import { expect, it } from 'bun:test';
-import { Effect, Layer } from 'effect';
+import { Effect, Layer, Stream } from 'effect';
 import { AtomRegistry, Reactivity } from 'effect/reactivity';
-import { Ipc, type IpcArgs, IpcDecodeError } from '@/core/ipc';
+import { Ipc, type IpcArgs, IpcDecodeError, IpcEvents } from '@/core/ipc';
 import { LearningMemoryService, learningMemoryRuntime } from '@/core/learning-memory';
 import {
   archiveEntryAtom,
   confirmDeleteAtom,
+  filterAtom,
   libraryAtom,
   pendingDeleteAtom,
   searchQueryAtom,
@@ -36,7 +37,14 @@ function makeRegistry() {
   const calls: Array<{ command: string; args: IpcArgs | undefined }> = [];
   const stored: Stored = {
     phrases: [
-      { ...BASE_CARD, id: 1, phrase: 'figure out', status: 'learning' },
+      {
+        ...BASE_CARD,
+        id: 1,
+        phrase: 'figure out',
+        status: 'learning',
+        origins: [{ origin: 'phrase_of_the_day', lesson_day: '2026-12-16', added_at: 1 }],
+        translation: { native_language: 'ru', translation: 'разобраться' },
+      },
       { ...BASE_CARD, id: 2, phrase: 'stale data', status: 'archived' },
     ],
   };
@@ -61,8 +69,12 @@ function makeRegistry() {
         }
       }),
   });
+  const events = Layer.succeed(IpcEvents, {
+    listen: () => Stream.empty,
+    listenAll: () => Stream.empty,
+  });
   const layer = LearningMemoryService.layer.pipe(
-    Layer.provide(ipc),
+    Layer.provide(Layer.merge(ipc, events)),
     Layer.provideMerge(Reactivity.layer),
   );
   const registry = AtomRegistry.make({
@@ -101,6 +113,23 @@ it('filters the list by the search text', async () => {
   expect(registry.get(shownEntriesAtom)).toHaveLength(1);
   registry.set(searchQueryAtom, 'university');
   expect(registry.get(shownEntriesAtom)).toHaveLength(0);
+});
+
+it('finds a phrase by its translation', async () => {
+  const { registry } = makeRegistry();
+  await ready(registry);
+  registry.set(searchQueryAtom, 'Разобраться');
+  expect(registry.get(shownEntriesAtom).map((entry) => entry.card.phrase)).toEqual(['figure out']);
+});
+
+it('narrows the list to the chosen filter', async () => {
+  const { registry } = makeRegistry();
+  await ready(registry);
+  registry.set(showArchivedAtom, true);
+  registry.set(filterAtom, 'phrase_of_the_day');
+  expect(registry.get(shownEntriesAtom).map((entry) => entry.card.phrase)).toEqual(['figure out']);
+  registry.set(filterAtom, 'saved');
+  expect(registry.get(shownEntriesAtom).map((entry) => entry.card.phrase)).toEqual(['stale data']);
 });
 
 it('archives an entry by its type and id and reloads Memory', async () => {

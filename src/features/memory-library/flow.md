@@ -1,18 +1,31 @@
 # Memory library flow
 
-The list and details under the cards on the Memory screen: saved phrases, what conversations
-showed about each one, and archive and delete. Mistakes live in the Mistakes section (`core/mistakes`).
+The dictionary under the cards on the Memory screen (PRODUCT_SPEC §8.2): every saved phrase, whatever
+added it, what conversations showed about each one, and archive and delete. Mistakes live in the
+Mistakes section (`core/mistakes`).
 
 ```text
 MemorySearch            search field in the screen header (searchQueryAtom)
 StatusSummary           "Where they are": counts of New, Learning, Improving, Stable
-LibraryList             "Show archived", the phrase list
-  MemoryRow             wording, source, status, next review, "On your own" count
-    EntryDetail         next review, gap, kind, explanation, EvidenceList, Say it now, Archive, Delete
+LibraryList             filter chips, Show archived, Newest first / Due first, the list
+  day group             "Today", "Yesterday", "Tue 15 Dec" · "Lesson · N phrases of the day"
+    MemoryRow           wording · translation, SourceChips, status, next review
+      EntryDetail       meaning, translation, kind, status, next review, gap, own uses,
+                        where you met it, EvidenceList, Say it now, Archive, Delete
 DeleteMemoryDialog      asks before a delete
 ```
 
-Rust sorts the list by next review. Archived items are hidden unless "Show archived" is on.
+- **Newest first** (default) groups the entries by the calendar day the card was created, newest day
+  first. A day's header counts the phrases of the day in it. **Due first** drops the groups and sorts
+  by next review, the order Memory used before.
+- **Filters** (`filterAtom`): All; Phrases of the day (a `phrase_of_the_day` origin); Saved by me (a
+  Debrief, other-app or check-in origin, or no origin at all: cards saved before origins were kept);
+  Due today. A card added both ways passes both filters and shows both chips.
+- **Search** matches the phrase, its meaning, the conversation topic and the translation, so a word in
+  the native language finds the phrase.
+- Archived items are hidden unless "Show archived" is on.
+- Translations filled in the background after opening arrive through `memory-translated`
+  (`core/learning-memory/flow.md`); the list re-reads and the rows gain their translation.
 
 ## Show and search
 
@@ -34,9 +47,14 @@ sequenceDiagram
         Rust-->>Atoms: phrases
         Atoms-->>List: entries (archived hidden), filtered by the search text
     end
-    Learner->>List: types in the search field
-    List->>Atoms: searchQueryAtom
-    Atoms-->>List: matching entries, or "Nothing matches"
+    Learner->>List: types in the search field, picks a filter chip
+    List->>Atoms: searchQueryAtom, filterAtom
+    Atoms-->>List: matching entries, or "Nothing matches" / the filter's empty text
+    alt Newest first
+        List->>List: groupByDay(entries) → day headers with the lesson count
+    else Due first
+        List->>List: dueFirst(entries) → one list by next review
+    end
 ```
 
 ## Open a row
@@ -47,7 +65,10 @@ toggle it, so a word can be translated.
 
 The kind comes from Rust: a phrase card carries `kind` (computed on read, never stored). Each evidence event is tagged by its outcome: `correct` is "On your own",
 `with_help` is "With help" (the answer used help, or the item was cued first), `incorrect` is
-"Slipped back". `uncertain` events are not listed. Only "On your own" feeds the count in the row.
+"Slipped back". `uncertain` events are not listed. Only "On your own" feeds the "Used on your own"
+count in the details. "Where you met it" lists one line per origin (the lesson of that day, the
+Debrief of the conversation, another app, a check-in); a card with no origin falls back to its
+conversation topic or "Saved by hand".
 
 ## Say it now
 

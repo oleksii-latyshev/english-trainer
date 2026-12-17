@@ -22,7 +22,7 @@ export function MemoryScreen({
         <div>
           <h1 className="m-0 text-3xl font-bold tracking-tight">Memory</h1>
           <p className="text-muted mt-1 mb-0">
-            Phrases you saved and mistakes Eva noticed. Say them again until they are yours.
+            Your dictionary: phrases of the day and words you saved.
           </p>
         </div>
         <div className="max-narrow:ml-0 max-narrow:w-full ml-auto">

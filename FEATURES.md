@@ -173,7 +173,7 @@ Saved phrases and recurring mistakes. Screens: [`screens/memory`](src/screens/me
 | :--- | :---: | :--- | :--- |
 | Practice cards | F10, F12 | Start the spoken review or the usual-mistakes practice | [memory-practice](src/features/memory-practice/flow.md) |
 | Spoken review | F10 | A situation per due item, the answer aloud, Rust decides whether the wording came up | [spoken-review](src/features/spoken-review/flow.md) |
-| Library | — | Phrases and mistakes with their evidence (Say it now, With help), search, archive and delete | [memory-library](src/features/memory-library/flow.md) |
+| Library | — | The dictionary: phrases grouped by day with the lesson of that day or sorted by next review, translation and source chips, filters (Phrases of the day, Saved by me, Due today), search over meaning and translation, evidence (Say it now, With help), archive and delete | [memory-library](src/features/memory-library/flow.md) |
 | Learning data | — | Reads and decodes Memory from Rust for every feature above | [learning-memory](src/core/learning-memory/flow.md) |
 
 ## Eva growth

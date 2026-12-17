@@ -10,6 +10,7 @@ export {
   evidenceKey,
   LEARNING_MEMORY,
   learningMemoryAtom,
+  memoryTranslationsAtom,
   memoryUsageEvidenceAtom,
   openedLearningMemoryAtom,
 } from './model/atoms';
@@ -21,6 +22,7 @@ export type {
   LearningMemory,
   LearningMemoryFailure,
   MemoryPhraseCard,
+  MemoryPhraseOrigin,
   RecallResult,
   ReviewItem,
   ReviewMaterials,

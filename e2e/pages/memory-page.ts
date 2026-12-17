@@ -15,6 +15,8 @@ export class MemoryPage {
   readonly statusSummary: Locator;
   readonly heading: Locator;
   readonly sayItNowButton: Locator;
+  readonly dayHeadings: Locator;
+  readonly dueFirstRows: Locator;
 
   constructor(private readonly page: Page) {
     this.review = new ReviewPage(page);
@@ -30,17 +32,35 @@ export class MemoryPage {
     this.statusSummary = page.getByRole('region', { name: 'Where they are' });
     this.heading = page.getByRole('heading', { name: 'Memory', exact: true });
     this.sayItNowButton = page.getByRole('button', { name: 'Say it now' });
+    this.dayHeadings = page
+      .getByRole('region', { name: 'Phrases in Memory' })
+      .getByRole('heading', { level: 3 });
+    this.dueFirstRows = page
+      .getByRole('list', { name: 'Phrases by next review' })
+      .getByRole('button', { expanded: false });
   }
 
   row(text: string): Locator {
     return this.page.getByRole('button', { name: new RegExp(`^${text}`) });
   }
 
+  filter(name: string): Locator {
+    return this.page.getByRole('group', { name: 'Show' }).getByRole('button', { name });
+  }
+
+  sortBy(name: string): Locator {
+    return this.page.getByRole('group', { name: 'Sort' }).getByRole('button', { name });
+  }
+
+  whereMet(text: string): Locator {
+    return this.page.getByRole('region', { name: 'Where you met it' }).getByText(text);
+  }
+
   evidenceFor(text: string): Locator {
     return this.page.getByRole('region', { name: 'Evidence from conversations' }).getByText(text);
   }
 
-  kind(text: string): Locator {
+  fact(text: string): Locator {
     return this.page.getByRole('definition').filter({ hasText: new RegExp(`^${text}$`) });
   }
 

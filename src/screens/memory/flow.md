@@ -6,11 +6,11 @@ and review state out of the screen.
 
 ```text
 MemoryScreen
-  header    title, subtitle, MemorySearch
+  header    title, subtitle "Your dictionary: …", MemorySearch
   cards     ReviewCard                spoken review: items waiting, Start / Resume
             MistakePracticeCard       five questions built on the usual mistakes
             StatusSummary             where the saved items are
-  list      LibraryList               tabs, Show archived, expandable rows
+  list      LibraryList               filter chips, Show archived, sort, day groups, expandable rows
   dialog    DeleteMemoryDialog
 ```
 

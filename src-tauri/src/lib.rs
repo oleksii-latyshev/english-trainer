@@ -397,6 +397,7 @@ pub fn run() {
                 learning::SessionLearningStore::new(sessions.clone()),
                 learning::NativeCardTranslator::new(sessions.clone(), translation.clone()),
                 learning::spawn_translation_thread,
+                learning::memory_translated_notifier(app.handle().clone()),
             ));
             install_check_ins(
                 app,

@@ -1,5 +1,5 @@
-import { Data, Effect } from 'effect';
-import { Atom } from 'effect/reactivity';
+import { Data, Effect, Stream } from 'effect';
+import { Atom, Reactivity } from 'effect/reactivity';
 import { LearningMemoryService } from '../services/learning-memory-service';
 import { ReviewRunService } from '../services/review-run-service';
 import type { LearningItemRef } from '../types';
@@ -50,3 +50,9 @@ export const activeReviewRunAtom = runtime
     }),
   )
   .pipe(Atom.runtime.withReactivity(LEARNING_MEMORY));
+
+export const memoryTranslationsAtom = runtime.atom(
+  Effect.flatMap(LearningMemoryService, (service) =>
+    Stream.runForEach(service.translated, () => Reactivity.invalidate(LEARNING_MEMORY)),
+  ),
+);

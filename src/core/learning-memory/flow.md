@@ -46,7 +46,10 @@ carries its `origins` (phrase of the day with its lesson day, Debrief, other app
 twice keeps both) and its stored `translation` with the native language it was made in, or null.
 After answering, Rust translates in the background every card that has no translation in the current
 native language, one lookup per card through the selection-translation path, and keeps it on the card;
-the screen never waits for it and sees the translations on its next read.
+the screen never waits for it. When a run saved at least one translation, Rust emits
+`memory-translated`; `memoryTranslationsAtom` (mounted by the Memory list) turns it into a
+`LEARNING_MEMORY` invalidation, so the open list re-reads and shows the new translations. That re-read
+starts another fill, which finds nothing left to translate and emits nothing.
 
 ```mermaid
 sequenceDiagram
@@ -76,6 +79,11 @@ sequenceDiagram
                 Fill->>Fill: log and stop; the next opening tries again
             end
         end
+    end
+    opt at least one translation saved
+        Fill-->>Ipc: event memory-translated { translated }
+        Ipc-->>Atom: memoryTranslationsAtom invalidates LEARNING_MEMORY
+        Atom->>Ipc: invoke("view_learning_memory") again
     end
 ```
 

@@ -1,14 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import type { PhraseCardRecord } from '@/core/ipc';
-import {
-  gapLabel,
-  isDueToday,
-  kindLabel,
-  nextReviewLabel,
-  phraseSourceLine,
-  statusLabel,
-  whenLabel,
-} from './index';
+import { gapLabel, isDueToday, kindLabel, nextReviewLabel, statusLabel } from './index';
 
 const NOW = new Date(2026, 9, 7, 15, 30).getTime();
 function day(offset: number): number {
@@ -62,29 +54,6 @@ describe('library copy', () => {
     expect(statusLabel('new')).toBe('New');
     expect(statusLabel('stable')).toBe('Stable');
     expect(statusLabel('archived')).toBe('Archived');
-  });
-
-  it('says when in calendar days, not in 24-hour blocks', () => {
-    expect(whenLabel(day(0), NOW)).toBe('today');
-    expect(whenLabel(new Date(2026, 9, 6, 23, 59).getTime(), NOW)).toBe('yesterday');
-    expect(whenLabel(day(3), NOW)).toBe('3 days ago');
-    expect(whenLabel(day(8), NOW)).toBe('last week');
-    expect(whenLabel(day(22), NOW)).toBe('3 weeks ago');
-    expect(whenLabel(day(75), NOW)).toBe('2 months ago');
-    expect(whenLabel(NOW + 3600_000, NOW)).toBe('today');
-  });
-
-  it('builds the source line of a phrase from its note and age', () => {
-    expect(phraseSourceLine(phrase, NOW)).toBe('we had to make all data same · 3 days ago');
-    expect(phraseSourceLine({ ...phrase, meaning_or_note: ' ' }, NOW)).toBe(
-      'From a conversation · 3 days ago',
-    );
-    expect(
-      phraseSourceLine({ ...phrase, meaning_or_note: '', session_id: null, sequence: null }, NOW),
-    ).toBe('Saved by hand · 3 days ago');
-    expect(phraseSourceLine({ ...phrase, session_topic: 'Plans & stories' }, NOW)).toBe(
-      'Plans & stories · we had to make all data same · 3 days ago',
-    );
   });
 });
 
