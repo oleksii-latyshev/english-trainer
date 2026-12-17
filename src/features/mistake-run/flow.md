@@ -71,7 +71,9 @@ sequenceDiagram
 Recording, the live transcript and the local transcription are `core/answer-capture`, the same
 path as Say it again on the wrap-up. The microphone button is disabled while a Talk conversation is
 open or Eva is busy (`micBlockedReason` in the route). `spokenGuardAtom` cancels an unfinished
-recording when the run screen closes. While the learner speaks, `SpokenAnswer` shows the live
+recording when the run screen closes. `releaseSpoken` drops a recording whose `SpokenAnswer` leaves the screen
+(a typed Check moved to the next card) before its transcript is sent, so the next microphone is not
+left busy; another answer's live recording shows its reason under the button. While the learner speaks, `SpokenAnswer` shows the live
 transcript in the bubble Talk uses (`shared/ui/live-transcript`); `liveTranscriptAtom` keeps the
 last text on screen until the answer is checked, so a misheard word is visible before the result.
 Esc (`spokenKeyboardAtom`) or Cancel drops the recording before it is sent, and the learner says it

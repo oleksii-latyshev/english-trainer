@@ -1,7 +1,7 @@
 import { RegistryContext, useAtomMount, useAtomValue } from '@effect/atom-react';
 import { Mic, Square } from 'lucide-react';
 import { useContext, useEffect } from 'react';
-import { liveTranscriptAtom } from '@/core/answer-capture';
+import { BUSY_CAPTURE_REASON, liveTranscriptAtom } from '@/core/answer-capture';
 import { Button } from '@/shared/ui/button';
 import { LiveTranscript } from '@/shared/ui/live-transcript';
 import { Notice } from '@/shared/ui/notice';
@@ -28,8 +28,6 @@ const PROGRESS: Partial<Record<SpokenView['tag'], string>> = {
   saving: 'Checking your answer…',
 };
 
-const BUSY_REASON = 'Finish or cancel the other answer first.';
-
 function Hint({ view, blockedReason }: { view: SpokenView; blockedReason: string | null }) {
   if (view.tag === 'failed') {
     return (
@@ -55,7 +53,7 @@ function Hint({ view, blockedReason }: { view: SpokenView; blockedReason: string
   }
   return (
     <span className="text-caption text-muted font-semibold">
-      {blockedReason ?? (view.tag === 'busy' ? BUSY_REASON : 'Press and answer aloud')}
+      {blockedReason ?? (view.tag === 'busy' ? BUSY_CAPTURE_REASON : 'Press and answer aloud')}
     </span>
   );
 }
