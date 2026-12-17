@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { keyedWords } from './index';
+import { keyedWords } from './keyed-words';
 
 describe('keyed shadow words', () => {
   test('keeps repeated words apart', () => {

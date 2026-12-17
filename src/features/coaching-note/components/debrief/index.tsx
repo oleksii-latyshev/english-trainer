@@ -24,6 +24,7 @@ type Props = {
   sessionId: number;
   isTaken: (word: DebriefWord) => boolean;
   renderTake: (word: DebriefWord) => ReactNode;
+  renderShadow: (text: string) => ReactNode;
   isStartingRun: boolean;
   onPractiseRule: (ruleKey: RuleKey) => void;
   onLockIn: (sessionId: number) => void;
@@ -37,6 +38,7 @@ function Walk({
   conversation,
   isTaken,
   renderTake,
+  renderShadow,
   isStartingRun,
   onPractiseRule,
   onLockIn,
@@ -73,7 +75,12 @@ function Walk({
               </span>
             )}
           </div>
-          <DebriefCardView card={card} key={card.target.sequence} renderTake={renderTake} />
+          <DebriefCardView
+            card={card}
+            key={card.target.sequence}
+            renderShadow={renderShadow}
+            renderTake={renderTake}
+          />
         </>
       ) : (
         <DebriefSummary

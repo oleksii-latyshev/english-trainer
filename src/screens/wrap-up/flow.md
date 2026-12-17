@@ -1,8 +1,8 @@
 # Wrap-up screen
 
 `screens/wrap-up` is the focused full page after Finish (the shell hides the sidebar). It composes
-`features/wrap-up` (numbers, Take) with `features/coaching-note` (the Debrief) and passes the first
-into the second as a slot, because features never import each other.
+`features/wrap-up` (numbers, Take) and `features/shadow-answer` (Shadow it) with `features/coaching-note`
+(the Debrief) and passes the first two into the Debrief as slots, because features never import each other.
 `app/routes/wrap-up` mounts it, navigates, and starts the Mistakes run behind "Practise this rule"
 (`startMistakeRunAtom` with kind `rule`, then dismisses the summary and opens `/mistakes/practice/$runId`),
 passing `onPractiseRule` and `isStartingRun` down to the Debrief because features never import each other. It also passes `onLockIn`, which navigates to `/lock-in/$sessionId` (`screens/lock-in`) without dismissing the summary, so Done and Finish later come back to the same Debrief. It also passes `onRehearse`, which navigates to `/rehearse/$sessionId` (`screens/rehearse`); the screen reads `practiceStateAtom` and renders nothing
@@ -27,9 +27,10 @@ sequenceDiagram
     Screen-->>Learner: heading, Talk more, Done
     Screen->>WrapUp: WrapUpStats (speaking time, words per minute, average answer)
     Screen->>WrapUp: CheckingNote (Still checking N answers)
-    Screen->>Review: Debrief with isTaken and renderTake
-    Review-->>Learner: one card per answer, Hear it, Say it again, 3 / 8, Back and Next
+    Screen->>Review: Debrief with isTaken, renderTake and renderShadow
+    Review-->>Learner: one card per answer, Hear it, Say it again, Shadow it, 3 / 8, Back and Next
     Review->>WrapUp: renderTake gives TakeWord the word Rust offered
+    Review->>Screen: renderShadow gives ShadowIt the better version
     Learner->>Screen: Done or Talk more
     Screen->>Screen: dismissSummary
     Screen->>Route: onLeave goes to Start

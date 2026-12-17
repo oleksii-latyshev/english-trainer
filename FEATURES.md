@@ -36,6 +36,7 @@ mindmap
     Wrap-up
       Session summary
       Debrief
+      Shadow it
     Mistakes
       Lessons by rule
       Practice run
@@ -126,6 +127,7 @@ The page after Finish. Screen: [`screens/wrap-up`](src/screens/wrap-up/flow.md).
 | :--- | :---: | :--- | :--- |
 | Session summary | F9 | Numbers, the still-checking line and Take for the words of the Debrief, with undo | [wrap-up](src/features/wrap-up/flow.md) |
 | Debrief | F5 | One card per answer: your own sentence to fix first when it holds an open mistake (wrong part marked, a hint, Check, Say it, Show me), then the better version with changed words marked, why, Fix / Better / Missing word, up to five words to take per session, Hear it and Say it again; the summary offers Lock it in and shows the Phrase of the week, a recurring crutch phrase or calque with its trend, replacements and your own sentence, the Linking word of the week with its count and an example, and the Shape of one answer: point, reason, example and wrap-up rated, then the same answer reshaped | [coaching-note](src/features/coaching-note/flow.md) |
+| Shadow it | F5 | On a Debrief answer card: the better version played by the local voice in chunks of three to eight words, the learner repeats each one and the words heard are marked, then a short summary; also in the lesson's Debrief | [shadow-answer](src/features/shadow-answer/flow.md) |
 
 ## Mistakes
 

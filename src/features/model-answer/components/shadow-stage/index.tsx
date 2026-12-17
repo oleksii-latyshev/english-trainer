@@ -4,10 +4,10 @@ import { useContext, useState } from 'react';
 import { createPlayback } from '@/core/speech';
 import { Button } from '@/shared/ui/button';
 import { GlassPanel } from '@/shared/ui/glass-panel';
+import { HeardWords } from '@/shared/ui/heard-words';
 import { Notice } from '@/shared/ui/notice';
 import { ProgressBar } from '@/shared/ui/progress-bar';
 import { sentenceWordings } from '../../helpers/phrase-marks';
-import { keyedWords } from '../../helpers/shadow-words';
 import { clearShadowOutcome, shadowOutcomeAtom } from '../../model/shadow';
 import type { ModelAnswer } from '../../types';
 import { MarkedSentence } from '../marked-sentence';
@@ -75,17 +75,7 @@ export function ShadowStage({ answer, micBlockedReason, onDone }: Props) {
           <b className="text-ok-text">
             {current.take.heard} of {current.take.total} words
           </b>
-          <p className="leading-copy m-0">
-            {keyedWords(current.take.words).map((word) => (
-              <span
-                className={word.heard ? undefined : 'text-warn-text underline decoration-dotted'}
-                data-heard={word.heard}
-                key={word.key}
-              >
-                {word.text}{' '}
-              </span>
-            ))}
-          </p>
+          <HeardWords words={current.take.words} />
           <p className="text-caption text-muted m-0">You said: “{current.heard}”</p>
         </GlassPanel>
       )}

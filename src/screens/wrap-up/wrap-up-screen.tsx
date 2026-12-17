@@ -4,6 +4,7 @@ import { useContext } from 'react';
 import { dismissSummary, practiceStateAtom } from '@/core/practice-session';
 import { ClaudeLoginNotice } from '@/features/claude-login';
 import { Debrief } from '@/features/coaching-note';
+import { ShadowIt } from '@/features/shadow-answer';
 import {
   CheckingNote,
   type FinishedSession,
@@ -89,6 +90,7 @@ function Content({
             onLockIn={onLockIn}
             onRehearse={onRehearse}
             onPractiseRule={onPractiseRule}
+            renderShadow={(text) => <ShadowIt text={text} />}
             renderTake={(word) => <TakeWord sessionId={summary.session_id} word={word} />}
             sessionId={summary.session_id}
           />
