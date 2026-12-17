@@ -2,4 +2,4 @@
 import type { PhraseGap } from "./PhraseGap";
 import type { PhraseSource } from "./PhraseSource";
 
-export type PhraseMaterial = { phrase: string, source: PhraseSource, source_note: string | null, said: string | null, better: string | null, meaning: string, when: string | null, not_when: string | null, pattern: string | null, collocations: Array<string>, examples: Array<string>, forms: Array<string>, build_sentence: string, build_words: Array<string>, gap: PhraseGap, hint: string, question: string, session_id: number | null, };
+export type PhraseMaterial = { phrase: string, source: PhraseSource, source_note: string | null, said: string | null, better: string | null, meaning: string, when: string | null, not_when: string | null, pattern: string | null, collocations: Array<string>, examples: Array<string>, forms: Array<string>, build_sentence: string, build_words: Array<string>, build_accepted: Array<string>, build_distractors: Array<string>, gap: PhraseGap, hint: string, question: string, session_id: number | null, };

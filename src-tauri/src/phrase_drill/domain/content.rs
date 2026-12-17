@@ -1,7 +1,7 @@
 use super::phrase::DrillPhrase;
 use crate::learning::normalize_phrase;
 use crate::mistakes::domain::answer::same_sentence;
-use crate::mistakes::domain::words::{contains_wording, tokens};
+use crate::mistakes::domain::words::{contains_wording, same_words, tokens};
 use serde::{Deserialize, Serialize};
 
 pub const MAX_TEXT_CHARS: usize = 200;
@@ -11,6 +11,10 @@ const MAX_FORM_WORDS: usize = 6;
 const MAX_FORMS: usize = 6;
 const MAX_COLLOCATIONS: usize = 4;
 const MAX_COLLOCATION_WORDS: usize = 6;
+const MIN_BUILD_WORDS: usize = 4;
+const MAX_BUILD_WORDS: usize = 12;
+const MAX_ACCEPTED: usize = 4;
+const MAX_DISTRACTORS: usize = 2;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 #[serde(default)]
@@ -18,6 +22,14 @@ pub struct RawGap {
     pub before: String,
     pub answer: String,
     pub after: String,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct RawBuild {
+    pub sentence: String,
+    pub accepted: Vec<String>,
+    pub distractors: Vec<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
@@ -34,6 +46,7 @@ pub struct RawDrill {
     pub pattern: String,
     pub collocations: Vec<String>,
     pub better: String,
+    pub build: RawBuild,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
@@ -47,6 +60,13 @@ pub struct GapSentence {
     pub before: String,
     pub answer: String,
     pub after: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DrillBuild {
+    pub sentence: String,
+    pub accepted: Vec<String>,
+    pub distractors: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -64,6 +84,8 @@ pub struct DrillContent {
     pub collocations: Vec<String>,
     #[serde(default)]
     pub better: Option<String>,
+    #[serde(default)]
+    pub build: Option<DrillBuild>,
 }
 
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -178,9 +200,64 @@ fn better_of(raw: &str, forms: &[String]) -> Option<String> {
         .then_some(better)
 }
 
+fn uses_a_form(text: &str, forms: &[String]) -> bool {
+    forms.iter().any(|form| contains_wording(text, form))
+}
+
+fn sorted_tokens(text: &str) -> Vec<String> {
+    let mut words = tokens(text);
+    words.sort();
+    words
+}
+
+fn tile_of(raw: &str) -> Option<String> {
+    let tile = raw.trim();
+    (tokens(tile).len() == 1 && !tile.contains(char::is_whitespace)).then(|| tile.to_string())
+}
+
+pub fn build_of(raw: &RawBuild, forms: &[String], taken: &[String]) -> Option<DrillBuild> {
+    let sentence = text(&raw.sentence)?;
+    let tiles = sorted_tokens(&sentence);
+    let fits = (MIN_BUILD_WORDS..=MAX_BUILD_WORDS).contains(&tiles.len())
+        && uses_a_form(&sentence, forms)
+        && !taken.iter().any(|known| same_sentence(known, &sentence));
+    if !fits {
+        return None;
+    }
+    let mut accepted = vec![sentence.clone()];
+    for version in &raw.accepted {
+        let version = text(version)?;
+        if sorted_tokens(&version) != tiles || !uses_a_form(&version, forms) {
+            return None;
+        }
+        if !accepted.iter().any(|known| same_words(known, &version)) {
+            accepted.push(version);
+        }
+    }
+    accepted.truncate(MAX_ACCEPTED);
+    let mut distractors: Vec<String> = Vec::new();
+    for raw_tile in &raw.distractors {
+        let tile = tile_of(raw_tile)?;
+        if tokens(&tile).iter().any(|word| tiles.contains(word))
+            || distractors.iter().any(|known| same_words(known, &tile))
+        {
+            return None;
+        }
+        distractors.push(tile);
+    }
+    (1..=MAX_DISTRACTORS)
+        .contains(&distractors.len())
+        .then_some(DrillBuild {
+            sentence,
+            accepted,
+            distractors,
+        })
+}
+
 pub fn validate(phrase: &str, raw: &RawDrill) -> Option<DrillContent> {
     let forms = forms_of(phrase, &raw.forms)?;
     let examples = examples_of(&raw.examples, &forms)?;
+    let taken: Vec<String> = examples.iter().cloned().chain(text(&raw.better)).collect();
     Some(DrillContent {
         meaning: text(&raw.meaning)?,
         when: text(&raw.when)?,
@@ -189,6 +266,7 @@ pub fn validate(phrase: &str, raw: &RawDrill) -> Option<DrillContent> {
         question: question_of(&raw.question, &forms)?,
         pattern: pattern_of(&raw.pattern),
         collocations: collocations_of(&raw.collocations),
+        build: build_of(&raw.build, &forms, &taken),
         better: better_of(&raw.better, &forms),
         examples,
         forms,
@@ -353,6 +431,109 @@ mod tests {
         assert_eq!(content.pattern, None);
         assert_eq!(content.collocations, ["stand out now", "a b", "c d", "e f"]);
         assert_eq!(content.better, None);
+    }
+
+    fn with_build(sentence: &str, accepted: &[&str], distractors: &[&str]) -> RawDrill {
+        let mut raw = good();
+        raw.build = RawBuild {
+            sentence: sentence.into(),
+            accepted: strings(accepted),
+            distractors: strings(distractors),
+        };
+        raw
+    }
+
+    fn build_from(raw: &RawDrill) -> Option<DrillBuild> {
+        validate("stand out", raw)
+            .expect("the drill stays valid")
+            .build
+    }
+
+    #[test]
+    fn a_good_build_block_is_kept_with_the_sentence_as_the_first_accepted_order() {
+        let build = build_from(&with_build(
+            "On Monday my demo really stood out.",
+            &[
+                "My demo really stood out on Monday.",
+                "on monday my demo really stood out",
+            ],
+            &["up", " away "],
+        ))
+        .expect("build kept");
+        assert_eq!(build.sentence, "On Monday my demo really stood out.");
+        assert_eq!(
+            build.accepted,
+            [
+                "On Monday my demo really stood out.",
+                "My demo really stood out on Monday."
+            ]
+        );
+        assert_eq!(build.distractors, ["up", "away"]);
+    }
+
+    #[test]
+    fn a_build_block_parses_from_the_reply_json() {
+        let raw: RawDrill = serde_json::from_str(
+            r#"{"phrase":"stand out","build":{"sentence":"My demo stood out.","accepted":[],"distractors":["up"]}}"#,
+        )
+        .expect("parses");
+        assert_eq!(raw.build.sentence, "My demo stood out.");
+        assert_eq!(raw.build.distractors, ["up"]);
+    }
+
+    #[test]
+    fn an_invalid_build_block_is_dropped_without_losing_the_drill() {
+        let sentence = "My short demo made our team stand out.";
+        let invalid = [
+            with_build("", &[], &["up"]),
+            with_build("Our team did well.", &[], &["up"]),
+            with_build("Bright colours stand out on a dark page.", &[], &["up"]),
+            with_build("We stand out.", &[], &["up"]),
+            with_build(
+                "My short demo made our whole small team stand out at work today.",
+                &[],
+                &["up"],
+            ),
+            with_build(
+                sentence,
+                &["My short demo made our team stand out now."],
+                &["up"],
+            ),
+            with_build(
+                sentence,
+                &["My short demo made stand our team out."],
+                &["up"],
+            ),
+            with_build(sentence, &[], &[]),
+            with_build(sentence, &[], &["up", "at", "on"]),
+            with_build(sentence, &[], &["team"]),
+            with_build(sentence, &[], &["stand up"]),
+            with_build(sentence, &[], &["up", "Up."]),
+        ];
+        for raw in invalid {
+            assert_eq!(build_from(&raw), None, "{:?}", raw.build);
+        }
+    }
+
+    #[test]
+    fn a_build_sentence_that_repeats_the_rewritten_sentence_is_dropped() {
+        let mut raw = with_build("My report will stand out.", &[], &["up"]);
+        raw.better = "My report will stand out.".into();
+        assert_eq!(build_from(&raw), None);
+    }
+
+    #[test]
+    fn a_reply_without_a_build_block_keeps_the_drill_without_one() {
+        let mut raw = good();
+        raw.build = RawBuild::default();
+        assert_eq!(build_from(&raw), None);
+    }
+
+    #[test]
+    fn content_stored_before_the_build_block_still_parses() {
+        let old = r#"{"meaning":"m","when":"w","not_when":"n","examples":["a stand out","b stand out"],"forms":["stand out"],"gap":{"before":"x","answer":"stand out","after":"y"},"question":"q?","pattern":null,"collocations":[],"better":null}"#;
+        let content: DrillContent = serde_json::from_str(old).expect("parses");
+        assert_eq!(content.build, None);
     }
 
     #[test]

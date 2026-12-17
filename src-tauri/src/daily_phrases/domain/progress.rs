@@ -284,15 +284,15 @@ mod tests {
         let entry = keep_track();
         assert_eq!(
             entry.material.build_sentence,
-            "She kept track of every change in the project."
+            "We keep track of every bug in one shared board."
         );
         assert!(build_passes(
             &entry.material,
-            Some("she kept track of every change in the project")
+            Some("we keep track of every bug in one shared board")
         ));
         assert!(!build_passes(
             &entry.material,
-            Some("kept she track of every change in the project")
+            Some("keep we track of every bug in one shared board")
         ));
         assert!(!build_passes(&entry.material, None));
     }

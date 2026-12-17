@@ -1,4 +1,4 @@
-use super::domain::content::{DrillContent, GapSentence, RawBatch, RawDrill, RawGap};
+use super::domain::content::{DrillContent, GapSentence, RawBatch, RawBuild, RawDrill, RawGap};
 use super::domain::phrase::DrillPhrase;
 use super::domain::run::DrillState;
 use super::error::{DrillProviderError, PhraseDrillError};
@@ -117,6 +117,11 @@ pub fn good_drill() -> RawDrill {
         pattern: String::new(),
         collocations: Vec::new(),
         better: String::new(),
+        build: RawBuild {
+            sentence: "My short demo made our team stand out.".into(),
+            accepted: Vec::new(),
+            distractors: strings(&["up"]),
+        },
     }
 }
 
@@ -137,6 +142,7 @@ pub fn good_content() -> DrillContent {
         pattern: None,
         collocations: Vec::new(),
         better: None,
+        build: None,
     }
 }
 

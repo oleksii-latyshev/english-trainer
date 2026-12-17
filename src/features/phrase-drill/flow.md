@@ -103,7 +103,10 @@ sequenceDiagram
 `PhrasesRun` is the lesson's second step, between Fix yesterday and Talk. Rust owns the order: every
 phrase is met, then every phrase is built, then filled, then used. `DailyPhrasesView.next` names
 the step to show and is `null` when the set is finished, so the page keeps no cursor and reopening
-the lesson resumes where it stopped. The only local state is `shownStepAtom`: the step just
+the lesson resumes where it stopped. Build's sentence is new to the learner: Claude Code writes it
+with the phrase's material (`build_sentence`, its accepted orders in `build_accepted` and one or two
+near-miss tiles in `build_distractors`), and built-in phrases carry their own. A phrase whose block
+is missing or fails validation builds its shortest Meet example, with no distractors. The only local state is `shownStepAtom`: the step just
 answered, kept on screen with its result until Next, because `next` has already moved on. Meet and
 Build and Fill answers are typed; Use is spoken or typed. A spoken Use answer lands in the field
 ("What we heard — edit if needed") so a misheard word can be fixed before Check, and is sent with

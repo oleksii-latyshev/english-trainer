@@ -2,6 +2,7 @@ use super::bank::bank_material;
 use super::material::{gap_around, PhraseGap, PhraseMaterial, PhraseSource};
 use crate::conversation::domain::TurnCoaching;
 use crate::learning::{contains_phrase, normalize_phrase};
+use crate::mistakes::domain::answer::same_sentence;
 use crate::phrase_drill::DrillContent;
 use std::collections::HashSet;
 
@@ -52,12 +53,22 @@ fn from_drill(candidate: &Candidate, drill: &DrillContent) -> PhraseMaterial {
     let phrase = candidate.phrase.trim().to_string();
     let mut forms = vec![phrase.clone()];
     forms.extend(drill.forms.iter().filter(|form| **form != phrase).cloned());
+    let better = filled(candidate.better.as_ref()).or_else(|| filled(drill.better.as_ref()));
+    let build = drill.build.clone().filter(|build| {
+        better
+            .as_ref()
+            .is_none_or(|better| !same_sentence(better, &build.sentence))
+    });
+    let (build_sentence, build_accepted, build_distractors) = build.map_or_else(
+        || (String::new(), Vec::new(), Vec::new()),
+        |build| (build.sentence, build.accepted, build.distractors),
+    );
     PhraseMaterial {
         phrase,
         source: candidate.source,
         source_note: filled(candidate.source_note.as_ref()),
         said: filled(candidate.said.as_ref()),
-        better: filled(candidate.better.as_ref()).or_else(|| filled(drill.better.as_ref())),
+        better,
         meaning: drill.meaning.clone(),
         when: Some(drill.when.clone()),
         not_when: Some(drill.not_when.clone()),
@@ -65,8 +76,10 @@ fn from_drill(candidate: &Candidate, drill: &DrillContent) -> PhraseMaterial {
         collocations: drill.collocations.clone(),
         examples: drill.examples.iter().take(MAX_EXAMPLES).cloned().collect(),
         forms,
-        build_sentence: String::new(),
+        build_sentence,
         build_words: Vec::new(),
+        build_accepted,
+        build_distractors,
         gap: PhraseGap {
             before: drill.gap.before.clone(),
             answer: drill.gap.answer.clone(),
@@ -104,6 +117,8 @@ fn from_sentence(candidate: &Candidate) -> Option<PhraseMaterial> {
             examples: vec![sentence],
             build_sentence: String::new(),
             build_words: Vec::new(),
+            build_accepted: Vec::new(),
+            build_distractors: Vec::new(),
             gap,
             hint: String::new(),
             question,
@@ -155,6 +170,8 @@ pub fn pick(candidates: &[Candidate], taught: &HashSet<String>) -> Vec<PhraseMat
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::daily_phrases::domain::material::display_words;
+    use crate::phrase_drill::DrillBuild;
     use crate::providers::{Gap, TurnFeedback, Upgrade};
 
     fn candidate(source: PhraseSource, phrase: &str) -> Candidate {
@@ -311,6 +328,61 @@ mod tests {
         );
         assert_eq!(material.said.as_deref(), Some("I did it fast"));
         assert_eq!(material.session_id, Some(3));
+    }
+
+    fn drill_with_build(sentence: &str) -> DrillContent {
+        DrillContent {
+            build: Some(DrillBuild {
+                sentence: sentence.into(),
+                accepted: vec![
+                    sentence.into(),
+                    "Our team made my short demo stand out.".into(),
+                ],
+                distractors: vec!["up".into()],
+            }),
+            ..crate::phrase_drill::test_content()
+        }
+    }
+
+    #[test]
+    fn a_drill_with_a_build_block_builds_its_own_sentence_with_the_same_tiles() {
+        let mut with_drill = candidate(PhraseSource::Calque, "stand out");
+        with_drill.drill = Some(drill_with_build("My short demo made our team stand out."));
+        let material = material_of(&with_drill).unwrap();
+        assert_eq!(
+            material.build_sentence,
+            "My short demo made our team stand out."
+        );
+        assert!(!material.examples.contains(&material.build_sentence));
+        assert_eq!(material.build_accepted.len(), 2);
+        assert_eq!(material.build_distractors, ["up"]);
+        let mut tiles = material.build_words.clone();
+        tiles.sort();
+        let mut words = display_words(&material.build_sentence);
+        words.sort();
+        assert_eq!(tiles, words);
+    }
+
+    #[test]
+    fn a_drill_without_a_build_block_falls_back_to_an_example() {
+        let mut with_drill = candidate(PhraseSource::Calque, "stand out");
+        with_drill.drill = Some(crate::phrase_drill::test_content());
+        let material = material_of(&with_drill).unwrap();
+        assert!(material.examples.contains(&material.build_sentence));
+        assert_eq!(
+            material.build_accepted,
+            std::slice::from_ref(&material.build_sentence)
+        );
+        assert!(material.build_distractors.is_empty());
+    }
+
+    #[test]
+    fn a_build_sentence_that_repeats_the_learners_rewritten_sentence_falls_back() {
+        let mut with_drill = candidate(PhraseSource::Calque, "stand out");
+        with_drill.drill = Some(drill_with_build("We can stand out before lunch today."));
+        let material = material_of(&with_drill).unwrap();
+        assert!(material.examples.contains(&material.build_sentence));
+        assert!(material.build_distractors.is_empty());
     }
 
     #[test]

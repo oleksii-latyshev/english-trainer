@@ -49,6 +49,8 @@ const PhraseMaterialSchema = bindingSchema<PhraseMaterial>()(
     forms: Schema.Array(Schema.String),
     build_sentence: Schema.String,
     build_words: Schema.Array(Schema.String),
+    build_accepted: Schema.Array(Schema.String),
+    build_distractors: Schema.Array(Schema.String),
     gap: PhraseGapSchema,
     hint: Schema.String,
     question: Schema.String,
