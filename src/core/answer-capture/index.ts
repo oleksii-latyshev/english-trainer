@@ -1,6 +1,11 @@
 export { cancelsAnswer } from './helpers/cancel-key';
 export { canChangeSession, isCapturing } from './helpers/capture-state';
-export { type CaptureView, capturedTranscript, captureView } from './helpers/capture-view';
+export {
+  BUSY_CAPTURE_REASON,
+  type CaptureView,
+  capturedTranscript,
+  captureView,
+} from './helpers/capture-view';
 export {
   cancelListening,
   holdForRescue,

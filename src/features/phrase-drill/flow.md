@@ -150,7 +150,10 @@ sequenceDiagram
 `DrillCapture` records through `core/answer-capture`, the same path as Say it in Lock it in. While
 the learner speaks it shows the live transcript in the bubble Talk uses (`shared/ui/live-transcript`);
 `liveTranscriptAtom` keeps the last text on screen until the answer is checked. Esc
-(`spokenKeyboardAtom`) or Cancel drops the recording before it is sent.
+(`spokenKeyboardAtom`) or Cancel drops the recording before it is sent. A capture belongs to the
+`DrillCapture` that started it: when that control leaves the screen (Type instead, the next phrase)
+before a transcript is being checked, `releaseSpoken` drops it, so the next microphone is never left
+busy. Another control's live capture shows its reason under a disabled microphone.
 
 ```mermaid
 sequenceDiagram
@@ -166,6 +169,9 @@ sequenceDiagram
     opt Esc or Cancel before the answer is sent
         Learner->>Capture: Esc
         Capture->>Core: reset, nothing is sent
+    end
+    opt Type instead or leaving the step before the answer is sent
+        Capture->>Core: releaseSpoken, reset, nothing is sent
     end
     Learner->>Capture: press again to stop
     Core-->>Effects: local transcript

@@ -1,13 +1,14 @@
 import { RegistryContext, useAtomMount, useAtomValue } from '@effect/atom-react';
 import { Mic, Square, Volume2 } from 'lucide-react';
-import { useContext } from 'react';
-import { liveTranscriptAtom } from '@/core/answer-capture';
+import { useContext, useEffect } from 'react';
+import { BUSY_CAPTURE_REASON, liveTranscriptAtom } from '@/core/answer-capture';
 import { createPlayback } from '@/core/speech';
 import { Button } from '@/shared/ui/button';
 import { LiveTranscript } from '@/shared/ui/live-transcript';
 import { Notice } from '@/shared/ui/notice';
 import {
   cancelSpoken,
+  releaseSpoken,
   retrySpokenTranscription,
   spokenKeyboardAtom,
   spokenViewAtom,
@@ -64,8 +65,10 @@ export function SpokenAnswer({
   const view = useAtomValue(spokenViewAtom(target.key));
   const liveText = useAtomValue(liveTranscriptAtom);
   useAtomMount(spokenKeyboardAtom);
+  useEffect(() => () => releaseSpoken(registry, target.key), [registry, target.key]);
   const isRecording = view.tag === 'requesting' || view.tag === 'recording';
   const isWorking = isRecording || view.tag === 'transcribing' || view.tag === 'saving';
+  const reason = blockedReason ?? (view.tag === 'busy' ? BUSY_CAPTURE_REASON : null);
 
   return (
     <div className="flex flex-col items-center gap-4">
@@ -106,7 +109,7 @@ export function SpokenAnswer({
       </div>
       {isWorking && <LiveTranscript className="w-full max-w-xl" text={liveText} />}
       <Status view={view} />
-      {blockedReason && <p className="text-faint m-0 text-xs">{blockedReason}</p>}
+      {reason && <p className="text-faint m-0 text-xs">{reason}</p>}
     </div>
   );
 }

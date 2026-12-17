@@ -8,6 +8,8 @@ export type CaptureView =
   | { readonly tag: 'saving' }
   | { readonly tag: 'failed'; readonly message: string; readonly canRetryTranscription: boolean };
 
+export const BUSY_CAPTURE_REASON = 'Finish or cancel the other answer first.';
+
 export function capturedTranscript(capture: CaptureState): string {
   return capture.tag === 'transcript' ? capture.text.trim() : '';
 }

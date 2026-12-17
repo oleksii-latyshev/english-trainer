@@ -1,13 +1,14 @@
 import { RegistryContext, useAtomMount, useAtomValue } from '@effect/atom-react';
 import { Mic, Square } from 'lucide-react';
-import { useContext } from 'react';
-import { liveTranscriptAtom } from '@/core/answer-capture';
+import { useContext, useEffect } from 'react';
+import { BUSY_CAPTURE_REASON, liveTranscriptAtom } from '@/core/answer-capture';
 import { Button } from '@/shared/ui/button';
 import { LiveTranscript } from '@/shared/ui/live-transcript';
 import { Notice } from '@/shared/ui/notice';
 import { RecordButton } from '@/shared/ui/record-button';
 import {
   cancelSpoken,
+  releaseSpoken,
   retrySpokenTranscription,
   spokenKeyboardAtom,
   spokenViewAtom,
@@ -52,7 +53,7 @@ function Hint({ view, blockedReason }: { view: SpokenView; blockedReason: string
   }
   return (
     <span className="text-caption text-muted font-semibold">
-      {blockedReason ?? 'Press and answer aloud'}
+      {blockedReason ?? (view.tag === 'busy' ? BUSY_CAPTURE_REASON : 'Press and answer aloud')}
     </span>
   );
 }
@@ -62,6 +63,7 @@ export function DrillCapture({ target, blockedReason }: Props) {
   const view = useAtomValue(spokenViewAtom(target.key));
   const liveText = useAtomValue(liveTranscriptAtom);
   useAtomMount(spokenKeyboardAtom);
+  useEffect(() => () => releaseSpoken(registry, target.key), [registry, target.key]);
   const isRecording = view.tag === 'requesting' || view.tag === 'recording';
   const isWorking = isRecording || view.tag === 'transcribing' || view.tag === 'saving';
   return (
