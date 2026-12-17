@@ -1067,6 +1067,18 @@ pub(super) fn migrate(connection: &Connection) -> rusqlite::Result<()> {
                 SELECT id, 'debrief', NULL, created_at FROM phrase_cards
                 WHERE session_id IS NOT NULL;",
         )?;
+        transaction.pragma_update(None, "user_version", 46)?;
+        transaction.commit()?;
+    }
+    if version < 47 {
+        let transaction = connection.unchecked_transaction()?;
+        for column in ["build_prompt", "build_prompt_language"] {
+            if !has_column(&transaction, "daily_phrase_items", column)? {
+                transaction.execute_batch(&format!(
+                    "ALTER TABLE daily_phrase_items ADD COLUMN {column} TEXT;"
+                ))?;
+            }
+        }
         transaction.pragma_update(None, "user_version", SCHEMA_VERSION)?;
         transaction.commit()?;
     }

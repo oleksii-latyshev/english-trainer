@@ -5,5 +5,7 @@ mod infra;
 mod ports;
 mod service;
 
-pub use infra::{ContextPhraseSources, LearningPhraseBook, SessionPhraseStore};
-pub use service::DailyPhrasesService;
+pub use infra::{
+    ContextPhraseSources, LearningPhraseBook, NativeBuildTranslator, SessionPhraseStore,
+};
+pub use service::{spawn_translation_thread, DailyPhrasesService};

@@ -1,10 +1,11 @@
 use super::DailyPhrasesService;
 use crate::daily_phrases::domain::bank::bank_material;
+use crate::daily_phrases::domain::build_prompt::BuildPrompt;
 use crate::daily_phrases::domain::candidate::Candidate;
 use crate::daily_phrases::domain::material::PhraseSource;
 use crate::daily_phrases::domain::progress::{NextPhraseStep, PhraseEntry, PhraseStage};
 use crate::daily_phrases::error::DailyPhrasesError;
-use crate::daily_phrases::ports::{PhraseBook, PhraseSources, PhraseStore};
+use crate::daily_phrases::ports::{BuildTranslator, PhraseBook, PhraseSources, PhraseStore};
 use crate::mistakes::domain::practice::InputKind;
 use std::collections::HashSet;
 use std::sync::{Arc, Mutex};
@@ -61,6 +62,20 @@ impl PhraseStore for MemoryStore {
         self.entries(day)
     }
 
+    fn save_build_prompt(
+        &self,
+        day: &str,
+        position: u32,
+        prompt: &BuildPrompt,
+    ) -> Result<(), DailyPhrasesError> {
+        for (entry_day, stored) in self.days.lock().unwrap().iter_mut() {
+            if entry_day == day && stored.position == position {
+                stored.build_prompt = prompt.clone();
+            }
+        }
+        Ok(())
+    }
+
     fn save_progress(
         &self,
         day: &str,
@@ -95,6 +110,50 @@ impl PhraseBook for RecordingBook {
     }
 }
 
+#[derive(Default)]
+struct FakeTranslator {
+    language: Mutex<Option<String>>,
+    failing: Mutex<Vec<String>>,
+    calls: Mutex<Vec<String>>,
+}
+
+fn unavailable() -> DailyPhrasesError {
+    DailyPhrasesError::Translation(crate::translation::TranslationError::new(
+        crate::translation::TranslationErrorCode::Unavailable,
+        "Translation is not available.",
+    ))
+}
+
+impl BuildTranslator for FakeTranslator {
+    fn native_language(&self) -> Result<String, DailyPhrasesError> {
+        self.language
+            .lock()
+            .unwrap()
+            .clone()
+            .ok_or_else(unavailable)
+    }
+
+    fn translate(
+        &self,
+        sentence: &str,
+        native_language: &str,
+    ) -> Result<String, DailyPhrasesError> {
+        self.calls.lock().unwrap().push(sentence.to_string());
+        if self
+            .failing
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|text| text == sentence)
+        {
+            return Err(unavailable());
+        }
+        Ok(format!("{native_language}: {sentence}"))
+    }
+}
+
+type Job = Box<dyn FnOnce() + Send>;
+
 fn candidate(phrase: &str) -> Candidate {
     Candidate {
         source: PhraseSource::Debrief,
@@ -113,23 +172,122 @@ struct Fixture {
     service: DailyPhrasesService,
     store: Arc<MemoryStore>,
     book: Arc<RecordingBook>,
+    translator: Arc<FakeTranslator>,
+    jobs: Arc<Mutex<Vec<Job>>>,
+}
+
+impl Fixture {
+    fn run_background(&self) {
+        let jobs: Vec<Job> = self.jobs.lock().unwrap().drain(..).collect();
+        for job in jobs {
+            job();
+        }
+    }
 }
 
 fn fixture(candidates: Vec<Candidate>) -> Fixture {
     let store = Arc::new(MemoryStore::default());
     store.set_day("2026-12-11");
     let book = Arc::new(RecordingBook::default());
+    let translator = Arc::new(FakeTranslator::default());
+    *translator.language.lock().unwrap() = Some("ru".into());
+    let jobs: Arc<Mutex<Vec<Job>>> = Arc::default();
+    let queued = jobs.clone();
     let service = DailyPhrasesService::new(
         store.clone(),
         Arc::new(FixedSources(candidates)),
         book.clone(),
+        translator.clone(),
+        move |job: Job| queued.lock().unwrap().push(job),
         || 1_000,
     );
     Fixture {
         service,
         store,
         book,
+        translator,
+        jobs,
     }
+}
+
+fn prompts(f: &Fixture) -> Vec<BuildPrompt> {
+    f.store
+        .entries("2026-12-11")
+        .unwrap()
+        .into_iter()
+        .map(|entry| entry.build_prompt)
+        .collect()
+}
+
+#[test]
+fn picking_the_set_translates_every_build_sentence_in_the_background_and_keeps_it() {
+    let f = fixture(three());
+    let view = f.service.start().unwrap();
+    assert!(view
+        .entries
+        .iter()
+        .all(|entry| entry.build_prompt.native_language.is_none()));
+    assert!(f.translator.calls.lock().unwrap().is_empty());
+
+    f.run_background();
+
+    let stored = f.store.entries("2026-12-11").unwrap();
+    for entry in &stored {
+        assert_eq!(
+            entry.build_prompt,
+            BuildPrompt::native("ru", format!("ru: {}", entry.material.build_sentence))
+        );
+    }
+    let view = f.service.start().unwrap();
+    assert_eq!(view.entries[0].build_prompt, stored[0].build_prompt);
+}
+
+#[test]
+fn opening_the_set_again_never_translates_again() {
+    let f = fixture(three());
+    f.service.start().unwrap();
+    f.run_background();
+    let calls = f.translator.calls.lock().unwrap().len();
+
+    f.service.start().unwrap();
+    f.service.today().unwrap();
+
+    assert!(f.jobs.lock().unwrap().is_empty());
+    assert_eq!(f.translator.calls.lock().unwrap().len(), calls);
+}
+
+#[test]
+fn without_a_native_language_every_prompt_records_the_english_meaning() {
+    let f = fixture(three());
+    *f.translator.language.lock().unwrap() = None;
+    f.service.start().unwrap();
+    f.run_background();
+
+    let stored = f.store.entries("2026-12-11").unwrap();
+    for entry in &stored {
+        assert_eq!(entry.build_prompt, BuildPrompt::meaning_of(&entry.material));
+    }
+    assert!(f.translator.calls.lock().unwrap().is_empty());
+}
+
+#[test]
+fn a_failed_translation_keeps_the_meaning_for_that_phrase_only() {
+    let f = fixture(three());
+    let view = f.service.start().unwrap();
+    let failing = view.entries[1].material.build_sentence.clone();
+    f.translator.failing.lock().unwrap().push(failing);
+    f.run_background();
+
+    let stored = prompts(&f);
+    assert!(stored[0].is_native("ru"));
+    assert_eq!(
+        stored[1],
+        BuildPrompt::meaning_of(&view.entries[1].material)
+    );
+    assert!(stored[2].is_native("ru"));
+    f.service
+        .answer(0, PhraseStage::Meet, None, InputKind::Typed)
+        .unwrap();
 }
 
 fn three() -> Vec<Candidate> {

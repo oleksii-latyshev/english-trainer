@@ -454,6 +454,11 @@ pub fn run() {
                 std::sync::Arc::new(daily_phrases::LearningPhraseBook::new(
                     learning_service.clone(),
                 )),
+                std::sync::Arc::new(daily_phrases::NativeBuildTranslator::new(
+                    sessions.clone(),
+                    translation.clone(),
+                )),
+                daily_phrases::spawn_translation_thread,
                 learning::now_ms,
             );
             app.manage(daily_phrases.clone());
