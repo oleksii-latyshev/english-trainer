@@ -196,14 +196,21 @@ test('Fix yesterday checks the own sentence locally and moves on after saying it
   await lesson.fix('I have gone to the sea.');
   await expect(lesson.fixCard).toContainText('Not quite — here is the version to keep.');
   await expect(lesson.fixCard).toContainText(fixItems[0].explanation);
+  const original = lesson.fixCard.locator('p', { hasText: fixItems[0].said });
+  await expect(lesson.fixCard).toContainText('In the conversation you said:');
+  await expect(original.locator('s')).toHaveText('have');
   await expect(lesson.fixCheck).toHaveCount(0);
   await lesson.sayItAloud();
   await expect(lesson.fixCard).toContainText('You said: “I go to the sea.”');
+  await expect(original.locator('s')).toHaveText('have');
   await lesson.fixNext.click();
 
   await expect(lesson.fixCard).toContainText('Fix yesterday · 2 of 2');
   await lesson.fix(fixItems[1].corrected);
   await expect(lesson.fixCard).toContainText('You fixed it yourself.');
+  await expect(lesson.fixCard.locator('p', { hasText: fixItems[1].said }).locator('s')).toHaveText(
+    'the',
+  );
   await expect(lesson.fixCard).toContainText('Moves to step 2 of 4 in Mistakes');
   await lesson.fixNext.click();
 
