@@ -44,6 +44,10 @@ pub struct PhraseMaterial {
     pub forms: Vec<String>,
     pub build_sentence: String,
     pub build_words: Vec<String>,
+    #[serde(default)]
+    pub build_accepted: Vec<String>,
+    #[serde(default)]
+    pub build_distractors: Vec<String>,
     pub gap: PhraseGap,
     pub hint: String,
     pub question: String,
@@ -52,7 +56,11 @@ pub struct PhraseMaterial {
 
 impl PhraseMaterial {
     pub fn finish(mut self) -> Self {
-        self.build_sentence = build_sentence_of(&self.examples);
+        if self.build_sentence.is_empty() {
+            self.build_sentence = build_sentence_of(&self.examples);
+            self.build_accepted = vec![self.build_sentence.clone()];
+            self.build_distractors = Vec::new();
+        }
         self.build_words = shuffled(&display_words(&self.build_sentence), &self.build_sentence);
         self.hint = hint_of(&self.gap.answer);
         self
@@ -194,6 +202,15 @@ mod tests {
 
     fn strings(values: &[&str]) -> Vec<String> {
         values.iter().map(ToString::to_string).collect()
+    }
+
+    #[test]
+    fn material_stored_before_the_build_block_still_parses() {
+        let stored = r#"{"phrase":"stand out","source":"topic","source_note":null,"said":null,"better":null,"meaning":"m","when":null,"not_when":null,"pattern":null,"collocations":[],"examples":["We stand out."],"forms":["stand out"],"build_sentence":"We stand out.","build_words":["out","We","stand"],"gap":{"before":"We ","answer":"stand out","after":"."},"hint":"s\u2026 o\u2026","question":"q?","session_id":null}"#;
+        let material: PhraseMaterial = serde_json::from_str(stored).expect("parses");
+        assert_eq!(material.build_sentence, "We stand out.");
+        assert!(material.build_accepted.is_empty());
+        assert!(material.build_distractors.is_empty());
     }
 
     #[test]

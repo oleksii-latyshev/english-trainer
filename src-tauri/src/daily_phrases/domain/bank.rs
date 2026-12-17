@@ -11,6 +11,9 @@ struct Entry {
     forms: &'static [&'static str],
     gap: [&'static str; 3],
     question: &'static str,
+    build: &'static str,
+    accepted: &'static [&'static str],
+    distractors: &'static [&'static str],
 }
 
 const BANK: [Entry; 12] = [
@@ -25,6 +28,9 @@ const BANK: [Entry; 12] = [
         forms: &["keeps track of", "kept track of", "keeping track of"],
         gap: ["It is hard to ", "keep track of", " all the messages."],
         question: "How do you remember everything you need to do in a busy week?",
+        build: "We keep track of every bug in one shared board.",
+        accepted: &[],
+        distractors: &["on"],
     },
     Entry {
         phrase: "sort out",
@@ -37,6 +43,9 @@ const BANK: [Entry; 12] = [
         forms: &["sorts out", "sorted out", "sorting out"],
         gap: ["Can you help me ", "sort out", " this error?"],
         question: "What do you do first when something goes wrong at work?",
+        build: "I need to sort out my access before the release.",
+        accepted: &[],
+        distractors: &["up"],
     },
     Entry {
         phrase: "get back to",
@@ -49,6 +58,9 @@ const BANK: [Entry; 12] = [
         forms: &["gets back to", "got back to", "getting back to"],
         gap: ["Sorry for the delay, I will ", "get back to", " you tomorrow."],
         question: "What do you say when you cannot answer a question right now?",
+        build: "Let me check the numbers and get back to you.",
+        accepted: &[],
+        distractors: &["at"],
     },
     Entry {
         phrase: "come up with",
@@ -61,6 +73,9 @@ const BANK: [Entry; 12] = [
         forms: &["comes up with", "came up with", "coming up with"],
         gap: ["I could not ", "come up with", " a good answer."],
         question: "What do you do when you need a new idea for a project?",
+        build: "Our designer came up with a simple idea for the menu.",
+        accepted: &[],
+        distractors: &["to"],
     },
     Entry {
         phrase: "deal with",
@@ -73,6 +88,9 @@ const BANK: [Entry; 12] = [
         forms: &["deals with", "dealt with", "dealing with"],
         gap: ["We have to ", "deal with", " this problem today."],
         question: "Which part of your job takes most of your time?",
+        build: "I usually deal with angry customers on Mondays.",
+        accepted: &["On Mondays I usually deal with angry customers."],
+        distractors: &["about"],
     },
     Entry {
         phrase: "follow up on",
@@ -85,6 +103,9 @@ const BANK: [Entry; 12] = [
         forms: &["follows up on", "followed up on", "following up on"],
         gap: ["Can you ", "follow up on", " the open tasks?"],
         question: "What do you do after you send an important email and nobody answers?",
+        build: "Please follow up on the invoice after lunch.",
+        accepted: &["After lunch please follow up on the invoice."],
+        distractors: &["for"],
     },
     Entry {
         phrase: "look into",
@@ -97,6 +118,9 @@ const BANK: [Entry; 12] = [
         forms: &["looks into", "looked into", "looking into"],
         gap: ["Our manager asked me to ", "look into", " the delay."],
         question: "What do you say when a colleague tells you about a new problem?",
+        build: "Our support team will look into your question today.",
+        accepted: &[],
+        distractors: &["on"],
     },
     Entry {
         phrase: "run into",
@@ -109,6 +133,9 @@ const BANK: [Entry; 12] = [
         forms: &["runs into", "ran into", "running into"],
         gap: ["Sorry I am late, I ", "ran into", " heavy traffic."],
         question: "What happened the last time you were late for something?",
+        build: "We ran into a small problem with the new build.",
+        accepted: &[],
+        distractors: &["at"],
     },
     Entry {
         phrase: "when it comes to",
@@ -121,6 +148,9 @@ const BANK: [Entry; 12] = [
         forms: &["when it came to"],
         gap: ["I am not very good ", "when it comes to", " planning."],
         question: "What are you really good at in your job?",
+        build: "When it comes to code reviews, our team is quick.",
+        accepted: &["Our team is quick when it comes to code reviews."],
+        distractors: &["goes"],
     },
     Entry {
         phrase: "make sure",
@@ -133,6 +163,9 @@ const BANK: [Entry; 12] = [
         forms: &["makes sure", "made sure", "making sure"],
         gap: ["I always ", "make sure", " I read the message twice."],
         question: "What do you check before you send an important message?",
+        build: "Can you make sure the demo works on my laptop?",
+        accepted: &[],
+        distractors: &["do"],
     },
     Entry {
         phrase: "be in charge of",
@@ -145,6 +178,9 @@ const BANK: [Entry; 12] = [
         forms: &["is in charge of", "are in charge of", "was in charge of"],
         gap: ["I would like to ", "be in charge of", " the next project."],
         question: "Who makes the final decision in your team?",
+        build: "Anna will be in charge of the new release plan.",
+        accepted: &[],
+        distractors: &["for"],
     },
     Entry {
         phrase: "as far as I know",
@@ -157,6 +193,9 @@ const BANK: [Entry; 12] = [
         forms: &[],
         gap: ["The report is ready, ", "as far as I know", "."],
         question: "What do you say when you share news but you are not completely sure?",
+        build: "As far as I know, the new office opens in May.",
+        accepted: &["The new office opens in May, as far as I know."],
+        distractors: &["much"],
     },
 ];
 
@@ -168,6 +207,8 @@ pub fn bank_material(index: usize) -> Option<PhraseMaterial> {
     let entry = BANK.get(index)?;
     let [before, answer, after] = entry.gap;
     let mut forms = vec![entry.phrase.to_string()];
+    let mut accepted = vec![entry.build.to_string()];
+    accepted.extend(owned(entry.accepted));
     forms.extend(owned(entry.forms));
     Some(
         PhraseMaterial {
@@ -183,8 +224,10 @@ pub fn bank_material(index: usize) -> Option<PhraseMaterial> {
             collocations: owned(entry.collocations),
             examples: owned(entry.examples),
             forms,
-            build_sentence: String::new(),
+            build_sentence: entry.build.to_string(),
             build_words: Vec::new(),
+            build_accepted: accepted,
+            build_distractors: owned(entry.distractors),
             gap: PhraseGap {
                 before: before.to_string(),
                 answer: answer.to_string(),
@@ -203,6 +246,7 @@ mod tests {
     use super::*;
     use crate::learning::normalize_phrase;
     use crate::mistakes::domain::answer::same_sentence;
+    use crate::phrase_drill::{build_of, RawBuild};
     use std::collections::HashSet;
 
     fn all() -> Vec<PhraseMaterial> {
@@ -259,11 +303,22 @@ mod tests {
     }
 
     #[test]
-    fn every_entry_has_a_build_sentence_that_is_shuffled() {
+    fn every_entry_has_a_valid_build_block_that_is_shuffled() {
         for material in all() {
             let name = &material.phrase;
-            assert!(
-                material.examples.contains(&material.build_sentence),
+            let raw = RawBuild {
+                sentence: material.build_sentence.clone(),
+                accepted: material.build_accepted.clone(),
+                distractors: material.build_distractors.clone(),
+            };
+            let checked = build_of(&raw, &material.forms, &material.examples);
+            assert_eq!(
+                checked.as_ref().map(|build| &build.accepted),
+                Some(&material.build_accepted),
+                "{name}"
+            );
+            assert_eq!(
+                material.build_accepted[0], material.build_sentence,
                 "{name}"
             );
             let words = super::super::material::display_words(&material.build_sentence);

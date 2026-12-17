@@ -96,6 +96,8 @@ export class DailyPhrasesBackend {
                 forms: phrase.forms,
                 build_sentence: phrase.build_sentence,
                 build_words: phrase.build_sentence.split(' ').reverse(),
+                build_accepted: [phrase.build_sentence],
+                build_distractors: [],
                 gap: phrase.gap,
                 hint: phrase.hint,
                 question: phrase.question,

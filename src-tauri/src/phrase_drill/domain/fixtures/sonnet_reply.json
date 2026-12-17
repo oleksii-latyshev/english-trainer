@@ -2,65 +2,102 @@
   "drills": [
     {
       "phrase": "roll out a fix",
-      "meaning": "To release a correction to users, often step by step.",
-      "when": "Use it when a team sends a solution for a software or service problem to the people who use it.",
-      "not_when": "Not for repairing one object at home; say \"fix it\" or \"repair it\" instead.",
+      "meaning": "To roll out a fix means to release a correction to users.",
+      "when": "Use it when a team sends a bug fix or update to many users.",
+      "not_when": "Not for small personal repairs; say \"fix it\" or \"repair it\" instead.",
       "examples": [
-        "We will roll out a fix for the login problem tonight.",
-        "The bank rolled out a fix after many customers complained."
+        "The team will roll out a fix for the login bug on Monday.",
+        "Can you roll out a fix before the customers wake up?",
+        "They rolled out a fix to all users within an hour."
       ],
-      "forms": ["rolls out a fix", "rolled out a fix", "rolling out a fix"],
+      "forms": ["rolls out a fix", "rolled out a fix", "rolling out a fix", "rolled out the fix"],
       "gap": {
-        "before": "The company is ",
-        "answer": "rolling out a fix",
-        "after": " for the app crash this week."
+        "before": "The developers plan to ",
+        "answer": "roll out a fix",
+        "after": " for the payment error today."
       },
-      "question": "What should your team do after it finds a serious bug that affects customers?",
-      "pattern": "roll out + a fix / an update + for + problem",
-      "collocations": ["roll out a fix to users", "roll out a fix quickly"],
-      "better": "We will roll out a fix tonight."
+      "question": "What will your team do tonight about the bug that users found?",
+      "pattern": "roll out + a / the fix",
+      "collocations": [
+        "roll out a fix quickly",
+        "roll out a fix to users",
+        "roll out a fix tonight",
+        "roll out a security fix"
+      ],
+      "better": "We will roll out a fix for users tonight.",
+      "build": {
+        "sentence": "We will roll out a fix before users notice it",
+        "accepted": [
+          "We will roll out a fix before users notice it",
+          "Before users notice it, we will roll out a fix"
+        ],
+        "distractors": ["make", "in"]
+      }
     },
     {
       "phrase": "stands out",
-      "meaning": "Is easy to notice because it is different or better.",
-      "when": "Use it when one person or thing gets your attention more than the others around it.",
-      "not_when": "Not for things that are only a little different and hard to notice; say \"is slightly different\" instead.",
+      "meaning": "Stands out means is easy to notice because it is different or better.",
+      "when": "Use it when one person or thing is clearly different from the others.",
+      "not_when": "Not for something that is only present; say \"is there\" or \"exists\" instead.",
       "examples": [
-        "Her red coat really stands out in the crowd.",
-        "One idea from the meeting stands out to me.",
-        "His report stands out because it is so clear."
+        "Her red jacket stands out in the grey office.",
+        "One name on the list really stands out to me.",
+        "This design stands out from all the others."
       ],
       "forms": ["stand out", "stood out", "standing out"],
       "gap": {
-        "before": "Among all the job applications, this one really ",
+        "before": "Her CV ",
         "answer": "stands out",
-        "after": "."
+        "after": " because she has worked in three countries."
       },
-      "question": "What is one thing about your hometown that makes it easy to notice or remember?",
-      "pattern": "stand out + from + noun",
-      "collocations": ["really stand out", "stand out from the crowd"],
-      "better": ""
+      "question": "Why do you think some job candidates are easy to remember after an interview?",
+      "pattern": "stand out (from + noun)",
+      "collocations": [
+        "really stands out",
+        "stands out from the crowd",
+        "stands out in a group",
+        "clearly stands out"
+      ],
+      "better": "",
+      "build": {
+        "sentence": "Her new idea really stands out in our team meetings",
+        "accepted": ["Her new idea really stands out in our team meetings"],
+        "distractors": ["stay", "on"]
+      }
     },
     {
       "phrase": "keep track of",
-      "meaning": "To follow something over time so you know what is happening with it.",
-      "when": "Use it when people check or record things like money, time, tasks or changes.",
-      "not_when": "Not for looking at something just once; say \"check\" or \"look at\" instead.",
+      "meaning": "Keep track of means to know how something changes or where it is over time.",
+      "when": "Use it when you watch tasks, money, or things so you do not lose them.",
+      "not_when": "Not for following a person on a road; say \"follow\" instead.",
       "examples": [
-        "I use an app to keep track of my spending.",
-        "It's hard to keep track of all these emails.",
-        "She keeps track of the team's deadlines."
+        "I use a notebook to keep track of my expenses.",
+        "It is hard to keep track of so many emails.",
+        "She keeps track of every client call in a sheet."
       ],
       "forms": ["keeps track of", "kept track of", "keeping track of"],
       "gap": {
-        "before": "We wrote the scores on paper and ",
-        "answer": "kept track of",
-        "after": " who was winning."
+        "before": "It is difficult to ",
+        "answer": "keep track of",
+        "after": " all the changes in this project."
       },
-      "question": "How do you remember all your tasks and appointments during a busy week?",
+      "question": "How do you make sure you do not forget your work tasks?",
       "pattern": "keep track of + noun / -ing",
-      "collocations": ["keep track of time", "keep track of your spending"],
-      "better": ""
+      "collocations": [
+        "keep track of time",
+        "keep track of expenses",
+        "keep track of tasks",
+        "hard to keep track of"
+      ],
+      "better": "I keep track of all my tasks in Jira.",
+      "build": {
+        "sentence": "It helps me keep track of deadlines every week",
+        "accepted": [
+          "It helps me keep track of deadlines every week",
+          "Every week it helps me keep track of deadlines"
+        ],
+        "distractors": ["follow", "on"]
+      }
     }
   ]
 }
