@@ -405,9 +405,9 @@ contexts: first learn it, then type it into a new sentence, then use it in a spo
 
 ## 8. Learning Memory
 
-- **Phrases** are stored locally with their source answer. Memory is the learner's reference
-  (phrases now; rules worth knowing, such as the English tenses, later). Mistakes have their own
-  section (§9).
+- **Phrases** are stored locally with their source answer. Memory is the learner's reference and
+  dictionary (§8.2): phrases now, rules worth knowing, such as the English tenses, later. Mistakes have
+  their own section (§9).
 - Due items return as short spoken tasks ("Here is a situation — answer using …") and are woven
   into later conversation questions: Eva steers toward one saved word in her reply to the 1st
   answer and then every 3rd one, never in mistake practice. She asks a natural question on the
@@ -442,6 +442,32 @@ two minutes, even when those mistakes are not due for scheduled review. Eva prep
 questions that invite the corrected forms, then asks them without waiting for feedback. The
 learner can finish early or resume an unfinished practice. Normal coaching runs in
 the background; the drill is cued practice and does not establish independent mastery.
+
+### 8.2 The dictionary
+
+The list on the Memory screen is the learner's dictionary: one list of everything worth remembering, whatever
+added it. Mistakes stay in Mistakes (§9).
+
+| Source chip | What adds it |
+| :--- | :--- |
+| Phrase of the day | the Phrases of the day step of a lesson (§9.6a) |
+| Debrief | a word taken from a Debrief or saved under an answer |
+| Other app | Save in the panel of words from other apps (§9.7) |
+| Check-in | a sentence that used today's construction in a check-in (§9.7) |
+
+- Each row shows the phrase, its translation into the native language (muted, only when one is set), the source
+  chip, its status and the next review. A phrase added twice keeps one row with both sources.
+- The list is grouped by day, newest first: Today, Yesterday, then dates ("Tue 15 Dec"). A day with a lesson
+  heads its group with "Lesson · 3 phrases of the day". A Due first switch sorts by next review instead, the
+  order used before.
+- Filter chips above the list: All, Phrases of the day, Saved by me (Debrief, Other app, Check-in), Due today.
+  Search matches the phrase, its forms, the meaning and the translation, so a native-language word finds the
+  phrase. Show archived keeps its place.
+- An opened entry shows what it means, the translation, the pattern, two examples with Hear it, where it was met
+  (the learner's sentence from the conversation, the lesson's Use answer or the app it came from) with Open its
+  Debrief or Open the lesson, the next review, the In conversations list (§8), and Say it now, Archive and Delete.
+- The translation is made once through the translation path of selection translation and kept with the entry; a
+  new native language translates again.
 
 ## 9. Mistakes
 
@@ -597,14 +623,36 @@ day.
   again on a later day. In order: words the learner was missing and upgrades from the Debriefs of the last two weeks,
   corrections of Russian patterns (calques), the replacement for the phrase of the week, the linking word of the week,
   then other Debrief words. With fewer than three the set is topped up from a built-in set of common work phrases.
-  Each phrase is saved to Memory and enters its review schedule (first review the next day).
+  Each phrase is saved to Memory under that day (§8.2) and enters its review schedule (first review the next day).
 - Each phrase is met on one card: where it came from (the learner's own words), the phrase with Hear it and its
   pattern, what it means, when to use it and when not, the learner's sentence rewritten with it, words it often goes
   with, and two work examples to hear. The material comes from what Claude Code prepared in the background after
   each conversation, or from the learner's own corrected sentence when nothing was prepared.
-- Then every phrase is practised in three rounds, each round over all phrases: build the example sentence from
-  shuffled words (Check or Show me), fill the phrase into the gap of a new sentence (a first-letter hint, Check or
-  Show me), and answer Eva's short question using it, by voice or typed. Building and filling are checked locally.
+- Before the new phrases, **Back from earlier** brings up to three phrases of earlier days whose Memory review is
+  due (oldest first). Each shows a native-language sentence and asks "Say it in English"; the learner answers by
+  voice (Type instead and Use tiles are there). The answer only has to contain the phrase or one of its forms; the
+  sentence then shows in English with the phrase marked. A spoken answer with the phrase counts as a Memory review
+  answer and moves the phrase up its schedule; with tiles, typed, missed or Show me it stays due and comes back
+  tomorrow. With nothing due, or without a native language, the part is not shown.
+- Then every phrase is practised in three rounds, each round over all phrases: build a sentence, fill the phrase
+  into the gap of a new sentence (a first-letter hint, Check or Show me), and answer Eva's short question using
+  it, by voice or typed. Building and filling are checked locally.
+- **Build** shows a sentence in the native language from Settings, about a situation from the learner's own
+  conversations where the phrase was needed ("Мне нужно разобраться с этой ошибкой до релиза"), and English word
+  tiles: the words of its English version plus one or two distractors. The English sentence is new: it is never a
+  Meet example or the learner's rewritten sentence, so it cannot be built from memory of the card. Distractors are
+  near misses for this phrase: the learner's own wrong word when the phrase came from a mistake (the calque's word,
+  the plain word it replaces), otherwise a wrong particle or look-alike ("keep track on"). Every tile placed in a
+  row reads as one sentence; tapping a placed tile returns it.
+- Check accepts every order on the sentence's list of accepted versions (case and punctuation do not matter), as
+  long as the phrase stands in it as one piece and no distractor is left in. A miss marks the tiles that are out
+  of place. After Check or Show me the English sentence shows with the phrase marked and Hear it, and the learner
+  says it aloud once; Next moves on with or without saying it. Saying it is practice and changes nothing.
+- Claude Code writes the English Build sentence, its accepted versions and distractors with the rest of the
+  phrase's material in the background after each conversation; built-in phrases carry their own. The
+  native-language sentence comes from the translation path of selection translation (the cache, then Gemini,
+  then Claude) when the day's set is picked, and is kept with the phrase. When no native language is set or the
+  translation is not ready, Build shows the English meaning instead of the native sentence, with the same tiles.
   The answer only has to contain the phrase, one more try is allowed; whether the sentence is right is left to the
   Debrief. A summary lists each phrase as Ready to use or Needs practice and leads to Talk.
 - Picking and checking never wait for AI. With no phrases the step is not needed.
