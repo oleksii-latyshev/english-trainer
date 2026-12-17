@@ -345,7 +345,7 @@ mod tests {
     }
 
     #[test]
-    fn a_drill_with_a_build_block_builds_its_own_sentence_with_the_same_tiles() {
+    fn a_build_block_gives_its_own_sentence_and_tiles_with_distractors() {
         let mut with_drill = candidate(PhraseSource::Calque, "stand out");
         with_drill.drill = Some(drill_with_build("My short demo made our team stand out."));
         let material = material_of(&with_drill).unwrap();
@@ -359,6 +359,7 @@ mod tests {
         let mut tiles = material.build_words.clone();
         tiles.sort();
         let mut words = display_words(&material.build_sentence);
+        words.push("up".into());
         words.sort();
         assert_eq!(tiles, words);
     }

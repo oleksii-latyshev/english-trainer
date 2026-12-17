@@ -157,9 +157,14 @@ export class LessonPage {
     return this.page.getByRole('region', { name, exact: true });
   }
 
+  buildTile(word: string): Locator {
+    return this.buildWords.getByRole('button', { name: word, exact: true });
+  }
+
   async buildSentence(sentence: string): Promise<void> {
     for (const word of sentence.split(' ')) {
-      await this.buildWords.getByRole('button', { name: word, exact: true }).first().click();
+      const name = new RegExp(`^${word}$`, 'i');
+      await this.buildWords.getByRole('button', { name }).first().click();
     }
     await this.buildCheck.click();
   }

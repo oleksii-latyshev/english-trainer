@@ -35,17 +35,20 @@ test('Phrases of the day meets, builds, fills and uses each phrase, then hands o
 
   await expect(lesson.phrasesLine).toHaveText('Phrase 1 of 2 · Build');
   const build = lesson.phraseStage('Build');
-  await expect(build).toContainText('Tap the words in order. Meaning:');
-  await lesson.buildWords.getByRole('button').first().click();
-  await expect(lesson.buildPlaced.getByRole('button')).toHaveCount(1);
-  await lesson.buildCheck.click();
-  await expect(build).toContainText('Not quite. Compare with this order.');
+  await expect(build).toContainText(`Say it in English with ${phrases[0].phrase}`);
+  await expect(build).toContainText(phrases[0].build?.prompt ?? '');
+  await lesson.buildSentence('I moved the ticket to Done on our Kanban desk');
+  await expect(build).toContainText('Close — here is one way to say it');
+  await expect(build).toContainText('“desk” does not belong in this sentence.');
   await expect(build).toContainText(phrases[0].build_sentence);
+  await expect(build).toContainText(`Also accepted: “${phrases[0].build?.accepted[1]}”`);
+  await expect(build.getByRole('button', { name: 'Hear it' })).toBeVisible();
   await lesson.phraseNext.click();
 
   await expect(lesson.phrasesLine).toHaveText('Phrase 2 of 2 · Build');
+  await expect(build).toContainText('Tap the words in order. Meaning:');
   await lesson.buildShowMe.click();
-  await expect(build).toContainText('Here it is.');
+  await expect(build).toContainText('Here is one way to say it');
   await lesson.phraseNext.click();
 
   await expect(lesson.phrasesLine).toHaveText('Phrase 1 of 2 · Fill');
@@ -135,11 +138,39 @@ test('Phrases of the day resumes at the step the app points to after Finish late
   await lesson.nextPhrase.click();
   await lesson.startPractising.click();
   await lesson.buildSentence(phrases[0].build_sentence);
-  await expect(lesson.phraseStage('Build')).toContainText('Right.');
+  await expect(lesson.phraseStage('Build')).toContainText('Built it');
 
   await lesson.finishLater.click();
   await lesson.continueLesson.click();
   await expect(lesson.phrasesLine).toHaveText('Phrase 2 of 2 · Build');
+});
+
+test('Build passes in another accepted order, and a phrase without a build block keeps the example-based board', async ({
+  app,
+  lesson,
+  tauri,
+}) => {
+  tauri.dailyPhrases.withPhrases(phrases);
+  await app.open();
+  await lesson.startLesson.click();
+  await lesson.nextPhrase.click();
+  await lesson.startPractising.click();
+
+  const build = lesson.phraseStage('Build');
+  await expect(lesson.buildTile('desk')).toBeVisible();
+  await lesson.buildSentence(phrases[0].build?.accepted[1] ?? '');
+  await expect(build).toContainText('Built it');
+  await expect(build).toContainText('Now say it aloud once.');
+  await lesson.phraseNext.click();
+
+  await expect(lesson.phrasesLine).toHaveText('Phrase 2 of 2 · Build');
+  await expect(build).toContainText(`Tap the words in order. Meaning: ${phrases[1].meaning}`);
+  await expect(lesson.buildWords.getByRole('button')).toHaveCount(
+    phrases[1].build_sentence.split(' ').length,
+  );
+  await lesson.buildSentence(phrases[1].build_sentence);
+  await expect(build).toContainText('Built it');
+  await expect(build).not.toContainText('Also accepted');
 });
 
 test('a lesson step with no phrases says so and moves on to Talk', async ({

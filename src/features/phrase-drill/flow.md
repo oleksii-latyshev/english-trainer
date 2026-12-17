@@ -161,8 +161,7 @@ settings through the same path as selection translation (macOS Translation on th
 the cache, then Gemini, then Claude) and overwrites the item's prompt with the translation and its
 language. Reading or reopening the set never translates. Without a native language, for a sentence
 longer than 120 characters, or when a translation fails, the item keeps the meaning; a failure only
-reaches the diagnostics log and never blocks the lesson. The Build UI does not read the prompt yet
-(#389).
+reaches the diagnostics log and never blocks the lesson.
 
 ```mermaid
 sequenceDiagram
@@ -188,6 +187,48 @@ sequenceDiagram
             end
         end
     end
+```
+
+### Build board
+
+`PhraseBuild` shows the native sentence under "Say it in English with" the phrase; with
+`native_language: null` it keeps "Tap the words in order. Meaning: …" with the prompt text. The tiles
+are `build_words`: Rust shuffles the sentence's words together with `build_distractors`, so a phrase
+without a build block gets only the example's words. Because the translation lands in the background
+without an event, opening the Build board mounts `buildPromptsAtom`, which reads the set again and
+copies only each entry's `build_prompt` into the view; a failed read keeps the meaning. Check sends the
+tapped order; Rust passes it when its words equal any of `build_accepted` (case and punctuation do not
+matter), which also keeps the phrase in one piece and every distractor out, since accepted versions
+are validated that way. A miss marks each placed tile that is out of place in every accepted version
+and says what went wrong, in this order: a distractor left in, words still missing, the phrase split,
+the order. After Check or Show me the note shows `build_sentence` with the phrase marked, the other
+accepted orders, Hear it and one Say it aloud (`DrillCapture`, kept in `spokenBuildAtom`, sent
+nowhere: saying it changes nothing); Next moves on with or without it.
+
+```mermaid
+sequenceDiagram
+    actor Learner
+    participant Build as PhraseBuild
+    participant Service as DailyPhrasesService
+    participant Rust as daily_phrases commands
+
+    Build->>Service: start() on mount (buildPromptsAtom)
+    Service->>Rust: start_daily_phrases
+    Rust-->>Build: entries, only build_prompt copied into the view
+    Build-->>Learner: native sentence or Meaning, shuffled tiles with distractors
+    Learner->>Build: tap tiles, Check or Show me
+    Build->>Service: answer(position, build, order or none)
+    Service->>Rust: answer_daily_phrase
+    Rust-->>Build: build.passed = order equals an accepted version
+    alt missed
+        Build-->>Learner: out-of-place tiles marked, distractor, missing words, split phrase or order
+    end
+    Build-->>Learner: sentence with the phrase marked, also accepted, Hear it, Say it aloud
+    opt say it aloud
+        Learner->>Build: speak
+        Build-->>Learner: You said, nothing saved
+    end
+    Learner->>Build: Next
 ```
 
 ## Spoken answer (Use)

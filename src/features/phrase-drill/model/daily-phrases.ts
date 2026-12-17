@@ -46,6 +46,29 @@ export const dailyPhrasesLoadAtom = phraseDrillRuntime.atom((get) =>
   }),
 );
 
+function withPrompts(view: DailyPhrasesView, fresh: DailyPhrasesView): DailyPhrasesView {
+  return {
+    ...view,
+    entries: view.entries.map((entry) => ({
+      ...entry,
+      build_prompt:
+        fresh.entries.find((item) => item.position === entry.position)?.build_prompt ??
+        entry.build_prompt,
+    })),
+  };
+}
+
+export const buildPromptsAtom = phraseDrillRuntime.atom((get) =>
+  Effect.gen(function* () {
+    const service = yield* DailyPhrasesService;
+    const fresh = yield* service.start();
+    const view = get.registry.get(dailyPhrasesViewAtom);
+    if (view !== null) get.registry.set(dailyPhrasesViewAtom, withPrompts(view, fresh));
+  }),
+);
+
+export const spokenBuildAtom = Atom.family((_key: string) => Atom.make(''));
+
 function reportFailure<A>(effect: Effect.Effect<A, PhraseDrillFailure, DailyPhrasesService>) {
   return effect.pipe(
     Effect.tapError((failure) =>

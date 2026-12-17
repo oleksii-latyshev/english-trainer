@@ -56,6 +56,7 @@ export function PhrasesStage({ view, card, step, isAnswered, micBlockedReason }:
             card={card}
             isAnswered={isAnswered}
             isSaving={isSaving}
+            micBlockedReason={micBlockedReason}
             onAnswer={(text) => send('build', text)}
             onNext={() => showNextStep(registry)}
           />
