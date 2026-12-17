@@ -26,6 +26,8 @@ const BASE_CARD = {
   ease_factor: 2.5,
   is_due: false,
   times_used_on_own: 0,
+  origins: [],
+  translation: null,
 };
 
 type Stored = { phrases: Array<Record<string, unknown>> };

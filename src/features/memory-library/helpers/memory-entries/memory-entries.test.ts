@@ -27,6 +27,8 @@ const phrase: PhraseCardRecord = {
   status: 'new',
   is_due: false,
   times_used_on_own: 3,
+  origins: [],
+  translation: null,
 };
 
 const view: LearningMemory = {

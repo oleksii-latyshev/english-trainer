@@ -1,6 +1,6 @@
 use super::{
-    LearningError, LearningItemType, LearningMemoryView, LearningService, MemoryUsageEvidence,
-    PhraseCardRecord,
+    CardOrigin, LearningError, LearningItemType, LearningMemoryView, LearningService,
+    MemoryTranslations, MemoryUsageEvidence, PhraseCardRecord,
 };
 use crate::core::IpcError;
 
@@ -29,11 +29,14 @@ pub async fn get_learning_memory(
 #[tauri::command]
 pub async fn view_learning_memory(
     service: tauri::State<'_, LearningService>,
+    translations: tauri::State<'_, MemoryTranslations>,
 ) -> Result<LearningMemoryView, IpcError> {
-    run_blocking(service, "Could not read your Memory.", |service| {
+    let memory = run_blocking(service, "Could not read your Memory.", |service| {
         service.open_memory()
     })
-    .await
+    .await?;
+    translations.fill_in_background();
+    Ok(memory)
 }
 
 #[tauri::command(rename_all = "snake_case")]
@@ -50,6 +53,7 @@ pub async fn save_phrase_card(
             &meaning_or_note.unwrap_or_default(),
             session_id,
             sequence,
+            CardOrigin::Debrief,
         )
     })
     .await

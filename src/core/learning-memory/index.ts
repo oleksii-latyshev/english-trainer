@@ -20,6 +20,7 @@ export type {
   LearningItemRef,
   LearningMemory,
   LearningMemoryFailure,
+  MemoryPhraseCard,
   RecallResult,
   ReviewItem,
   ReviewMaterials,

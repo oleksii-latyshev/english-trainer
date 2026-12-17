@@ -57,6 +57,8 @@ async function installWrapup(page: Page, options: WrapupOptions): Promise<void> 
         status: 'new',
         is_due: true,
         times_used_on_own: 0,
+        origins: [],
+        translation: null,
       };
       fixture.cards.push(card);
       return card;

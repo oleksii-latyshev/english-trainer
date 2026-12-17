@@ -1,6 +1,7 @@
-import type { LearningItemType, LearningStatus, PhraseCardRecord } from '@/core/ipc';
+import type { LearningItemType, LearningStatus } from '@/core/ipc';
+import type { MemoryPhraseCard } from '@/core/learning-memory';
 
-export type MemoryEntry = { readonly kind: 'phrase'; readonly card: PhraseCardRecord };
+export type MemoryEntry = { readonly kind: 'phrase'; readonly card: MemoryPhraseCard };
 
 export type ActiveStatus = Exclude<LearningStatus, 'archived'>;
 

@@ -1036,6 +1036,37 @@ pub(super) fn migrate(connection: &Connection) -> rusqlite::Result<()> {
                 ))?;
             }
         }
+        transaction.pragma_update(None, "user_version", 45)?;
+        transaction.commit()?;
+    }
+    if version < 46 {
+        let transaction = connection.unchecked_transaction()?;
+        for column in ["translation_language", "translation"] {
+            if !has_column(&transaction, "phrase_cards", column)? {
+                transaction.execute_batch(&format!(
+                    "ALTER TABLE phrase_cards ADD COLUMN {column} TEXT;"
+                ))?;
+            }
+        }
+        transaction.execute_batch(
+            "CREATE TABLE IF NOT EXISTS phrase_card_origins (
+                card_id INTEGER NOT NULL REFERENCES phrase_cards(id) ON DELETE CASCADE,
+                origin TEXT NOT NULL
+                    CHECK(origin IN ('phrase_of_the_day', 'debrief', 'other_app', 'check_in')),
+                lesson_day TEXT,
+                added_at INTEGER NOT NULL,
+                PRIMARY KEY(card_id, origin)
+            );
+            INSERT OR IGNORE INTO phrase_card_origins (card_id, origin, lesson_day, added_at)
+                SELECT p.id, 'phrase_of_the_day', MIN(d.day), MIN(d.created_at)
+                FROM daily_phrase_items d
+                JOIN phrase_cards p ON p.id = d.card_id
+                    OR (d.card_id IS NULL AND p.normalized_phrase = d.normalized_phrase)
+                GROUP BY p.id;
+            INSERT OR IGNORE INTO phrase_card_origins (card_id, origin, lesson_day, added_at)
+                SELECT id, 'debrief', NULL, created_at FROM phrase_cards
+                WHERE session_id IS NOT NULL;",
+        )?;
         transaction.pragma_update(None, "user_version", SCHEMA_VERSION)?;
         transaction.commit()?;
     }

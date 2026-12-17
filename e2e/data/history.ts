@@ -49,4 +49,6 @@ export const takenBefore: PhraseCardRecord = {
   status: 'new',
   is_due: false,
   times_used_on_own: 0,
+  origins: [],
+  translation: null,
 };

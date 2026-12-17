@@ -41,7 +41,12 @@ sequenceDiagram
 ## Open Memory
 
 Opening the Memory screen reads through `view_learning_memory`: Rust also records that the saved cues
-were shown, which the usage review needs to tell cued answers from independent ones.
+were shown, which the usage review needs to tell cued answers from independent ones. Each phrase card
+carries its `origins` (phrase of the day with its lesson day, Debrief, other app, check-in; a card added
+twice keeps both) and its stored `translation` with the native language it was made in, or null.
+After answering, Rust translates in the background every card that has no translation in the current
+native language, one lookup per card through the selection-translation path, and keeps it on the card;
+the screen never waits for it and sees the translations on its next read.
 
 ```mermaid
 sequenceDiagram
@@ -50,13 +55,28 @@ sequenceDiagram
     participant Ipc
     participant Rust as LearningService (Rust)
     participant Sessions as SessionStore
+    participant Fill as MemoryTranslations (Rust, background thread)
+    participant Translate as TranslationService
 
     Screen->>Atom: useAtomValue
     Atom->>Ipc: invoke("view_learning_memory")
     Ipc->>Rust: open_memory()
     Rust->>Sessions: mark_memory_shown() (only while a conversation is open)
-    Rust-->>Ipc: LearningMemoryView
-    Ipc-->>Atom: decoded
+    Rust-->>Ipc: LearningMemoryView with origins and stored translations
+    Ipc-->>Atom: decoded with LearningMemoryViewSchema
+    Ipc->>Fill: fill_in_background() (skipped while a fill runs)
+    loop each card without a translation in the native language
+        alt the phrase is not a valid lookup (too long, not English)
+            Fill->>Fill: skip the card
+        else lookup
+            Fill->>Translate: translate(phrase, meaning as context, native language)
+            alt translated
+                Fill->>Sessions: save the translation on the card
+            else failed (unavailable, quota)
+                Fill->>Fill: log and stop; the next opening tries again
+            end
+        end
+    end
 ```
 
 ## Evidence of one item
@@ -105,6 +125,18 @@ returned unchanged, like `start`.
 
 `start`, `startItem`, `submit`, `skip` and `finish` carry the `LEARNING_MEMORY` key when `features/spoken-review`
 runs them, so the card, the library and the badges reload after every answer.
+
+## Where a card came from
+
+Every path that saves a phrase card records its origin in `phrase_card_origins`; saving a phrase that
+already has a card adds the new origin to that card.
+
+| Path | Origin |
+| :--- | :--- |
+| `save_phrase_card` (a word taken in the Debrief) | `debrief` |
+| Phrases of the day step of a lesson | `phrase_of_the_day` with the lesson day |
+| Save in the panel of words from other apps | `other_app` |
+| A check-in sentence that used today's construction | `check_in` |
 
 ## Refresh after a change
 

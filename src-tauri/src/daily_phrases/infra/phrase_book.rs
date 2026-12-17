@@ -1,6 +1,6 @@
 use crate::daily_phrases::error::DailyPhrasesError;
 use crate::daily_phrases::ports::PhraseBook;
-use crate::learning::LearningService;
+use crate::learning::{CardOrigin, LearningService};
 
 pub struct LearningPhraseBook {
     learning: LearningService,
@@ -13,10 +13,62 @@ impl LearningPhraseBook {
 }
 
 impl PhraseBook for LearningPhraseBook {
-    fn save(&self, phrase: &str, meaning: &str) -> Result<u64, DailyPhrasesError> {
+    fn save(&self, phrase: &str, meaning: &str, day: &str) -> Result<u64, DailyPhrasesError> {
+        let origin = CardOrigin::PhraseOfTheDay {
+            day: day.to_string(),
+        };
         self.learning
-            .save_phrase(phrase, meaning, None, None)
+            .save_phrase(phrase, meaning, None, None, origin)
             .map(|card| card.id)
             .map_err(DailyPhrasesError::Memory)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::learning::{test_memory::TestMemory, PhraseOrigin};
+
+    #[test]
+    fn a_phrase_of_the_day_is_saved_with_its_lesson_day() {
+        let memory = TestMemory::open();
+        LearningPhraseBook::new(memory.learning.clone())
+            .save(
+                "keep track of",
+                "Follow how something changes.",
+                "2026-12-16",
+            )
+            .unwrap();
+        let origins = memory.origins("keep track of");
+        assert_eq!(origins.len(), 1);
+        assert_eq!(origins[0].origin, PhraseOrigin::PhraseOfTheDay);
+        assert_eq!(origins[0].lesson_day.as_deref(), Some("2026-12-16"));
+    }
+
+    #[test]
+    fn a_word_taken_in_a_debrief_and_taught_later_keeps_one_card_with_both_origins() {
+        let memory = TestMemory::open();
+        memory
+            .learning
+            .save_phrase("keep track of", "", None, None, CardOrigin::Debrief)
+            .unwrap();
+        let card_id = LearningPhraseBook::new(memory.learning.clone())
+            .save(
+                "keep track of",
+                "Follow how something changes.",
+                "2026-12-16",
+            )
+            .unwrap();
+        let cards = memory.learning.memory().unwrap().phrase_cards;
+        assert_eq!(cards.len(), 1);
+        assert_eq!(cards[0].id, card_id);
+        let origins: Vec<_> = cards[0]
+            .origins
+            .iter()
+            .map(|origin| origin.origin)
+            .collect();
+        assert_eq!(origins.len(), 2);
+        assert!(origins.contains(&PhraseOrigin::Debrief));
+        assert!(origins.contains(&PhraseOrigin::PhraseOfTheDay));
     }
 }

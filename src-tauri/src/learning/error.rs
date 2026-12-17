@@ -28,6 +28,8 @@ pub enum LearningError {
     Usage(UsageRejection),
     #[error("provider failed: {0:?}")]
     Provider(ProviderError),
+    #[error("the phrase could not be translated")]
+    Translation(#[source] crate::translation::TranslationError),
     #[error("could not {operation} learning memory")]
     Storage {
         operation: &'static str,
@@ -71,6 +73,7 @@ impl From<LearningError> for IpcError {
             LearningError::Review(rejection) => Self::new(rejection.code(), rejection.message()),
             LearningError::Usage(rejection) => Self::new(rejection.code(), rejection.message()),
             LearningError::Provider(error) => Self::from(error),
+            LearningError::Translation(error) => Self::from(error),
             LearningError::Storage { .. } => Self::new(
                 IpcErrorCode::DatabaseError,
                 "Could not read or update your Memory saved on this Mac. Please retry.",

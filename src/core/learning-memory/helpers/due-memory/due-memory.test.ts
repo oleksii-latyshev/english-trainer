@@ -20,6 +20,8 @@ function phrase(overrides: Partial<PhraseCardRecord> = {}): PhraseCardRecord {
     status: 'learning',
     is_due: false,
     times_used_on_own: 0,
+    origins: [],
+    translation: null,
     ...overrides,
   };
 }

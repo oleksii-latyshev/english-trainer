@@ -44,6 +44,7 @@ impl SessionDatabase {
             meaning_or_note,
             session_id,
             sequence,
+            &crate::learning::CardOrigin::Debrief,
         )
     }
 

@@ -1,3 +1,4 @@
+mod card_translator;
 mod daily_recall;
 mod feedback;
 pub(crate) mod ids;
@@ -10,6 +11,7 @@ mod session_store;
 pub(crate) mod sqlite;
 pub(crate) mod usage;
 
+pub use card_translator::NativeCardTranslator;
 pub(crate) use daily_recall::{daily_plan, record_daily_recall};
 pub(crate) use feedback::save_turn_feedback;
 pub(crate) use mistake_candidates::recurring_mistakes;

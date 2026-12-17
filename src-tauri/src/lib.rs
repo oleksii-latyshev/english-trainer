@@ -393,6 +393,11 @@ pub fn run() {
                 learning::SessionLearningStore::new(sessions.clone()),
             );
             app.manage(learning_service.clone());
+            app.manage(learning::MemoryTranslations::new(
+                learning::SessionLearningStore::new(sessions.clone()),
+                learning::NativeCardTranslator::new(sessions.clone(), translation.clone()),
+                learning::spawn_translation_thread,
+            ));
             install_check_ins(
                 app,
                 &app_data,

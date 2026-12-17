@@ -5,7 +5,7 @@ use crate::check_in::{
     FocusCard,
 };
 use crate::conversation::SessionStore;
-use crate::learning::LearningService;
+use crate::learning::{CardOrigin, LearningService};
 
 pub struct LearningMemory {
     learning: LearningService,
@@ -20,7 +20,7 @@ impl LearningMemory {
 impl PhraseMemory for LearningMemory {
     fn remember(&self, phrase: &str, meaning: &str) -> Result<(), CheckInError> {
         self.learning
-            .save_phrase(phrase, meaning, None, None)
+            .save_phrase(phrase, meaning, None, None, CardOrigin::CheckIn)
             .map(|_| ())
             .map_err(CheckInError::storage("save the phrase for"))
     }
@@ -70,5 +70,23 @@ impl FocusSource for SessionFocus {
                 })
             })
             .map_err(CheckInError::storage("read the focus rule for"))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::learning::{test_memory::TestMemory, PhraseOrigin};
+
+    #[test]
+    fn a_check_in_sentence_is_saved_with_the_check_in_origin() {
+        let memory = TestMemory::open();
+        LearningMemory::new(memory.learning.clone())
+            .remember("I have been working on", "A habit that is still going on.")
+            .unwrap();
+        let origins = memory.origins("I have been working on");
+        assert_eq!(origins.len(), 1);
+        assert_eq!(origins[0].origin, PhraseOrigin::CheckIn);
+        assert_eq!(origins[0].lesson_day, None);
     }
 }
