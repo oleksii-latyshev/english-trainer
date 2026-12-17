@@ -5,6 +5,7 @@ import {
   useAtomRefresh,
   useAtomValue,
 } from '@effect/atom-react';
+import { Effect } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import { useContext, useEffect, useRef } from 'react';
 import type { FixYesterdayCard } from '@/core/mistakes';
@@ -21,13 +22,13 @@ import {
   SAY_INSTRUCTION,
   saidLine,
 } from '../../helpers/fix-yesterday-copy';
+import { hearAnswer } from '../../model/atoms';
 import {
   answerFixYesterdayAtom,
   fixYesterdayLoadAtom,
   fixYesterdayPinAtom,
   fixYesterdayViewAtom,
   nextFixYesterdayAtom,
-  saveFixYesterdayAnswer,
   saveFixYesterdaySaid,
 } from '../../model/fix-yesterday';
 import { spokenEffectsAtom, spokenGuardAtom } from '../../model/spoken';
@@ -70,7 +71,7 @@ function FixCard({ card, heading, micBlockedReason }: CardProps) {
           draftKey={fixKey(position, 'fix')}
           isSaving={isSaving}
           onShow={() => answer({ position, answer: null, input: 'typed' })}
-          onSubmit={(text) => answer({ position, answer: text, input: 'typed' })}
+          onSubmit={(text, input) => answer({ position, answer: text, input })}
           prompt={prompt}
           speech={
             <SpokenAnswer
@@ -81,11 +82,7 @@ function FixCard({ card, heading, micBlockedReason }: CardProps) {
               target={{
                 key: fixKey(position, 'fix'),
                 onTranscript: (transcript) =>
-                  saveFixYesterdayAnswer(registry, {
-                    position,
-                    answer: transcript,
-                    input: 'spoken',
-                  }),
+                  Effect.sync(() => hearAnswer(registry, fixKey(position, 'fix'), transcript)),
               }}
             />
           }

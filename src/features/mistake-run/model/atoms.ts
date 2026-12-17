@@ -26,6 +26,10 @@ export const cursorAtom = Atom.family((_runId: number) => Atom.make<number | nul
 
 export const draftAtom = Atom.family((_key: string) => Atom.make<readonly string[]>([]));
 
+export function hearAnswer(registry: AtomRegistry.AtomRegistry, key: string, transcript: string) {
+  registry.set(draftAtom(key), [transcript]);
+}
+
 export const retryOpenAtom = Atom.family((_key: string) => Atom.make(false));
 
 export const heardAtom = Atom.family((_key: string) => Atom.make(''));

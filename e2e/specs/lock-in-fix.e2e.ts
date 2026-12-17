@@ -47,6 +47,8 @@ test('a correct first-try fix counts as a stronger pass and shows a fifth dot', 
   await lockIn.next.click();
 
   await lockIn.sayFix();
+  await expect(lockIn.heardField).toHaveValue(second.corrected);
+  await lockIn.check.click();
   await expect(lockIn.fixed).toBeVisible();
   await lockIn.next.click();
 

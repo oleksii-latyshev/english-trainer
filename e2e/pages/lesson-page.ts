@@ -50,6 +50,9 @@ export class LessonPage {
   readonly phraseNext: Locator;
   readonly typeInstead: Locator;
   readonly recordUse: Locator;
+  readonly stopUse: Locator;
+  readonly speakInstead: Locator;
+  readonly heardUse: Locator;
   readonly useField: Locator;
   readonly useCheck: Locator;
   readonly tryAgain: Locator;
@@ -111,6 +114,9 @@ export class LessonPage {
     this.phraseNext = page.getByRole('button', { name: 'Next', exact: true });
     this.typeInstead = page.getByRole('button', { name: 'Type instead' });
     this.recordUse = page.getByRole('button', { name: 'Record answer', exact: true });
+    this.stopUse = page.getByRole('button', { name: 'Stop recording', exact: true });
+    this.speakInstead = page.getByRole('button', { name: 'Speak instead', exact: true });
+    this.heardUse = page.getByRole('textbox', { name: 'What we heard — edit if needed' });
     this.useField = page.getByRole('textbox', { name: 'Your answer' });
     this.useCheck = page.getByRole('button', { name: 'Check', exact: true });
     this.tryAgain = page.getByRole('button', { name: 'Try again', exact: true });

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { SelfFixPrompt } from '@/core/mistakes';
+import type { InputKind, SelfFixPrompt } from '@/core/mistakes';
 import { Button } from '@/shared/ui/button';
 import { HintPill } from '@/shared/ui/hint-pill';
 import { MarkedSentence } from '@/shared/ui/marked-sentence';
@@ -9,7 +9,7 @@ type Props = {
   prompt: SelfFixPrompt;
   draftKey: string;
   isSaving: boolean;
-  onSubmit: (answer: string) => void;
+  onSubmit: (answer: string, input: InputKind) => void;
   onShow: () => void;
   speech: ReactNode;
 };

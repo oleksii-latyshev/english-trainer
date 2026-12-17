@@ -41,7 +41,7 @@ export type FixYesterdayAnswer = {
   readonly input: InputKind;
 };
 
-export const saveFixYesterdayAnswer = Effect.fn('saveFixYesterdayAnswer')(function* (
+const saveFixYesterdayAnswer = Effect.fn('saveFixYesterdayAnswer')(function* (
   registry: AtomRegistry.AtomRegistry,
   request: FixYesterdayAnswer,
 ) {

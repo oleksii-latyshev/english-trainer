@@ -24,6 +24,7 @@ export class LockInPage {
   readonly check: Locator;
   readonly showMe: Locator;
   readonly sayFixButton: Locator;
+  readonly heardField: Locator;
   readonly fixed: Locator;
   readonly shownNote: Locator;
 
@@ -32,6 +33,7 @@ export class LockInPage {
     this.finishLater = page.getByRole('button', { name: 'Finish later' });
     this.gapField = page.getByRole('textbox', { name: 'Missing words' });
     this.writeField = page.getByRole('textbox', { name: 'Your corrected sentence' });
+    this.heardField = page.getByRole('textbox', { name: 'What we heard — edit if needed' });
     this.submit = page.getByRole('button', { name: 'Submit' });
     this.next = page.getByRole('button', { name: 'Next', exact: true });
     this.hearIt = page.getByRole('button', { name: 'Hear it' });

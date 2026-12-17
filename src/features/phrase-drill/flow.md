@@ -105,7 +105,10 @@ phrase is met, then every phrase is built, then filled, then used. `DailyPhrases
 the step to show and is `null` when the set is finished, so the page keeps no cursor and reopening
 the lesson resumes where it stopped. The only local state is `shownStepAtom`: the step just
 answered, kept on screen with its result until Next, because `next` has already moved on. Meet and
-Build and Fill answers are typed; Use is spoken (local transcript, `input: spoken`) or typed. A Use
+Build and Fill answers are typed; Use is spoken or typed. A spoken Use answer lands in the field
+("What we heard — edit if needed") so a misheard word can be fixed before Check, and is sent with
+`input: spoken`; Type instead and Speak instead switch between the microphone and the field
+(`answerModeAtom`, per attempt). A Use
 answer that misses the phrase offers Try again while `use_result.done` is false; Next sends no
 answer, which closes the phrase. An answer out of order or empty comes back as `invalid_request`
 and shows a toast. The summary's "Next: Talk" completes the `phrases` lesson step.
@@ -149,7 +152,7 @@ sequenceDiagram
 
 `DrillCapture` records through `core/answer-capture`, the same path as Say it in Lock it in. While
 the learner speaks it shows the live transcript in the bubble Talk uses (`shared/ui/live-transcript`);
-`liveTranscriptAtom` keeps the last text on screen until the answer is checked. Esc
+`liveTranscriptAtom` keeps the last text on screen until the field takes it. Esc
 (`spokenKeyboardAtom`) or Cancel drops the recording before it is sent. A capture belongs to the
 `DrillCapture` that started it: when that control leaves the screen (Type instead, the next phrase)
 before a transcript is being checked, `releaseSpoken` drops it, so the next microphone is never left
@@ -175,7 +178,8 @@ sequenceDiagram
     end
     Learner->>Capture: press again to stop
     Core-->>Effects: local transcript
-    Note over Capture: the live transcript stays until the answer is checked
-    Effects->>Run: onTranscript(transcript), answer with input spoken
+    Effects->>Run: onTranscript(transcript), hearUseAnswer fills the field
     Effects->>Core: reset
+    Learner->>Run: edit a misheard word if needed, Check
+    Run->>Run: answer with input spoken
 ```

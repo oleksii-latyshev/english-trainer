@@ -14,6 +14,7 @@ import {
   cancelSelfFixSpeech,
   retrySelfFixTranscription,
   selfFixDraftAtom,
+  selfFixHeardAtom,
   selfFixSpeechViewAtom,
   startSelfFixSpeech,
   stopSelfFixSpeech,
@@ -59,6 +60,7 @@ export function SelfFix({ target, prompt }: Props) {
   const registry = useContext(RegistryContext);
   const key = answerKey(target);
   const [draft, setDraft] = useAtom(selfFixDraftAtom(key));
+  const isHeard = useAtomValue(selfFixHeardAtom(key));
   const [submitted, submit] = useAtom(submitSelfFixAtom);
   const view = useAtomValue(selfFixSpeechViewAtom(key));
   useEffect(() => () => cancelSelfFixSpeech(registry), [registry]);
@@ -70,7 +72,7 @@ export function SelfFix({ target, prompt }: Props) {
   function check(event: FormEvent) {
     event.preventDefault();
     if (value.trim() !== '' && !isSaving) {
-      submit({ target, answer: value.trim(), input: 'typed' });
+      submit({ target, answer: value.trim(), input: isHeard ? 'spoken' : 'typed' });
     }
   }
 
@@ -91,7 +93,7 @@ export function SelfFix({ target, prompt }: Props) {
       <HintPill label={prompt.hint_label} line={prompt.hint_line} />
       <form className="flex flex-col gap-2.5" onSubmit={check}>
         <Textarea
-          aria-label="Your fixed sentence"
+          aria-label={isHeard ? 'What we heard — edit if needed' : 'Your fixed sentence'}
           disabled={isSaving || isWorking}
           onChange={(event) => setDraft(event.target.value)}
           rows={2}

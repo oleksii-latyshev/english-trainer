@@ -187,3 +187,47 @@ test('the lesson talk plans with the phrases, ticks the one said and shows Eva�
   expect(usedPinLabel?.height).toBeLessThanOrEqual(24);
   await expect(talk.phraseHint).toContainText(phrases[1].phrase);
 });
+
+test('a spoken Use answer can be edited before Check, and typing can switch back to voice', async ({
+  app,
+  lesson,
+  tauri,
+}) => {
+  tauri.dailyPhrases.withPhrases(phrases).hears('We have a Canvas board in Jira.');
+  tauri.speech.grantMicrophone();
+  await app.open();
+  await lesson.startLesson.click();
+  await lesson.nextPhrase.click();
+  await lesson.startPractising.click();
+  await lesson.buildShowMe.click();
+  await lesson.phraseNext.click();
+  await lesson.buildShowMe.click();
+  await lesson.phraseNext.click();
+  await lesson.fillGap(phrases[0].gap.answer);
+  await lesson.phraseNext.click();
+  await lesson.fillGap(phrases[1].gap.answer);
+  await lesson.phraseNext.click();
+
+  await expect(lesson.phrasesLine).toHaveText('Phrase 1 of 2 · Use');
+  await lesson.typeInstead.click();
+  await expect(lesson.recordUse).toHaveCount(0);
+  await lesson.speakInstead.click();
+  await lesson.recordUse.click();
+  await expect(lesson.stopUse).toBeEnabled();
+  await lesson.stopUse.click();
+
+  await expect(lesson.heardUse).toHaveValue('We have a Canvas board in Jira.');
+  expect(await tauri.calls('answer_daily_phrase')).not.toContainEqual(
+    expect.objectContaining({ args: expect.objectContaining({ stage: 'use' }) }),
+  );
+  await lesson.heardUse.fill('We have a Kanban board in Jira.');
+  await lesson.useCheck.click();
+
+  const use = lesson.phraseStage('Use');
+  await expect(use).toContainText('You said: “We have a Kanban board in Jira.”');
+  await expect(use).toContainText('You used it.');
+  const answered = (await tauri.calls('answer_daily_phrase')).map((call) => call.args);
+  expect(answered.filter((args) => args.stage === 'use')).toEqual([
+    { position: 0, stage: 'use', answer: 'We have a Kanban board in Jira.', input: 'spoken' },
+  ]);
+});

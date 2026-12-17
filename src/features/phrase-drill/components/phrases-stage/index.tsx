@@ -84,7 +84,7 @@ export function PhrasesStage({ view, card, step, isAnswered, micBlockedReason }:
             micBlockedReason={micBlockedReason}
             onNext={() => leave(position)}
             onTryAgain={() => showNextStep(registry)}
-            onTypedAnswer={(text) => send('use', text)}
+            onAnswer={(text, input) => answer({ position, stage: 'use', answer: text, input })}
           />
         )}
       </GlassPanel>
