@@ -2,10 +2,12 @@ use super::DailyPhrasesService;
 use crate::daily_phrases::domain::bank::bank_material;
 use crate::daily_phrases::domain::build_prompt::BuildPrompt;
 use crate::daily_phrases::domain::candidate::Candidate;
+use crate::daily_phrases::domain::earlier::{EarlierEntry, EarlierPick};
 use crate::daily_phrases::domain::material::PhraseSource;
 use crate::daily_phrases::domain::progress::{NextPhraseStep, PhraseEntry, PhraseStage};
 use crate::daily_phrases::error::DailyPhrasesError;
 use crate::daily_phrases::ports::{BuildTranslator, PhraseBook, PhraseSources, PhraseStore};
+use crate::learning::ReviewResponse;
 use crate::mistakes::domain::practice::InputKind;
 use std::collections::HashSet;
 use std::sync::{Arc, Mutex};
@@ -14,6 +16,8 @@ use std::sync::{Arc, Mutex};
 struct MemoryStore {
     days: Mutex<Vec<(String, PhraseEntry)>>,
     day: Mutex<String>,
+    due: Mutex<Vec<EarlierPick>>,
+    earlier: Mutex<Vec<(String, EarlierEntry)>>,
 }
 
 impl MemoryStore {
@@ -89,6 +93,80 @@ impl PhraseStore for MemoryStore {
         }
         Ok(())
     }
+
+    fn due_earlier(
+        &self,
+        _day: &str,
+        _now_ms: i64,
+        limit: usize,
+    ) -> Result<Vec<EarlierPick>, DailyPhrasesError> {
+        Ok(self
+            .due
+            .lock()
+            .unwrap()
+            .iter()
+            .take(limit)
+            .cloned()
+            .collect())
+    }
+
+    fn earlier(&self, day: &str) -> Result<Vec<EarlierEntry>, DailyPhrasesError> {
+        let earlier: Vec<EarlierEntry> = self
+            .earlier
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|(entry_day, _)| entry_day == day)
+            .map(|(_, entry)| entry.clone())
+            .collect();
+        Ok(earlier
+            .into_iter()
+            .map(|mut entry| {
+                let source = self.entries(&entry.source_day).unwrap();
+                entry.prompt = source[entry.source_position as usize].build_prompt.clone();
+                entry
+            })
+            .collect())
+    }
+
+    fn create_earlier(
+        &self,
+        day: &str,
+        picks: &[EarlierPick],
+        _now_ms: i64,
+    ) -> Result<(), DailyPhrasesError> {
+        for (position, pick) in picks.iter().enumerate() {
+            let source = self.entries(&pick.source_day)?;
+            let item = &source[pick.source_position as usize];
+            self.earlier.lock().unwrap().push((
+                day.to_string(),
+                EarlierEntry {
+                    position: position as u32,
+                    card_id: pick.card_id,
+                    source_day: pick.source_day.clone(),
+                    source_position: pick.source_position,
+                    material: item.material.clone(),
+                    prompt: item.build_prompt.clone(),
+                    result: None,
+                },
+            ));
+        }
+        Ok(())
+    }
+
+    fn save_earlier(
+        &self,
+        day: &str,
+        entry: &EarlierEntry,
+        _now_ms: i64,
+    ) -> Result<(), DailyPhrasesError> {
+        for (entry_day, stored) in self.earlier.lock().unwrap().iter_mut() {
+            if entry_day == day && stored.position == entry.position {
+                *stored = entry.clone();
+            }
+        }
+        Ok(())
+    }
 }
 
 struct FixedSources(Vec<Candidate>);
@@ -100,13 +178,18 @@ impl PhraseSources for FixedSources {
 }
 
 #[derive(Default)]
-struct RecordingBook(Mutex<Vec<String>>);
+struct RecordingBook(Mutex<Vec<String>>, Mutex<Vec<(u64, ReviewResponse)>>);
 
 impl PhraseBook for RecordingBook {
     fn save(&self, phrase: &str, _meaning: &str, _day: &str) -> Result<u64, DailyPhrasesError> {
         let mut saved = self.0.lock().unwrap();
         saved.push(phrase.to_string());
         Ok(saved.len() as u64)
+    }
+
+    fn review(&self, card_id: u64, response: ReviewResponse) -> Result<(), DailyPhrasesError> {
+        self.1.lock().unwrap().push((card_id, response));
+        Ok(())
     }
 }
 
@@ -531,4 +614,111 @@ fn before_the_phrases_start_nothing_is_used() {
         .used_in(&["We sort out bugs.".to_string()])
         .unwrap()
         .is_empty());
+}
+
+fn with_yesterday_due(f: &Fixture) {
+    f.store.set_day("2026-12-10");
+    f.service.start().unwrap();
+    f.run_background();
+    f.store.set_day("2026-12-11");
+    *f.store.due.lock().unwrap() = (0..3)
+        .map(|position| EarlierPick {
+            card_id: u64::from(position) + 1,
+            source_day: "2026-12-10".into(),
+            source_position: position,
+        })
+        .collect();
+}
+
+#[test]
+fn due_phrases_of_earlier_days_come_back_before_today_s_set_with_their_native_sentence() {
+    let f = fixture(six());
+    with_yesterday_due(&f);
+    let view = f.service.start().unwrap();
+    assert_eq!(view.earlier.len(), 3);
+    assert_eq!(view.earlier[0].phrase, "sort out");
+    assert!(view.earlier[0].prompt.is_native("ru"));
+    assert_eq!(view.earlier[0].result, None);
+    assert_eq!(view.entries.len(), 3);
+}
+
+#[test]
+fn a_spoken_answer_with_the_phrase_is_a_memory_review_and_typed_ones_leave_it_due() {
+    let f = fixture(six());
+    with_yesterday_due(&f);
+    f.service.start().unwrap();
+    let view = f
+        .service
+        .answer_earlier(0, Some("We sort out the bug today."), InputKind::Spoken)
+        .unwrap();
+    let result = view.earlier[0].result.clone().unwrap();
+    assert!(result.used && result.counted);
+    f.service
+        .answer_earlier(1, Some("We wrap up now."), InputKind::Typed)
+        .unwrap();
+    f.service
+        .answer_earlier(2, Some("Nothing."), InputKind::Spoken)
+        .unwrap();
+    assert_eq!(
+        *f.book.1.lock().unwrap(),
+        [
+            (1, ReviewResponse::Remembered),
+            (3, ReviewResponse::NeedPractice)
+        ]
+    );
+}
+
+#[test]
+fn answering_an_earlier_phrase_twice_reviews_it_once() {
+    let f = fixture(six());
+    with_yesterday_due(&f);
+    f.service.start().unwrap();
+    for _ in 0..2 {
+        f.service
+            .answer_earlier(0, Some("sort out"), InputKind::Spoken)
+            .unwrap();
+    }
+    assert_eq!(f.book.1.lock().unwrap().len(), 1);
+}
+
+#[test]
+fn show_me_shows_the_sentence_without_a_review() {
+    let f = fixture(six());
+    with_yesterday_due(&f);
+    f.service.start().unwrap();
+    let view = f.service.answer_earlier(0, None, InputKind::Typed).unwrap();
+    assert_eq!(view.earlier[0].result.as_ref().unwrap().answer, None);
+    assert!(f.book.1.lock().unwrap().is_empty());
+}
+
+#[test]
+fn nothing_due_means_no_earlier_part() {
+    let f = fixture(three());
+    let view = f.service.start().unwrap();
+    assert!(view.earlier.is_empty());
+}
+
+#[test]
+fn earlier_phrases_are_picked_once_and_not_after_the_new_phrases_began() {
+    let f = fixture(six());
+    with_yesterday_due(&f);
+    let due = f.store.due.lock().unwrap().clone();
+    f.store.due.lock().unwrap().clear();
+    f.service.start().unwrap();
+    f.service
+        .answer(0, PhraseStage::Meet, None, InputKind::Typed)
+        .unwrap();
+    *f.store.due.lock().unwrap() = due;
+    assert!(f.service.start().unwrap().earlier.is_empty());
+}
+
+fn six() -> Vec<Candidate> {
+    vec![
+        candidate("sort out"),
+        candidate("wrap up"),
+        candidate("move on"),
+        candidate("figure out"),
+        candidate("follow up"),
+        candidate("set up"),
+    ]
 }

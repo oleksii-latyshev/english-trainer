@@ -1,5 +1,7 @@
 use super::error::LearningError;
-use super::models::{CardOrigin, LearningItemType, LearningMemoryView, PhraseCardRecord};
+use super::models::{
+    CardOrigin, LearningItemType, LearningMemoryView, PhraseCardRecord, ReviewResponse,
+};
 use super::ports::LearningStore;
 use super::usage::MemoryUsageEvidence;
 use super::validation::{validate_item_id, validate_phrase, validate_phrase_source};
@@ -43,6 +45,15 @@ impl LearningService {
         }
         self.store
             .save_phrase(phrase, meaning_or_note, source, &origin)
+    }
+
+    pub fn review_phrase(
+        &self,
+        card_id: u64,
+        response: ReviewResponse,
+    ) -> Result<(), LearningError> {
+        validate_item_id(card_id)?;
+        self.store.review_phrase(card_id, response)
     }
 
     pub fn delete_phrase(&self, phrase_id: u64) -> Result<bool, LearningError> {
@@ -149,6 +160,11 @@ mod tests {
 
         fn save_translation(&self, _: u64, _: &CardTranslation) -> Result<(), LearningError> {
             self.record("save_translation");
+            Ok(())
+        }
+
+        fn review_phrase(&self, _: u64, _: ReviewResponse) -> Result<(), LearningError> {
+            self.record("review_phrase");
             Ok(())
         }
 

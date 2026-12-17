@@ -633,7 +633,8 @@ day.
   voice (Type instead and Use tiles are there). The answer only has to contain the phrase or one of its forms; the
   sentence then shows in English with the phrase marked. A spoken answer with the phrase counts as a Memory review
   answer and moves the phrase up its schedule; with tiles, typed, missed or Show me it stays due and comes back
-  tomorrow. With nothing due, or without a native language, the part is not shown.
+  tomorrow. Without a native language, or before the translation is ready, the English meaning shows
+  instead of the native sentence, as in Build. With nothing due the part is not shown.
 - Then every phrase is practised in three rounds, each round over all phrases: build a sentence, fill the phrase
   into the gap of a new sentence (a first-letter hint, Check or Show me), and answer Eva's short question using
   it, by voice or typed. Building and filling are checked locally.

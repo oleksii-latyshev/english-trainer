@@ -99,7 +99,7 @@ impl LessonSources for ContextSources {
     fn has_phrases(&self) -> Result<bool, LessonError> {
         self.daily_phrases
             .start()
-            .map(|view| !view.entries.is_empty())
+            .map(|view| !view.entries.is_empty() || !view.earlier.is_empty())
             .map_err(|error| LessonError::Source(error.to_string()))
     }
 

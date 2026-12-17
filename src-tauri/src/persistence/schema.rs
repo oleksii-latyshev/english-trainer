@@ -1079,6 +1079,27 @@ pub(super) fn migrate(connection: &Connection) -> rusqlite::Result<()> {
                 ))?;
             }
         }
+        transaction.pragma_update(None, "user_version", 47)?;
+        transaction.commit()?;
+    }
+    if version < 48 {
+        let transaction = connection.unchecked_transaction()?;
+        transaction.execute_batch(
+            "CREATE TABLE IF NOT EXISTS daily_phrase_reviews (
+                day TEXT NOT NULL,
+                position INTEGER NOT NULL,
+                card_id INTEGER NOT NULL REFERENCES phrase_cards(id) ON DELETE CASCADE,
+                source_day TEXT NOT NULL,
+                source_position INTEGER NOT NULL,
+                answer TEXT,
+                input TEXT CHECK(input IN ('typed', 'spoken')),
+                used INTEGER NOT NULL DEFAULT 0 CHECK(used IN (0, 1)),
+                counted INTEGER NOT NULL DEFAULT 0 CHECK(counted IN (0, 1)),
+                answered_at INTEGER,
+                created_at INTEGER NOT NULL,
+                PRIMARY KEY(day, position)
+            );",
+        )?;
         transaction.pragma_update(None, "user_version", SCHEMA_VERSION)?;
         transaction.commit()?;
     }

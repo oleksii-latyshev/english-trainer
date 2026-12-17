@@ -37,6 +37,8 @@ export type DailyPhrasesView = typeof DailyPhrasesViewSchema.Type;
 
 export type PhraseCard = DailyPhrasesView['entries'][number];
 
+export type EarlierPhrase = DailyPhrasesView['earlier'][number];
+
 export type PhraseMaterial = PhraseCard['material'];
 
 export type PhraseSource = PhraseMaterial['source'];
@@ -52,6 +54,12 @@ type PhraseInput = typeof InputKindSchema.Type;
 export type PhraseAnswer = {
   readonly position: number;
   readonly stage: PhraseStage;
+  readonly answer: string | null;
+  readonly input: PhraseInput;
+};
+
+export type EarlierAnswer = {
+  readonly position: number;
   readonly answer: string | null;
   readonly input: PhraseInput;
 };

@@ -3,6 +3,7 @@ import type { PhraseStage } from '@/core/phrase-drill';
 import {
   bubbleText,
   buildNote,
+  earlierNote,
   fillNote,
   headLine,
   highlight,
@@ -122,5 +123,36 @@ describe('highlight', () => {
       { text: '(b)', isMatch: true },
       { text: ' c.', isMatch: false },
     ]);
+  });
+});
+
+function answered(answer: string | null, used: boolean, counted: boolean) {
+  return { answer, used, counted };
+}
+
+describe('earlier phrases', () => {
+  test('only a spoken answer with the phrase moves it up', () => {
+    expect(earlierNote('sort out', answered('I sort it out', true, true))).toEqual({
+      passed: true,
+      title: 'You remembered it.',
+      note: 'It moves up in Memory.',
+    });
+    expect(earlierNote('sort out', answered('sort out', true, false)).note).toBe(
+      'Typed answers keep it due. Say it aloud next time to move it up.',
+    );
+  });
+
+  test('a miss names the phrase, Show me keeps it due', () => {
+    expect(earlierNote('sort out', answered('fix it', false, true)).title).toBe(
+      'I did not hear “sort out”.',
+    );
+    expect(earlierNote('sort out', answered('fix it', false, false)).title).toBe(
+      'I did not see “sort out”.',
+    );
+    expect(earlierNote('sort out', answered(null, false, false))).toEqual({
+      passed: false,
+      title: 'Here it is.',
+      note: 'It stays due and comes back tomorrow.',
+    });
   });
 });
