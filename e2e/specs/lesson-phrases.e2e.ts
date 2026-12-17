@@ -94,6 +94,36 @@ test('Phrases of the day meets, builds, fills and uses each phrase, then hands o
   expect(answered.filter((args) => args.stage === 'use' && args.answer !== null)).toHaveLength(3);
 });
 
+test('the microphone is ready on the next phrase after a spoken answer was left for typing', async ({
+  app,
+  lesson,
+  tauri,
+}) => {
+  tauri.dailyPhrases.withPhrases(phrases);
+  await app.open();
+  await lesson.startLesson.click();
+  await lesson.nextPhrase.click();
+  await lesson.startPractising.click();
+  await lesson.buildShowMe.click();
+  await lesson.phraseNext.click();
+  await lesson.buildShowMe.click();
+  await lesson.phraseNext.click();
+  await lesson.fillGap(phrases[0].gap.answer);
+  await lesson.phraseNext.click();
+  await lesson.fillGap(phrases[1].gap.answer);
+  await lesson.phraseNext.click();
+
+  await expect(lesson.phrasesLine).toHaveText('Phrase 1 of 2 · Use');
+  await lesson.recordUse.click();
+  await expect(lesson.stopUse).toBeVisible();
+  await lesson.answerTyped('We have a Kanban board in Jira.');
+  await lesson.phraseNext.click();
+
+  await expect(lesson.phrasesLine).toHaveText('Phrase 2 of 2 · Use');
+  await expect(lesson.recordUse).toBeEnabled();
+  await expect(lesson.phraseStage('Use')).toContainText('Press and answer aloud');
+});
+
 test('Phrases of the day resumes at the step the app points to after Finish later', async ({
   app,
   lesson,
