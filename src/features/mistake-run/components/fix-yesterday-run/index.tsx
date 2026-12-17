@@ -89,7 +89,7 @@ function FixCard({ card, heading, micBlockedReason }: CardProps) {
         />
       ) : (
         <>
-          <FixYesterdayOutcome result={result} said={prompt.prefill} />
+          <FixYesterdayOutcome original={prompt.prefill} result={result} />
           {phase === 'say' && (
             <SpokenAnswer
               blockedReason={micBlockedReason}

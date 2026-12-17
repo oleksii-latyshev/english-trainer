@@ -1,4 +1,5 @@
 use super::answer::{normalize, said_in_order};
+use super::compounds::{compound_runs, joined_compounds};
 use super::lesson::WordRange;
 
 pub const MAX_SPOKEN_SLIPS: usize = 2;
@@ -24,6 +25,22 @@ fn target_words(corrected: &str, gaps: &[WordRange]) -> Vec<TargetWord> {
                     in_gap,
                 })
                 .collect::<Vec<_>>()
+        })
+        .collect()
+}
+
+fn joined_target(target: &[TargetWord], heard: &[&str]) -> Vec<TargetWord> {
+    let texts: Vec<&str> = target.iter().map(|word| word.text.as_str()).collect();
+    let mut start = 0;
+    compound_runs(&texts, heard)
+        .into_iter()
+        .map(|run| {
+            let pieces = &target[start..start + run];
+            start += run;
+            TargetWord {
+                text: pieces.iter().map(|word| word.text.as_str()).collect(),
+                in_gap: pieces.iter().any(|word| word.in_gap),
+            }
         })
         .collect()
 }
@@ -84,6 +101,10 @@ pub fn said_close_enough(corrected: &str, gaps: &[WordRange], spoken: &str) -> b
     let target = target_words(corrected, gaps);
     let heard = normalize(spoken);
     let heard: Vec<&str> = heard.split_whitespace().collect();
+    let target_texts: Vec<&str> = target.iter().map(|word| word.text.as_str()).collect();
+    let joined_heard = joined_compounds(&heard, &target_texts);
+    let target = joined_target(&target, &heard);
+    let heard: Vec<&str> = joined_heard.iter().map(String::as_str).collect();
     !target.is_empty() && !heard.is_empty() && fewest_slips(&target, &heard) <= MAX_SPOKEN_SLIPS
 }
 
@@ -151,6 +172,20 @@ mod tests {
             "I have been there since May",
             &gap(1, 3),
             "I have been here since May"
+        ));
+    }
+
+    #[test]
+    fn compounds_in_any_spelling_are_not_slips() {
+        assert!(said_close_enough(
+            "people who work as frontend developers are now less important than full stack developers",
+            &gap(4, 5),
+            "people who work as front-end developer are now less important than full-stack developers"
+        ));
+        assert!(said_close_enough(
+            "I set up an e-mail account",
+            &gap(1, 3),
+            "I setup the email account"
         ));
     }
 

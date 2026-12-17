@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { highlightRewrite } from '.';
+import { highlightRewrite, strikeOriginal } from '.';
 
 function changedText(original: string, rewrite: string): string[] {
   return highlightRewrite(original, rewrite)
@@ -37,5 +37,32 @@ describe('highlightRewrite', () => {
 
   it('marks a whole new phrase as one run', () => {
     expect(changedText('We talk', 'We have been talking')).toEqual(['have been talking']);
+  });
+});
+
+function struckText(original: string, rewrite: string): string[] {
+  return strikeOriginal(original, rewrite)
+    .filter((word) => word.mark === 'wrong')
+    .map((word) => word.text);
+}
+
+describe('strikeOriginal', () => {
+  it('strikes only the original words the version to keep drops', () => {
+    expect(struckText('I have went to the sea', 'I went to the sea.')).toEqual(['have']);
+    expect(struckText('Yesterday I go home', 'Yesterday I went home.')).toEqual(['go']);
+  });
+
+  it('keeps the original words and their punctuation as written', () => {
+    const original = 'Well — I go home, yes.';
+    expect(
+      strikeOriginal(original, 'Well, I went home, yes.')
+        .map((word) => word.text)
+        .join(' '),
+    ).toBe(original);
+    expect(struckText(original, 'Well, I went home, yes.')).toEqual(['go']);
+  });
+
+  it('strikes nothing when the version to keep is empty', () => {
+    expect(struckText('I go home', '')).toEqual([]);
   });
 });
