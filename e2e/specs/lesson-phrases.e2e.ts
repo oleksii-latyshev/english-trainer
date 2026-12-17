@@ -94,7 +94,7 @@ test('Phrases of the day meets, builds, fills and uses each phrase, then hands o
   expect(answered.filter((args) => args.stage === 'use' && args.answer !== null)).toHaveLength(3);
 });
 
-test('the microphone is ready on the next phrase after a spoken answer was left for typing', async ({
+test('the microphone is ready on the next phrase after a failed recording was left for typing', async ({
   app,
   lesson,
   tauri,
@@ -115,7 +115,7 @@ test('the microphone is ready on the next phrase after a spoken answer was left 
 
   await expect(lesson.phrasesLine).toHaveText('Phrase 1 of 2 · Use');
   await lesson.recordUse.click();
-  await expect(lesson.stopUse).toBeVisible();
+  await expect(lesson.phraseStage('Use').getByRole('alert')).toContainText('Microphone access');
   await lesson.answerTyped('We have a Kanban board in Jira.');
   await lesson.phraseNext.click();
 
