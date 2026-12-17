@@ -37,6 +37,12 @@ export function cancelSpoken(registry: AtomRegistry.AtomRegistry) {
   resetCapture(registry);
 }
 
+export function releaseSpoken(registry: AtomRegistry.AtomRegistry, key: string) {
+  const isOwnCapture = registry.get(spokenTargetAtom)?.key === key;
+  const isSaving = capturedTranscript(registry.get(captureStateAtom)) !== '';
+  if (isOwnCapture && !isSaving) cancelSpoken(registry);
+}
+
 export const spokenEffectsAtom = phraseDrillRuntime.atom((get) => {
   const target = get(spokenTargetAtom);
   const transcript = get(transcriptAtom);
