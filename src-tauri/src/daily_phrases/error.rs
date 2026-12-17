@@ -1,5 +1,6 @@
 use crate::core::{IpcError, IpcErrorCode};
 use crate::learning::LearningError;
+use crate::translation::TranslationError;
 use thiserror::Error;
 
 #[derive(Debug, Error)]
@@ -18,6 +19,8 @@ pub enum DailyPhrasesError {
     },
     #[error("could not save a phrase to Memory")]
     Memory(#[source] LearningError),
+    #[error("could not translate a Build sentence")]
+    Translation(#[source] TranslationError),
     #[error("the phrases of the day were not started")]
     NotStarted,
     #[error("phrase {0} is not in today's set")]
@@ -53,6 +56,7 @@ impl From<DailyPhrasesError> for IpcError {
                 "Could not read or save today's phrases on this Mac. Please retry.",
             ),
             DailyPhrasesError::Memory(error) => Self::from(error),
+            DailyPhrasesError::Translation(error) => Self::from(error),
             DailyPhrasesError::NotStarted => Self::new(
                 IpcErrorCode::InvalidRequest,
                 "Today's phrases have not been opened yet.",

@@ -103,6 +103,7 @@ export class DailyPhrasesBackend {
                 question: phrase.question,
                 session_id: null,
               },
+              build_prompt: { text: phrase.meaning, native_language: null },
               met: entries[position].met,
               build: entries[position].build,
               fill: entries[position].fill,

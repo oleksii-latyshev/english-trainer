@@ -151,6 +151,45 @@ sequenceDiagram
     Run->>Route: onDone, complete_lesson_step(phrases)
 ```
 
+### Build prompt in the native language
+
+Each entry carries `build_prompt`: the sentence Build shows above the tiles. When the day's set is
+picked (the first `start_daily_phrases` of the day, also reached from lesson planning), Rust stores
+every item with the phrase meaning as its prompt (`native_language: null`) and returns at once. A
+background thread then translates each `build_sentence` into the native language from Translation
+settings through the same path as selection translation (macOS Translation on the Mac; elsewhere
+the cache, then Gemini, then Claude) and overwrites the item's prompt with the translation and its
+language. Reading or reopening the set never translates. Without a native language, for a sentence
+longer than 120 characters, or when a translation fails, the item keeps the meaning; a failure only
+reaches the diagnostics log and never blocks the lesson. The Build UI does not read the prompt yet
+(#389).
+
+```mermaid
+sequenceDiagram
+    participant Rust as start_daily_phrases
+    participant Store as daily_phrase_items
+    participant Job as translation thread
+    participant Translate as TranslationService
+
+    Rust->>Store: create the day's items, build_prompt = meaning, language null
+    Rust-->>Rust: return entries at once
+    Rust->>Job: spawn for the day
+    Job->>Job: native language from Translation settings
+    alt no native language
+        Job-->>Store: nothing, items keep the meaning
+    else
+        loop each item whose prompt is not in that language
+            Job->>Translate: build_sentence
+            alt translated
+                Translate-->>Job: native sentence
+                Job->>Store: build_prompt, build_prompt_language
+            else failed or unavailable
+                Job-->>Job: log, the item keeps the meaning
+            end
+        end
+    end
+```
+
 ## Spoken answer (Use)
 
 `DrillCapture` records through `core/answer-capture`, the same path as Say it in Lock it in. While

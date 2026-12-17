@@ -1,4 +1,5 @@
 import { Schema } from 'effect';
+import type { BuildPrompt } from '../bindings/BuildPrompt';
 import type { DailyPhrasesView } from '../bindings/DailyPhrasesView';
 import type { NextPhraseStep } from '../bindings/NextPhraseStep';
 import type { PhraseCardView } from '../bindings/PhraseCardView';
@@ -71,10 +72,15 @@ const UseResultSchema = bindingSchema<UseResult>()(
   }),
 );
 
+const BuildPromptSchema = bindingSchema<BuildPrompt>()(
+  Schema.Struct({ text: Schema.String, native_language: Schema.NullOr(Schema.String) }),
+);
+
 const PhraseCardViewSchema = bindingSchema<PhraseCardView>()(
   Schema.Struct({
     position: Count,
     material: PhraseMaterialSchema,
+    build_prompt: BuildPromptSchema,
     met: Schema.Boolean,
     build: Schema.NullOr(StageResultSchema),
     fill: Schema.NullOr(StageResultSchema),

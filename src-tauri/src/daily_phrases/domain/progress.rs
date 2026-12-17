@@ -1,3 +1,4 @@
+use super::build_prompt::BuildPrompt;
 use super::material::PhraseMaterial;
 use crate::mistakes::domain::answer::same_sentence;
 use crate::mistakes::domain::practice::InputKind;
@@ -51,6 +52,7 @@ pub struct PhraseEntry {
     pub position: u32,
     pub material: PhraseMaterial,
     pub card_id: Option<u64>,
+    pub build_prompt: BuildPrompt,
     pub met: bool,
     pub build: Option<StageResult>,
     pub fill: Option<StageResult>,
@@ -61,6 +63,7 @@ impl PhraseEntry {
     pub fn new(position: u32, material: PhraseMaterial, card_id: Option<u64>) -> Self {
         Self {
             position,
+            build_prompt: BuildPrompt::meaning_of(&material),
             material,
             card_id,
             met: false,
@@ -156,6 +159,7 @@ pub fn apply_answer(
 pub struct PhraseCardView {
     pub position: u32,
     pub material: PhraseMaterial,
+    pub build_prompt: BuildPrompt,
     pub met: bool,
     pub build: Option<StageResult>,
     pub fill: Option<StageResult>,
@@ -176,6 +180,7 @@ pub fn view_of(entries: &[PhraseEntry]) -> DailyPhrasesView {
             .map(|entry| PhraseCardView {
                 position: entry.position,
                 material: entry.material.clone(),
+                build_prompt: entry.build_prompt.clone(),
                 met: entry.met,
                 build: entry.build.clone(),
                 fill: entry.fill.clone(),

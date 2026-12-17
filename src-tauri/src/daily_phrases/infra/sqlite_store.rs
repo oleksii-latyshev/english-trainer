@@ -1,4 +1,5 @@
 use crate::conversation::SessionStore;
+use crate::daily_phrases::domain::build_prompt::BuildPrompt;
 use crate::daily_phrases::domain::material::PhraseMaterial;
 use crate::daily_phrases::domain::progress::{PhraseEntry, StageResult, UseResult};
 use crate::daily_phrases::error::DailyPhrasesError;
@@ -32,7 +33,8 @@ impl SessionPhraseStore {
 const COLUMNS: &str = "position, item_json, card_id, met_at,
     build_passed, build_answer, build_input, build_at,
     fill_passed, fill_answer, fill_input, fill_at,
-    use_answer, use_used, use_tries, use_input, use_at";
+    use_answer, use_used, use_tries, use_input, use_at,
+    build_prompt, build_prompt_language";
 
 fn corrupt(error: serde_json::Error) -> rusqlite::Error {
     rusqlite::Error::FromSqlConversionFailure(1, rusqlite::types::Type::Text, Box::new(error))
@@ -64,8 +66,16 @@ fn stage_of(
 fn entry_of(row: &rusqlite::Row<'_>) -> rusqlite::Result<PhraseEntry> {
     let material: PhraseMaterial =
         serde_json::from_str(&row.get::<_, String>(1)?).map_err(corrupt)?;
+    let build_prompt = match row.get::<_, Option<String>>(17)? {
+        Some(text) => BuildPrompt {
+            text,
+            native_language: row.get(18)?,
+        },
+        None => BuildPrompt::meaning_of(&material),
+    };
     Ok(PhraseEntry {
         position: u32::try_from(row.get::<_, i64>(0)?).unwrap_or(0),
+        build_prompt,
         material,
         card_id: row
             .get::<_, Option<i64>>(2)?
@@ -103,8 +113,9 @@ fn create_entries(
             .map_err(|error| rusqlite::Error::ToSqlConversionFailure(Box::new(error)))?;
         transaction.execute(
             "INSERT OR IGNORE INTO daily_phrase_items
-                (day, position, phrase, normalized_phrase, source, item_json, card_id, created_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+                (day, position, phrase, normalized_phrase, source, item_json, card_id, created_at,
+                 build_prompt, build_prompt_language)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
             params![
                 day,
                 i64::from(entry.position),
@@ -116,7 +127,9 @@ fn create_entries(
                     .unwrap_or_default(),
                 item,
                 entry.card_id.and_then(|id| i64::try_from(id).ok()),
-                now_ms
+                now_ms,
+                entry.build_prompt.text,
+                entry.build_prompt.native_language
             ],
         )?;
     }
@@ -168,6 +181,25 @@ fn save_entry(
     Ok(())
 }
 
+fn save_build_prompt(
+    connection: &Connection,
+    day: &str,
+    position: u32,
+    prompt: &BuildPrompt,
+) -> rusqlite::Result<()> {
+    connection.execute(
+        "UPDATE daily_phrase_items SET build_prompt = ?3, build_prompt_language = ?4
+         WHERE day = ?1 AND position = ?2",
+        params![
+            day,
+            i64::from(position),
+            prompt.text,
+            prompt.native_language
+        ],
+    )?;
+    Ok(())
+}
+
 fn taught_before(connection: &Connection, day: &str) -> rusqlite::Result<HashSet<String>> {
     let mut statement =
         connection.prepare("SELECT normalized_phrase FROM daily_phrase_items WHERE day < ?1")?;
@@ -198,6 +230,17 @@ impl PhraseStore for SessionPhraseStore {
     ) -> Result<Vec<PhraseEntry>, DailyPhrasesError> {
         self.run("save", |connection| {
             create_entries(connection, day, entries, now_ms)
+        })
+    }
+
+    fn save_build_prompt(
+        &self,
+        day: &str,
+        position: u32,
+        prompt: &BuildPrompt,
+    ) -> Result<(), DailyPhrasesError> {
+        self.run("save", |connection| {
+            save_build_prompt(connection, day, position, prompt)
         })
     }
 
@@ -267,6 +310,31 @@ mod tests {
         assert_eq!(stored[1], entry);
         assert!(stored[1].met && !stored[1].use_result.done);
         assert!(!stored[0].met);
+    }
+
+    #[test]
+    fn a_native_build_prompt_is_kept_and_a_day_without_one_reads_the_meaning() {
+        let mut db = SessionDatabase::open_in_memory().unwrap();
+        let set = entries();
+        create_entries(db.connection_mut(), "2026-12-11", &set, 5).unwrap();
+        let native = BuildPrompt::native("ru", "Мне нужно разобраться с этим.".into());
+        save_build_prompt(db.connection(), "2026-12-11", 1, &native).unwrap();
+        db.connection()
+            .execute(
+                "UPDATE daily_phrase_items SET build_prompt = NULL WHERE position = 2",
+                [],
+            )
+            .unwrap();
+        let stored = read_entries(db.connection(), "2026-12-11").unwrap();
+        assert_eq!(
+            stored[0].build_prompt,
+            BuildPrompt::meaning_of(&set[0].material)
+        );
+        assert_eq!(stored[1].build_prompt, native);
+        assert_eq!(
+            stored[2].build_prompt,
+            BuildPrompt::meaning_of(&set[2].material)
+        );
     }
 
     #[test]

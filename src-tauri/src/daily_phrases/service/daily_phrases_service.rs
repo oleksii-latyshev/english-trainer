@@ -1,3 +1,4 @@
+use crate::daily_phrases::domain::build_prompt::{translatable_sentence, BuildPrompt};
 use crate::daily_phrases::domain::candidate::pick;
 use crate::daily_phrases::domain::phrase_use::{uses_of, PhraseUse};
 use crate::daily_phrases::domain::progress::{
@@ -5,16 +6,24 @@ use crate::daily_phrases::domain::progress::{
     PhraseStage, TodayPhrase,
 };
 use crate::daily_phrases::error::DailyPhrasesError;
-use crate::daily_phrases::ports::{PhraseBook, PhraseSources, PhraseStore};
+use crate::daily_phrases::ports::{BuildTranslator, PhraseBook, PhraseSources, PhraseStore};
 use crate::mistakes::domain::answer::has_words;
 use crate::mistakes::domain::practice::InputKind;
 use std::sync::{Arc, Mutex, MutexGuard};
+
+type Job = Box<dyn FnOnce() + Send>;
+
+pub fn spawn_translation_thread(job: Job) {
+    std::thread::spawn(job);
+}
 
 #[derive(Clone)]
 pub struct DailyPhrasesService {
     store: Arc<dyn PhraseStore>,
     sources: Arc<dyn PhraseSources>,
     book: Arc<dyn PhraseBook>,
+    translator: Arc<dyn BuildTranslator>,
+    spawn: Arc<dyn Fn(Job) + Send + Sync>,
     now_ms: fn() -> i64,
     gate: Arc<Mutex<()>>,
 }
@@ -30,12 +39,16 @@ impl DailyPhrasesService {
         store: Arc<dyn PhraseStore>,
         sources: Arc<dyn PhraseSources>,
         book: Arc<dyn PhraseBook>,
+        translator: Arc<dyn BuildTranslator>,
+        spawn: impl Fn(Job) + Send + Sync + 'static,
         now_ms: fn() -> i64,
     ) -> Self {
         Self {
             store,
             sources,
             book,
+            translator,
+            spawn: Arc::new(spawn),
             now_ms,
             gate: Arc::default(),
         }
@@ -57,7 +70,45 @@ impl DailyPhrasesService {
             let position = u32::try_from(position).unwrap_or(u32::MAX);
             entries.push(PhraseEntry::new(position, material, Some(card_id)));
         }
-        Ok(view_of(&self.store.create(&day, &entries, now)?))
+        let created = self.store.create(&day, &entries, now)?;
+        self.translate_prompts_in_background(day);
+        Ok(view_of(&created))
+    }
+
+    fn translate_prompts_in_background(&self, day: String) {
+        let service = self.clone();
+        (self.spawn)(Box::new(move || {
+            if let Err(error) = service.translate_prompts(&day) {
+                crate::diagnostics::log(
+                    "daily_phrases",
+                    format_args!("Build prompts stay in English: {error}"),
+                );
+            }
+        }));
+    }
+
+    fn translate_prompts(&self, day: &str) -> Result<(), DailyPhrasesError> {
+        let native_language = self.translator.native_language()?;
+        for entry in self.store.entries(day)? {
+            if entry.build_prompt.is_native(&native_language) {
+                continue;
+            }
+            let Some(sentence) = translatable_sentence(&entry.material) else {
+                continue;
+            };
+            match self.translator.translate(sentence, &native_language) {
+                Ok(text) => self.store.save_build_prompt(
+                    day,
+                    entry.position,
+                    &BuildPrompt::native(&native_language, text),
+                )?,
+                Err(error) => crate::diagnostics::log(
+                    "daily_phrases",
+                    format_args!("Build prompt {} stays in English: {error}", entry.position),
+                ),
+            }
+        }
+        Ok(())
     }
 
     pub fn answer(
