@@ -146,7 +146,10 @@ Continue need no client state. `lockInRunAtom` holds the current view and, after
 card with its result until Next. The inputs are the ones of the Mistakes run (`ChooseAnswer`,
 `GapAnswer`, `FixAnswer`, `SpokenAnswer`) plus `FixItAnswer` for round 0: the learner's own sentence
 (`MarkedSentence`, wrong words highlighted), the hint (`HintPill`), the field prefilled with the said
-fragment and Check, Say it and Show me. A lock-in without `has_fix_round` shows four rounds; `SpokenAnswer` hands the local transcript back through
+fragment and Check, Say it and Show me. In round 0 Say it puts the local transcript into the field
+(`hearAnswer`), labelled "What we heard — edit if needed", and Check sends it as spoken; Fix
+yesterday's fix does the same. Say it in round 4 checks what was said and sends the transcript at
+once. A lock-in without `has_fix_round` shows four rounds; `SpokenAnswer` hands the local transcript back through
 `onTranscript`, so both runs share the recording path of `core/answer-capture`. The offer in the
 Debrief (`features/coaching-note`) reads the same data through `lockInOfferAtom`; leaving the run
 refreshes it so the Debrief shows Continue or the done line at once.
@@ -169,7 +172,7 @@ sequenceDiagram
     Run-->>Learner: header with the round bar, card
     alt Fix it (round 0)
         Run-->>Learner: own sentence with the wrong part marked and a hint, no answer
-        alt Check or Say it
+        alt Check, or Say it and Check what we heard
             Run->>Service: answerLockIn(lockInId, fix, typed or spoken)
             Service->>Rust: answer_lock_in, checked locally
         else Show me

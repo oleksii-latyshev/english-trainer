@@ -76,7 +76,7 @@ sequenceDiagram
         Card->>Service: debriefSelfFix(session, sequence) via selfFixLoadAtom
         alt the answer has an open stored mistake and no answer to it yet
             Card-->>Learner: Fix it yourself: own sentence with the wrong words highlighted, a one-line hint, field with the said fragment, Check, Say it, Show me
-            Learner->>Card: Check, Say it or Show me
+            Learner->>Card: Check, Say it then Check what we heard, or Show me
             Card->>Service: answerDebriefSelfFix(session, sequence, answer or null, typed or spoken)
             Service->>Rust: answer_debrief_self_fix, checked locally, the first answer is final
             Rust-->>Card: result, and the ladder moved once on a first-try hit
@@ -106,8 +106,9 @@ like Say it again). With a stored mistake Rust returns the prompt: the learner's
 the changed words flagged, the sentence around it, a hint kind with one line, and the fragment to
 prefill. Until the learner answers, `SelfFix` replaces the rest of the card (better version,
 findings, words to take, Say it again); a failed load or `null` shows the card as before. Check
-sends the typed fix, Say it records through `core/answer-capture` (`selfFixSpeechEffectsAtom`
-submits the local transcript as spoken), Show me sends no answer. Rust stores the first answer and
+sends the fix, Say it records through `core/answer-capture` (`selfFixSpeechEffectsAtom` puts the
+local transcript into the field, labelled "What we heard — edit if needed", and Check then sends it
+as spoken), Show me sends no answer. Rust stores the first answer and
 returns the same result on every later call; `selfFixAtom` holds it, and the outcome
 (`SelfFixOutcome`) renders above the usual card. The check is local, with no AI call; a correct
 first answer moves the mistake one ladder step and `mistakes-updated` refreshes the Mistakes badge.

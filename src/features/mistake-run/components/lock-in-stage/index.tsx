@@ -1,8 +1,9 @@
 import { RegistryContext, useAtom, useAtomValue } from '@effect/atom-react';
+import { Effect } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import { Volume2 } from 'lucide-react';
 import { useContext } from 'react';
-import type { LockInCard, LockInView } from '@/core/mistakes';
+import type { InputKind, LockInCard, LockInView } from '@/core/mistakes';
 import { createPlayback } from '@/core/speech';
 import { useShownCalque } from '@/core/translation-settings';
 import { Button } from '@/shared/ui/button';
@@ -12,7 +13,7 @@ import { GlassPanel } from '@/shared/ui/glass-panel';
 import { MarkedRewrite } from '@/shared/ui/marked-rewrite';
 import { MarkedTyped } from '@/shared/ui/marked-typed';
 import { cardKey, instruction, RETRY_QUEUED_NOTE, roundName } from '../../helpers/lock-in-copy';
-import { heardAtom } from '../../model/atoms';
+import { hearAnswer, heardAtom } from '../../model/atoms';
 import {
   type LockInShown,
   saveLockInAnswer,
@@ -50,8 +51,8 @@ function AnswerInput({
   const isSaving = AsyncResult.isWaiting(submitted) || AsyncResult.isWaiting(showing);
   const key = cardKey(view.lock_in_id, card.round, card.mistake_id, card.is_retry);
   const base = { sessionId: view.session_id, lockInId: view.lock_in_id, card };
-  function send(answer: string) {
-    submit({ ...base, answer, input: 'typed' });
+  function send(answer: string, input: InputKind = 'typed') {
+    submit({ ...base, answer, input });
   }
   const speech = (
     <SpokenAnswer
@@ -62,7 +63,9 @@ function AnswerInput({
       target={{
         key,
         onTranscript: (transcript) =>
-          saveLockInAnswer(registry, { ...base, answer: transcript, input: 'spoken' }),
+          card.round === 0 && card.fix
+            ? Effect.sync(() => hearAnswer(registry, key, transcript))
+            : saveLockInAnswer(registry, { ...base, answer: transcript, input: 'spoken' }),
       }}
     />
   );

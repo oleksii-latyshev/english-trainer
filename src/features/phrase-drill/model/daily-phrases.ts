@@ -23,7 +23,18 @@ export const placedWordsAtom = Atom.family((_key: string) => Atom.make<readonly 
 
 export const answerDraftAtom = Atom.family((_key: string) => Atom.make(''));
 
-export const isTypingUseAtom = Atom.family((_key: string) => Atom.make(false));
+export type AnswerMode = 'speak' | 'type' | 'heard';
+
+export const answerModeAtom = Atom.family((_key: string) => Atom.make<AnswerMode>('speak'));
+
+export function hearUseAnswer(
+  registry: AtomRegistry.AtomRegistry,
+  key: string,
+  transcript: string,
+) {
+  registry.set(answerDraftAtom(key), transcript);
+  registry.set(answerModeAtom(key), 'heard');
+}
 
 export const dailyPhrasesLoadAtom = phraseDrillRuntime.atom((get) =>
   Effect.gen(function* () {
@@ -43,7 +54,7 @@ function reportFailure<A>(effect: Effect.Effect<A, PhraseDrillFailure, DailyPhra
   );
 }
 
-export const saveDailyPhraseAnswer = Effect.fn('saveDailyPhraseAnswer')(function* (
+const saveDailyPhraseAnswer = Effect.fn('saveDailyPhraseAnswer')(function* (
   registry: AtomRegistry.AtomRegistry,
   request: PhraseAnswer,
 ) {

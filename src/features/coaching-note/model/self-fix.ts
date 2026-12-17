@@ -27,6 +27,8 @@ export const selfFixAtom = Atom.family((_key: string) => Atom.make<DebriefSelfFi
 
 export const selfFixDraftAtom = Atom.family((_key: string) => Atom.make<string | null>(null));
 
+export const selfFixHeardAtom = Atom.family((_key: string) => Atom.make(false));
+
 export const selfFixLoadAtom = Atom.family((key: string) =>
   mistakesRuntime.atom((get) =>
     Effect.gen(function* () {
@@ -102,10 +104,11 @@ export const selfFixSpeechEffectsAtom = mistakesRuntime.atom((get) => {
   const target = get(speechTargetAtom);
   const transcript = get(transcriptAtom);
   if (target === null || transcript === '') return Effect.void;
-  return saveSelfFix(get.registry, { target, answer: transcript, input: 'spoken' }).pipe(
-    Effect.ignore,
-    Effect.ensuring(Effect.sync(() => cancelSelfFixSpeech(get.registry))),
-  );
+  const key = answerKey(target);
+  return Effect.sync(() => {
+    get.registry.set(selfFixDraftAtom(key), transcript);
+    get.registry.set(selfFixHeardAtom(key), true);
+  }).pipe(Effect.ensuring(Effect.sync(() => cancelSelfFixSpeech(get.registry))));
 });
 
 export const selfFixSpeechViewAtom = Atom.family((key: string) =>
