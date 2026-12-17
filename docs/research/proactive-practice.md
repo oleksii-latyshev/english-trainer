@@ -115,11 +115,13 @@ gap, the cap and the rotation; no text, no app name. Answers go through the exis
 dates in Memory, fixes to Mistakes. Audio is discarded after transcription; the self-talk transcript
 is not stored; the app kind is used for the question and dropped.
 
-## 9. Decisions for the owner
+## 9. Decisions
 
-1. **Card or notification.** The card replaces the notification while it is on (recommended), or both run.
-2. **Focus.** Ask for Focus status when the card is turned on and fall back to the notification without it (recommended), or show the card regardless of Focus.
-3. **Defaults.** Daily cap 6 and a 45-minute gap, or quieter (3 a day).
-4. **App kind for "one minute about now".** Use the frontmost app's bundle id (no permission, nothing stored) behind its own switch (recommended), or only breakpoint-based questions.
-5. **Typed answers.** Allow typing in the card for the office (recommended), or voice only.
-6. **Widget.** Add the large size and the Reveal button now, or later.
+The owner approved these on 2026-12-17.
+
+1. **Card or notification.** The card replaces the notification while it is on.
+2. **Focus.** Ask for Focus status when the card is turned on; without it, fall back to the notification.
+3. **Defaults.** A daily cap of 6 prompts with at least 45 minutes between them.
+4. **App kind for "one minute about now".** Use the frontmost app's bundle id (no permission, nothing stored), behind its own switch.
+5. **Typed answers.** Typing in the card is allowed, for the office.
+6. **Widget.** The large size and the Reveal button come later, not in #372.
