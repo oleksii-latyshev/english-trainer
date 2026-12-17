@@ -84,6 +84,22 @@ export class WrapupPage {
     await stop.click();
   }
 
+  shadow(sequence: number): Locator {
+    return this.review(sequence).getByRole('region', { name: 'Shadow the better version' });
+  }
+
+  async shadowIt(sequence: number): Promise<void> {
+    await this.review(sequence).getByRole('button', { name: 'Shadow it' }).click();
+  }
+
+  async sayChunk(sequence: number): Promise<void> {
+    await this.shadow(sequence).getByRole('button', { name: 'Say this chunk' }).click();
+    const stop = this.shadow(sequence).getByRole('button', { name: 'Stop recording' });
+    await expect(stop).toBeEnabled();
+    await this.page.waitForTimeout(CAPTURE_BUFFER_MS);
+    await stop.click();
+  }
+
   async undo(): Promise<void> {
     await this.undoButton.click();
   }

@@ -1,5 +1,5 @@
 use super::{
-    domain::{GapCheck, ModelAnswerView, ShadowTake},
+    domain::{shadow, GapCheck, ModelAnswerView, ShadowTake},
     ModelAnswerService,
 };
 use crate::core::IpcError;
@@ -41,6 +41,11 @@ pub async fn check_shadow_take(
         .await
         .map_err(IpcError::task_failed("Could not check your take."))?
         .map_err(IpcError::from)
+}
+
+#[tauri::command]
+pub fn check_shadow_chunk(chunk: String, transcript: String) -> ShadowTake {
+    shadow::check_take(&chunk, &transcript)
 }
 
 #[tauri::command]

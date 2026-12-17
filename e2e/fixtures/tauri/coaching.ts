@@ -13,8 +13,9 @@ declare global {
   }
 }
 
-async function installCoaching(page: Page, spokenText: string): Promise<void> {
-  await page.addInitScript((spoken: string) => {
+async function installCoaching(page: Page, spokenTexts: readonly string[]): Promise<void> {
+  await page.addInitScript((spokenQueue: readonly string[]) => {
+    const queue = [...spokenQueue];
     const harness = window.__ET_HARNESS__;
     const listeners = new Map<number, (payload: unknown) => void>();
     const internals = window.__TAURI_INTERNALS__;
@@ -69,6 +70,19 @@ async function installCoaching(page: Page, spokenText: string): Promise<void> {
       };
     }
 
+    function checkChunk(args: Record<string, unknown>) {
+      const plain = (text: string) =>
+        text
+          .toLowerCase()
+          .split(/[^a-z0-9']+/)
+          .filter(Boolean);
+      const heard = new Set(plain(String(args.transcript)));
+      const words = String(args.chunk)
+        .split(/\s+/)
+        .map((text) => ({ text, heard: plain(text).every((part) => heard.has(part)) }));
+      return { words, heard: words.filter((word) => word.heard).length, total: words.length };
+    }
+
     function retryCoaching(args: Record<string, unknown>): null {
       const sequence = Number(args.sequence);
       const dialogue = harness.dialogue;
@@ -81,27 +95,30 @@ async function installCoaching(page: Page, spokenText: string): Promise<void> {
       return null;
     }
 
-    internals.invoke = async (command, args = {}) => {
-      if (command === 'transcribe_audio') {
-        harness.calls.push({ command, args });
-        return { text: spoken, language: 'en', duration_ms: 2000 };
-      }
-      if (command === 'retry_practice_turn') {
-        harness.calls.push({ command, args });
-        return compare(args);
-      }
-      if (command === 'retry_answer_coaching') {
-        harness.calls.push({ command, args });
-        return retryCoaching(args);
-      }
-      return originalInvoke(command, args);
+    function transcribe() {
+      const text = queue.length > 1 ? (queue.shift() ?? '') : (queue[0] ?? '');
+      return { text, language: 'en', duration_ms: 2000 };
+    }
+
+    const handlers: Record<string, (args: Record<string, unknown>) => unknown> = {
+      transcribe_audio: transcribe,
+      check_shadow_chunk: checkChunk,
+      retry_practice_turn: compare,
+      retry_answer_coaching: retryCoaching,
     };
-  }, spokenText);
+
+    internals.invoke = async (command, args = {}) => {
+      const handler = handlers[command];
+      if (!handler) return originalInvoke(command, args);
+      harness.calls.push({ command, args });
+      return handler(args);
+    };
+  }, spokenTexts);
 }
 
 export class CoachingBackend {
   enabled = false;
-  private spoken = SPOKEN_SECOND_TRY;
+  private spoken: readonly string[] = [SPOKEN_SECOND_TRY];
 
   constructor(private readonly page: Page) {}
 
@@ -110,8 +127,8 @@ export class CoachingBackend {
     return this;
   }
 
-  speaking(text: string): this {
-    this.spoken = text;
+  speaking(...texts: readonly string[]): this {
+    this.spoken = texts;
     return this;
   }
 

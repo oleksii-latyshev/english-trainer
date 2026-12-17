@@ -3,8 +3,9 @@
 The review of one answer, and the Debrief of the whole conversation on the wrap-up. Talk never
 shows it; Talk only marks an answer (`features/talk-dialogue`). The wrap-up screen
 (`screens/wrap-up`) renders `Debrief`, and the write-then-speak review stage renders `AnswerReview`
-per answer. `Debrief` takes `renderTake` (the Take button of `features/wrap-up`) and `isTaken`, so
-this feature never imports that one.
+per answer. `Debrief` takes `renderTake` (the Take button of `features/wrap-up`), `renderShadow` (Shadow it of
+`features/shadow-answer`, given the better version and shown next to Hear it) and `isTaken`, so this feature
+never imports those.
 
 ## Step through the Debrief
 

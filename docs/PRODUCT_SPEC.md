@@ -214,7 +214,13 @@ At the end of a session:
   make: the exact word or phrase and a short plain-English meaning; at most two). Each card offers
   one or two **words to take**, each with its meaning and an example from the better version.
   Actions: **Hear it**, **Say it again** (record, transcribe locally, compare with the first try;
-  days later the same comparison runs in **Say it better**, §9.5) and **Take** per word.
+  days later the same comparison runs in **Say it better**, §9.5), **Shadow it** and **Take** per word.
+  **Shadow it** plays the better version with the local voice in chunks of three to eight words (split at
+  punctuation and before linking words such as and, but, because, which; a fragment under three words joins a
+  neighbour). The learner repeats each chunk (transcribed locally); the words heard and missed are marked, with
+  **Hear it**, **Slower**, **Again**, **Skip** and **Next chunk**. The check is word-level and lenient like Say it:
+  order matters, case, punctuation, contractions and compound spellings do not. A short summary ends the run (chunks
+  shadowed, words heard, each chunk with its misses) with **Shadow again** and **Close**. Nothing is stored.
   **Fix it yourself first:** when the answer holds a stored mistake that is still open, the card
   opens with the learner's own sentence, the wrong words highlighted and the rest of the sentence
   dimmed, and a one-line hint of the kind of problem (tense, word order, preposition, article,

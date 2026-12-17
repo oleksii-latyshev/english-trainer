@@ -72,5 +72,6 @@ sequenceDiagram
 
 The gap check is lenient: case, punctuation, spaces and a/an/the do not matter, and any form of the phrase counts;
 a correct gap is counted once for the result. The shadowing check matches the transcript's words against the
-sentence in order (longest common subsequence). Only the transcript leaves the capture; raw audio is discarded as
+sentence in order (longest common subsequence); contractions match their full form and a compound counts in any
+spelling, as in Say it. Shadow it in the Debrief (`features/shadow-answer`) uses the same check on chunks. Only the transcript leaves the capture; raw audio is discarded as
 everywhere else. The result row of Listen reads the phrases caught and the sentences shadowed from the same view.

@@ -1,23 +1,66 @@
 use super::{ShadowTake, ShadowWord};
-use crate::mistakes::{sentence_words, tokens};
+use crate::mistakes::{compound_runs, joined_compounds, normalize};
+
+struct Piece {
+    text: String,
+    shown: Vec<usize>,
+}
+
+fn shown_pieces(shown: &[&str], said: &[&str]) -> Vec<Piece> {
+    let tokens: Vec<(String, usize)> = shown
+        .iter()
+        .enumerate()
+        .flat_map(|(position, word)| {
+            normalize(word)
+                .split_whitespace()
+                .map(|token| (token.to_string(), position))
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    let texts: Vec<&str> = tokens.iter().map(|(text, _)| text.as_str()).collect();
+    let mut start = 0;
+    compound_runs(&texts, said)
+        .into_iter()
+        .map(|run| {
+            let pieces = &tokens[start..start + run];
+            start += run;
+            Piece {
+                text: pieces.iter().map(|(text, _)| text.as_str()).collect(),
+                shown: pieces.iter().map(|(_, position)| *position).collect(),
+            }
+        })
+        .collect()
+}
 
 pub fn check_take(sentence: &str, transcript: &str) -> ShadowTake {
     let shown: Vec<&str> = sentence.split_whitespace().collect();
-    let wanted = sentence_words(sentence);
-    let said = tokens(transcript);
+    let normalized_shown = normalize(sentence);
+    let shown_tokens: Vec<&str> = normalized_shown.split_whitespace().collect();
+    let normalized_said = normalize(transcript);
+    let said_tokens: Vec<&str> = normalized_said.split_whitespace().collect();
+    let said = joined_compounds(&said_tokens, &shown_tokens);
+    let pieces = shown_pieces(&shown, &said_tokens);
+    let wanted: Vec<&str> = pieces.iter().map(|piece| piece.text.as_str()).collect();
     let matched = matched_positions(&wanted, &said);
+    let mut counted = vec![false; shown.len()];
+    let mut missed = vec![false; shown.len()];
+    for (piece, is_matched) in pieces.iter().zip(matched) {
+        for position in &piece.shown {
+            counted[*position] = true;
+            missed[*position] |= !is_matched;
+        }
+    }
     let words: Vec<ShadowWord> = shown
         .iter()
         .enumerate()
         .map(|(position, text)| ShadowWord {
             text: (*text).to_string(),
-            heard: wanted[position].is_empty() || matched[position],
+            heard: !missed[position],
         })
         .collect();
-    let counted = wanted.iter().filter(|word| !word.is_empty());
-    let total = counted.count();
-    let heard = (0..wanted.len())
-        .filter(|position| !wanted[*position].is_empty() && matched[*position])
+    let total = counted.iter().filter(|counted| **counted).count();
+    let heard = (0..shown.len())
+        .filter(|position| counted[*position] && !missed[*position])
         .count();
     ShadowTake {
         words,
@@ -26,11 +69,11 @@ pub fn check_take(sentence: &str, transcript: &str) -> ShadowTake {
     }
 }
 
-fn matched_positions(wanted: &[String], said: &[String]) -> Vec<bool> {
+fn matched_positions<A: AsRef<str>>(wanted: &[&str], said: &[A]) -> Vec<bool> {
     let mut lengths = vec![vec![0usize; said.len() + 1]; wanted.len() + 1];
     for i in (0..wanted.len()).rev() {
         for j in (0..said.len()).rev() {
-            lengths[i][j] = if !wanted[i].is_empty() && wanted[i] == said[j] {
+            lengths[i][j] = if wanted[i] == said[j].as_ref() {
                 lengths[i + 1][j + 1] + 1
             } else {
                 lengths[i + 1][j].max(lengths[i][j + 1])
@@ -40,7 +83,7 @@ fn matched_positions(wanted: &[String], said: &[String]) -> Vec<bool> {
     let mut matched = vec![false; wanted.len()];
     let (mut i, mut j) = (0, 0);
     while i < wanted.len() && j < said.len() {
-        if !wanted[i].is_empty() && wanted[i] == said[j] {
+        if wanted[i] == said[j].as_ref() {
             matched[i] = true;
             i += 1;
             j += 1;
@@ -95,5 +138,28 @@ mod tests {
         let take = check_take("Well \u{2014} okay.", "");
         assert_eq!((take.heard, take.total), (0, 2));
         assert_eq!(heard_flags(&take), [false, true, false]);
+    }
+
+    #[test]
+    fn contractions_match_their_full_form_either_way() {
+        let take = check_take("I'm sure it won't break.", "I am sure it will not break");
+        assert_eq!((take.heard, take.total), (5, 5));
+        let full = check_take("I am sure.", "I'm sure");
+        assert_eq!((full.heard, full.total), (3, 3));
+    }
+
+    #[test]
+    fn hyphenated_spaced_and_joined_compounds_count_as_the_same_word() {
+        let take = check_take("I do front-end work.", "I do front end work");
+        assert_eq!((take.heard, take.total), (4, 4));
+        let spaced = check_take("I do front end work.", "I do frontend work");
+        assert_eq!((spaced.heard, spaced.total), (5, 5));
+    }
+
+    #[test]
+    fn a_contraction_counts_as_one_shown_word_and_misses_as_one() {
+        let take = check_take("I'm here.", "here");
+        assert_eq!(heard_flags(&take), [false, true]);
+        assert_eq!((take.heard, take.total), (1, 2));
     }
 }

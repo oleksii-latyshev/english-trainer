@@ -22,6 +22,7 @@ import { SelfFixOutcome } from '../self-fix-outcome';
 type Props = {
   card: DebriefCard;
   renderTake: (word: DebriefWord) => ReactNode;
+  renderShadow: (text: string) => ReactNode;
 };
 
 const LABEL = 'text-caption text-faint';
@@ -118,7 +119,12 @@ function WordsToTake({
   );
 }
 
-function ReadyBody({ card, feedback, renderTake }: Props & { feedback: TurnFeedback }) {
+function ReadyBody({
+  card,
+  feedback,
+  renderTake,
+  renderShadow,
+}: Props & { feedback: TurnFeedback }) {
   const registry = useContext(RegistryContext);
   return (
     <section
@@ -136,35 +142,37 @@ function ReadyBody({ card, feedback, renderTake }: Props & { feedback: TurnFeedb
       <SayAgain
         target={card.target}
         trailing={
-          <Button
-            onClick={() => void createPlayback(registry).play(feedback.b2_rewrite)}
-            size="sm"
-            tone="quiet"
-          >
-            <Volume2 aria-hidden="true" />
-            Hear it
-          </Button>
+          <>
+            <Button
+              onClick={() => void createPlayback(registry).play(feedback.b2_rewrite)}
+              size="sm"
+              tone="quiet"
+            >
+              <Volume2 aria-hidden="true" />
+              Hear it
+            </Button>
+            {renderShadow(feedback.b2_rewrite)}
+          </>
         }
       />
     </section>
   );
 }
 
-function ReviewAfterFix({ card, feedback, renderTake }: Props & { feedback: TurnFeedback }) {
+function ReviewAfterFix({ feedback, ...props }: Props & { feedback: TurnFeedback }) {
+  const { card } = props;
   useAtomMount(selfFixSpeechEffectsAtom);
   const key = answerKey(card.target);
   const load = useAtomValue(selfFixLoadAtom(key));
   const fix = useAtomValue(selfFixAtom(key));
   if (fix === null) {
-    return AsyncResult.isInitial(load) ? null : (
-      <ReadyBody card={card} feedback={feedback} renderTake={renderTake} />
-    );
+    return AsyncResult.isInitial(load) ? null : <ReadyBody {...props} feedback={feedback} />;
   }
   if (fix.result === null) return <SelfFix prompt={fix.prompt} target={card.target} />;
   return (
     <>
       <SelfFixOutcome result={fix.result} said={fix.prompt.prefill} />
-      <ReadyBody card={card} feedback={feedback} renderTake={renderTake} />
+      <ReadyBody {...props} feedback={feedback} />
     </>
   );
 }
@@ -182,14 +190,15 @@ function Wins({ phrases }: { phrases: readonly string[] }) {
   );
 }
 
-export function DebriefCardView({ card, renderTake }: Props) {
+export function DebriefCardView(props: Props) {
+  const { card } = props;
   const view = reviewView(card.coaching);
   return (
     <div className="flex flex-col gap-3">
       <Exchange card={card} />
       <Wins phrases={card.wins} />
       {view.tag === 'ready' ? (
-        <ReviewAfterFix card={card} feedback={view.feedback} renderTake={renderTake} />
+        <ReviewAfterFix {...props} feedback={view.feedback} />
       ) : (
         <AnswerReview coaching={card.coaching} target={card.target} transcript={card.said} />
       )}
