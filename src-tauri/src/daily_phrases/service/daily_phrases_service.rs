@@ -53,7 +53,7 @@ impl DailyPhrasesService {
         let picked = pick(&self.sources.candidates(now)?, &taught);
         let mut entries = Vec::with_capacity(picked.len());
         for (position, material) in picked.into_iter().enumerate() {
-            let card_id = self.book.save(&material.phrase, &material.meaning)?;
+            let card_id = self.book.save(&material.phrase, &material.meaning, &day)?;
             let position = u32::try_from(position).unwrap_or(u32::MAX);
             entries.push(PhraseEntry::new(position, material, Some(card_id)));
         }

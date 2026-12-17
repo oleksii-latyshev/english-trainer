@@ -72,8 +72,13 @@ mod learning_facade {
             session_id: Option<u64>,
             sequence: Option<usize>,
         ) -> Result<PhraseCardRecord, LearningError> {
-            self.learning()
-                .save_phrase(&phrase, &meaning_or_note, session_id, sequence)
+            self.learning().save_phrase(
+                &phrase,
+                &meaning_or_note,
+                session_id,
+                sequence,
+                crate::learning::CardOrigin::Debrief,
+            )
         }
 
         pub fn delete_phrase(&self, phrase_id: u64) -> Result<bool, LearningError> {

@@ -43,6 +43,8 @@ export function aCard(overrides: Partial<PhraseCard> = {}): PhraseCard {
     status: 'new',
     is_due: true,
     times_used_on_own: 0,
+    origins: [],
+    translation: null,
     ...overrides,
   };
 }

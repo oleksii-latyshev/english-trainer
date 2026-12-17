@@ -25,6 +25,8 @@ const phrase: PhraseCardRecord = {
   status: 'improving',
   is_due: true,
   times_used_on_own: 1,
+  origins: [],
+  translation: null,
 };
 
 const secondPhrase: PhraseCardRecord = {
@@ -40,6 +42,8 @@ const secondPhrase: PhraseCardRecord = {
   status: 'stable',
   is_due: false,
   times_used_on_own: 3,
+  origins: [],
+  translation: null,
 };
 
 const mistake: MistakeRecord = {

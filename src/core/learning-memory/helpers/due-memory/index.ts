@@ -1,14 +1,13 @@
 import { Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
-import type { PhraseCardRecord } from '@/core/ipc';
-import type { LearningMemory } from '../../types';
+import type { LearningMemory, MemoryPhraseCard } from '../../types';
 
 export type DueMemory =
   | { readonly tag: 'loading' }
   | {
       readonly tag: 'ready';
       readonly dueCount: number;
-      readonly nextDuePhrase: PhraseCardRecord | undefined;
+      readonly nextDuePhrase: MemoryPhraseCard | undefined;
     }
   | { readonly tag: 'unavailable' };
 

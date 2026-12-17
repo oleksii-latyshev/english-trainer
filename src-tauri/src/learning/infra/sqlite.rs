@@ -1,7 +1,8 @@
 use super::ids::{now_ms, to_sql_id, to_sql_sequence};
 use crate::learning::{
-    is_independent_success, normalize_phrase, phrase_kind, LearningItemType, LearningMemoryView,
-    LearningStatus, MistakeRecord, PhraseCardRecord, UsageOutcome, MS_PER_DAY,
+    is_independent_success, normalize_phrase, phrase_kind, CardOrigin, CardTranslation,
+    LearningItemType, LearningMemoryView, LearningStatus, MistakeRecord, PhraseCardOrigin,
+    PhraseCardRecord, PhraseOrigin, UsageOutcome, MS_PER_DAY,
 };
 use crate::providers::FocusCategory;
 use rusqlite::{params, Connection, OptionalExtension, Row};
@@ -10,7 +11,7 @@ use std::collections::{HashMap, HashSet};
 const PHRASE_COLUMNS: &str =
     "p.id, p.phrase, p.normalized_phrase, p.meaning_or_note, p.session_id, p.sequence,
      p.created_at, p.last_reviewed_at, p.next_review_at, p.interval_days, p.ease_factor, p.status,
-     s.topic_label";
+     s.topic_label, p.translation_language, p.translation";
 
 fn mistake_from_row(row: &Row<'_>, now: i64) -> rusqlite::Result<MistakeRecord> {
     let category = match row.get::<_, String>(2)?.as_str() {
@@ -61,7 +62,55 @@ fn phrase_from_row(row: &Row<'_>, now: i64) -> rusqlite::Result<PhraseCardRecord
         status: LearningStatus::parse(&status_text).unwrap_or(LearningStatus::Learning),
         is_due: status_text != "archived" && next_review <= now,
         times_used_on_own: 0,
+        origins: Vec::new(),
+        translation: match (row.get(13)?, row.get(14)?) {
+            (Some(native_language), Some(translation)) => Some(CardTranslation {
+                native_language,
+                translation,
+            }),
+            _ => None,
+        },
     })
+}
+
+fn origins_by_card(
+    connection: &Connection,
+    card_id: Option<u64>,
+) -> rusqlite::Result<HashMap<u64, Vec<PhraseCardOrigin>>> {
+    let card_id = card_id.map(to_sql_id).transpose()?;
+    let mut statement = connection.prepare(
+        "SELECT card_id, origin, lesson_day, added_at FROM phrase_card_origins
+         WHERE ?1 IS NULL OR card_id = ?1
+         ORDER BY added_at ASC, origin ASC",
+    )?;
+    let rows = statement.query_map([card_id], |row| {
+        Ok((
+            row.get::<_, i64>(0)? as u64,
+            row.get::<_, String>(1)?,
+            row.get::<_, Option<String>>(2)?,
+            row.get::<_, i64>(3)?,
+        ))
+    })?;
+    let mut origins: HashMap<u64, Vec<PhraseCardOrigin>> = HashMap::new();
+    for row in rows {
+        let (card_id, origin, lesson_day, added_at) = row?;
+        if let Some(origin) = PhraseOrigin::parse(&origin) {
+            origins.entry(card_id).or_default().push(PhraseCardOrigin {
+                origin,
+                lesson_day,
+                added_at,
+            });
+        }
+    }
+    Ok(origins)
+}
+
+fn with_origins(
+    mut card: PhraseCardRecord,
+    origins: &mut HashMap<u64, Vec<PhraseCardOrigin>>,
+) -> PhraseCardRecord {
+    card.origins = origins.remove(&card.id).unwrap_or_default();
+    card
 }
 
 pub(crate) fn independent_sessions_by_phrase(
@@ -120,9 +169,12 @@ pub(crate) fn read_memory(
          ORDER BY p.next_review_at ASC, p.id DESC"
     ))?;
     let own_sessions = independent_sessions_by_phrase(connection)?;
+    let mut origins = origins_by_card(connection, None)?;
     let phrase_cards: Vec<PhraseCardRecord> = phrases_statement
         .query_map([], |row| phrase_from_row(row, now))?
-        .map(|card| card.map(|card| with_own_use_count(card, &own_sessions)))
+        .map(|card| {
+            card.map(|card| with_origins(with_own_use_count(card, &own_sessions), &mut origins))
+        })
         .collect::<Result<_, _>>()?;
 
     let due_count = mistakes.iter().filter(|m| m.is_due).count()
@@ -136,6 +188,45 @@ pub(crate) fn read_memory(
 }
 
 pub(crate) fn save_phrase_card(
+    connection: &Connection,
+    phrase: &str,
+    meaning_or_note: &str,
+    session_id: Option<u64>,
+    sequence: Option<usize>,
+    origin: &CardOrigin,
+) -> rusqlite::Result<PhraseCardRecord> {
+    let card = upsert_phrase_card(connection, phrase, meaning_or_note, session_id, sequence)?;
+    connection.execute(
+        "INSERT OR IGNORE INTO phrase_card_origins (card_id, origin, lesson_day, added_at)
+         VALUES (?1, ?2, ?3, ?4)",
+        params![
+            to_sql_id(card.id)?,
+            origin.kind().as_str(),
+            origin.lesson_day(),
+            now_ms()
+        ],
+    )?;
+    let mut origins = origins_by_card(connection, Some(card.id))?;
+    Ok(with_origins(card, &mut origins))
+}
+
+pub(crate) fn save_card_translation(
+    connection: &Connection,
+    card_id: u64,
+    translation: &CardTranslation,
+) -> rusqlite::Result<()> {
+    connection.execute(
+        "UPDATE phrase_cards SET translation_language = ?2, translation = ?3 WHERE id = ?1",
+        params![
+            to_sql_id(card_id)?,
+            translation.native_language,
+            translation.translation
+        ],
+    )?;
+    Ok(())
+}
+
+fn upsert_phrase_card(
     connection: &Connection,
     phrase: &str,
     meaning_or_note: &str,
@@ -241,6 +332,8 @@ pub(crate) fn save_phrase_card(
         status: LearningStatus::Learning,
         is_due: false,
         times_used_on_own: 0,
+        origins: Vec::new(),
+        translation: None,
     })
 }
 
@@ -335,7 +428,15 @@ mod tests {
         let mut db = SessionDatabase::open_in_memory().unwrap();
         let connection = db.connection_mut();
         let mistake = insert_mistake(connection, "grammar:every bank sends");
-        let phrase = save_phrase_card(connection, "for two weeks", "", None, None).unwrap();
+        let phrase = save_phrase_card(
+            connection,
+            "for two weeks",
+            "",
+            None,
+            None,
+            &CardOrigin::Debrief,
+        )
+        .unwrap();
         connection
             .execute("UPDATE phrase_cards SET next_review_at = 0", [])
             .unwrap();
@@ -382,7 +483,15 @@ mod tests {
     fn deleting_a_phrase_card_removes_it_and_reports_a_repeat() {
         let mut db = SessionDatabase::open_in_memory().unwrap();
         let connection = db.connection_mut();
-        let card = save_phrase_card(connection, "for two weeks", "", None, None).unwrap();
+        let card = save_phrase_card(
+            connection,
+            "for two weeks",
+            "",
+            None,
+            None,
+            &CardOrigin::Debrief,
+        )
+        .unwrap();
 
         assert!(delete_phrase_card(connection, card.id).unwrap());
         assert!(read_memory(connection, now_ms())
@@ -416,8 +525,24 @@ mod tests {
         connection
             .pragma_update(None, "foreign_keys", "OFF")
             .unwrap();
-        let used = save_phrase_card(connection, "for two weeks", "", None, None).unwrap();
-        let untouched = save_phrase_card(connection, "figure out", "", None, None).unwrap();
+        let used = save_phrase_card(
+            connection,
+            "for two weeks",
+            "",
+            None,
+            None,
+            &CardOrigin::Debrief,
+        )
+        .unwrap();
+        let untouched = save_phrase_card(
+            connection,
+            "figure out",
+            "",
+            None,
+            None,
+            &CardOrigin::Debrief,
+        )
+        .unwrap();
         insert_usage(connection, used.id, 1, "correct", 0.95);
         insert_usage(connection, used.id, 2, "correct", 0.95);
         insert_usage(connection, used.id, 3, "correct", 0.5);
@@ -434,7 +559,15 @@ mod tests {
         };
         assert_eq!(count_of(used.id), Some(2));
         assert_eq!(count_of(untouched.id), Some(0));
-        let saved_again = save_phrase_card(connection, "for two weeks", "", None, None).unwrap();
+        let saved_again = save_phrase_card(
+            connection,
+            "for two weeks",
+            "",
+            None,
+            None,
+            &CardOrigin::Debrief,
+        )
+        .unwrap();
         assert_eq!(saved_again.times_used_on_own, 2);
     }
 }

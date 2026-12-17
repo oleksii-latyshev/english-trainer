@@ -76,6 +76,8 @@ export class WordCaptureBackend {
           status: 'learning',
           is_due: false,
           times_used_on_own: 0,
+          origins: [],
+          translation: null,
         };
       }
       const handlers: Record<string, (args: Record<string, unknown>) => unknown> = {

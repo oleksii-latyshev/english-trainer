@@ -1,6 +1,7 @@
 pub mod commands;
 mod error;
 pub(crate) mod infra;
+mod memory_translations;
 mod ports;
 pub mod recall;
 pub mod review_commands;
@@ -8,6 +9,8 @@ pub(crate) mod review_material;
 mod review_rules;
 mod review_service;
 mod service;
+#[cfg(test)]
+pub(crate) mod test_memory;
 pub mod usage_queue;
 mod usage_rules;
 mod usage_service;
@@ -29,16 +32,17 @@ pub use error::LearningError;
 #[cfg(test)]
 pub(crate) use infra::has_cue_exposure_before;
 pub(crate) use infra::ids::now_ms;
-pub use infra::SessionLearningStore;
 pub(crate) use infra::{
     daily_plan, record_cue_exposure, record_daily_recall, recurring_mistakes, save_turn_feedback,
 };
+pub use infra::{NativeCardTranslator, SessionLearningStore};
 pub use memory_recall::{
     is_safe_phrase_cue, MemoryRecallResult, MemoryReviewItem, MemoryReviewRun,
 };
+pub use memory_translations::{spawn_translation_thread, MemoryTranslations};
 pub use models::{
-    LearningItemType, LearningMemoryView, LearningStatus, MistakeRecord, PhraseCardRecord,
-    ReviewResponse,
+    CardOrigin, CardTranslation, LearningItemType, LearningMemoryView, LearningStatus,
+    MistakeRecord, PhraseCardOrigin, PhraseCardRecord, PhraseOrigin, ReviewResponse,
 };
 pub use normalization::{contains_phrase, mistake_normalized_key, normalize_phrase};
 pub use phrase_kind::phrase_kind;

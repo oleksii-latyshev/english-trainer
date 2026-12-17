@@ -13,6 +13,8 @@ export type LearningMemoryFailure = IpcError | IpcDecodeError;
 
 export type LearningMemory = typeof LearningMemoryViewSchema.Type;
 
+export type MemoryPhraseCard = LearningMemory['phrase_cards'][number];
+
 export type MemoryEvidence = typeof MemoryUsageEvidenceSchema.Type;
 
 export type ReviewRun = typeof MemoryReviewRunSchema.Type;

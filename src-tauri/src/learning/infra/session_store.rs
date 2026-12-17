@@ -8,8 +8,8 @@ use crate::learning::usage_rules::UsagePreparation;
 use crate::learning::{
     error::LearningError,
     ports::{LearningStore, PhraseSource, ReviewMaterialStore, ReviewRunStore, UsageStore},
-    LearningItemType, LearningMemoryView, MemoryRecallResult, MemoryReviewRun, MemoryUsageEvidence,
-    PhraseCardRecord, TurnUsageAssessment,
+    CardOrigin, CardTranslation, LearningItemType, LearningMemoryView, MemoryRecallResult,
+    MemoryReviewRun, MemoryUsageEvidence, PhraseCardRecord, TurnUsageAssessment,
 };
 use crate::providers::{
     ReviewMaterialRequest, ReviewMaterialResult, UsageReviewRequest, UsageReviewResponse,
@@ -49,6 +49,7 @@ impl LearningStore for SessionLearningStore {
         phrase: &str,
         meaning_or_note: &str,
         source: Option<PhraseSource>,
+        origin: &CardOrigin,
     ) -> Result<PhraseCardRecord, LearningError> {
         self.sessions
             .with_connection(|connection| {
@@ -58,7 +59,20 @@ impl LearningStore for SessionLearningStore {
                     meaning_or_note,
                     source.map(|source| source.session_id),
                     source.map(|source| source.sequence),
+                    origin,
                 )
+            })
+            .map_err(storage("save"))
+    }
+
+    fn save_translation(
+        &self,
+        card_id: u64,
+        translation: &CardTranslation,
+    ) -> Result<(), LearningError> {
+        self.sessions
+            .with_connection(|connection| {
+                sqlite::save_card_translation(connection, card_id, translation)
             })
             .map_err(storage("save"))
     }

@@ -1,12 +1,15 @@
 import { Schema } from 'effect';
+import type { CardTranslation } from '../bindings/CardTranslation';
 import type { FocusCategory } from '../bindings/FocusCategory';
 import type { LearningItemType } from '../bindings/LearningItemType';
 import type { LearningMemoryView } from '../bindings/LearningMemoryView';
 import type { LearningStatus } from '../bindings/LearningStatus';
 import type { MemoryUsageEvidence } from '../bindings/MemoryUsageEvidence';
 import type { MistakeRecord } from '../bindings/MistakeRecord';
+import type { PhraseCardOrigin } from '../bindings/PhraseCardOrigin';
 import type { PhraseCardRecord } from '../bindings/PhraseCardRecord';
 import type { PhraseKind } from '../bindings/PhraseKind';
+import type { PhraseOrigin } from '../bindings/PhraseOrigin';
 import type { UsageEventRecord } from '../bindings/UsageEventRecord';
 import type { UsageOutcome } from '../bindings/UsageOutcome';
 import { bindingSchema } from './binding-schema';
@@ -31,6 +34,25 @@ const UsageOutcomeSchema = bindingSchema<UsageOutcome>()(
 
 const PhraseKindSchema = bindingSchema<PhraseKind>()(
   Schema.Literals(['phrase', 'phrasal_verb', 'linking_phrase', 'pattern']),
+);
+
+const PhraseOriginSchema = bindingSchema<PhraseOrigin>()(
+  Schema.Literals(['phrase_of_the_day', 'debrief', 'other_app', 'check_in']),
+);
+
+const PhraseCardOriginSchema = bindingSchema<PhraseCardOrigin>()(
+  Schema.Struct({
+    origin: PhraseOriginSchema,
+    lesson_day: Schema.NullOr(Schema.String),
+    added_at: Schema.Int,
+  }),
+);
+
+const CardTranslationSchema = bindingSchema<CardTranslation>()(
+  Schema.Struct({
+    native_language: Schema.String,
+    translation: Schema.String,
+  }),
 );
 
 const MistakeRecordSchema = bindingSchema<MistakeRecord>()(
@@ -71,6 +93,8 @@ export const PhraseCardRecordSchema = bindingSchema<PhraseCardRecord>()(
     status: LearningStatusSchema,
     is_due: Schema.Boolean,
     times_used_on_own: Count,
+    origins: Schema.Array(PhraseCardOriginSchema),
+    translation: Schema.NullOr(CardTranslationSchema),
   }),
 );
 

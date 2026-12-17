@@ -88,7 +88,7 @@ impl PhraseSources for FixedSources {
 struct RecordingBook(Mutex<Vec<String>>);
 
 impl PhraseBook for RecordingBook {
-    fn save(&self, phrase: &str, _meaning: &str) -> Result<u64, DailyPhrasesError> {
+    fn save(&self, phrase: &str, _meaning: &str, _day: &str) -> Result<u64, DailyPhrasesError> {
         let mut saved = self.0.lock().unwrap();
         saved.push(phrase.to_string());
         Ok(saved.len() as u64)

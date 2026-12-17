@@ -1,4 +1,5 @@
-import type { LearningStatus, PhraseCardRecord, PhraseKind } from '@/core/ipc';
+import type { LearningStatus, PhraseKind } from '@/core/ipc';
+import type { MemoryPhraseCard } from '@/core/learning-memory';
 import type { MemoryEntry } from '../../types';
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -58,7 +59,7 @@ export function gapLabel(intervalDays: number): string {
   return intervalDays === 1 ? '1 day' : `${intervalDays} days`;
 }
 
-export function phraseSourceLine(card: PhraseCardRecord, now: number): string {
+export function phraseSourceLine(card: MemoryPhraseCard, now: number): string {
   const note = card.meaning_or_note.trim();
   const when = capitalise(whenLabel(card.created_at, now));
   const topic = card.session_topic?.trim();

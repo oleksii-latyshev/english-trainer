@@ -42,6 +42,8 @@ function makeRegistry() {
             status: 'learning',
             is_due: false,
             times_used_on_own: 0,
+            origins: [],
+            translation: null,
           },
           already_saved: false,
         });

@@ -1,5 +1,5 @@
 use super::error::LearningError;
-use super::models::{LearningItemType, LearningMemoryView, PhraseCardRecord};
+use super::models::{CardOrigin, LearningItemType, LearningMemoryView, PhraseCardRecord};
 use super::ports::LearningStore;
 use super::usage::MemoryUsageEvidence;
 use super::validation::{validate_item_id, validate_phrase, validate_phrase_source};
@@ -32,6 +32,7 @@ impl LearningService {
         meaning_or_note: &str,
         session_id: Option<u64>,
         sequence: Option<usize>,
+        origin: CardOrigin,
     ) -> Result<PhraseCardRecord, LearningError> {
         let phrase = validate_phrase(phrase, meaning_or_note)?;
         let source = validate_phrase_source(session_id, sequence)?;
@@ -40,7 +41,8 @@ impl LearningService {
                 return Err(LearningError::PhraseSourceNotFound);
             }
         }
-        self.store.save_phrase(phrase, meaning_or_note, source)
+        self.store
+            .save_phrase(phrase, meaning_or_note, source, &origin)
     }
 
     pub fn delete_phrase(&self, phrase_id: u64) -> Result<bool, LearningError> {
@@ -77,6 +79,7 @@ impl LearningService {
 mod tests {
     use super::*;
     use crate::learning::ports::PhraseSource;
+    use crate::learning::CardTranslation;
     use std::sync::Mutex;
 
     #[derive(Clone, Default)]
@@ -115,6 +118,7 @@ mod tests {
             phrase: &str,
             meaning_or_note: &str,
             source: Option<PhraseSource>,
+            origin: &CardOrigin,
         ) -> Result<PhraseCardRecord, LearningError> {
             self.record("save_phrase");
             Ok(PhraseCardRecord {
@@ -134,7 +138,18 @@ mod tests {
                 status: crate::learning::LearningStatus::Learning,
                 is_due: false,
                 times_used_on_own: 0,
+                origins: vec![crate::learning::PhraseCardOrigin {
+                    origin: origin.kind(),
+                    lesson_day: origin.lesson_day().map(str::to_string),
+                    added_at: 0,
+                }],
+                translation: None,
             })
+        }
+
+        fn save_translation(&self, _: u64, _: &CardTranslation) -> Result<(), LearningError> {
+            self.record("save_translation");
+            Ok(())
         }
 
         fn archive(&self, _: LearningItemType, _: u64) -> Result<bool, LearningError> {
@@ -212,7 +227,7 @@ mod tests {
     fn a_phrase_from_an_unknown_turn_is_rejected() {
         let service = LearningService::new(FakeStore::default());
         assert!(matches!(
-            service.save_phrase("for two weeks", "", Some(1), Some(1)),
+            service.save_phrase("for two weeks", "", Some(1), Some(1), CardOrigin::Debrief),
             Err(LearningError::PhraseSourceNotFound)
         ));
     }
@@ -227,7 +242,13 @@ mod tests {
             ..FakeStore::default()
         };
         let card = LearningService::new(store)
-            .save_phrase("  for two weeks ", "note", Some(4), Some(2))
+            .save_phrase(
+                "  for two weeks ",
+                "note",
+                Some(4),
+                Some(2),
+                CardOrigin::Debrief,
+            )
             .unwrap();
         assert_eq!(card.phrase, "for two weeks");
         assert_eq!(card.session_id, Some(4));
@@ -237,7 +258,7 @@ mod tests {
     #[test]
     fn a_phrase_without_a_source_is_saved_directly() {
         let card = LearningService::new(FakeStore::default())
-            .save_phrase("for two weeks", "", None, None)
+            .save_phrase("for two weeks", "", None, None, CardOrigin::OtherApp)
             .unwrap();
         assert_eq!(card.session_id, None);
     }

@@ -26,5 +26,5 @@ pub trait PhraseSources: Send + Sync {
 }
 
 pub trait PhraseBook: Send + Sync {
-    fn save(&self, phrase: &str, meaning: &str) -> Result<u64, DailyPhrasesError>;
+    fn save(&self, phrase: &str, meaning: &str, day: &str) -> Result<u64, DailyPhrasesError>;
 }

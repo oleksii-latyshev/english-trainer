@@ -1,6 +1,8 @@
 use super::error::LearningError;
 use super::memory_recall::{MemoryRecallResult, MemoryReviewRun};
-use super::models::{LearningItemType, LearningMemoryView, PhraseCardRecord};
+use super::models::{
+    CardOrigin, CardTranslation, LearningItemType, LearningMemoryView, PhraseCardRecord,
+};
 use super::review_material::{ReviewMaterialRow, StoredReviewMaterial};
 use super::usage::{MemoryUsageEvidence, TurnUsageAssessment};
 use super::usage_rules::UsagePreparation;
@@ -23,7 +25,13 @@ pub trait LearningStore: Send + Sync {
         phrase: &str,
         meaning_or_note: &str,
         source: Option<PhraseSource>,
+        origin: &CardOrigin,
     ) -> Result<PhraseCardRecord, LearningError>;
+    fn save_translation(
+        &self,
+        card_id: u64,
+        translation: &CardTranslation,
+    ) -> Result<(), LearningError>;
     fn archive(&self, item_type: LearningItemType, item_id: u64) -> Result<bool, LearningError>;
     fn delete_mistake(&self, mistake_id: u64) -> Result<bool, LearningError>;
     fn delete_phrase(&self, phrase_id: u64) -> Result<bool, LearningError>;
@@ -32,6 +40,16 @@ pub trait LearningStore: Send + Sync {
         item_type: LearningItemType,
         item_id: u64,
     ) -> Result<MemoryUsageEvidence, LearningError>;
+}
+
+pub trait CardTranslator: Send + Sync {
+    fn native_language(&self) -> Result<String, LearningError>;
+    fn translate(
+        &self,
+        phrase: &str,
+        context: &str,
+        native_language: &str,
+    ) -> Result<Option<String>, LearningError>;
 }
 
 pub trait ReviewRunStore: Send + Sync {

@@ -227,6 +227,11 @@ fn a_saved_word_enters_the_review_schedule_for_tomorrow() {
     assert_eq!(saved.card.phrase, "ballpark figure");
     assert_eq!(saved.card.meaning_or_note, "A rough number.");
     assert_eq!(saved.card.session_id, None);
+    assert_eq!(saved.card.origins.len(), 1);
+    assert_eq!(
+        saved.card.origins[0].origin,
+        crate::learning::PhraseOrigin::OtherApp
+    );
     assert_eq!(saved.card.status, LearningStatus::Learning);
     assert_eq!(saved.card.interval_days, 1);
     assert!(saved.card.next_review_at >= before + MS_PER_DAY);
