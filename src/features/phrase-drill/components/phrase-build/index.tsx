@@ -2,7 +2,7 @@ import { useAtom, useAtomMount } from '@effect/atom-react';
 import { Effect } from 'effect';
 import type { PhraseCard } from '@/core/phrase-drill';
 import { Button } from '@/shared/ui/button';
-import { ChoiceChip } from '@/shared/ui/choice-chip';
+import { type ChipMark, ChoiceChip } from '@/shared/ui/choice-chip';
 import {
   acceptedBuilds,
   alsoAccepted,
@@ -21,8 +21,9 @@ import { HearButton } from '../hear-button';
 import { MarkedPhrase } from '../marked-phrase';
 import { PhraseNote } from '../phrase-note';
 
-function markClass(isRight: boolean | undefined): string {
-  return isRight ? 'text-ok' : 'text-warn-text';
+function markOf(isChecked: boolean, isRight: boolean | undefined): ChipMark {
+  if (!isChecked) return 'none';
+  return isRight ? 'ok' : 'warn';
 }
 
 type Props = {
@@ -75,6 +76,7 @@ function BuildResult({ card, micBlockedReason }: Pick<Props, 'card' | 'micBlocke
       </div>
       <DrillCapture
         blockedReason={micBlockedReason}
+        idleHint="Say it aloud"
         target={{ key, onTranscript: (transcript) => Effect.sync(() => setSaid(transcript)) }}
       />
       {said !== '' && (
@@ -111,7 +113,7 @@ export function PhraseBuild({
         {placed.map((index, at) => (
           <li key={index}>
             <ChoiceChip
-              className={isChecked ? markClass(marks[at]) : undefined}
+              mark={markOf(isChecked, marks[at])}
               disabled={isSaving || isAnswered}
               isSelected
               onSelect={() => setPlaced(placed.filter((item) => item !== index))}

@@ -150,7 +150,9 @@ test('Build passes in another accepted order, and a phrase without a build block
   lesson,
   tauri,
 }) => {
-  tauri.dailyPhrases.withPhrases(phrases);
+  const spoken = phrases[0].build?.accepted[1] ?? '';
+  tauri.dailyPhrases.withPhrases(phrases).hears(spoken);
+  tauri.speech.grantMicrophone();
   await app.open();
   await lesson.startLesson.click();
   await lesson.nextPhrase.click();
@@ -158,9 +160,16 @@ test('Build passes in another accepted order, and a phrase without a build block
 
   const build = lesson.phraseStage('Build');
   await expect(lesson.buildTile('desk')).toBeVisible();
-  await lesson.buildSentence(phrases[0].build?.accepted[1] ?? '');
+  await lesson.buildSentence(spoken);
   await expect(build).toContainText('Built it');
   await expect(build).toContainText('Now say it aloud once.');
+  await lesson.recordUse.click();
+  await lesson.stopUse.click();
+  await expect(build).toContainText(`You said: “${spoken}”`);
+  const builds = (await tauri.calls('answer_daily_phrase')).filter(
+    (call) => call.args.stage === 'build',
+  );
+  expect(builds).toHaveLength(1);
   await lesson.phraseNext.click();
 
   await expect(lesson.phrasesLine).toHaveText('Phrase 2 of 2 · Build');
