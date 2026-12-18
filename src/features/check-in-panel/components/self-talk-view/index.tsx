@@ -8,7 +8,6 @@ import { CalqueNote } from '@/shared/ui/calque-note';
 import { ContrastPair } from '@/shared/ui/contrast-pair';
 import { InfoCard } from '@/shared/ui/info-card';
 import { MarkedRewrite } from '@/shared/ui/marked-rewrite';
-import { Notice } from '@/shared/ui/notice';
 import { MISTAKES_PATH } from '../../helpers/app-paths';
 import {
   selfTalkClockAtom,
@@ -17,36 +16,34 @@ import {
   selfTalkWatcherAtom,
 } from '../../model/self-talk';
 import { usePanelCommands } from '../../model/use-panel';
-import { AnswerMic } from '../answer-mic';
-import { PanelFrame } from '../panel-frame';
-import { PanelFooter } from '../panel-frame/footer';
+import { CardActions } from '../check-in-card/actions';
+import { AnswerControls } from '../check-in-card/answer-controls';
+import { CardFrame } from '../check-in-card/card-frame';
+import { Cue } from '../check-in-card/cue';
+import { CardAlert, CardNote } from '../check-in-card/note';
+
+const KIND = 'One minute about now';
 
 function Speaking() {
-  const clock = useAtomValue(selfTalkClockAtom);
   const overview = Option.getOrNull(AsyncResult.value(useAtomValue(checkInOverviewAtom)));
   const question = overview?.self_talk_question ?? 'What are you doing right now?';
   return (
     <>
-      <InfoCard label="Say it out loud" tone="accent">
-        <p className="text-body m-0">
-          {question} The task, the next step, what is in the way. Eva picks one or two things to
-          fix.
-        </p>
-      </InfoCard>
-      {clock !== null && (
-        <p aria-live="off" className="text-muted m-0 text-center text-sm tabular-nums">
-          {clock.label}
-        </p>
-      )}
-      <AnswerMic hint="Tap the mic and talk for up to a minute" untilStopped />
+      <Cue text={`${question} The task, the next step, what is in the way.`} />
+      <AnswerControls
+        hint="Talk for up to a minute. Eva picks one or two things to fix."
+        startLabel="Start"
+        stopLabel="Done"
+        untilStopped
+      />
     </>
   );
 }
 
-function Fix({ fix, index }: { fix: SelfTalkFix; index: number }) {
+function Fix({ fix }: { fix: SelfTalkFix }) {
   const calque = useShownCalque(fix.calque);
   return (
-    <InfoCard label={`Fix ${index + 1}`}>
+    <InfoCard label="Fix">
       <p className="text-muted m-0 text-sm">You said: “{fix.said}”</p>
       <MarkedRewrite rewrite={fix.better} transcript={fix.said} />
       <p className="text-muted leading-copy m-0 text-sm">{fix.why}</p>
@@ -58,32 +55,35 @@ function Fix({ fix, index }: { fix: SelfTalkFix; index: number }) {
 
 function Fixes({ fixes }: { fixes: readonly SelfTalkFix[] }) {
   const commands = usePanelCommands();
-  if (fixes.length === 0) {
+  const [first, ...others] = fixes;
+  if (first === undefined) {
     return (
       <>
-        <InfoCard label="Nothing to fix" tone="ok">
-          <p className="text-body m-0">That sounded natural. Keep talking to yourself like this.</p>
-        </InfoCard>
-        <Button onClick={commands.home} tone="secondary">
-          Done
-        </Button>
+        <CardNote>That sounded natural. Keep talking to yourself like this.</CardNote>
+        <CardActions>
+          <Button className="flex-1" onClick={commands.home} tone="primary">
+            Done
+          </Button>
+        </CardActions>
       </>
     );
   }
   return (
     <>
-      {fixes.map((fix, index) => (
-        <Fix fix={fix} index={index} key={fix.said} />
-      ))}
-      <p className="text-faint m-0 px-1 text-xs">Saved to Mistakes for review.</p>
-      <div className="flex items-center gap-2">
-        <Button className="flex-1" onClick={commands.home} tone="secondary">
+      <Fix fix={first} />
+      <CardNote>
+        {others.length === 0
+          ? 'Saved to Mistakes for review.'
+          : `${others.length} more saved to Mistakes for review.`}
+      </CardNote>
+      <CardActions>
+        <Button className="flex-1" onClick={commands.home} tone="primary">
           Done
         </Button>
-        <Button className="flex-1" onClick={() => commands.openApp(MISTAKES_PATH)} tone="quiet">
+        <Button className="flex-1" onClick={() => commands.openApp(MISTAKES_PATH)} tone="secondary">
           Open Mistakes
         </Button>
-      </div>
+      </CardActions>
     </>
   );
 }
@@ -96,21 +96,25 @@ function Body() {
       return <Speaking />;
     case 'finding':
       return (
-        <Notice role="status" tone="quiet">
+        <CardNote>
           Eva is picking one or two fixes. You can close the panel: they will be saved to Mistakes.
-        </Notice>
+        </CardNote>
       );
     case 'done':
       return <Fixes fixes={state.fixes} />;
     case 'failed':
       return (
         <>
-          <Notice role="alert" tone="warn">
-            {state.message}
-          </Notice>
-          <Button onClick={() => commands.retrySelfTalk(state.transcript)} tone="secondary">
-            Try again
-          </Button>
+          <CardAlert>{state.message}</CardAlert>
+          <CardActions>
+            <Button
+              className="flex-1"
+              onClick={() => commands.retrySelfTalk(state.transcript)}
+              tone="primary"
+            >
+              Try again
+            </Button>
+          </CardActions>
         </>
       );
   }
@@ -119,10 +123,10 @@ function Body() {
 export function SelfTalkView() {
   useAtomMount(selfTalkWatcherAtom);
   useAtomMount(selfTalkLimitAtom);
+  const clock = useAtomValue(selfTalkClockAtom);
   return (
-    <PanelFrame subtitle="One minute about what you're doing" title="Self-talk">
+    <CardFrame kind={KIND} timer={clock?.label ?? null}>
       <Body />
-      <PanelFooter />
-    </PanelFrame>
+    </CardFrame>
   );
 }

@@ -8,8 +8,14 @@ import {
   stopListening,
   transcribeAgain,
 } from '@/core/answer-capture';
+import { talkClock } from '../helpers/talk-clock';
 
 export const answerViewAtom = Atom.make((get): CaptureView => captureView(get(captureStateAtom)));
+
+export const answerClockAtom = Atom.make((get) => {
+  const capture = get(captureStateAtom);
+  return capture.tag === 'recording' ? talkClock(capture.elapsedMs, null).label : null;
+});
 
 export function toggleAnswer(registry: AtomRegistry.AtomRegistry, untilStopped: boolean) {
   if (registry.get(captureStateAtom).tag === 'recording') {

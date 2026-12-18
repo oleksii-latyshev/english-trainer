@@ -96,6 +96,8 @@
   --text-caption: 13px;
   --text-control: 14px;
   --text-body: 15px;
+  --text-cue: 17px;
+  --text-phrase: 22px;
   --text-pip: 10px;
   --leading-copy: 1.45;
   --breakpoint-narrow: 1100px;
@@ -270,6 +272,11 @@ input[type="search"]::-webkit-search-decoration {
     radial-gradient(circle at 0% 0%, var(--color-glow-start) 0%, transparent 38%),
     radial-gradient(circle at 100% 100%, var(--color-glow-end) 0%, transparent 42%),
     linear-gradient(170deg, #f4f8fc 0%, #eaf1f9 55%, #eeeaf8 100%);
+}
+
+:root[data-window="check-in"],
+:root[data-window="check-in"] body {
+  background: transparent;
 }
 
 h1,

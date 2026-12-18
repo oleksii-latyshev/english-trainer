@@ -1,8 +1,7 @@
 import { useAtomMount, useAtomValue } from '@effect/atom-react';
+import { Check } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
-import { Chip } from '@/shared/ui/chip';
-import { InfoCard } from '@/shared/ui/info-card';
-import { Notice } from '@/shared/ui/notice';
+import { GlassInset } from '@/shared/ui/glass-inset';
 import { nextReviewLine } from '../../helpers/review-copy';
 import {
   dueAnsweredAtom,
@@ -15,9 +14,11 @@ import {
   dueWatcherAtom,
 } from '../../model/due';
 import { usePanelCommands } from '../../model/use-panel';
-import { AnswerMic } from '../answer-mic';
-import { PanelFrame } from '../panel-frame';
-import { PanelFooter } from '../panel-frame/footer';
+import { CardActions } from '../check-in-card/actions';
+import { AnswerControls } from '../check-in-card/answer-controls';
+import { CardFrame } from '../check-in-card/card-frame';
+import { Cue } from '../check-in-card/cue';
+import { CardAlert, CardNote } from '../check-in-card/note';
 
 function Result() {
   const commands = usePanelCommands();
@@ -27,26 +28,32 @@ function Result() {
   const isRemembered = result.saved_response === 'remembered';
   return (
     <>
-      <InfoCard label="You said">
-        <p className="text-body m-0">“{result.transcript}”</p>
-        <p className="text-muted m-0 text-xs">It was: {result.target}</p>
-      </InfoCard>
-      <div className="flex items-center gap-2">
-        <Chip size="md" tone={isRemembered ? 'success' : 'neutral'}>
-          {isRemembered ? 'Remembered' : 'Not yet'}
-        </Chip>
-        <span className="text-faint text-xs">{nextReviewLine(result.interval_days)}</span>
-      </div>
-      <div className="flex gap-2">
+      <p className="text-cue m-0 flex items-center gap-2 font-semibold">
+        {isRemembered ? (
+          <Check aria-hidden="true" className="text-ok-text size-5 flex-none" />
+        ) : (
+          <span aria-hidden="true" className="bg-warn size-2.5 flex-none rounded-full" />
+        )}
+        {isRemembered ? 'Remembered' : 'Not yet'}
+      </p>
+      <section aria-label="You said" className="flex flex-col gap-0.5">
+        <h2 className="text-faint m-0 text-xs font-semibold">You said</h2>
+        <p className="text-control text-muted m-0 wrap-anywhere">{result.transcript}</p>
+      </section>
+      <GlassInset>
+        <p className="text-control m-0">It was: {result.target}</p>
+        <p className="text-faint m-0 text-xs">{nextReviewLine(result.interval_days)}</p>
+      </GlassInset>
+      <CardActions>
         {hasMore && (
           <Button className="flex-1" onClick={commands.nextDue} tone="primary">
             Next one
           </Button>
         )}
-        <Button className="flex-1" onClick={commands.home} tone="secondary">
-          {hasMore ? "That's enough for now" : 'Done'}
+        <Button className="flex-1" onClick={commands.home} tone={hasMore ? 'secondary' : 'primary'}>
+          {hasMore ? 'Enough for now' : 'Done'}
         </Button>
-      </div>
+      </CardActions>
     </>
   );
 }
@@ -60,12 +67,10 @@ function Question() {
   const position = result === null ? answered.length + 1 : answered.length;
   return (
     <>
-      <p className="text-faint m-0 text-xs">
-        {`${position} of ${Math.max(total, position)} · answer aloud`}
-      </p>
-      <p className="m-0 text-xl leading-snug font-bold">{question.cue}</p>
+      <CardNote>{`${position} of ${Math.max(total, position)} · answer aloud`}</CardNote>
+      <Cue text={question.cue} />
       {result === null ? (
-        <AnswerMic hint="Tap the mic, say it, tap again" untilStopped />
+        <AnswerControls startLabel="Say it" stopLabel="Done" untilStopped />
       ) : (
         <Result />
       )}
@@ -80,29 +85,22 @@ export function DueView() {
   const isFinished = useAtomValue(dueFinishedAtom);
   const error = useAtomValue(dueErrorAtom);
   return (
-    <PanelFrame subtitle="From your review schedule" title="Due today">
-      {error !== '' && (
-        <Notice role="alert" tone="warn">
-          {error}
-        </Notice>
-      )}
+    <CardFrame kind="Remember the phrase">
+      {error !== '' && <CardAlert>{error}</CardAlert>}
       {question === null && isFinished && (
         <>
-          <Notice role="status" tone="plain">
-            Nothing else is due right now.
-          </Notice>
-          <Button onClick={commands.home} tone="secondary">
-            Back to check-ins
-          </Button>
+          <CardNote>Nothing else is due right now.</CardNote>
+          <CardActions>
+            <Button className="flex-1" onClick={commands.home} tone="primary">
+              Done
+            </Button>
+          </CardActions>
         </>
       )}
       {question === null && !isFinished && error === '' && (
-        <Notice role="status" tone="quiet">
-          Opening your review…
-        </Notice>
+        <CardNote>Opening your review…</CardNote>
       )}
       <Question />
-      <PanelFooter />
-    </PanelFrame>
+    </CardFrame>
   );
 }

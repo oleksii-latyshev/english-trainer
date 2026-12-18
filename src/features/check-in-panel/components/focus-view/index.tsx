@@ -3,33 +3,32 @@ import { Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import { checkInOverviewAtom } from '@/core/check-in';
 import { Button } from '@/shared/ui/button';
-import { InfoCard } from '@/shared/ui/info-card';
-import { Notice } from '@/shared/ui/notice';
+import { GlassInset } from '@/shared/ui/glass-inset';
 import { usePanelCommands } from '../../model/use-panel';
-import { PanelFrame } from '../panel-frame';
-import { PanelFooter } from '../panel-frame/footer';
+import { CardActions } from '../check-in-card/actions';
+import { CardFrame } from '../check-in-card/card-frame';
+import { CardNote } from '../check-in-card/note';
 
 export function FocusView() {
   const commands = usePanelCommands();
   const focus = Option.getOrNull(AsyncResult.value(useAtomValue(checkInOverviewAtom)))?.focus;
   return (
-    <PanelFrame subtitle="The rule you are working on" title="Your focus">
+    <CardFrame kind="Your focus">
       {focus === undefined || focus === null ? (
-        <Notice role="status" tone="quiet">
-          No focus rule right now.
-        </Notice>
+        <CardNote>No focus rule right now.</CardNote>
       ) : (
         <>
-          <InfoCard label="Practising" tone="warn">
-            <p className="m-0 text-lg font-bold">{focus.title}</p>
-            <p className="text-body m-0">{focus.summary}</p>
-          </InfoCard>
-          <Button onClick={commands.openFocusTalk} tone="primary">
-            Talk for 2 minutes
-          </Button>
+          <GlassInset>
+            <p className="text-cue m-0 font-semibold">{focus.title}</p>
+            <p className="text-control text-muted m-0">{focus.summary}</p>
+          </GlassInset>
+          <CardActions>
+            <Button className="flex-1" onClick={commands.openFocusTalk} tone="primary">
+              Talk for 2 minutes
+            </Button>
+          </CardActions>
         </>
       )}
-      <PanelFooter />
-    </PanelFrame>
+    </CardFrame>
   );
 }

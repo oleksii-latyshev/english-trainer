@@ -1,12 +1,12 @@
 import { Schema } from 'effect';
 import type { CheckInOverview } from '../bindings/CheckInOverview';
 import type { CheckInSettings } from '../bindings/CheckInSettings';
-import type { ConstructionAttempt } from '../bindings/ConstructionAttempt';
 import type { ConstructionCard } from '../bindings/ConstructionCard';
 import type { FocusCard } from '../bindings/FocusCard';
 import type { HourPhrase } from '../bindings/HourPhrase';
 import type { HourSource } from '../bindings/HourSource';
 import type { MarkedExample } from '../bindings/MarkedExample';
+import type { PromptStatus } from '../bindings/PromptStatus';
 import type { PromptsPerDay } from '../bindings/PromptsPerDay';
 import type { SayItCheck } from '../bindings/SayItCheck';
 import type { SayItPrompt } from '../bindings/SayItPrompt';
@@ -69,6 +69,18 @@ const HourPhraseSchema = bindingSchema<HourPhrase>()(
   }),
 );
 
+const PromptStatusSchema = bindingSchema<PromptStatus>()(
+  Schema.Union([
+    Schema.Struct({ kind: Schema.Literal('on') }),
+    Schema.Struct({ kind: Schema.Literal('off') }),
+    Schema.Struct({ kind: Schema.Literal('busy'), until_ms: Schema.Int }),
+    Schema.Struct({ kind: Schema.Literal('focus') }),
+    Schema.Struct({ kind: Schema.Literal('quiet_hours'), until_minute: Minute }),
+    Schema.Struct({ kind: Schema.Literal('done_for_today') }),
+    Schema.Struct({ kind: Schema.Literal('weekend') }),
+  ]),
+);
+
 export const CheckInOverviewSchema = bindingSchema<CheckInOverview>()(
   Schema.Struct({
     settings: CheckInSettingsSchema,
@@ -76,12 +88,9 @@ export const CheckInOverviewSchema = bindingSchema<CheckInOverview>()(
     phrase_of_hour: HourPhraseSchema,
     focus: Schema.NullOr(FocusCardSchema),
     snoozed_until_ms: Schema.NullOr(Schema.Int),
+    prompt_status: PromptStatusSchema,
     self_talk_question: Schema.NullOr(Schema.String),
   }),
-);
-
-export const ConstructionAttemptSchema = bindingSchema<ConstructionAttempt>()(
-  Schema.Struct({ used: Schema.Boolean, saved: Schema.Boolean }),
 );
 
 const SelfTalkFixSchema = bindingSchema<SelfTalkFix>()(

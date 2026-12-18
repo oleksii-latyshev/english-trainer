@@ -5,7 +5,7 @@ export function dueKey(ref: LearningItemRef): string {
 }
 
 export function dueSummary(count: number): string {
-  return count === 1 ? '1 phrase or mistake' : `${count} phrases and mistakes`;
+  return count === 1 ? '1 phrase to recall' : `${count} phrases to recall`;
 }
 
 export function nextDueItem(

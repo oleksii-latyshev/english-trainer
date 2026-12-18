@@ -710,14 +710,13 @@ day.
 ### 9.7 Check-ins from the menu bar
 
 Practice comes to the learner while they work, so it does not depend on opening the app. Eva sits
-in the menu bar whenever the app runs; a click opens a small panel with six kinds of check-in:
+in the menu bar whenever the app runs; a click opens a small glass panel that never scrolls. It
+shows the phrase of the hour with a primary Say it in English, the rows below and a footer line
+saying what prompts do next (on with Busy 1 h, quiet until a time with Resume, or why they wait).
+The check-ins:
 
 - **Small talk** — a spoken conversation of about two minutes, the usual voice session with a
   two-minute goal. Its answers get the usual Debrief, minutes and Progress.
-- **A construction** — today's useful construction from a local list (one a day): what it means,
-  when it is used and an example; then the learner says a sentence of their own with it. Rust checks
-  that the sentence uses one of the construction's forms; a sentence that does saves the phrase to
-  Memory, where it enters the review schedule.
 - **Self-talk** — the learner says for up to a minute what they are doing right now; the recording
   stops itself at 60 seconds. The local transcript goes to Claude Code in the background, which picks
   one or two fixes in the Debrief lesson shape: what they said, the better version, why, a Use/Not
@@ -732,7 +731,7 @@ in the menu bar whenever the app runs; a click opens a small panel with six kind
   phrase moves its review date as a Memory review does; a typed one and a rule leave the schedule
   alone. Sentences are written ahead in the background from About you, so the next one shows at once.
   The kind is available only when a native language other than English is set; the panel says so
-  otherwise. **Another one** loads the next sentence.
+  otherwise. A result stays until **Done**; after a miss **Say it again** retries the same sentence.
 - **Due today** — the first due phrase or mistake as a one-item spoken review; the answer moves its
   review date as in Memory.
 - **Your focus** — the rule from the latest Debrief with open mistakes; it starts the two-minute
@@ -747,8 +746,8 @@ notification that alternately names today's construction and offers a minute of 
 panel. Until the card below is built, the nudge already follows its timing: it waits for a
 breakpoint and keeps the gap, the cap and the back-off. macOS holds it back during Focus, and it is
 withdrawn after 20 minutes, which counts as ignored for the back-off only: nothing piles up and
-nothing is shown to the learner. Finishing any check-in resets the gap; Snooze is Busy and holds
-nudges for an hour; closing the panel is Later. No streaks, no counters of missed check-ins.
+nothing is shown to the learner. Finishing any check-in resets the gap; Busy holds
+nudges for an hour and Resume ends it early; closing the panel is Later. No streaks, no counters of missed check-ins.
 
 **Prompts at breakpoints** (opt-in, Settings › Check-ins; evidence and examples in
 [research/proactive-practice.md](research/proactive-practice.md)) replace the clock-driven nudge. A

@@ -34,6 +34,7 @@ export const quietOverview: CheckInOverview = {
   },
   focus: null,
   snoozed_until_ms: null,
+  prompt_status: { kind: 'on' },
   self_talk_question: null,
 };
 
@@ -43,6 +44,11 @@ export const focusOverview: CheckInOverview = {
     title: 'Subject-verb agreement',
     summary: 'The verb agrees with its subject in number and person.',
   },
+};
+
+export const focusOnOverview: CheckInOverview = {
+  ...quietOverview,
+  prompt_status: { kind: 'focus' },
 };
 
 export const editorQuestionOverview: CheckInOverview = {

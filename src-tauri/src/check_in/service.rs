@@ -13,6 +13,7 @@ use super::{
     },
     questions::{app_kind, self_talk_question},
     self_talk::{spoken_part, validate_fixes, SelfTalkResult},
+    status::{prompt_status, PromptStatus},
     widget::{widget_snapshot, WidgetSnapshot},
 };
 use serde::Serialize;
@@ -36,6 +37,7 @@ pub struct CheckInOverview {
     pub phrase_of_hour: HourPhrase,
     pub focus: Option<FocusCard>,
     pub snoozed_until_ms: Option<i64>,
+    pub prompt_status: PromptStatus,
     pub self_talk_question: Option<String>,
 }
 
@@ -154,13 +156,15 @@ impl CheckInService {
     pub fn overview(&self) -> Result<CheckInOverview, CheckInError> {
         let moment = self.ports.clock.now()?;
         let state = self.ports.store.state()?;
+        let settings = self.ports.store.settings()?;
+        let status = prompt_status(&settings, &state, &self.ports.signals.signals(), moment);
         let self_talk_question = self
             .watching()?
             .question
             .filter(|asked| moment.epoch_ms - asked.at_ms < NUDGE_SHELF_LIFE_MS)
             .map(|asked| asked.text.to_string());
         Ok(CheckInOverview {
-            settings: self.ports.store.settings()?,
+            settings,
             construction: construction_for_day(moment.local_day).into(),
             phrase_of_hour: phrase_for_hour(
                 &self.hour_pools()?,
@@ -172,6 +176,17 @@ impl CheckInService {
                 .snoozed_until_ms
                 .filter(|until| *until > moment.epoch_ms),
             self_talk_question,
+            prompt_status: status,
+        })
+    }
+
+    pub fn resume(&self) -> Result<(), CheckInError> {
+        self.locked(|ports| {
+            let mut state = ports.store.state()?;
+            if state.snoozed_until_ms.take().is_some() {
+                ports.store.save_state(&state)?;
+            }
+            Ok(())
         })
     }
 
@@ -809,6 +824,22 @@ mod tests {
         );
         advance(&fake, 20 * MINUTE);
         assert_eq!(service.tick().unwrap(), SHOWN);
+    }
+
+    #[test]
+    fn resume_ends_the_busy_hour_and_the_status_follows() {
+        let (service, _) = service();
+        turn_on(&service);
+        assert_eq!(service.overview().unwrap().prompt_status, PromptStatus::On);
+        service.snooze().unwrap();
+        assert!(matches!(
+            service.overview().unwrap().prompt_status,
+            PromptStatus::Busy { .. }
+        ));
+        service.resume().unwrap();
+        let overview = service.overview().unwrap();
+        assert_eq!(overview.snoozed_until_ms, None);
+        assert_eq!(overview.prompt_status, PromptStatus::On);
     }
 
     #[test]

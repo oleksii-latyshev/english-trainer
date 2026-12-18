@@ -15,6 +15,7 @@ export const chip = tv({
     size: {
       sm: { root: 'px-1.5 text-xs leading-5' },
       md: { root: 'text-control h-8 px-3.5' },
+      target: { root: 'text-caption h-6.5 px-2.5' },
     },
   },
   defaultVariants: { tone: 'neutral', size: 'sm' },

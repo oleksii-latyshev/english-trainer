@@ -706,6 +706,8 @@ pub fn run() {
             check_in::commands::get_check_in_overview,
             check_in::commands::save_check_in_settings,
             check_in::commands::snooze_check_ins,
+            check_in::commands::resume_check_ins,
+            check_in::commands::fit_check_in_panel,
             check_in::commands::finish_check_in,
             check_in::commands::try_construction,
             check_in::commands::self_talk_check_in,

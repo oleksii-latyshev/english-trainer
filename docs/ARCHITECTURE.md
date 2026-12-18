@@ -50,6 +50,9 @@ How the running system is shaped. Numbers, limits and error codes live in
   single active practice session. The panel opens pages in the main window through
   `open_in_main_window`, which emits `check-in-open-in-app` to it. Closing the main window keeps the
   app (and Eva in the menu bar) running; the window is recreated from the config when needed.
+  The panel window is transparent with a native vibrancy effect (Tauri `macos-private-api`,
+  `macOSPrivateApi` in `tauri.conf.json`) and is resized to its content height by
+  `fit_check_in_panel`, so it never scrolls.
 
 ### 3.1 Check-ins and nudges
 

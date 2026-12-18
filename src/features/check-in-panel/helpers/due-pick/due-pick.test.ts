@@ -37,7 +37,7 @@ describe('nextDueItem', () => {
 
 describe('dueSummary', () => {
   it('counts in plain words', () => {
-    expect(dueSummary(1)).toBe('1 phrase or mistake');
-    expect(dueSummary(4)).toBe('4 phrases and mistakes');
+    expect(dueSummary(1)).toBe('1 phrase to recall');
+    expect(dueSummary(4)).toBe('4 phrases to recall');
   });
 });

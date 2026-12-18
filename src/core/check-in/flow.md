@@ -19,7 +19,7 @@ sequenceDiagram
     Consumer->>Overview: read
     Overview->>Service: overview
     Service->>Rust: invoke (blocking thread)
-    Rust-->>Overview: settings, today's construction, the phrase of the hour, focus rule or null, snoozed until or null
+    Rust-->>Overview: settings, today's construction, the phrase of the hour, focus rule or null, snoozed until or null, prompt status (on, off, busy until, focus, quiet hours until, done for today, weekend)
     Consumer->>Save: settings
     Save->>Service: saveSettings
     Service->>Rust: save_check_in_settings
@@ -36,8 +36,9 @@ sequenceDiagram
 `finishCheckInAtom` calls `finish_check_in`: Rust marks a shown nudge answered, resets the gap and
 the back-off, withdraws a shown notification and clears the menu-bar dot. A missed nudge only
 lengthens the gap; there is nothing to catch up on and nothing is shown. Closing the panel
-(`hide_check_in_panel`) marks a shown nudge Later and Snooze (`snooze_check_ins`) marks it Busy. The panel's own commands (`hide_check_in_panel`, `snooze_check_ins`, `try_construction`,
-`self_talk_check_in`, `open_in_main_window`) are on `CheckInService`; `next_say_it_prompt` and
+(`hide_check_in_panel`) marks a shown nudge Later and Busy (`snooze_check_ins`) marks it Busy; Resume (`resume_check_ins`) ends the hour
+early. The panel's own commands (`hide_check_in_panel`, `snooze_check_ins`, `resume_check_ins`,
+`fit_check_in_panel`, `self_talk_check_in`, `open_in_main_window`) are on `CheckInService`; `next_say_it_prompt` and
 `answer_say_it_prompt` are on `SayItService` and are called by the panel feature.
 
 ## When a nudge is shown (Rust)

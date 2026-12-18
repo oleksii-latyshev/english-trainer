@@ -11,7 +11,8 @@ export { CheckInService } from './services/check-in-service';
 export type {
   CheckInFailure,
   CheckInSettings,
-  ConstructionCard,
+  HourPhrase,
+  PromptStatus,
   SayItCheck,
   SayItInput,
   SayItPrompt,

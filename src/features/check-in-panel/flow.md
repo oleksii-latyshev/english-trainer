@@ -1,9 +1,16 @@
 # Check-in panel
 
 The small window that opens from Eva in the menu bar. Everything it does is practice the app already
-has, shortened: a two-minute talk, today's construction, a minute of self-talk, a native-language sentence to say in English, one due phrase or
-mistake, and the current focus rule. Results go through the same commands as the main app, so Memory, the review schedule and
-Progress see them. The panel has no streaks and nothing to catch up on.
+has, shortened: a native-language sentence to say in English (opened with the phrase of the hour), a
+two-minute talk, a minute of self-talk, one due phrase or mistake, and the current focus rule.
+Results go through the same commands as the main app, so Memory, the review schedule and Progress
+see them. The panel has no streaks and nothing to catch up on.
+
+The window is a glass popover: transparent, with native macOS vibrancy behind the webview (Rust
+`transparent(true)` and a popover `Effect`, which need the `macos-private-api` feature and
+`macOSPrivateApi` in `tauri.conf.json`). It never scrolls. `PanelFrame` measures its content with a
+`ResizeObserver` and calls `fit_check_in_panel`; Rust sets the window to 340 px by that height and
+keeps its top edge under the menu bar. Escape puts the panel off like closing it.
 
 The panel is a second webview (label `check-in`) that loads `index.html?window=check-in`;
 `src/main.tsx` renders `CheckInApp` for it, without the router, the sidebar, the first-run gate or the
@@ -19,19 +26,35 @@ sequenceDiagram
     participant Overview as checkInOverviewAtom (core/check-in)
     participant Memory as learningMemoryAtom (core/learning-memory)
     participant View as panelViewAtom
+    participant Rust as check_in service
 
-    Home->>Overview: construction, focus rule, snoozed until
+    Home->>Overview: phrase of the hour, focus rule, prompt status
     Home->>Memory: due count
-    Home-->>Learner: Small talk, A construction, Self-talk (subtitle: the prompt's question while one is open), Due today (only when something is due), Your focus (only when there is a rule)
-    Learner->>View: picks a row, the view opens and any capture or speech stops
-    Learner->>Home: Open English Trainer or the gear
-    Home->>Home: open_in_main_window(none or /settings#check-ins)
+    Home-->>Learner: Eva, "Phrase of the hour · HH:00", Settings gear, the phrase in a glass inset, Say it in English
+    Home-->>Learner: quiet rows: Due today (only when something is due), Your focus (only when there is a rule), One minute about now (subtitle: the prompt's question while one is open), Small talk
+    Learner->>View: Say it in English opens Say it with the phrase of the hour; a row opens its view; any capture or speech stops
+    Learner->>Home: the gear
+    Home->>Home: open_in_main_window(/settings#check-ins)
     Note over Home: the window gaining focus refreshes the overview and Memory
 ```
 
-Every kind view ends with three ghost buttons: **Not now** hides the panel, **Snooze 1 h** calls
-`snooze_check_ins` (Rust holds nudges for an hour and withdraws a shown one) and hides the panel,
-**Open app** shows the main window.
+### Footer: what prompts do next
+
+`prompt_status` in the overview comes from Rust, with the same rules and order as the breakpoint
+decision (momentary holds such as "too soon", "no breakpoint", typing, full screen and a microphone in
+use still read as on). `footerCopy` turns it into one line:
+
+| Status | Line | Control |
+| :--- | :--- | :--- |
+| on | Prompts on · next one at a break | Busy 1 h (`snooze_check_ins`) |
+| busy | Quiet until 16:10 (Busy) | Resume (`resume_check_ins`, clears the snooze) |
+| focus | Focus is on, so prompts wait. Everything here still works. | none, a calm notice |
+| off | Prompts are off | Settings |
+| quiet hours, done for today, weekend | why, and when prompts return | none |
+
+Busy and Resume refresh the overview through the check-in reactivity key, so the footer changes at
+once. Views other than Home have no footer: they show the card states with a Back chevron, the kind
+label and the timer while recording.
 
 ## Small talk and focus talk
 
@@ -72,33 +95,6 @@ A failed reply keeps the answer and offers Try again. The talk is a normal voice
 Debrief, coaching, speaking minutes, Progress and Eva's growth follow from finishing it. The panel
 never starts a conversation while another is open: Rust keeps one open session for the whole app.
 
-## Construction
-
-```mermaid
-sequenceDiagram
-    actor Learner
-    participant View as ConstructionView
-    participant Capture as core/answer-capture
-    participant Submit as submitConstructionAtom
-    participant Rust as try_construction
-    participant Check as finish_check_in
-
-    View-->>Learner: Today's construction, Hear it, Means, Use it when, Example with the words marked
-    Learner->>View: Hear it
-    View->>View: speaks the example with the app's voice
-    Learner->>Capture: says a sentence of their own (stops it by hand)
-    Capture-->>Submit: transcript, the recording is discarded
-    Submit->>Rust: construction id and sentence
-    alt the sentence uses it
-        Rust-->>Submit: used, saved (the phrase is now in Memory)
-        Submit->>Check: finish_check_in
-        View-->>Learner: Saved to Memory and the sentence
-    else it does not
-        Rust-->>Submit: not used
-        View-->>Learner: Not quite, try once more with the construction, the mic again
-    end
-```
-
 ## Self-talk
 
 ```mermaid
@@ -112,7 +108,7 @@ sequenceDiagram
     participant Claude as Claude Code (background provider)
     participant Mistakes as mistakes table and lesson worker
 
-    View-->>Learner: Say it out loud: the overview's self_talk_question (the prompt's question) or "What are you doing right now?"
+    View-->>Learner: One minute about now: the overview's self_talk_question (the prompt's question) or "What are you doing right now?", a timer in the header
     Learner->>Capture: mic (stops it by hand)
     Capture-->>View: countdown from 1:00
     opt the minute is up
@@ -195,7 +191,7 @@ sequenceDiagram
         Rust-->>View: the first one, or none without a native language or targets
     end
     Rust-)Claude: refill to three in the background, one at a time
-    View-->>Learner: the cue and "Say it in English with" the target
+    View-->>Learner: the cue (17/600, 13 secondary while answering), the target chip, Say it and a Type instead button; the live transcript marks the target; checking keeps the sentence and shows two quiet lines
     alt voice
         Learner->>Capture: mic, then mic again to send
         Capture-->>View: transcript, input spoken
@@ -216,8 +212,11 @@ sequenceDiagram
     Rust->>Cache: answered, passed, input (the sentence is not stored)
     Rust-->>View: passed, answer, natural, why, counted
     View->>Rust: finish_check_in
-    View-->>Learner: Nice or Not quite, You said, Natural, Why on a miss, "Counted as a review in Memory."
-    Learner->>View: Another one
+    View-->>Learner: pass: "You used X", You said, More natural; miss: "Almost — one fix", You said, More natural, one why. "Counted as a review in Memory." when it counted
+    alt miss
+        Learner->>View: Say it again (the same sentence, no new call)
+    end
+    Learner->>View: Done (a result stays until Done)
 ```
 
 ### From the desktop widget
