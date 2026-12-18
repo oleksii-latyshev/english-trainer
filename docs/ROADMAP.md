@@ -57,6 +57,9 @@ Work items live in GitHub issues (milestones *MVP* and *After MVP*).
 
 Approved in the glass design canvas ([DESIGN](DESIGN.md)); each has a GitHub issue.
 
+- **Level meter beside Done in check-ins** (#370, #371) — the boards put level bars beside Done
+  while the learner answers in the panel or the card; answer capture reports no microphone level
+  yet, so Done stands alone.
 - **Talk details** (screen and turn loop, #74) — the canvas boards Main, TalkThinking, TalkError and
   TalkLight were not reachable while the screen was built, so it follows [DESIGN](DESIGN.md) and the
   tokens. Still to compare with the boards on the Mac: hands-free as a pill in the header (it is a
