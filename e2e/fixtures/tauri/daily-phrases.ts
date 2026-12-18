@@ -213,6 +213,7 @@ export class DailyPhrasesBackend {
             phrase: phrase.phrase,
             forms: phrase.forms,
             meaning: phrase.meaning,
+            when: phrase.when ?? null,
             example: phrase.examples[0] ?? null,
             source: phrase.source,
             use_answer: entries[position].use.answer,
