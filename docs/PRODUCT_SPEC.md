@@ -777,6 +777,16 @@ waits for the next breakpoint; **Busy** holds an hour. Each ignored or Busy prom
 to three hours, three in a row end prompts for the day, and any answer resets the gap. Only the
 prompt's kind, phrase, time and outcome are kept, for the gap and the rotation.
 
+**One minute about now** asks one concrete question instead of "what are you doing". The breakpoint
+chooses it ("Back from a call — what was decided?", "Start of the day — what's the plan for
+today?"). With **Ask about the app in front** on (off by default, Settings › Check-ins) the kind of
+the frontmost app chooses it instead, except right after a call: editor or IDE, terminal, browser,
+chat, call app, docs and notes, design ("You're in the editor — what are you fixing and why?"); any
+other app keeps the breakpoint's question. The kind comes from the app's bundle id, needs no
+Accessibility access and is never stored or logged; no app name, window title or content is read.
+The question leads the notification and the panel's self-talk, and the answer runs the self-talk
+path unchanged (a minute, one or two fixes to Mistakes).
+
 **The desktop widget** (macOS, small and medium) shows today's construction with its meaning (and
 its example on the medium size) or a due phrase with its meaning, and on the medium size how many
 items are due. **Practise now** opens the check-in panel; **Next** steps through today's

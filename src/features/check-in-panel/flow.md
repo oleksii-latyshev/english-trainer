@@ -22,7 +22,7 @@ sequenceDiagram
 
     Home->>Overview: construction, focus rule, snoozed until
     Home->>Memory: due count
-    Home-->>Learner: Small talk, A construction, Self-talk, Due today (only when something is due), Your focus (only when there is a rule)
+    Home-->>Learner: Small talk, A construction, Self-talk (subtitle: the prompt's question while one is open), Due today (only when something is due), Your focus (only when there is a rule)
     Learner->>View: picks a row, the view opens and any capture or speech stops
     Learner->>Home: Open English Trainer or the gear
     Home->>Home: open_in_main_window(none or /settings#check-ins)
@@ -112,7 +112,7 @@ sequenceDiagram
     participant Claude as Claude Code (background provider)
     participant Mistakes as mistakes table and lesson worker
 
-    View-->>Learner: Say it out loud: what you are doing right now
+    View-->>Learner: Say it out loud: the overview's self_talk_question (the prompt's question) or "What are you doing right now?"
     Learner->>Capture: mic (stops it by hand)
     Capture-->>View: countdown from 1:00
     opt the minute is up
