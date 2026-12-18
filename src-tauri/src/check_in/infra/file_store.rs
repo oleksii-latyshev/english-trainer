@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use std::sync::Mutex;
 
-#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 struct Stored {
     #[serde(default)]
     settings: CheckInSettings,
@@ -64,14 +64,14 @@ impl CheckInStore for FileCheckInStore {
     }
 
     fn save_state(&self, state: &NudgeState) -> Result<(), CheckInError> {
-        self.update(|stored| stored.state = *state)
+        self.update(|stored| stored.state = state.clone())
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::check_in::domain::NudgeEvery;
+    use crate::check_in::domain::PromptsPerDay;
 
     fn store() -> (
         FileCheckInStore,
@@ -94,7 +94,7 @@ mod tests {
         let (store, directory) = store();
         let settings = CheckInSettings {
             nudges: true,
-            every: NudgeEvery::Hour,
+            per_day: PromptsPerDay::Often,
             ..CheckInSettings::default()
         };
         store.save_settings(&settings).unwrap();

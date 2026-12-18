@@ -15,7 +15,7 @@ sequenceDiagram
     participant Rust as save_check_in_settings
 
     Group->>Overview: read settings
-    Overview-->>Group: nudges, every, quiet hours, weekdays only
+    Overview-->>Group: nudges, per day, quiet hours, weekdays only
     Learner->>Group: flips Nudge me or Only on weekdays, picks How often, sets a quiet time
     Group->>Group: quiet times become minutes after midnight (a half-typed time is ignored)
     Group->>Save: the whole settings value with the one change
@@ -28,5 +28,6 @@ sequenceDiagram
     end
 ```
 
-Nothing here starts a nudge: Rust decides when one is due (interval, quiet hours, weekdays, a
-full-screen app in front, Focus) and a missed nudge just goes away.
+Nothing here starts a nudge: Rust shows one only at a breakpoint of the learner's work and within
+the daily cap of How often (Rarely 3 · Sometimes 6 · Often 10), at least 45 minutes apart, outside
+quiet hours and weekends when weekdays only is on. The check-in context's `flow.md` has the rules.

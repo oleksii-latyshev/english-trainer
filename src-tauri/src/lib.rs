@@ -138,14 +138,14 @@ fn install_check_ins(
     lessons_due: std::sync::Arc<dyn Fn() + Send + Sync>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     #[cfg(target_os = "macos")]
-    let (surroundings, nudger, widget): (
-        std::sync::Arc<dyn check_in::ports::SurroundingsProbe>,
+    let (signals, nudger, widget): (
+        std::sync::Arc<dyn check_in::ports::SignalsProbe>,
         std::sync::Arc<dyn check_in::ports::Nudger>,
         std::sync::Arc<dyn check_in::ports::WidgetShelf>,
     ) = {
         let handle = app.handle().clone();
         (
-            std::sync::Arc::new(check_in::infra::ScreenSurroundings),
+            std::sync::Arc::new(check_in::infra::MacSignals),
             std::sync::Arc::new(check_in::infra::NotificationNudger::new(move |waiting| {
                 check_in::infra::panel::mark_nudge(&handle, waiting)
             })),
@@ -153,7 +153,7 @@ fn install_check_ins(
         )
     };
     #[cfg(not(target_os = "macos"))]
-    let (surroundings, nudger, widget) = (
+    let (signals, nudger, widget) = (
         std::sync::Arc::new(check_in::infra::NoNudges),
         std::sync::Arc::new(check_in::infra::NoNudges),
         std::sync::Arc::new(check_in::infra::NoNudges),
@@ -163,7 +163,7 @@ fn install_check_ins(
             app_data.join("check-ins.json"),
         )),
         clock: std::sync::Arc::new(check_in::infra::SystemLocalClock),
-        surroundings,
+        signals,
         nudger,
         memory: std::sync::Arc::new(check_in::infra::LearningMemory::new(learning)),
         focus: std::sync::Arc::new(check_in::infra::SessionFocus::new(sessions.clone())),
