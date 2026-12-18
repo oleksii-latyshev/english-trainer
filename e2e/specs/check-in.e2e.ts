@@ -202,7 +202,8 @@ test('talking about the focus rule asks Rust to steer toward it', async ({ panel
   tauri.checkIn.with(focusOverview);
   await panel.open();
   await panel.focus.click();
-  await expect(panel.card('Practising')).toContainText('The verb agrees');
+  await expect(panel.text('Subject-verb agreement')).toBeVisible();
+  await expect(panel.text('The verb agrees', { exact: false })).toBeVisible();
   await panel.talkForTwoMinutes.click();
 
   await expect(panel.conversation).toBeVisible();
