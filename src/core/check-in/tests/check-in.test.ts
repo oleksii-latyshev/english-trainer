@@ -38,6 +38,7 @@ function makeRegistry(reject = false) {
             },
             focus: null,
             snoozed_until_ms: null,
+            prompt_status: { kind: 'on' },
             self_talk_question: null,
           });
         }
