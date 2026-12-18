@@ -84,7 +84,11 @@ struct EvaProvider: TimelineProvider {
 }
 
 let sayItLink = URL(string: "english-trainer://check-in/say-it")!
-let sky = Color(red: 108 / 255, green: 196 / 255, blue: 1)
+let sky = Color(nsColor: NSColor(name: nil) { appearance in
+    appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        ? NSColor(red: 108 / 255, green: 196 / 255, blue: 1, alpha: 1)
+        : NSColor(red: 11 / 255, green: 116 / 255, blue: 222 / 255, alpha: 1)
+})
 
 struct EvaMark: View {
     var body: some View {
