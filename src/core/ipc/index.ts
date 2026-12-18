@@ -80,6 +80,7 @@ export { AnswerShapeSchema } from './schemas/answer-shape';
 export { ApiUsageOverviewSchema } from './schemas/api-usage';
 
 export {
+  CardKindSchema,
   CheckInOverviewSchema,
   CheckInSettingsSchema,
   SayItCheckSchema,

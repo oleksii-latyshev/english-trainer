@@ -1,4 +1,4 @@
-import type { SayItCheck, SayItInput, SayItPrompt, SelfTalkFix } from '@/core/check-in';
+import type { CardKind, SayItCheck, SayItInput, SayItPrompt, SelfTalkFix } from '@/core/check-in';
 
 export type PanelView = 'home' | 'talk' | 'self-talk' | 'due' | 'focus' | 'say-it';
 
@@ -28,3 +28,15 @@ export type SayItState =
       readonly input: SayItInput;
     }
   | { readonly tag: 'done'; readonly prompt: SayItPrompt; readonly check: SayItCheck };
+
+export type CardLeave = 'later' | 'busy' | 'done' | 'ignored';
+
+export type CardState =
+  | { readonly tag: 'hidden' }
+  | { readonly tag: 'open'; readonly kind: CardKind }
+  | {
+      readonly tag: 'folded';
+      readonly kind: CardKind;
+      readonly leave: Extract<CardLeave, 'later' | 'busy'>;
+      readonly until: string;
+    };

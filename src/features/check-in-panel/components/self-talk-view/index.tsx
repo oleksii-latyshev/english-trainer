@@ -21,17 +21,16 @@ import { Cue } from '../check-in-card/cue';
 import { CardAlert, CardNote } from '../check-in-card/note';
 
 const KIND = 'One minute about now';
+const PANEL_CUE = 'What are you doing right now? The task, the next step, what is in the way.';
+const PANEL_HINT = 'Talk for up to a minute. Eva picks one or two things to fix.';
 
-function Speaking() {
+type SpeakingProps = { cue: string; hint?: string; startLabel: string };
+
+function Speaking({ cue, hint, startLabel }: SpeakingProps) {
   return (
     <>
-      <Cue text="What are you doing right now? The task, the next step, what is in the way." />
-      <AnswerControls
-        hint="Talk for up to a minute. Eva picks one or two things to fix."
-        startLabel="Start"
-        stopLabel="Done"
-        untilStopped
-      />
+      <Cue text={cue} />
+      <AnswerControls hint={hint} startLabel={startLabel} stopLabel="Done" untilStopped />
     </>
   );
 }
@@ -49,7 +48,7 @@ function Fix({ fix }: { fix: SelfTalkFix }) {
   );
 }
 
-function Fixes({ fixes }: { fixes: readonly SelfTalkFix[] }) {
+function Fixes({ fixes, onDone }: { fixes: readonly SelfTalkFix[]; onDone: () => void }) {
   const commands = usePanelCommands();
   const [first, ...others] = fixes;
   if (first === undefined) {
@@ -57,7 +56,7 @@ function Fixes({ fixes }: { fixes: readonly SelfTalkFix[] }) {
       <>
         <CardNote>That sounded natural. Keep talking to yourself like this.</CardNote>
         <CardActions>
-          <Button className="flex-1" onClick={commands.home} tone="primary">
+          <Button className="flex-1" onClick={onDone} tone="primary">
             Done
           </Button>
         </CardActions>
@@ -73,7 +72,7 @@ function Fixes({ fixes }: { fixes: readonly SelfTalkFix[] }) {
           : `${others.length} more saved to Mistakes for review.`}
       </CardNote>
       <CardActions>
-        <Button className="flex-1" onClick={commands.home} tone="primary">
+        <Button className="flex-1" onClick={onDone} tone="primary">
           Done
         </Button>
         <Button className="flex-1" onClick={() => commands.openApp(MISTAKES_PATH)} tone="secondary">
@@ -84,20 +83,18 @@ function Fixes({ fixes }: { fixes: readonly SelfTalkFix[] }) {
   );
 }
 
-function Body() {
+type BodyProps = SpeakingProps & { onDone: () => void; findingNote: string };
+
+export function SelfTalkBody({ onDone, findingNote, ...speaking }: BodyProps) {
   const commands = usePanelCommands();
   const state = useAtomValue(selfTalkStateAtom);
   switch (state.tag) {
     case 'speaking':
-      return <Speaking />;
+      return <Speaking {...speaking} />;
     case 'finding':
-      return (
-        <CardNote>
-          Eva is picking one or two fixes. You can close the panel: they will be saved to Mistakes.
-        </CardNote>
-      );
+      return <CardNote>{findingNote}</CardNote>;
     case 'done':
-      return <Fixes fixes={state.fixes} />;
+      return <Fixes fixes={state.fixes} onDone={onDone} />;
     case 'failed':
       return (
         <>
@@ -117,12 +114,19 @@ function Body() {
 }
 
 export function SelfTalkView() {
+  const commands = usePanelCommands();
   useAtomMount(selfTalkWatcherAtom);
   useAtomMount(selfTalkLimitAtom);
   const clock = useAtomValue(selfTalkClockAtom);
   return (
     <CardFrame kind={KIND} timer={clock?.label ?? null}>
-      <Body />
+      <SelfTalkBody
+        cue={PANEL_CUE}
+        findingNote="Eva is picking one or two fixes. You can close the panel: they will be saved to Mistakes."
+        hint={PANEL_HINT}
+        onDone={commands.home}
+        startLabel="Start"
+      />
     </CardFrame>
   );
 }

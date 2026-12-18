@@ -1,5 +1,6 @@
 use super::macos::front_window_fills_a_display;
 use crate::check_in::{breakpoints::Signals, ports::SignalsProbe};
+use block2::RcBlock;
 use objc2_app_kit::NSWorkspace;
 use objc2_core_audio::{
     kAudioDevicePropertyDeviceIsRunningSomewhere, kAudioHardwarePropertyDefaultInputDevice,
@@ -115,6 +116,15 @@ fn focus_is_on() -> bool {
         return false;
     }
     unsafe { center.focusStatus().isFocused() }.is_some_and(|focused| focused.boolValue())
+}
+
+pub fn request_focus_access() {
+    let center = unsafe { INFocusStatusCenter::defaultCenter() };
+    if unsafe { center.authorizationStatus() } != INFocusStatusAuthorizationStatus::NotDetermined {
+        return;
+    }
+    let done = RcBlock::new(|_status: INFocusStatusAuthorizationStatus| {});
+    unsafe { center.requestAuthorizationWithCompletionHandler(Some(&done)) };
 }
 
 impl SignalsProbe for MacSignals {

@@ -274,8 +274,8 @@ input[type="search"]::-webkit-search-decoration {
     linear-gradient(170deg, #f4f8fc 0%, #eaf1f9 55%, #eeeaf8 100%);
 }
 
-:root[data-window="check-in"],
-:root[data-window="check-in"] body {
+:root:is([data-window="check-in"], [data-window="check-in-card"]),
+:root:is([data-window="check-in"], [data-window="check-in-card"]) body {
   background: transparent;
 }
 

@@ -105,6 +105,9 @@ impl CheckInService {
             ports.store.save_settings(&settings)?;
             if settings.nudges {
                 ports.nudger.ask_permission();
+                if settings.card {
+                    ports.nudger.ask_focus_access();
+                }
             } else {
                 ports.nudger.withdraw();
             }
@@ -192,6 +195,17 @@ impl CheckInService {
         self.settle(PromptOutcome::Later)
     }
 
+    pub fn ignore(&self) -> Result<(), CheckInError> {
+        self.locked(|ports| {
+            let mut state = ports.store.state()?;
+            if state.settle_last_prompt(PromptOutcome::Ignored) {
+                ports.store.save_state(&state)?;
+            }
+            ports.nudger.withdraw();
+            Ok(())
+        })
+    }
+
     fn settle(&self, outcome: PromptOutcome) -> Result<(), CheckInError> {
         self.locked(|ports| {
             let mut state = ports.store.state()?;
@@ -268,7 +282,7 @@ impl CheckInService {
             let open = watching.watch.open_breakpoint();
             let decision = decide_prompt(&settings, &state, &signals, open, moment);
             if let PromptDecision::Show(_) = decision {
-                show_prompt(ports, &mut state, moment)?;
+                show_prompt(ports, &settings, &mut state, moment)?;
                 watching.watch.close_breakpoint();
             }
             let line = decision.log_line(open);
@@ -283,12 +297,12 @@ impl CheckInService {
 
 fn show_prompt(
     ports: &CheckInPorts,
+    settings: &CheckInSettings,
     state: &mut NudgeState,
     moment: Moment,
 ) -> Result<(), CheckInError> {
     let kind = next_nudge_kind(state);
-    let construction = construction_for_day(moment.local_day);
-    ports.nudger.nudge(&nudge_body(kind, construction.phrase));
+    ports.nudger.nudge(kind, nudge_body(kind), settings.card);
     state.record_prompt(moment, kind);
     ports.store.save_state(state)
 }
@@ -312,7 +326,8 @@ mod tests {
         state: Mutex<NudgeState>,
         now: Mutex<i64>,
         full_screen: Mutex<bool>,
-        nudges: Mutex<Vec<String>>,
+        nudges: Mutex<Vec<(NudgeKind, String, bool)>>,
+        focus_asks: Mutex<u32>,
         permission_asks: Mutex<u32>,
         withdrawals: Mutex<u32>,
         remembered: Mutex<Vec<(String, String)>>,
@@ -366,8 +381,14 @@ mod tests {
         fn ask_permission(&self) {
             *self.permission_asks.lock().unwrap() += 1;
         }
-        fn nudge(&self, body: &str) {
-            self.nudges.lock().unwrap().push(body.into());
+        fn ask_focus_access(&self) {
+            *self.focus_asks.lock().unwrap() += 1;
+        }
+        fn nudge(&self, kind: NudgeKind, body: &str, as_card: bool) {
+            self.nudges
+                .lock()
+                .unwrap()
+                .push((kind, body.into(), as_card));
         }
         fn withdraw(&self) {
             *self.withdrawals.lock().unwrap() += 1;
@@ -517,12 +538,19 @@ mod tests {
         );
         advance(&fake, 10 * MINUTE);
         assert_eq!(service.tick().unwrap(), SHOWN);
-        let phrase = construction_for_day(1_000 / 24).phrase;
         assert_eq!(
             *fake.nudges.lock().unwrap(),
             vec![
-                nudge_body(NudgeKind::Construction, phrase),
-                nudge_body(NudgeKind::SelfTalk, phrase),
+                (
+                    NudgeKind::Construction,
+                    nudge_body(NudgeKind::Construction).to_string(),
+                    false
+                ),
+                (
+                    NudgeKind::SelfTalk,
+                    nudge_body(NudgeKind::SelfTalk).to_string(),
+                    false
+                ),
             ]
         );
         assert_eq!(
@@ -700,6 +728,59 @@ mod tests {
         let (service, fake) = service();
         turn_on(&service);
         assert_eq!(*fake.permission_asks.lock().unwrap(), 1);
+    }
+
+    #[test]
+    fn the_card_setting_shows_the_prompt_as_a_card_and_asks_for_focus_access() {
+        let (service, fake) = service();
+        service
+            .save_settings(CheckInSettings {
+                nudges: true,
+                card: true,
+                ..CheckInSettings::default()
+            })
+            .unwrap();
+        assert_eq!(*fake.focus_asks.lock().unwrap(), 1);
+        service.tick().unwrap();
+        come_back(&service, &fake);
+        assert_eq!(
+            *fake.nudges.lock().unwrap(),
+            vec![(
+                NudgeKind::Construction,
+                nudge_body(NudgeKind::Construction).to_string(),
+                true
+            )]
+        );
+    }
+
+    #[test]
+    fn nothing_asks_for_focus_access_while_the_card_is_off() {
+        let (service, fake) = service();
+        turn_on(&service);
+        assert_eq!(*fake.focus_asks.lock().unwrap(), 0);
+    }
+
+    #[test]
+    fn ignoring_a_shown_prompt_settles_it_ignored_and_withdraws_it() {
+        let (service, fake) = service();
+        turn_on(&service);
+        service.tick().unwrap();
+        come_back(&service, &fake);
+        let before = *fake.withdrawals.lock().unwrap();
+        service.ignore().unwrap();
+        assert_eq!(outcomes(&fake), vec![PromptOutcome::Ignored]);
+        assert_eq!(*fake.withdrawals.lock().unwrap(), before + 1);
+    }
+
+    #[test]
+    fn ignoring_never_overwrites_an_answered_prompt() {
+        let (service, fake) = service();
+        turn_on(&service);
+        service.tick().unwrap();
+        come_back(&service, &fake);
+        service.practised().unwrap();
+        service.ignore().unwrap();
+        assert_eq!(outcomes(&fake), vec![PromptOutcome::Answered]);
     }
 
     #[test]

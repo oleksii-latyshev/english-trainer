@@ -3,6 +3,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { App } from '@/app/app';
 import { CheckInApp, isCheckInWindow } from '@/app/check-in-app';
+import { CheckInCardApp, isCheckInCardWindow } from '@/app/check-in-card-app';
 import { isWordCaptureWindow, WordCaptureApp } from '@/app/word-capture-app';
 import { EvaLookApplier } from '@/core/eva-look';
 import { appRegistry } from '@/core/runtime';
@@ -16,7 +17,8 @@ ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
       <EvaLookApplier />
       {isWordCaptureWindow() && <WordCaptureApp />}
       {isCheckInWindow() && <CheckInApp />}
-      {!isCheckInWindow() && !isWordCaptureWindow() && (
+      {isCheckInCardWindow() && <CheckInCardApp />}
+      {!isCheckInWindow() && !isCheckInCardWindow() && !isWordCaptureWindow() && (
         <>
           <DockIconApplier />
           <App />

@@ -254,6 +254,59 @@ A failed check keeps the sentence waiting and shows the message above the mic, s
 answer again. Nothing is cached without a native language other than English; the view then says
 what is missing.
 
+## Top-right card
+
+With Settings › Check-ins › Show prompts as a card at the top right on, the prompt of a breakpoint is
+the card window (`check-in-card`, `index.html?window=check-in-card`, 360 px wide) instead of a
+notification. It is a second glass window in the top-right corner of the primary display, 16 px from the
+right edge and 8 px under the menu bar. Rust created it `focusable(false)` and shows it with `show()` only, so
+the app in front keeps the keyboard; Rust also slides it in and out. `CheckInCard` renders it and reuses the
+card states of the panel (`SayItBody`, `SelfTalkBody`, `check-in-card/*`), so the answer, the check
+and the result are the same code; only the frame (header with ×, the minute line, the pill) is new.
+
+```mermaid
+sequenceDiagram
+    actor Learner
+    participant Rust as CheckInService::tick and ChoosingNudger
+    participant Card as CheckInCard (card window)
+    participant Core as CheckInService (core/check-in)
+    participant Say as say_it and self-talk models
+
+    Rust->>Rust: breakpoint, card setting on
+    Rust->>Card: show without focus, slide in, event check-in-card-offer (construction or self_talk)
+    Card->>Core: overview (phrase of the hour for construction)
+    Card->>Say: construction: nextSayIt(phrase); self_talk: speaking
+    Card-->>Learner: offer: kind (Say it in English, Fix it again for a rule, One minute about now), the cue, the target chip, primary, Type instead
+    loop every 100 ms while the offer is untouched
+        Card->>Card: the 3 px line drains over 60 s (paused while the pointer is over the card; Rust fits the height)
+    end
+    alt 60 s untouched
+        Card->>Core: ignore (outcome Ignored), dismiss: the card slides out
+    else Learner starts
+        Learner->>Card: Say it or Talk for a minute (voice), or Type instead
+        opt Type instead
+            Card->>Core: take_check_in_card_keyboard(true): the card may become key and the field is focused
+        end
+        Card->>Say: live transcript, then the check (same commands as the panel)
+        Say-->>Card: pass or miss; finish_check_in marks the prompt Answered
+        Card-->>Learner: the result stays until Done
+        Learner->>Card: Done (or Say it again after a miss)
+        Card->>Core: dismiss: the card slides out
+    else Learner presses ×
+        Card->>Card: a recording is cancelled and discarded
+        Card-->>Learner: a 48 px pill, "Later — at your next break" (or Busy 1 h behind × on hover or a long press: "Quiet for an hour, until 15:10") and Undo
+        alt Undo within 3 s
+            Card->>Card: the card is back as it was, nothing was sent
+        else 3 s pass
+            Card->>Core: put_off (Later) or snooze (Busy), then dismiss
+        end
+    end
+```
+
+An answered or checking card closes with × as Done does: its outcome is already Answered. A card that was
+started is never ignored, and a result never closes by itself. The webview keeps its state between
+offers; each offer resets the state. The panel and the widget are untouched.
+
 ## Your focus
 
 A card with the rule's title and summary and one button, Talk for 2 minutes, which starts the small

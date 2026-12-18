@@ -1,4 +1,8 @@
 mod adapters;
+#[cfg(target_os = "macos")]
+pub mod card;
+#[cfg(target_os = "macos")]
+mod choosing_nudger;
 mod file_store;
 mod local_clock;
 #[cfg(target_os = "macos")]
@@ -13,6 +17,8 @@ mod signals;
 mod widget_file;
 
 pub use adapters::{LearningMemory, LessonPhrases, SessionFocus};
+#[cfg(target_os = "macos")]
+pub use choosing_nudger::ChoosingNudger;
 pub use file_store::FileCheckInStore;
 pub use local_clock::SystemLocalClock;
 #[cfg(target_os = "macos")]
@@ -28,6 +34,7 @@ pub use widget_file::WidgetFile;
 mod elsewhere {
     use crate::check_in::{
         breakpoints::Signals,
+        domain::NudgeKind,
         error::CheckInError,
         ports::{Nudger, SignalsProbe, WidgetShelf},
         widget::WidgetSnapshot,
@@ -37,7 +44,7 @@ mod elsewhere {
 
     impl Nudger for NoNudges {
         fn ask_permission(&self) {}
-        fn nudge(&self, _body: &str) {}
+        fn nudge(&self, _kind: NudgeKind, _body: &str, _as_card: bool) {}
         fn withdraw(&self) {}
     }
 

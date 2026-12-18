@@ -1,4 +1,4 @@
-use crate::check_in::ports::Nudger;
+use crate::check_in::{domain::NudgeKind, ports::Nudger};
 use block2::RcBlock;
 use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, Bool, NSObject, NSObjectProtocol, ProtocolObject};
@@ -149,7 +149,7 @@ impl Nudger for NotificationNudger {
         );
     }
 
-    fn nudge(&self, body: &str) {
+    fn nudge(&self, _kind: NudgeKind, body: &str, _as_card: bool) {
         (self.on_nudge)(true);
         let Some(center) = center() else {
             return;

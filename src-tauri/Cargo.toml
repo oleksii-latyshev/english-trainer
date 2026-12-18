@@ -47,7 +47,7 @@ objc2-core-foundation = { version = "0.3", default-features = false, features = 
 objc2-application-services = { version = "0.3", default-features = false, features = ["std", "AXError", "AXUIElement", "HIServices"] }
 tauri-plugin-global-shortcut = "2"
 objc2-core-audio = { version = "0.3", default-features = false, features = ["std", "AudioHardware"] }
-objc2-intents = { version = "0.3", default-features = false, features = ["std", "INFocusStatus", "INFocusStatusCenter"] }
+objc2-intents = { version = "0.3", default-features = false, features = ["std", "block2", "INFocusStatus", "INFocusStatusCenter"] }
 
 [profile.dev]
 split-debuginfo = "packed"

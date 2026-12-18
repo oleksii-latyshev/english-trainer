@@ -34,6 +34,8 @@ pub struct CheckInSettings {
     pub quiet_from_minute: u16,
     pub quiet_to_minute: u16,
     pub weekdays_only: bool,
+    #[serde(default)]
+    pub card: bool,
 }
 
 impl Default for CheckInSettings {
@@ -44,6 +46,7 @@ impl Default for CheckInSettings {
             quiet_from_minute: 19 * 60,
             quiet_to_minute: 9 * 60,
             weekdays_only: true,
+            card: false,
         }
     }
 }
@@ -148,14 +151,11 @@ pub struct Moment {
     pub is_weekend: bool,
 }
 
-pub fn nudge_body(kind: NudgeKind, construction_phrase: &str) -> String {
+pub fn nudge_body(kind: NudgeKind) -> &'static str {
     match kind {
-        NudgeKind::Construction => format!(
-            "Today's construction is \u{201c}{construction_phrase}\u{201d}. A quick check-in is ready in the menu bar."
-        ),
+        NudgeKind::Construction => "A sentence to say in English is ready in the menu bar.",
         NudgeKind::SelfTalk => {
             "One minute of self-talk: say what you're doing right now. It's ready in the menu bar."
-                .to_string()
         }
     }
 }
@@ -264,9 +264,8 @@ mod tests {
 
     #[test]
     fn each_kind_of_nudge_says_what_is_waiting() {
-        assert!(nudge_body(NudgeKind::Construction, "It turns out")
-            .contains("\u{201c}It turns out\u{201d}"));
-        assert!(nudge_body(NudgeKind::SelfTalk, "It turns out").contains("self-talk"));
+        assert!(nudge_body(NudgeKind::Construction).contains("sentence to say in English"));
+        assert!(nudge_body(NudgeKind::SelfTalk).contains("self-talk"));
     }
 
     #[test]
@@ -295,5 +294,16 @@ mod tests {
         assert_eq!(json["per_day"], "sometimes");
         assert_eq!(json["quiet_from_minute"], 19 * 60);
         assert_eq!(json["nudges"], false);
+        assert_eq!(json["card"], false);
+    }
+
+    #[test]
+    fn settings_saved_before_the_card_existed_still_read_with_the_card_off() {
+        let settings: CheckInSettings = serde_json::from_str(
+            r#"{"nudges":true,"per_day":"often","quiet_from_minute":1140,"quiet_to_minute":540,"weekdays_only":true}"#,
+        )
+        .unwrap();
+        assert!(settings.nudges);
+        assert!(!settings.card);
     }
 }

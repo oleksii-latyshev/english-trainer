@@ -1,6 +1,6 @@
 import { useAtomMount, useAtomValue } from '@effect/atom-react';
 import { Keyboard, Mic } from 'lucide-react';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import type { SayItCheck, SayItPrompt } from '@/core/check-in';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
@@ -22,9 +22,23 @@ function targetLead(prompt: SayItPrompt) {
   return prompt.target_kind === 'phrase' ? 'Use' : 'Rule:';
 }
 
-function TypedAnswer({ onSpeak }: { onSpeak: () => void }) {
+type TypingChange = (isTyping: boolean) => void;
+
+function TypedAnswer({
+  onSpeak,
+  onTypingChange,
+}: {
+  onSpeak: () => void;
+  onTypingChange?: TypingChange;
+}) {
   const commands = usePanelCommands();
   const [draft, setDraft] = useState('');
+  const field = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    onTypingChange?.(true);
+    field.current?.focus();
+    return () => onTypingChange?.(false);
+  }, [onTypingChange]);
   function submit(event: FormEvent) {
     event.preventDefault();
     if (draft.trim() !== '') commands.submitSayItTyped(draft.trim());
@@ -38,6 +52,7 @@ function TypedAnswer({ onSpeak }: { onSpeak: () => void }) {
           className="h-10 min-w-0 flex-1"
           onChange={(event) => setDraft(event.target.value)}
           placeholder="Type it"
+          ref={field}
           value={draft}
         />
         <Button disabled={draft.trim() === ''} tone="primary" type="submit">
@@ -51,7 +66,15 @@ function TypedAnswer({ onSpeak }: { onSpeak: () => void }) {
   );
 }
 
-function Asking({ prompt, error }: { prompt: SayItPrompt; error: string }) {
+function Asking({
+  prompt,
+  error,
+  onTypingChange,
+}: {
+  prompt: SayItPrompt;
+  error: string;
+  onTypingChange?: TypingChange;
+}) {
   const [isTyping, setIsTyping] = useState(false);
   const isRecording = useAtomValue(answerViewAtom).tag === 'recording';
   return (
@@ -62,7 +85,11 @@ function Asking({ prompt, error }: { prompt: SayItPrompt; error: string }) {
       </div>
       {error !== '' && <CardAlert>{error}</CardAlert>}
       {isTyping ? (
-        <TypedAnswer key={prompt.id} onSpeak={() => setIsTyping(false)} />
+        <TypedAnswer
+          key={prompt.id}
+          onSpeak={() => setIsTyping(false)}
+          onTypingChange={onTypingChange}
+        />
       ) : (
         <AnswerControls
           secondary={
@@ -85,7 +112,15 @@ function Asking({ prompt, error }: { prompt: SayItPrompt; error: string }) {
   );
 }
 
-function Result({ prompt, check }: { prompt: SayItPrompt; check: SayItCheck }) {
+function Result({
+  prompt,
+  check,
+  onDone,
+}: {
+  prompt: SayItPrompt;
+  check: SayItCheck;
+  onDone: () => void;
+}) {
   const commands = usePanelCommands();
   return (
     <>
@@ -103,11 +138,7 @@ function Result({ prompt, check }: { prompt: SayItPrompt; check: SayItCheck }) {
             Say it again
           </Button>
         )}
-        <Button
-          className="flex-1"
-          onClick={commands.home}
-          tone={check.passed ? 'primary' : 'secondary'}
-        >
+        <Button className="flex-1" onClick={onDone} tone={check.passed ? 'primary' : 'secondary'}>
           Done
         </Button>
       </CardActions>
@@ -115,8 +146,13 @@ function Result({ prompt, check }: { prompt: SayItPrompt; check: SayItCheck }) {
   );
 }
 
-function Body() {
-  const commands = usePanelCommands();
+type BodyProps = {
+  onDone: () => void;
+  onReload: () => void;
+  onTypingChange?: TypingChange;
+};
+
+export function SayItBody({ onDone, onReload, onTypingChange }: BodyProps) {
   const state = useAtomValue(sayItStateAtom);
   switch (state.tag) {
     case 'loading':
@@ -132,14 +168,14 @@ function Body() {
         <>
           <CardAlert>{state.message}</CardAlert>
           <CardActions>
-            <Button className="flex-1" onClick={() => commands.openSayIt()} tone="primary">
+            <Button className="flex-1" onClick={onReload} tone="primary">
               Try again
             </Button>
           </CardActions>
         </>
       );
     case 'asking':
-      return <Asking error={state.error} prompt={state.prompt} />;
+      return <Asking error={state.error} onTypingChange={onTypingChange} prompt={state.prompt} />;
     case 'checking':
       return (
         <>
@@ -151,15 +187,16 @@ function Body() {
         </>
       );
     case 'done':
-      return <Result check={state.check} prompt={state.prompt} />;
+      return <Result check={state.check} onDone={onDone} prompt={state.prompt} />;
   }
 }
 
 export function SayItView() {
+  const commands = usePanelCommands();
   useAtomMount(sayItWatcherAtom);
   return (
     <CardFrame kind={KIND}>
-      <Body />
+      <SayItBody onDone={commands.home} onReload={() => commands.openSayIt()} />
     </CardFrame>
   );
 }
