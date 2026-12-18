@@ -58,9 +58,9 @@ export function openDue(registry: AtomRegistry.AtomRegistry) {
   startDue(registry);
 }
 
-export function openSayIt(registry: AtomRegistry.AtomRegistry) {
+export function openSayIt(registry: AtomRegistry.AtomRegistry, phrase?: string) {
   showView(registry, 'say-it');
-  startSayIt(registry);
+  startSayIt(registry, phrase);
 }
 
 export function openFocus(registry: AtomRegistry.AtomRegistry) {

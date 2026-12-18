@@ -23,6 +23,7 @@ import type {
 } from '../types';
 
 const OPEN_IN_APP_EVENT = 'check-in-open-in-app';
+const SAY_IT_EVENT = 'check-in-say-it';
 
 type CheckInServiceShape = {
   readonly overview: Effect.Effect<CheckInOverview, CheckInFailure>;
@@ -35,7 +36,7 @@ type CheckInServiceShape = {
     constructionId: string,
     sentence: string,
   ) => Effect.Effect<ConstructionAttempt, CheckInFailure>;
-  readonly nextSayIt: Effect.Effect<SayItPrompt | null, CheckInFailure>;
+  readonly nextSayIt: (phrase?: string) => Effect.Effect<SayItPrompt | null, CheckInFailure>;
   readonly answerSayIt: (
     promptId: number,
     answer: string,
@@ -45,6 +46,7 @@ type CheckInServiceShape = {
   readonly hidePanel: Effect.Effect<void, CheckInFailure>;
   readonly openInApp: (path?: string) => Effect.Effect<void, CheckInFailure>;
   readonly openRequests: Stream.Stream<string>;
+  readonly sayItRequests: Stream.Stream<null>;
 };
 
 export class CheckInService extends Context.Service<CheckInService, CheckInServiceShape>()(
@@ -66,7 +68,13 @@ export class CheckInService extends Context.Service<CheckInService, CheckInServi
             construction_id: constructionId,
             sentence,
           }),
-        nextSayIt: invokeCommand(ipc, 'next_say_it_prompt', Schema.NullOr(SayItPromptSchema)),
+        nextSayIt: (phrase) =>
+          invokeCommand(
+            ipc,
+            'next_say_it_prompt',
+            Schema.NullOr(SayItPromptSchema),
+            phrase === undefined ? {} : { phrase },
+          ),
         answerSayIt: (promptId, answer, input) =>
           invokeCommand(ipc, 'answer_say_it_prompt', SayItCheckSchema, {
             prompt_id: promptId,
@@ -79,6 +87,7 @@ export class CheckInService extends Context.Service<CheckInService, CheckInServi
         openInApp: (path) =>
           invokeUnitCommand(ipc, 'open_in_main_window', path === undefined ? {} : { path }),
         openRequests: events.listen(OPEN_IN_APP_EVENT, Schema.String),
+        sayItRequests: events.listen(SAY_IT_EVENT, Schema.Null),
       };
     }),
   );

@@ -7,6 +7,8 @@ use tauri::{
 
 pub const PANEL_LABEL: &str = "check-in";
 pub const OPEN_IN_APP_EVENT: &str = "check-in-open-in-app";
+pub const SAY_IT_EVENT: &str = "check-in-say-it";
+const SAY_IT_PATH: &str = "/say-it";
 const TRAY_ID: &str = "check-in";
 const LINK_SCHEME: &str = "english-trainer";
 const MAIN_LABEL: &str = "main";
@@ -105,6 +107,12 @@ pub fn show_panel(app: &AppHandle) {
 pub fn open_link(app: &AppHandle, url: &tauri::Url) {
     if url.scheme() == LINK_SCHEME && url.host_str() == Some(PANEL_LABEL) {
         show_panel(app);
+        if url.path() == SAY_IT_PATH {
+            ignore(
+                app.emit_to(PANEL_LABEL, SAY_IT_EVENT, ()),
+                "ask the panel for Say it",
+            );
+        }
     }
 }
 

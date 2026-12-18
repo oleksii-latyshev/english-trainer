@@ -20,12 +20,12 @@ export const sayItStateAtom = Atom.keepAlive(Atom.make<SayItState>({ tag: 'loadi
 
 const loadSayItAtom = Atom.keepAlive(
   checkInRuntime.fn(
-    Effect.fn('loadSayIt')(function* (_: undefined, get: Atom.FnContext) {
+    Effect.fn('loadSayIt')(function* (phrase: string | undefined, get: Atom.FnContext) {
       const { registry } = get;
       const service = yield* CheckInService;
       registry.set(sayItStateAtom, { tag: 'loading' });
       resetCapture(registry);
-      const prompt = yield* service.nextSayIt.pipe(
+      const prompt = yield* service.nextSayIt(phrase).pipe(
         Effect.map(Option.some),
         Effect.catch((failure) =>
           Effect.sync(() => {
@@ -86,8 +86,8 @@ const submitSayItAtom = Atom.keepAlive(
   ),
 );
 
-export function startSayIt(registry: AtomRegistry.AtomRegistry) {
-  registry.set(loadSayItAtom, undefined);
+export function startSayIt(registry: AtomRegistry.AtomRegistry, phrase?: string) {
+  registry.set(loadSayItAtom, phrase);
 }
 
 export function submitSayItTyped(registry: AtomRegistry.AtomRegistry, answer: string) {
