@@ -1,7 +1,7 @@
 # Check-in panel
 
 The small window that opens from Eva in the menu bar. Everything it does is practice the app already
-has, shortened: a two-minute talk, today's construction, a minute of self-talk, one due phrase or
+has, shortened: a two-minute talk, today's construction, a minute of self-talk, a native-language sentence to say in English, one due phrase or
 mistake, and the current focus rule. Results go through the same commands as the main app, so Memory, the review schedule and
 Progress see them. The panel has no streaks and nothing to catch up on.
 
@@ -168,6 +168,61 @@ sequenceDiagram
         Learner->>View: That's enough for now, or Back leaves an unanswered run finished
     end
 ```
+
+## Say it in English
+
+```mermaid
+sequenceDiagram
+    actor Learner
+    participant View as SayItView
+    participant Core as CheckInService (core/check-in)
+    participant Rust as say_it commands
+    participant Cache as say_it_prompts
+    participant Claude as Claude Code (Sonnet, background)
+    participant Capture as core/answer-capture
+    participant Memory as LearningService
+
+    Learner->>View: Say it in English
+    View->>Core: nextSayIt
+    Core->>Rust: next_say_it_prompt
+    alt a valid sentence is cached
+        Rust->>Cache: oldest unanswered, made today in the current native language
+        Rust-->>View: id, cue, target, kind (the English stays in Rust)
+    else cache empty
+        Rust->>Claude: one call for up to 3 targets with About you
+        Claude-->>Rust: cue, English, used words per target
+        Rust->>Cache: validated sentences
+        Rust-->>View: the first one, or none without a native language or targets
+    end
+    Rust-)Claude: refill to three in the background, one at a time
+    View-->>Learner: the cue and "Say it in English with" the target
+    alt voice
+        Learner->>Capture: mic, then mic again to send
+        Capture-->>View: transcript, input spoken
+    else typed
+        Learner->>View: types it, Check, input typed
+    end
+    View->>Core: answerSayIt(id, answer, input)
+    Core->>Rust: answer_say_it_prompt
+    alt the phrase is nowhere in the answer
+        Rust-->>Rust: local miss, natural version is the cached English
+    else
+        Rust->>Claude: target, cue, reference, the answer as data
+        Claude-->>Rust: used, keeps meaning, grammatical, natural, why
+    end
+    opt spoken answer on a phrase
+        Rust->>Memory: review_phrase(Remembered or NeedPractice)
+    end
+    Rust->>Cache: answered, passed, input (the sentence is not stored)
+    Rust-->>View: passed, answer, natural, why, counted
+    View->>Rust: finish_check_in
+    View-->>Learner: Nice or Not quite, You said, Natural, Why on a miss, "Counted as a review in Memory."
+    Learner->>View: Another one
+```
+
+A failed check keeps the sentence waiting and shows the message above the mic, so the learner can
+answer again. Nothing is cached without a native language other than English; the view then says
+what is missing.
 
 ## Your focus
 

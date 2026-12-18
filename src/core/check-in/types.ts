@@ -4,6 +4,8 @@ import type {
   ConstructionAttemptSchema,
   IpcDecodeError,
   IpcError,
+  SayItCheckSchema,
+  SayItPromptSchema,
   SelfTalkResultSchema,
 } from '@/core/ipc';
 
@@ -18,6 +20,12 @@ export type ConstructionAttempt = typeof ConstructionAttemptSchema.Type;
 export type SelfTalkResult = typeof SelfTalkResultSchema.Type;
 
 export type SelfTalkFix = SelfTalkResult['fixes'][number];
+
+export type SayItPrompt = typeof SayItPromptSchema.Type;
+
+export type SayItCheck = typeof SayItCheckSchema.Type;
+
+export type SayItInput = 'spoken' | 'typed';
 
 export type CheckInFailure = IpcError | IpcDecodeError;
 

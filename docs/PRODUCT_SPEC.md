@@ -710,7 +710,7 @@ day.
 ### 9.7 Check-ins from the menu bar
 
 Practice comes to the learner while they work, so it does not depend on opening the app. Eva sits
-in the menu bar whenever the app runs; a click opens a small panel with five kinds of check-in:
+in the menu bar whenever the app runs; a click opens a small panel with six kinds of check-in:
 
 - **Small talk** — a spoken conversation of about two minutes, the usual voice session with a
   two-minute goal. Its answers get the usual Debrief, minutes and Progress.
@@ -724,6 +724,15 @@ in the menu bar whenever the app runs; a click opens a small panel with five kin
   contrast and, for a word-for-word copy, the native-language source. The fixes are saved to
   Mistakes, where they get their lesson and enter the review ladder; nothing to fix says so. The
   audio is discarded after transcription and the transcript itself is not stored.
+- **Say it in English** — a short sentence in the native language about the learner's work («Я
+  сегодня устал, однако продолжаю работать»), with the target named under it (a due phrase, one of
+  today's phrases of the day or an open Mistakes rule). The learner says or types it in English. Claude
+  Code (Sonnet) checks that the target is used in a grammatical sentence that keeps the meaning, and the
+  panel shows what they said, a natural version and, on a miss, one short why. A spoken answer on a
+  phrase moves its review date as a Memory review does; a typed one and a rule leave the schedule
+  alone. Sentences are written ahead in the background from About you, so the next one shows at once.
+  The kind is available only when a native language other than English is set; the panel says so
+  otherwise. **Another one** loads the next sentence.
 - **Due today** — the first due phrase or mistake as a one-item spoken review; the answer moves its
   review date as in Memory.
 - **Your focus** — the rule from the latest Debrief with open mistakes; it starts the two-minute

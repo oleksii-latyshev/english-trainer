@@ -5,6 +5,7 @@ import type { TalkKind } from '../types';
 import { startConstruction } from './construction';
 import { askNextDue, leaveDueAtom, startDue } from './due';
 import { panelViewAtom, showView } from './navigation';
+import { startSayIt } from './say-it';
 import { startSelfTalk } from './self-talk';
 import { startTalkAtom } from './talk';
 
@@ -55,6 +56,11 @@ export function openSelfTalk(registry: AtomRegistry.AtomRegistry) {
 export function openDue(registry: AtomRegistry.AtomRegistry) {
   showView(registry, 'due');
   startDue(registry);
+}
+
+export function openSayIt(registry: AtomRegistry.AtomRegistry) {
+  showView(registry, 'say-it');
+  startSayIt(registry);
 }
 
 export function openFocus(registry: AtomRegistry.AtomRegistry) {

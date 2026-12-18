@@ -1100,6 +1100,31 @@ pub(super) fn migrate(connection: &Connection) -> rusqlite::Result<()> {
                 PRIMARY KEY(day, position)
             );",
         )?;
+        transaction.pragma_update(None, "user_version", 48)?;
+        transaction.commit()?;
+    }
+    if version < 49 {
+        let transaction = connection.unchecked_transaction()?;
+        transaction.execute_batch(
+            "CREATE TABLE IF NOT EXISTS say_it_prompts (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                target_kind TEXT NOT NULL CHECK(target_kind IN ('phrase', 'rule')),
+                card_id INTEGER REFERENCES phrase_cards(id) ON DELETE CASCADE,
+                rule_key TEXT,
+                target TEXT NOT NULL,
+                source TEXT NOT NULL CHECK(source IN ('due', 'today', 'rule')),
+                cue TEXT NOT NULL,
+                native_language TEXT NOT NULL,
+                english TEXT NOT NULL,
+                used_wording TEXT NOT NULL,
+                created_at INTEGER NOT NULL,
+                answered_at INTEGER,
+                passed INTEGER CHECK(passed IN (0, 1)),
+                input TEXT CHECK(input IN ('spoken', 'typed'))
+            );
+            CREATE INDEX IF NOT EXISTS idx_say_it_prompts_open
+                ON say_it_prompts(answered_at, created_at);",
+        )?;
         transaction.pragma_update(None, "user_version", SCHEMA_VERSION)?;
         transaction.commit()?;
     }
