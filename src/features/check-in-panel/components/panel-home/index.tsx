@@ -97,7 +97,7 @@ export function PanelHome() {
         <QuietRow
           icon={<Timer />}
           onClick={commands.openSelfTalk}
-          subtitle={SELF_TALK_SUBTITLE}
+          subtitle={overview.self_talk_question ?? SELF_TALK_SUBTITLE}
           title="One minute about now"
         />
         <QuietRow

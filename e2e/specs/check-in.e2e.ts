@@ -1,4 +1,5 @@
 import {
+  editorQuestionOverview,
   focusOnOverview,
   focusOverview,
   quietOverview,
@@ -82,6 +83,27 @@ test('self-talk sends the minute to Rust and shows the fixes saved for review', 
   await expect
     .poll(async () => (await tauri.calls('open_in_main_window')).map((call) => call.args))
     .toEqual([{ path: '/mistakes' }]);
+});
+
+test('the question chosen for the self-talk prompt leads the panel and the answer runs self-talk', async ({
+  panel,
+  tauri,
+}) => {
+  const question = editorQuestionOverview.self_talk_question ?? '';
+  tauri.speech.grantMicrophone();
+  tauri.checkIn.with(editorQuestionOverview).hearing(selfTalkSpoken).findingFixes(twoSelfTalkFixes);
+  await panel.open();
+  await expect(panel.selfTalk).toContainText(question);
+  await panel.selfTalk.click();
+  await expect(panel.text(question, { exact: false })).toBeVisible();
+
+  await panel.startSpeaking.click();
+  await panel.sendAnswer();
+
+  await expect(panel.card('Fix')).toBeVisible();
+  expect(await tauri.calls('self_talk_check_in')).toEqual([
+    expect.objectContaining({ args: { transcript: selfTalkSpoken } }),
+  ]);
 });
 
 test('self-talk with nothing to fix says so', async ({ panel, tauri }) => {
@@ -246,6 +268,8 @@ test('Settings › Check-ins saves each change', async ({ app, settings, tauri }
   await expect.poll(async () => (await tauri.calls('save_check_in_settings')).length).toBe(1);
   await settings.howOften('Often').click();
   await settings.onlyWeekdays.click();
+  await expect(settings.askAboutTheApp).not.toBeChecked();
+  await settings.askAboutTheApp.click();
   await settings.showAsCard.click();
   await settings.quietFrom.fill('21:30');
 
@@ -258,6 +282,7 @@ test('Settings › Check-ins saves each change', async ({ app, settings, tauri }
         quiet_from_minute: 21 * 60 + 30,
         quiet_to_minute: 8 * 60,
         weekdays_only: false,
+        app_kind_questions: true,
         card: true,
       },
     });

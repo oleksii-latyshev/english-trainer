@@ -117,6 +117,17 @@ export function CheckInSettings() {
               onCheckedChange={(weekdays_only) => change({ weekdays_only })}
             />
           </FormRow>
+          <FormRow
+            description="Self-talk asks about the kind of app in front: editor, browser, chat, a call. Never its name, window or content, and nothing is saved."
+            title="Ask about the app in front"
+          >
+            <Switch
+              checked={settings.app_kind_questions}
+              isLabelHidden
+              label="Ask about the app in front"
+              onCheckedChange={(app_kind_questions) => change({ app_kind_questions })}
+            />
+          </FormRow>
         </>
       )}
       {Option.isSome(saveFailure) && (

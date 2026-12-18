@@ -57,11 +57,22 @@ Work items live in GitHub issues (milestones *MVP* and *After MVP*).
 
 Approved in the glass design canvas ([DESIGN](DESIGN.md)); each has a GitHub issue.
 
+- **More top-right card offers** (#366, #371) — the boards also show "Remember the phrase" (the
+  meaning as the cue, the phrase said inside a sentence) and "Fill the gap" (the typed fallback while
+  the microphone is busy), and a pill "Another app took the mic — answer kept · Type it". The prompt
+  rotation has no kind for the first two yet, and answer capture does not say when another app takes
+  the microphone.
+- **Level meter beside Done in check-ins** (#370, #371) — the boards put level bars beside Done
+  while the learner answers in the panel or the card; answer capture reports no microphone level
+  yet, so Done stands alone.
 - **Talk details** (screen and turn loop, #74) — the canvas boards Main, TalkThinking, TalkError and
   TalkLight were not reachable while the screen was built, so it follows [DESIGN](DESIGN.md) and the
   tokens. Still to compare with the boards on the Mac: hands-free as a pill in the header (it is a
   switch in the flow strip under Eva), the chat fading over Eva's lower half, and the exact spacing
   of the stage.
+- **Phrase of the hour in Talk** (#372) — the widget and the menu-bar panel share one phrase of
+  the hour; Eva's hints in Talk do not use it yet, so each phrase is still met on fewer surfaces than
+  the issue asks.
 
 ## Built after the MVP
 

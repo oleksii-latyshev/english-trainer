@@ -1,5 +1,7 @@
 import { useAtomMount, useAtomValue } from '@effect/atom-react';
-import type { SelfTalkFix } from '@/core/check-in';
+import { Option } from 'effect';
+import { AsyncResult } from 'effect/reactivity';
+import { checkInOverviewAtom, type SelfTalkFix } from '@/core/check-in';
 import { useShownCalque } from '@/core/translation-settings';
 import { Button } from '@/shared/ui/button';
 import { CalqueNote } from '@/shared/ui/calque-note';
@@ -21,8 +23,12 @@ import { Cue } from '../check-in-card/cue';
 import { CardAlert, CardNote } from '../check-in-card/note';
 
 const KIND = 'One minute about now';
-const PANEL_CUE = 'What are you doing right now? The task, the next step, what is in the way.';
 const PANEL_HINT = 'Talk for up to a minute. Eva picks one or two things to fix.';
+
+export function useSelfTalkQuestion() {
+  const overview = Option.getOrNull(AsyncResult.value(useAtomValue(checkInOverviewAtom)));
+  return overview?.self_talk_question ?? 'What are you doing right now?';
+}
 
 type SpeakingProps = { cue: string; hint?: string; startLabel: string };
 
@@ -118,10 +124,11 @@ export function SelfTalkView() {
   useAtomMount(selfTalkWatcherAtom);
   useAtomMount(selfTalkLimitAtom);
   const clock = useAtomValue(selfTalkClockAtom);
+  const question = useSelfTalkQuestion();
   return (
     <CardFrame kind={KIND} timer={clock?.label ?? null}>
       <SelfTalkBody
-        cue={PANEL_CUE}
+        cue={`${question} The task, the next step, what is in the way.`}
         findingNote="Eva is picking one or two fixes. You can close the panel: they will be saved to Mistakes."
         hint={PANEL_HINT}
         onDone={commands.home}

@@ -1,9 +1,9 @@
 use super::{
-    breakpoints::{decide_prompt, PromptDecision, Watch},
+    breakpoints::{decide_prompt, Breakpoint, PromptDecision, Signals, Watch},
     constructions::{construction_for_day, find_construction, uses_construction, ConstructionCard},
     domain::{
         next_nudge_kind, nudge_body, nudge_has_expired, snooze_until, CheckInSettings, Moment,
-        NudgeState, PromptOutcome,
+        NudgeKind, NudgeState, PromptOutcome, NUDGE_SHELF_LIFE_MS,
     },
     error::CheckInError,
     phrase_of_hour::{hour_of, phrase_for_hour, HourPhrase, HourPools, PoolPhrase},
@@ -11,6 +11,7 @@ use super::{
         CheckInStore, FocusSource, LocalClock, Nudger, PhraseMemory, ReviewShelf, SelfTalkCoach,
         SignalsProbe, TodayPhrases, WidgetShelf,
     },
+    questions::{app_kind, self_talk_question},
     self_talk::{spoken_part, validate_fixes, SelfTalkResult},
     status::{prompt_status, PromptStatus},
     widget::{widget_snapshot, WidgetSnapshot},
@@ -37,6 +38,7 @@ pub struct CheckInOverview {
     pub focus: Option<FocusCard>,
     pub snoozed_until_ms: Option<i64>,
     pub prompt_status: PromptStatus,
+    pub self_talk_question: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
@@ -59,10 +61,17 @@ pub struct CheckInPorts {
     pub review: Arc<dyn ReviewShelf>,
 }
 
+#[derive(Debug, Clone, Copy)]
+struct AskedQuestion {
+    at_ms: i64,
+    text: &'static str,
+}
+
 #[derive(Default)]
 struct Watching {
     watch: Watch,
     last_line: String,
+    question: Option<AskedQuestion>,
 }
 
 #[derive(Clone)]
@@ -136,11 +145,27 @@ impl CheckInService {
         })
     }
 
+    fn watching(&self) -> Result<std::sync::MutexGuard<'_, Watching>, CheckInError> {
+        self.watch
+            .lock()
+            .map_err(|_| CheckInError::storage("lock")(std::io::Error::other("poisoned")))
+    }
+
+    fn forget_question(&self) -> Result<(), CheckInError> {
+        self.watching()?.question = None;
+        Ok(())
+    }
+
     pub fn overview(&self) -> Result<CheckInOverview, CheckInError> {
         let moment = self.ports.clock.now()?;
         let state = self.ports.store.state()?;
         let settings = self.ports.store.settings()?;
         let status = prompt_status(&settings, &state, &self.ports.signals.signals(), moment);
+        let self_talk_question = self
+            .watching()?
+            .question
+            .filter(|asked| moment.epoch_ms - asked.at_ms < NUDGE_SHELF_LIFE_MS)
+            .map(|asked| asked.text.to_string());
         Ok(CheckInOverview {
             settings,
             construction: construction_for_day(moment.local_day).into(),
@@ -153,6 +178,7 @@ impl CheckInService {
             snoozed_until_ms: state
                 .snoozed_until_ms
                 .filter(|until| *until > moment.epoch_ms),
+            self_talk_question,
             prompt_status: status,
         })
     }
@@ -176,7 +202,8 @@ impl CheckInService {
             ports.store.save_state(&state)?;
             ports.nudger.withdraw();
             Ok(())
-        })
+        })?;
+        self.forget_question()
     }
 
     pub fn practised(&self) -> Result<(), CheckInError> {
@@ -188,7 +215,8 @@ impl CheckInService {
             ports.store.save_state(&state)?;
             ports.nudger.withdraw();
             Ok(())
-        })
+        })?;
+        self.forget_question()
     }
 
     pub fn put_off(&self) -> Result<(), CheckInError> {
@@ -274,15 +302,22 @@ impl CheckInService {
                     ports.store.save_state(&state)?;
                 }
             }
-            let mut watching = self
-                .watch
-                .lock()
-                .map_err(|_| CheckInError::storage("lock")(std::io::Error::other("poisoned")))?;
+            let mut watching = self.watching()?;
             watching.watch = watching.watch.observe(&settings, &signals, moment);
             let open = watching.watch.open_breakpoint();
             let decision = decide_prompt(&settings, &state, &signals, open, moment);
-            if let PromptDecision::Show(_) = decision {
-                show_prompt(ports, &settings, &mut state, moment)?;
+            if let PromptDecision::Show(breakpoint) = decision {
+                let shown = Shown {
+                    moment,
+                    breakpoint,
+                    settings: &settings,
+                    signals: &signals,
+                };
+                watching.question =
+                    show_prompt(ports, &mut state, shown)?.map(|text| AskedQuestion {
+                        at_ms: moment.epoch_ms,
+                        text,
+                    });
                 watching.watch.close_breakpoint();
             }
             let line = decision.log_line(open);
@@ -295,16 +330,45 @@ impl CheckInService {
     }
 }
 
+struct Shown<'a> {
+    moment: Moment,
+    breakpoint: Breakpoint,
+    settings: &'a CheckInSettings,
+    signals: &'a Signals,
+}
+
+fn question_for(state: &NudgeState, shown: &Shown) -> &'static str {
+    let kind = shown
+        .signals
+        .front_app
+        .as_deref()
+        .filter(|_| shown.settings.app_kind_questions)
+        .map(app_kind);
+    let turn = state
+        .prompts
+        .iter()
+        .filter(|prompt| {
+            prompt.local_day == shown.moment.local_day && prompt.kind == NudgeKind::SelfTalk
+        })
+        .count();
+    self_talk_question(shown.breakpoint, kind, turn)
+}
+
 fn show_prompt(
     ports: &CheckInPorts,
-    settings: &CheckInSettings,
     state: &mut NudgeState,
-    moment: Moment,
-) -> Result<(), CheckInError> {
+    shown: Shown,
+) -> Result<Option<&'static str>, CheckInError> {
     let kind = next_nudge_kind(state);
-    ports.nudger.nudge(kind, nudge_body(kind), settings.card);
-    state.record_prompt(moment, kind);
-    ports.store.save_state(state)
+    let question = (kind == NudgeKind::SelfTalk).then(|| question_for(state, &shown));
+    ports.nudger.nudge(
+        kind,
+        &nudge_body(kind, question.unwrap_or_default()),
+        shown.settings.card,
+    );
+    state.record_prompt(shown.moment, kind);
+    ports.store.save_state(state)?;
+    Ok(question)
 }
 
 #[cfg(test)]
@@ -326,6 +390,7 @@ mod tests {
         state: Mutex<NudgeState>,
         now: Mutex<i64>,
         full_screen: Mutex<bool>,
+        front_app: Mutex<Option<String>>,
         nudges: Mutex<Vec<(NudgeKind, String, bool)>>,
         focus_asks: Mutex<u32>,
         permission_asks: Mutex<u32>,
@@ -372,6 +437,7 @@ mod tests {
         fn signals(&self) -> Signals {
             Signals {
                 full_screen: *self.full_screen.lock().unwrap(),
+                front_app: self.front_app.lock().unwrap().clone(),
                 ..Signals::default()
             }
         }
@@ -543,12 +609,15 @@ mod tests {
             vec![
                 (
                     NudgeKind::Construction,
-                    nudge_body(NudgeKind::Construction).to_string(),
+                    nudge_body(NudgeKind::Construction, ""),
                     false
                 ),
                 (
                     NudgeKind::SelfTalk,
-                    nudge_body(NudgeKind::SelfTalk).to_string(),
+                    nudge_body(
+                        NudgeKind::SelfTalk,
+                        "Welcome back — what were you doing before the break, and what's next?"
+                    ),
                     false
                 ),
             ]
@@ -557,6 +626,92 @@ mod tests {
             outcomes(&fake),
             vec![PromptOutcome::Answered, PromptOutcome::Shown]
         );
+    }
+
+    fn self_talk_prompt(service: &CheckInService, fake: &Fake) -> String {
+        service.tick().unwrap();
+        assert_eq!(come_back(service, fake), SHOWN);
+        service.practised().unwrap();
+        advance(fake, 45 * MINUTE);
+        assert_eq!(come_back(service, fake), SHOWN);
+        fake.nudges.lock().unwrap().last().cloned().unwrap().1
+    }
+
+    #[test]
+    fn the_breakpoint_chooses_the_self_talk_question_while_the_app_switch_is_off() {
+        let (service, fake) = service();
+        turn_on(&service);
+        *fake.front_app.lock().unwrap() = Some("com.microsoft.VSCode".into());
+        let body = self_talk_prompt(&service, &fake);
+        assert!(body.starts_with("Welcome back — "));
+        assert_eq!(
+            service.overview().unwrap().self_talk_question.as_deref(),
+            Some("Welcome back — what were you doing before the break, and what's next?")
+        );
+    }
+
+    #[test]
+    fn the_app_kind_chooses_the_question_when_switched_on_and_nothing_names_the_app() {
+        let (service, fake) = service();
+        service
+            .save_settings(CheckInSettings {
+                nudges: true,
+                app_kind_questions: true,
+                ..CheckInSettings::default()
+            })
+            .unwrap();
+        let bundle_id = "com.microsoft.VSCode";
+        *fake.front_app.lock().unwrap() = Some(bundle_id.into());
+        let body = self_talk_prompt(&service, &fake);
+        assert_eq!(
+            body,
+            "You're in the editor — what are you fixing and why? One minute of self-talk is ready in the menu bar."
+        );
+        let overview = service.overview().unwrap();
+        assert_eq!(
+            overview.self_talk_question.as_deref(),
+            Some("You're in the editor — what are you fixing and why?")
+        );
+        let stored = format!(
+            "{}{}{:?}",
+            serde_json::to_string(&*fake.state.lock().unwrap()).unwrap(),
+            serde_json::to_string(&*fake.settings.lock().unwrap()).unwrap(),
+            service.watch.lock().unwrap().last_line,
+        )
+        .to_lowercase();
+        for named in [
+            bundle_id.to_lowercase().as_str(),
+            "vscode",
+            "visual studio",
+            "editor",
+        ] {
+            assert!(!stored.contains(named), "{named} leaked into {stored}");
+        }
+        assert!(!body.to_lowercase().contains("vscode"));
+    }
+
+    #[test]
+    fn the_question_is_forgotten_once_answered_or_stale() {
+        let (answered, fake) = service();
+        turn_on(&answered);
+        self_talk_prompt(&answered, &fake);
+        answered.practised().unwrap();
+        assert_eq!(answered.overview().unwrap().self_talk_question, None);
+
+        let (stale, fake) = service();
+        turn_on(&stale);
+        self_talk_prompt(&stale, &fake);
+        advance(&fake, NUDGE_SHELF_LIFE_MS);
+        assert_eq!(stale.overview().unwrap().self_talk_question, None);
+    }
+
+    #[test]
+    fn a_construction_prompt_asks_no_question() {
+        let (service, fake) = service();
+        turn_on(&service);
+        service.tick().unwrap();
+        come_back(&service, &fake);
+        assert_eq!(service.overview().unwrap().self_talk_question, None);
     }
 
     #[test]
@@ -747,7 +902,7 @@ mod tests {
             *fake.nudges.lock().unwrap(),
             vec![(
                 NudgeKind::Construction,
-                nudge_body(NudgeKind::Construction).to_string(),
+                nudge_body(NudgeKind::Construction, ""),
                 true
             )]
         );

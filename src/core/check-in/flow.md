@@ -69,13 +69,17 @@ sequenceDiagram
     Service->>Decide: settings, today's prompts, signals, breakpoint, now
     alt Show
         Decide-->>Service: Show(breakpoint)
-        Service->>Nudger: nudge (kind, body, and whether the card setting is on: a card instead of a notification)
+        opt self-talk's turn
+            Service->>Service: question from the breakpoint, or from the front app's kind (bundle id → editor, terminal, browser, chat, call, docs, design) when Ask about the app in front is on and no call just ended
+            Service->>Watch: keep the question in memory for the panel (overview self_talk_question, 20 minutes)
+        end
+        Service->>Nudger: nudge (kind, the body — a sentence to say, or the self-talk question — and whether the card setting is on: a card instead of a notification)
         Service->>Store: prompt time, kind, outcome shown
         Service->>Watch: close the breakpoint
     else Hold
         Decide-->>Service: Hold(reason): off, weekend, quiet hours, day ended, cap, busy, too soon, no breakpoint, full screen, Focus, microphone, typing
     end
-    Service->>Log: "Prompt shown/held …" when the line changes (no content, no app)
+    Service->>Log: "Prompt shown/held …" when the line changes (no content, no app, no app kind)
 ```
 
 ## Open a page from the panel

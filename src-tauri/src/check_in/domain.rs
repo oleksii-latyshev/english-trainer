@@ -35,6 +35,7 @@ pub struct CheckInSettings {
     pub quiet_to_minute: u16,
     pub weekdays_only: bool,
     #[serde(default)]
+    pub app_kind_questions: bool,
     pub card: bool,
 }
 
@@ -46,6 +47,7 @@ impl Default for CheckInSettings {
             quiet_from_minute: 19 * 60,
             quiet_to_minute: 9 * 60,
             weekdays_only: true,
+            app_kind_questions: false,
             card: false,
         }
     }
@@ -151,11 +153,13 @@ pub struct Moment {
     pub is_weekend: bool,
 }
 
-pub fn nudge_body(kind: NudgeKind) -> &'static str {
+pub fn nudge_body(kind: NudgeKind, question: &str) -> String {
     match kind {
-        NudgeKind::Construction => "A sentence to say in English is ready in the menu bar.",
+        NudgeKind::Construction => {
+            "A sentence to say in English is ready in the menu bar.".to_string()
+        }
         NudgeKind::SelfTalk => {
-            "One minute of self-talk: say what you're doing right now. It's ready in the menu bar."
+            format!("{question} One minute of self-talk is ready in the menu bar.")
         }
     }
 }
@@ -229,6 +233,7 @@ mod tests {
         .unwrap();
         assert_eq!(settings.per_day, PromptsPerDay::Sometimes);
         assert!(settings.nudges);
+        assert!(!settings.app_kind_questions);
     }
 
     #[test]
@@ -264,8 +269,11 @@ mod tests {
 
     #[test]
     fn each_kind_of_nudge_says_what_is_waiting() {
-        assert!(nudge_body(NudgeKind::Construction).contains("sentence to say in English"));
-        assert!(nudge_body(NudgeKind::SelfTalk).contains("self-talk"));
+        assert!(nudge_body(NudgeKind::Construction, "Why?").contains("sentence to say in English"));
+        assert_eq!(
+            nudge_body(NudgeKind::SelfTalk, "Back from a call — what was decided?"),
+            "Back from a call — what was decided? One minute of self-talk is ready in the menu bar."
+        );
     }
 
     #[test]
@@ -294,6 +302,7 @@ mod tests {
         assert_eq!(json["per_day"], "sometimes");
         assert_eq!(json["quiet_from_minute"], 19 * 60);
         assert_eq!(json["nudges"], false);
+        assert_eq!(json["app_kind_questions"], false);
         assert_eq!(json["card"], false);
     }
 

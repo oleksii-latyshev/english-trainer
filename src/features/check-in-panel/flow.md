@@ -31,7 +31,7 @@ sequenceDiagram
     Home->>Overview: phrase of the hour, focus rule, prompt status
     Home->>Memory: due count
     Home-->>Learner: Eva, "Phrase of the hour · HH:00", Settings gear, the phrase in a glass inset, Say it in English
-    Home-->>Learner: quiet rows: Due today (only when something is due), Your focus (only when there is a rule), One minute about now, Small talk
+    Home-->>Learner: quiet rows: Due today (only when something is due), Your focus (only when there is a rule), One minute about now (subtitle: the prompt's question while one is open), Small talk
     Learner->>View: Say it in English opens Say it with the phrase of the hour; a row opens its view; any capture or speech stops
     Learner->>Home: the gear
     Home->>Home: open_in_main_window(/settings#check-ins)
@@ -108,7 +108,7 @@ sequenceDiagram
     participant Claude as Claude Code (background provider)
     participant Mistakes as mistakes table and lesson worker
 
-    View-->>Learner: One minute about now: what you are doing right now, a timer in the header
+    View-->>Learner: One minute about now: the overview's self_talk_question (the prompt's question) or "What are you doing right now?", a timer in the header
     Learner->>Capture: mic (stops it by hand)
     Capture-->>View: countdown from 1:00
     opt the minute is up

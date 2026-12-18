@@ -15,8 +15,8 @@ sequenceDiagram
     participant Rust as save_check_in_settings
 
     Group->>Overview: read settings
-    Overview-->>Group: nudges, card, per day, quiet hours, weekdays only
-    Learner->>Group: flips Nudge me, Show prompts as a card at the top right or Only on weekdays, picks How often, sets a quiet time
+    Overview-->>Group: nudges, card, per day, quiet hours, weekdays only, ask about the app in front
+    Learner->>Group: flips Nudge me, Show prompts as a card at the top right, Only on weekdays or Ask about the app in front, picks How often, sets a quiet time
     Group->>Group: quiet times become minutes after midnight (a half-typed time is ignored)
     Group->>Save: the whole settings value with the one change
     Save->>Rust: invoke

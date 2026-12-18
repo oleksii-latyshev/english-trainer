@@ -5,4 +5,4 @@ import type { FocusCard } from "./FocusCard";
 import type { HourPhrase } from "./HourPhrase";
 import type { PromptStatus } from "./PromptStatus";
 
-export type CheckInOverview = { settings: CheckInSettings, construction: ConstructionCard, phrase_of_hour: HourPhrase, focus: FocusCard | null, snoozed_until_ms: number | null, prompt_status: PromptStatus, };
+export type CheckInOverview = { settings: CheckInSettings, construction: ConstructionCard, phrase_of_hour: HourPhrase, focus: FocusCard | null, snoozed_until_ms: number | null, prompt_status: PromptStatus, self_talk_question: string | null, };
