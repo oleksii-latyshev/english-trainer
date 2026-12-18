@@ -271,6 +271,7 @@ test('Settings › Check-ins saves each change', async ({ app, settings, tauri }
   await settings.onlyWeekdays.click();
   await expect(settings.askAboutTheApp).not.toBeChecked();
   await settings.askAboutTheApp.click();
+  await settings.showAsCard.click();
   await settings.quietFrom.fill('21:30');
 
   await expect
@@ -283,6 +284,7 @@ test('Settings › Check-ins saves each change', async ({ app, settings, tauri }
         quiet_to_minute: 8 * 60,
         weekdays_only: false,
         app_kind_questions: true,
+        card: true,
       },
     });
 });

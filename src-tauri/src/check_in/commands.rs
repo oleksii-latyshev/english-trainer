@@ -125,3 +125,43 @@ pub fn fit_check_in_panel(app: tauri::AppHandle, height: f64) {
     #[cfg(not(target_os = "macos"))]
     let _ = (app, height);
 }
+
+#[tauri::command]
+pub async fn put_off_check_in(service: tauri::State<'_, CheckInService>) -> Result<(), IpcError> {
+    run(service, "Could not put the check-in off.", |service| {
+        service.put_off()
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn ignore_check_in(service: tauri::State<'_, CheckInService>) -> Result<(), IpcError> {
+    run(service, "Could not save the check-in.", |service| {
+        service.ignore()
+    })
+    .await
+}
+
+#[tauri::command]
+pub fn fit_check_in_card(app: tauri::AppHandle, height: f64) {
+    #[cfg(target_os = "macos")]
+    super::infra::card::fit_card(&app, height);
+    #[cfg(not(target_os = "macos"))]
+    let _ = (app, height);
+}
+
+#[tauri::command]
+pub fn dismiss_check_in_card(app: tauri::AppHandle) {
+    #[cfg(target_os = "macos")]
+    super::infra::card::dismiss_card(&app);
+    #[cfg(not(target_os = "macos"))]
+    let _ = app;
+}
+
+#[tauri::command]
+pub fn take_check_in_card_keyboard(app: tauri::AppHandle, wanted: bool) {
+    #[cfg(target_os = "macos")]
+    super::infra::card::take_keyboard(&app, wanted);
+    #[cfg(not(target_os = "macos"))]
+    let _ = (app, wanted);
+}

@@ -31,8 +31,11 @@ export const CheckInSettingsSchema = bindingSchema<CheckInSettings>()(
     quiet_to_minute: Minute,
     weekdays_only: Schema.Boolean,
     app_kind_questions: Schema.Boolean,
+    card: Schema.Boolean,
   }),
 );
+
+export const CardKindSchema = Schema.Literals(['construction', 'self_talk']);
 
 const ConstructionCardSchema = bindingSchema<ConstructionCard>()(
   Schema.Struct({

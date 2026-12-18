@@ -1,6 +1,6 @@
 use super::{
     breakpoints::Signals,
-    domain::{CheckInSettings, Moment, NudgeState},
+    domain::{CheckInSettings, Moment, NudgeKind, NudgeState},
     error::CheckInError,
     phrase_of_hour::PoolPhrase,
     self_talk::SelfTalkFix,
@@ -25,7 +25,8 @@ pub trait SignalsProbe: Send + Sync {
 
 pub trait Nudger: Send + Sync {
     fn ask_permission(&self);
-    fn nudge(&self, body: &str);
+    fn ask_focus_access(&self) {}
+    fn nudge(&self, kind: NudgeKind, body: &str, as_card: bool);
     fn withdraw(&self);
 }
 

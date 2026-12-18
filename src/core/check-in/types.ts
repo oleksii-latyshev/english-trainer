@@ -1,4 +1,5 @@
 import type {
+  CardKindSchema,
   CheckInOverviewSchema,
   CheckInSettingsSchema,
   IpcDecodeError,
@@ -9,6 +10,8 @@ import type {
 } from '@/core/ipc';
 
 export type CheckInOverview = typeof CheckInOverviewSchema.Type;
+
+export type CardKind = typeof CardKindSchema.Type;
 
 export type CheckInSettings = typeof CheckInSettingsSchema.Type;
 

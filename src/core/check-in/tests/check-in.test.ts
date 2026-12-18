@@ -13,6 +13,7 @@ const SETTINGS = {
   quiet_to_minute: 480,
   weekdays_only: true,
   app_kind_questions: false,
+  card: false,
 };
 
 function makeRegistry(reject = false) {

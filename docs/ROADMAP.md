@@ -57,6 +57,11 @@ Work items live in GitHub issues (milestones *MVP* and *After MVP*).
 
 Approved in the glass design canvas ([DESIGN](DESIGN.md)); each has a GitHub issue.
 
+- **More top-right card offers** (#366, #371) — the boards also show "Remember the phrase" (the
+  meaning as the cue, the phrase said inside a sentence) and "Fill the gap" (the typed fallback while
+  the microphone is busy), and a pill "Another app took the mic — answer kept · Type it". The prompt
+  rotation has no kind for the first two yet, and answer capture does not say when another app takes
+  the microphone.
 - **Level meter beside Done in check-ins** (#370, #371) — the boards put level bars beside Done
   while the learner answers in the panel or the card; answer capture reports no microphone level
   yet, so Done stands alone.

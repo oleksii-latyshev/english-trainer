@@ -9,6 +9,7 @@ export {
 export { runtime as checkInRuntime } from './model/runtime';
 export { CheckInService } from './services/check-in-service';
 export type {
+  CardKind,
   CheckInFailure,
   CheckInSettings,
   HourPhrase,

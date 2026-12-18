@@ -67,6 +67,17 @@ export function CheckInSettings() {
             />
           </FormRow>
           <FormRow
+            description="Instead of a notification. It never takes your keyboard until you type."
+            title="Show prompts as a card at the top right"
+          >
+            <Switch
+              checked={settings.card}
+              isLabelHidden
+              label="Show prompts as a card at the top right"
+              onCheckedChange={(card) => change({ card })}
+            />
+          </FormRow>
+          <FormRow
             description="Up to 3, 6 or 10 a day, at least 45 minutes apart"
             title="How often"
           >

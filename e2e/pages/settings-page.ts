@@ -24,6 +24,7 @@ export class SettingsPage {
   readonly askAboutTheApp: Locator;
   readonly quietFrom: Locator;
   readonly quietTo: Locator;
+  readonly showAsCard: Locator;
   readonly saveWords: Locator;
   readonly changeShortcut: Locator;
   readonly currentShortcut: Locator;
@@ -35,6 +36,9 @@ export class SettingsPage {
       name: 'Listen automatically after Eva speaks',
     });
     this.nudgeMe = page.getByRole('switch', { name: 'Nudge me' });
+    this.showAsCard = page.getByRole('switch', {
+      name: 'Show prompts as a card at the top right',
+    });
     this.onlyWeekdays = page.getByRole('switch', { name: 'Only on weekdays' });
     this.askAboutTheApp = page.getByRole('switch', { name: 'Ask about the app in front' });
     this.quietFrom = page.getByLabel('Quiet hours from');

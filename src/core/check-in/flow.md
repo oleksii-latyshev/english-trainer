@@ -38,7 +38,10 @@ the back-off, withdraws a shown notification and clears the menu-bar dot. A miss
 lengthens the gap; there is nothing to catch up on and nothing is shown. Closing the panel
 (`hide_check_in_panel`) marks a shown nudge Later and Busy (`snooze_check_ins`) marks it Busy; Resume (`resume_check_ins`) ends the hour
 early. The panel's own commands (`hide_check_in_panel`, `snooze_check_ins`, `resume_check_ins`,
-`fit_check_in_panel`, `self_talk_check_in`, `open_in_main_window`) are on `CheckInService`; `next_say_it_prompt` and
+`fit_check_in_panel`, `self_talk_check_in`, `open_in_main_window`) are on `CheckInService`; so are the top-right
+card's (`put_off_check_in`, `ignore_check_in`, `fit_check_in_card`, `dismiss_check_in_card`,
+`take_check_in_card_keyboard`) and its `cardOffers` stream, which decodes the `check-in-card-offer` event (`construction` or
+`self_talk`); `next_say_it_prompt` and
 `answer_say_it_prompt` are on `SayItService` and are called by the panel feature.
 
 ## When a nudge is shown (Rust)
@@ -51,7 +54,7 @@ sequenceDiagram
     participant Watch as Watch (in memory)
     participant Decide as decide_prompt
     participant Store as check-ins.json
-    participant Nudger as notification and menu-bar dot
+    participant Nudger as notification and menu-bar dot, or the card
     participant Log as diagnostics log
 
     Scheduler->>Service: tick
@@ -70,7 +73,7 @@ sequenceDiagram
             Service->>Service: question from the breakpoint, or from the front app's kind (bundle id → editor, terminal, browser, chat, call, docs, design) when Ask about the app in front is on and no call just ended
             Service->>Watch: keep the question in memory for the panel (overview self_talk_question, 20 minutes)
         end
-        Service->>Nudger: nudge (construction, or the self-talk question)
+        Service->>Nudger: nudge (kind, the body — a sentence to say, or the self-talk question — and whether the card setting is on: a card instead of a notification)
         Service->>Store: prompt time, kind, outcome shown
         Service->>Watch: close the breakpoint
     else Hold

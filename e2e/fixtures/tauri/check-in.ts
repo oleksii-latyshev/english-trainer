@@ -4,6 +4,15 @@ import type { SayItPrompt } from '@/core/ipc/bindings/SayItPrompt';
 import type { SelfTalkResult } from '@/core/ipc/bindings/SelfTalkResult';
 import { quietOverview } from '../../data/check-in';
 
+declare global {
+  interface Window {
+    __ET_CHECK_IN__: {
+      offer(kind: string): void;
+      isListening(event: string): boolean;
+    };
+  }
+}
+
 type CheckInSeed = {
   overview: CheckInOverview;
   spoken: string | null;
@@ -74,6 +83,11 @@ export class CheckInBackend {
           return null;
         },
         fit_check_in_panel: () => null,
+        put_off_check_in: () => null,
+        ignore_check_in: () => null,
+        fit_check_in_card: () => null,
+        dismiss_check_in_card: () => null,
+        take_check_in_card_keyboard: () => null,
         finish_check_in: () => null,
         hide_check_in_panel: () => null,
         open_in_main_window: () => null,
@@ -112,7 +126,27 @@ export class CheckInBackend {
           duration_ms: 2000,
         });
       }
+      const callbacks = new Map<number, (payload: unknown) => void>();
+      const subscribed = new Map<string, number[]>();
+      const originalTransform = internals.transformCallback;
+      internals.transformCallback = (callback, once) => {
+        const id = originalTransform(callback, once);
+        callbacks.set(id, callback);
+        return id;
+      };
+      window.__ET_CHECK_IN__ = {
+        offer: (kind) => {
+          for (const id of subscribed.get('check-in-card-offer') ?? []) {
+            callbacks.get(id)?.({ event: 'check-in-card-offer', id, payload: kind });
+          }
+        },
+        isListening: (event) => (subscribed.get(event) ?? []).length > 0,
+      };
       internals.invoke = async (command, args = {}) => {
+        if (command === 'plugin:event|listen') {
+          const event = String(args.event);
+          subscribed.set(event, [...(subscribed.get(event) ?? []), Number(args.handler)]);
+        }
         const handler = handlers[command];
         if (!handler) return originalInvoke(command, args);
         harness.calls.push({ command, args });

@@ -53,6 +53,12 @@ How the running system is shaped. Numbers, limits and error codes live in
   The panel window is transparent with a native vibrancy effect (Tauri `macos-private-api`,
   `macOSPrivateApi` in `tauri.conf.json`) and is resized to its content height by
   `fit_check_in_panel`, so it never scrolls.
+- The opt-in top-right card is a third window, `check-in-card` (`index.html?window=check-in-card`),
+  with the same transparency and vibrancy. It is created `focusable(false)` and shown with
+  `show()` only, so it never takes focus from the app in front; the page asks for the keyboard
+  (`take_check_in_card_keyboard`) only when the learner chooses to type. Rust places it top-right
+  of the primary display's work area, slides it in and out, and fits its height to the content
+  (`fit_check_in_card`).
 
 ### 3.1 Check-ins and nudges
 
@@ -70,7 +76,11 @@ with a reason: off, weekend, quiet hours, three skipped in a row, the daily cap,
 (45 minutes doubled per ignored or Busy prompt up to 3 hours), no breakpoint, full screen, Focus,
 the microphone or typing. The reason goes to the diagnostics log when it changes, without content.
 Focus status is unreliable for an ad-hoc signed app, so nudges are plain `UNUserNotificationCenter` notifications at the active
-interruption level, which macOS itself holds back during Focus; time-sensitive is never used. An
+interruption level, which macOS itself holds back during Focus; time-sensitive is never used. The `Nudger` port is the one
+place a prompt is shown: `ChoosingNudger` posts the notification, or, when the `card` setting is on, shows the card window and
+emits `check-in-card-offer` with the prompt kind (`construction` or `self_talk`); turning the card on also asks for Focus-status
+access (`NSFocusStatusUsageDescription`). The card's outcomes use the same service methods: Later `put_off`, Busy `snooze`,
+Answered `practised`, and an untouched minute `ignore` (Ignored). An
 unanswered nudge is removed after 20 minutes and counts as ignored. Notifications need the app bundle, so `bun run dev`
 (an unbundled binary) shows the menu-bar dot but sends none. Settings, nudge times and today's
 prompts (time, kind and outcome: shown, answered, later, busy, ignored; no text, no app) live in

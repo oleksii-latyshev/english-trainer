@@ -10,6 +10,7 @@ export const quietOverview: CheckInOverview = {
     quiet_to_minute: 8 * 60,
     weekdays_only: true,
     app_kind_questions: false,
+    card: false,
   },
   construction: {
     id: 'it_turns_out',

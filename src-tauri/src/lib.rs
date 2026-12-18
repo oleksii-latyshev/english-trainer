@@ -146,9 +146,14 @@ fn install_check_ins(
         let handle = app.handle().clone();
         (
             std::sync::Arc::new(check_in::infra::MacSignals),
-            std::sync::Arc::new(check_in::infra::NotificationNudger::new(move |waiting| {
-                check_in::infra::panel::mark_nudge(&handle, waiting)
-            })),
+            std::sync::Arc::new(check_in::infra::ChoosingNudger::new(
+                std::sync::Arc::new(check_in::infra::NotificationNudger::new(move |waiting| {
+                    check_in::infra::panel::mark_nudge(&handle, waiting)
+                })),
+                std::sync::Arc::new(check_in::infra::card::CardWindowNudger::new(
+                    app.handle().clone(),
+                )),
+            )),
             std::sync::Arc::new(check_in::infra::WidgetFile::new(app_data.join("widget"))),
         )
     };
@@ -178,6 +183,7 @@ fn install_check_ins(
     #[cfg(target_os = "macos")]
     {
         check_in::infra::panel::install(app.handle())?;
+        check_in::infra::card::install(app.handle())?;
         let handle = app.handle().clone();
         check_in::infra::listen_for_nudge_clicks(move || {
             check_in::infra::panel::show_panel(&handle)
@@ -714,6 +720,11 @@ pub fn run() {
             check_in::say_it::commands::next_say_it_prompt,
             check_in::say_it::commands::answer_say_it_prompt,
             check_in::commands::hide_check_in_panel,
+            check_in::commands::put_off_check_in,
+            check_in::commands::ignore_check_in,
+            check_in::commands::fit_check_in_card,
+            check_in::commands::dismiss_check_in_card,
+            check_in::commands::take_check_in_card_keyboard,
             check_in::commands::open_in_main_window,
             word_capture::commands::get_word_capture_overview,
             word_capture::commands::save_word_capture_settings,
