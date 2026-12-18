@@ -137,7 +137,7 @@ sequenceDiagram
     Run->>Route: onDone, complete_lesson_step(phrases)
 ```
 
-Later steps read today's phrases with `get_today_phrases` (phrase, forms, meaning, an example, source, the answer to its
+Later steps read today's phrases with `get_today_phrases` (phrase, forms, meaning, when to use it, an example, source, the answer to its
 question and whether it used the phrase).
 
 ## Talk, Debrief and Lock it in

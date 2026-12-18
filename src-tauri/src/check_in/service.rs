@@ -6,9 +6,10 @@ use super::{
         NudgeKind, NudgeState, PromptOutcome, NUDGE_SHELF_LIFE_MS,
     },
     error::CheckInError,
+    phrase_of_hour::{hour_of, phrase_for_hour, HourPhrase, HourPools, PoolPhrase},
     ports::{
         CheckInStore, FocusSource, LocalClock, Nudger, PhraseMemory, ReviewShelf, SelfTalkCoach,
-        SignalsProbe, WidgetShelf,
+        SignalsProbe, TodayPhrases, WidgetShelf,
     },
     questions::{app_kind, self_talk_question},
     self_talk::{spoken_part, validate_fixes, SelfTalkResult},
@@ -32,6 +33,7 @@ pub struct FocusCard {
 pub struct CheckInOverview {
     pub settings: CheckInSettings,
     pub construction: ConstructionCard,
+    pub phrase_of_hour: HourPhrase,
     pub focus: Option<FocusCard>,
     pub snoozed_until_ms: Option<i64>,
     pub self_talk_question: Option<String>,
@@ -50,6 +52,7 @@ pub struct CheckInPorts {
     pub signals: Arc<dyn SignalsProbe>,
     pub nudger: Arc<dyn Nudger>,
     pub memory: Arc<dyn PhraseMemory>,
+    pub today: Arc<dyn TodayPhrases>,
     pub focus: Arc<dyn FocusSource>,
     pub widget: Arc<dyn WidgetShelf>,
     pub coach: Arc<dyn SelfTalkCoach>,
@@ -116,6 +119,27 @@ impl CheckInService {
         })
     }
 
+    fn hour_pools(&self) -> Result<HourPools, CheckInError> {
+        let due = self
+            .ports
+            .memory
+            .due()?
+            .phrases
+            .into_iter()
+            .map(|phrase| PoolPhrase {
+                needles: vec![phrase.phrase.clone()],
+                text: phrase.phrase,
+                meaning: phrase.meaning,
+                when: None,
+                example: None,
+            })
+            .collect();
+        Ok(HourPools {
+            today: self.ports.today.today()?,
+            due,
+        })
+    }
+
     fn watching(&self) -> Result<std::sync::MutexGuard<'_, Watching>, CheckInError> {
         self.watch
             .lock()
@@ -138,6 +162,11 @@ impl CheckInService {
         Ok(CheckInOverview {
             settings: self.ports.store.settings()?,
             construction: construction_for_day(moment.local_day).into(),
+            phrase_of_hour: phrase_for_hour(
+                &self.hour_pools()?,
+                moment.local_day,
+                hour_of(&moment),
+            ),
             focus: self.ports.focus.current_focus()?,
             snoozed_until_ms: state
                 .snoozed_until_ms
@@ -219,10 +248,7 @@ impl CheckInService {
 
     pub fn refresh_widget(&self) -> Result<bool, CheckInError> {
         let moment = self.ports.clock.now()?;
-        let snapshot = widget_snapshot(
-            construction_for_day(moment.local_day),
-            &self.ports.memory.due()?,
-        );
+        let snapshot = widget_snapshot(&self.hour_pools()?, &moment);
         let mut shown = self
             .shown_on_widget
             .lock()
@@ -323,6 +349,7 @@ mod tests {
     use crate::check_in::breakpoints::{Breakpoint, Hold, Signals};
     use crate::check_in::constructions::CONSTRUCTIONS;
     use crate::check_in::domain::{NudgeKind, NUDGE_SHELF_LIFE_MS};
+    use crate::check_in::phrase_of_hour::HourSource;
     use crate::check_in::self_talk::SelfTalkFix;
     use crate::check_in::widget::{DueMemory, DuePhrase};
     use serde_json::{json, Value};
@@ -341,6 +368,7 @@ mod tests {
         withdrawals: Mutex<u32>,
         remembered: Mutex<Vec<(String, String)>>,
         due: Mutex<DueMemory>,
+        today_phrases: Mutex<Vec<PoolPhrase>>,
         widget_shows: Mutex<Vec<WidgetSnapshot>>,
         coach_reply: Mutex<Option<Value>>,
         coached: Mutex<Vec<(String, String)>>,
@@ -449,6 +477,12 @@ mod tests {
         }
     }
 
+    impl TodayPhrases for Fake {
+        fn today(&self) -> Result<Vec<PoolPhrase>, CheckInError> {
+            Ok(self.today_phrases.lock().unwrap().clone())
+        }
+    }
+
     impl FocusSource for Fake {
         fn current_focus(&self) -> Result<Option<FocusCard>, CheckInError> {
             Ok(Some(FocusCard {
@@ -467,6 +501,7 @@ mod tests {
             signals: fake.clone(),
             nudger: fake.clone(),
             memory: fake.clone(),
+            today: fake.clone(),
             focus: fake.clone(),
             widget: fake.clone(),
             coach: fake.clone(),
@@ -872,7 +907,27 @@ mod tests {
     }
 
     #[test]
-    fn the_widget_is_rewritten_only_when_its_cards_change() {
+    fn the_overview_carries_the_phrase_of_the_hour_from_the_best_pool() {
+        let (service, fake) = service();
+        assert_eq!(
+            service.overview().unwrap().phrase_of_hour.source,
+            HourSource::Construction
+        );
+        *fake.today_phrases.lock().unwrap() = vec![PoolPhrase {
+            text: "on the fence".into(),
+            needles: vec!["on the fence".into()],
+            meaning: "undecided".into(),
+            when: None,
+            example: Some("I'm on the fence.".into()),
+        }];
+        let hour = service.overview().unwrap().phrase_of_hour;
+        assert_eq!(hour.source, HourSource::Today);
+        assert_eq!(hour.hour, 14);
+        assert_eq!(hour.example.unwrap().mark, "on the fence");
+    }
+
+    #[test]
+    fn the_widget_is_rewritten_only_when_its_phrases_change() {
         let (service, fake) = service();
         assert!(service.refresh_widget().unwrap());
         assert!(!service.refresh_widget().unwrap());
@@ -881,14 +936,13 @@ mod tests {
                 phrase: "on the fence".into(),
                 meaning: "undecided".into(),
             }],
-            count: 1,
         };
         assert!(service.refresh_widget().unwrap());
-        advance(&fake, 24 * HOUR);
+        advance(&fake, HOUR);
         assert!(service.refresh_widget().unwrap());
         let shows = fake.widget_shows.lock().unwrap();
         assert_eq!(shows.len(), 3);
-        assert_eq!(shows[1].due_count, 1);
-        assert_ne!(shows[1].cards[0], shows[2].cards[0]);
+        assert_eq!(shows[1].entries[0].phrase.phrase, "on the fence");
+        assert_ne!(shows[1].entries[0], shows[2].entries[0]);
     }
 }

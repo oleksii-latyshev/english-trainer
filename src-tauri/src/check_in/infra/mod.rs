@@ -12,7 +12,7 @@ mod signals;
 #[cfg(target_os = "macos")]
 mod widget_file;
 
-pub use adapters::{LearningMemory, SessionFocus};
+pub use adapters::{LearningMemory, LessonPhrases, SessionFocus};
 pub use file_store::FileCheckInStore;
 pub use local_clock::SystemLocalClock;
 #[cfg(target_os = "macos")]

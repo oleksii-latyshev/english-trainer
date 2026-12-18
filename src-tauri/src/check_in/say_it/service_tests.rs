@@ -251,19 +251,68 @@ fn passing() -> Value {
 #[test]
 fn an_empty_cache_is_filled_in_one_call_and_the_prompt_hides_the_english() {
     let harness = harness(five_due());
-    let prompt = harness.service.next().unwrap().unwrap();
+    let prompt = harness.service.next(None).unwrap().unwrap();
     assert_eq!(prompt.cue, "Я устал, однако работаю.");
     assert_eq!(prompt.target, "however");
     assert_eq!(*harness.writer.generated.lock().unwrap(), 1);
     assert_eq!(harness.store.waiting(), 3);
 }
 
+fn mixed() -> Candidates {
+    Candidates {
+        due: vec![
+            phrase(1, "however", Source::Due),
+            phrase(2, "by the way", Source::Due),
+        ],
+        today: vec![phrase(3, "on the fence", Source::Today)],
+        rules: vec![],
+    }
+}
+
+#[test]
+fn a_waiting_prompt_for_the_asked_phrase_is_served_without_writing() {
+    let harness = harness(mixed());
+    harness.service.next(None).unwrap();
+    let generated = *harness.writer.generated.lock().unwrap();
+    let prompt = harness
+        .service
+        .next(Some("  On The Fence "))
+        .unwrap()
+        .unwrap();
+    assert_eq!(prompt.target, "on the fence");
+    assert_eq!(*harness.writer.generated.lock().unwrap(), generated);
+}
+
+#[test]
+fn a_phrase_without_a_waiting_prompt_gets_one_written_for_it() {
+    let harness = harness(mixed());
+    let prompt = harness.service.next(Some("by the way")).unwrap().unwrap();
+    assert_eq!(prompt.target, "by the way");
+    assert!(harness
+        .store
+        .unanswered()
+        .unwrap()
+        .iter()
+        .any(|waiting| waiting.target == "by the way"));
+}
+
+#[test]
+fn an_unknown_phrase_falls_back_to_the_normal_prompt() {
+    let harness = harness(mixed());
+    let prompt = harness
+        .service
+        .next(Some("no such phrase"))
+        .unwrap()
+        .unwrap();
+    assert_eq!(prompt.target, "however");
+}
+
 #[test]
 fn a_warm_cache_answers_without_waiting_for_the_writer_and_the_refill_tops_it_up() {
     let harness = harness(five_due());
-    harness.service.next().unwrap();
+    harness.service.next(None).unwrap();
     let before = *harness.writer.generated.lock().unwrap();
-    harness.service.next().unwrap();
+    harness.service.next(None).unwrap();
     assert_eq!(*harness.writer.generated.lock().unwrap(), before);
     harness
         .writer
@@ -271,7 +320,7 @@ fn a_warm_cache_answers_without_waiting_for_the_writer_and_the_refill_tops_it_up
         .lock()
         .unwrap()
         .replace(passing());
-    let first = harness.service.next().unwrap().unwrap();
+    let first = harness.service.next(None).unwrap().unwrap();
     harness
         .service
         .answer(first.id, "I am tired; however, I work.", InputKind::Spoken)
@@ -284,17 +333,17 @@ fn a_warm_cache_answers_without_waiting_for_the_writer_and_the_refill_tops_it_up
 fn a_refill_that_starts_while_another_runs_does_nothing() {
     let harness = harness(five_due());
     *harness.writer.during_generation.lock().unwrap() = Some(harness.service.clone());
-    harness.service.next().unwrap();
+    harness.service.next(None).unwrap();
     assert_eq!(*harness.writer.generated.lock().unwrap(), 1);
 }
 
 #[test]
 fn prompts_from_another_language_or_day_are_replaced() {
     let harness = harness(five_due());
-    harness.service.next().unwrap();
+    harness.service.next(None).unwrap();
     *harness.context.language.lock().unwrap() = "uk".into();
     let before = *harness.writer.generated.lock().unwrap();
-    harness.service.next().unwrap().unwrap();
+    harness.service.next(None).unwrap().unwrap();
     assert_eq!(*harness.writer.generated.lock().unwrap(), before + 1);
     assert!(harness
         .store
@@ -309,7 +358,7 @@ fn no_native_language_or_english_means_no_prompt_and_no_generation() {
     for language in ["", "en"] {
         let harness = harness(five_due());
         *harness.context.language.lock().unwrap() = language.into();
-        assert!(harness.service.next().unwrap().is_none());
+        assert!(harness.service.next(None).unwrap().is_none());
         assert_eq!(*harness.writer.generated.lock().unwrap(), 0);
     }
 }
@@ -317,7 +366,7 @@ fn no_native_language_or_english_means_no_prompt_and_no_generation() {
 #[test]
 fn no_targets_means_no_prompt() {
     let harness = harness(Candidates::default());
-    assert!(harness.service.next().unwrap().is_none());
+    assert!(harness.service.next(None).unwrap().is_none());
     assert_eq!(*harness.writer.generated.lock().unwrap(), 0);
 }
 
@@ -326,7 +375,7 @@ fn ask_and_answer(
     answer: &str,
     input: InputKind,
 ) -> Result<super::domain::check::SayItCheck, SayItError> {
-    let prompt = harness.service.next().unwrap().unwrap();
+    let prompt = harness.service.next(None).unwrap().unwrap();
     harness.service.answer(prompt.id, answer, input)
 }
 
@@ -382,7 +431,7 @@ fn a_local_miss_skips_the_checker_and_a_spoken_miss_needs_practice() {
 #[test]
 fn a_failed_check_leaves_the_prompt_waiting_for_another_try() {
     let harness = harness(five_due());
-    let prompt = harness.service.next().unwrap().unwrap();
+    let prompt = harness.service.next(None).unwrap().unwrap();
     let error = harness
         .service
         .answer(prompt.id, "I am tired; however, I work", InputKind::Spoken)
@@ -401,7 +450,7 @@ fn an_empty_answer_and_an_answered_prompt_are_refused() {
         .lock()
         .unwrap()
         .replace(passing());
-    let prompt = harness.service.next().unwrap().unwrap();
+    let prompt = harness.service.next(None).unwrap().unwrap();
     assert!(matches!(
         harness.service.answer(prompt.id, " ... ", InputKind::Typed),
         Err(SayItError::EmptyAnswer)

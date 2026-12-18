@@ -1,6 +1,7 @@
 import { Effect, Stream } from 'effect';
-import { checkInOverviewAtom, checkInRuntime } from '@/core/check-in';
+import { CheckInService, checkInOverviewAtom, checkInRuntime } from '@/core/check-in';
 import { learningMemoryAtom } from '@/core/learning-memory';
+import { openSayIt } from './commands';
 
 export const panelShownAtom = checkInRuntime.atom((get) =>
   Stream.merge(
@@ -12,6 +13,23 @@ export const panelShownAtom = checkInRuntime.atom((get) =>
         get.refresh(checkInOverviewAtom);
         get.refresh(learningMemoryAtom);
       }),
+    ),
+  ),
+);
+
+export const sayItRequestsAtom = checkInRuntime.atom((get) =>
+  Effect.flatMap(CheckInService, (service) =>
+    Stream.runForEach(service.sayItRequests, () =>
+      service.overview.pipe(
+        Effect.map((overview) => overview.phrase_of_hour.phrase),
+        Effect.catch(() => Effect.succeed(undefined)),
+        Effect.flatMap((phrase) =>
+          Effect.sync(() => {
+            get.refresh(checkInOverviewAtom);
+            openSayIt(get.registry, phrase);
+          }),
+        ),
+      ),
     ),
   ),
 );

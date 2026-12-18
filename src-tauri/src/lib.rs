@@ -166,6 +166,7 @@ fn install_check_ins(
         signals,
         nudger,
         memory: std::sync::Arc::new(check_in::infra::LearningMemory::new(learning)),
+        today: std::sync::Arc::new(check_in::infra::LessonPhrases::new(app.handle().clone())),
         focus: std::sync::Arc::new(check_in::infra::SessionFocus::new(sessions.clone())),
         widget,
         coach: std::sync::Arc::new(check_in::infra::ClaudeSelfTalkCoach),

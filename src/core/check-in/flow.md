@@ -19,7 +19,7 @@ sequenceDiagram
     Consumer->>Overview: read
     Overview->>Service: overview
     Service->>Rust: invoke (blocking thread)
-    Rust-->>Overview: settings, today's construction, focus rule or null, snoozed until or null
+    Rust-->>Overview: settings, today's construction, the phrase of the hour, focus rule or null, snoozed until or null
     Consumer->>Save: settings
     Save->>Service: saveSettings
     Service->>Rust: save_check_in_settings

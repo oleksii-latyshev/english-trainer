@@ -1,18 +1,26 @@
-import AppIntents
 import Darwin
 import SwiftUI
 import WidgetKit
 
-struct WidgetCard: Codable, Hashable {
-    let kind: String
-    let title: String
+struct MarkedExample: Codable, Hashable {
+    let before: String
+    let mark: String
+    let after: String
+}
+
+struct HourPhrase: Codable, Hashable {
+    let at_ms: Int64
+    let hour: Int
+    let phrase: String
     let meaning: String
-    let example: String
+    let when: String?
+    let example: MarkedExample?
+    let position: Int
+    let of: Int
 }
 
 struct WidgetSnapshot: Codable {
-    let cards: [WidgetCard]
-    let due_count: Int
+    let entries: [HourPhrase]
 }
 
 enum SnapshotFile {
@@ -26,98 +34,177 @@ enum SnapshotFile {
     }
 }
 
-enum CardPosition {
-    static let key = "card-position"
-
-    static var current: Int { UserDefaults.standard.integer(forKey: key) }
-
-    static func advance() { UserDefaults.standard.set(current + 1, forKey: key) }
-}
-
-struct NextCardIntent: AppIntent {
-    static let title: LocalizedStringResource = "Next card"
-
-    func perform() async throws -> some IntentResult {
-        CardPosition.advance()
-        return .result()
-    }
-}
-
 struct EvaEntry: TimelineEntry {
     let date: Date
-    let card: WidgetCard?
-    let dueCount: Int
+    let phrase: HourPhrase?
 }
 
 struct EvaProvider: TimelineProvider {
-    func entry() -> EvaEntry {
-        let snapshot = SnapshotFile.read()
-        let cards = snapshot?.cards ?? []
-        let card = cards.isEmpty ? nil : cards[CardPosition.current % cards.count]
-        return EvaEntry(date: .now, card: card, dueCount: snapshot?.due_count ?? 0)
-    }
+    static let sample = HourPhrase(
+        at_ms: 0,
+        hour: 14,
+        phrase: "It turns out (that) …",
+        meaning: "You found out something you didn't expect.",
+        when: "You share news or a surprising result.",
+        example: MarkedExample(
+            before: "The bug was in the cache, not the API: ",
+            mark: "it turns out",
+            after: " the key was wrong."
+        ),
+        position: 0,
+        of: 0
+    )
 
     func placeholder(in context: Context) -> EvaEntry {
-        EvaEntry(
-            date: .now,
-            card: WidgetCard(
-                kind: "construction",
-                title: "It turns out (that) …",
-                meaning: "You found out something you didn't expect.",
-                example: "It turns out the bug was in the cache."
-            ),
-            dueCount: 0
-        )
+        EvaEntry(date: .now, phrase: Self.sample)
     }
 
     func getSnapshot(in context: Context, completion: @escaping (EvaEntry) -> Void) {
-        completion(context.isPreview ? placeholder(in: context) : entry())
+        if context.isPreview {
+            completion(placeholder(in: context))
+            return
+        }
+        let current = SnapshotFile.read()?.entries.last { Date(timeIntervalSince1970: Double($0.at_ms) / 1000) <= .now }
+        completion(EvaEntry(date: .now, phrase: current))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<EvaEntry>) -> Void) {
-        let nextHour = Date.now.addingTimeInterval(60 * 60)
-        completion(Timeline(entries: [entry()], policy: .after(nextHour)))
+        let hours = SnapshotFile.read()?.entries ?? []
+        let entries = hours.map { hour in
+            EvaEntry(date: Date(timeIntervalSince1970: Double(hour.at_ms) / 1000), phrase: hour)
+        }
+        guard let last = entries.last, last.date > .now else {
+            let kept = entries.last ?? EvaEntry(date: .now, phrase: nil)
+            let entry = EvaEntry(date: .now, phrase: kept.phrase)
+            completion(Timeline(entries: [entry], policy: .after(.now.addingTimeInterval(15 * 60))))
+            return
+        }
+        completion(Timeline(entries: entries, policy: .atEnd))
     }
 }
 
-let checkInLink = URL(string: "english-trainer://check-in")!
-let sky = Color(red: 108 / 255, green: 196 / 255, blue: 1)
-let onSky = Color(red: 4 / 255, green: 25 / 255, blue: 44 / 255)
+let sayItLink = URL(string: "english-trainer://check-in/say-it")!
+let sky = Color(nsColor: NSColor(name: nil) { appearance in
+    appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        ? NSColor(red: 108 / 255, green: 196 / 255, blue: 1, alpha: 1)
+        : NSColor(red: 11 / 255, green: 116 / 255, blue: 222 / 255, alpha: 1)
+})
 
-struct PractiseButton: View {
+struct EvaMark: View {
     var body: some View {
-        Link(destination: checkInLink) {
-            Label("Practise now", systemImage: "mic.fill")
-                .font(.system(size: 12, weight: .bold))
-                .frame(maxWidth: .infinity, minHeight: 30)
-                .foregroundStyle(onSky)
-                .background(Capsule().fill(sky))
+        ZStack {
+            RoundedRectangle(cornerRadius: 5, style: .continuous)
+                .fill(sky)
+                .widgetAccentable()
+            HStack(spacing: 3) {
+                Circle().fill(.background).frame(width: 2.5, height: 2.5)
+                Circle().fill(.background).frame(width: 2.5, height: 2.5)
+            }
+        }
+        .frame(width: 14, height: 14)
+    }
+}
+
+struct Pips: View {
+    let position: Int
+    let count: Int
+
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(0..<count, id: \.self) { index in
+                Circle()
+                    .fill(index == position ? AnyShapeStyle(sky) : AnyShapeStyle(.secondary.opacity(0.4)))
+                    .frame(width: 5, height: 5)
+                    .widgetAccentable(index == position)
+            }
         }
     }
 }
 
-struct CardText: View {
-    let card: WidgetCard
-    let showsExample: Bool
+struct PhraseColumn: View {
+    let phrase: HourPhrase
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 6) {
+                EvaMark()
+                Text(String(format: "%02d:00", phrase.hour))
+                    .font(.system(size: 11, weight: .medium).monospacedDigit())
+                    .foregroundStyle(.secondary)
+            }
+            Text(phrase.phrase)
+                .font(.system(size: 21, weight: .bold))
+                .foregroundStyle(.primary)
+                .lineLimit(2)
+                .minimumScaleFactor(0.6)
+                .padding(.top, 8)
+            Text(phrase.meaning)
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
+                .lineLimit(3)
+                .padding(.top, 4)
+            Spacer(minLength: 6)
+            HStack(spacing: 0) {
+                Label("Say it", systemImage: "mic.fill")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                    .widgetAccentable()
+                Spacer(minLength: 4)
+                if phrase.of > 0 {
+                    Pips(position: phrase.position, count: phrase.of)
+                }
+            }
+        }
+    }
+}
+
+struct MarkedText: View {
+    let example: MarkedExample
+
+    var text: AttributedString {
+        var before = AttributedString(example.before)
+        var mark = AttributedString(example.mark)
+        let after = AttributedString(example.after)
+        mark.font = .system(size: 12, weight: .bold)
+        mark.backgroundColor = Color.primary.opacity(0.16)
+        before.append(mark)
+        before.append(after)
+        return before
+    }
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: 12))
+            .foregroundStyle(.primary)
+            .lineLimit(4)
+    }
+}
+
+struct DetailColumn: View {
+    let phrase: HourPhrase
+
+    func label(_ title: String) -> some View {
+        Text(title)
+            .font(.system(size: 10, weight: .semibold))
+            .tracking(0.6)
+            .foregroundStyle(.secondary)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(card.kind == "due" ? "DUE TODAY" : "TODAY")
-                .font(.system(size: 10, weight: .bold))
-                .foregroundStyle(sky.opacity(0.85))
-            Text(card.title)
-                .font(.system(size: 17, weight: .bold))
-                .lineLimit(2)
-                .minimumScaleFactor(0.8)
-            Text(card.meaning)
-                .font(.system(size: 11))
-                .foregroundStyle(.secondary)
-                .lineLimit(3)
-            if showsExample && !card.example.isEmpty {
-                Text(card.example)
-                    .font(.system(size: 11))
-                    .lineLimit(2)
+            if let when = phrase.when {
+                label("USE IT WHEN")
+                Text(when)
+                    .font(.system(size: 12))
+                    .foregroundStyle(.primary)
+                    .lineLimit(3)
             }
+            if let example = phrase.example {
+                label("EXAMPLE")
+                    .padding(.top, phrase.when == nil ? 0 : 6)
+                MarkedText(example: example)
+            }
+            Spacer(minLength: 0)
         }
     }
 }
@@ -128,50 +215,33 @@ struct EvaWidgetView: View {
 
     var body: some View {
         Group {
-            if let card = entry.card {
-                if family == .systemMedium {
+            if let phrase = entry.phrase {
+                if family == .systemMedium && (phrase.when != nil || phrase.example != nil) {
                     HStack(alignment: .top, spacing: 12) {
-                        CardText(card: card, showsExample: true)
+                        PhraseColumn(phrase: phrase)
+                            .frame(width: 136)
+                        Rectangle()
+                            .fill(.secondary.opacity(0.25))
+                            .frame(width: 1)
+                        DetailColumn(phrase: phrase)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                        VStack(spacing: 8) {
-                            if entry.dueCount > 0 {
-                                VStack(alignment: .leading, spacing: 0) {
-                                    Text("\(entry.dueCount)").font(.system(size: 20, weight: .bold))
-                                    Text("due today").font(.system(size: 10)).foregroundStyle(.secondary)
-                                }
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                            }
-                            Spacer(minLength: 0)
-                            PractiseButton()
-                            Button(intent: NextCardIntent()) {
-                                Text("Next").font(.system(size: 12, weight: .semibold))
-                                    .frame(maxWidth: .infinity, minHeight: 26)
-                            }
-                            .buttonStyle(.plain)
-                            .background(Capsule().fill(.white.opacity(0.12)))
-                        }
-                        .frame(width: 112)
                     }
                 } else {
-                    VStack(alignment: .leading, spacing: 8) {
-                        CardText(card: card, showsExample: false)
-                        Spacer(minLength: 0)
-                        PractiseButton()
-                    }
+                    PhraseColumn(phrase: phrase)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
             } else {
-                Text("Open English Trainer once to see today's construction here.")
-                    .font(.system(size: 13, weight: .semibold))
+                VStack(alignment: .leading, spacing: 8) {
+                    EvaMark()
+                    Text("Open English Trainer once to see a phrase here.")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
         }
-        .containerBackground(for: .widget) {
-            LinearGradient(
-                colors: [Color(red: 0.09, green: 0.11, blue: 0.17), Color(red: 0.12, green: 0.1, blue: 0.22)],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-        }
-        .widgetURL(checkInLink)
+        .containerBackground(.fill.tertiary, for: .widget)
+        .widgetURL(sayItLink)
     }
 }
 
@@ -181,8 +251,8 @@ struct EvaWidget: Widget {
         StaticConfiguration(kind: "EvaToday", provider: EvaProvider()) { entry in
             EvaWidgetView(entry: entry)
         }
-        .configurationDisplayName("Eva today")
-        .description("Today's construction and what is due, with a one-click check-in.")
+        .configurationDisplayName("Phrase of the hour")
+        .description("One phrase to use at work, a new one every hour. Tap it to say it in English.")
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }

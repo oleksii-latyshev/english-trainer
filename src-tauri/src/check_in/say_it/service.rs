@@ -2,7 +2,7 @@ use super::domain::{
     check::{check_prompt, local_miss, parse_check, review_of, SayItCheck, Verdict},
     generation::{generation_prompt, parse_generated},
     prompt::{speaks_a_foreign_language, CachedPrompt, NewPrompt, SayItPrompt},
-    targets::{choose_targets, TargetKey, TargetKind, BATCH_SIZE},
+    targets::{choose_targets, Target, TargetKey, TargetKind, BATCH_SIZE},
 };
 use super::error::SayItError;
 use super::ports::{LearnerContext, PhraseReviewer, PromptStore, SentenceWriter, TargetSource};
@@ -60,14 +60,55 @@ impl SayItService {
         Ok(speaks_a_foreign_language(&language).then_some(language))
     }
 
-    fn first_valid(&self, language: &str) -> Result<Option<CachedPrompt>, SayItError> {
+    fn first_valid(
+        &self,
+        language: &str,
+        phrase: Option<&str>,
+    ) -> Result<Option<CachedPrompt>, SayItError> {
         let now = (self.now_ms)();
-        Ok(self
-            .ports
-            .store
-            .unanswered()?
+        Ok(self.ports.store.unanswered()?.into_iter().find(|prompt| {
+            prompt.is_valid(now, language)
+                && phrase
+                    .is_none_or(|wanted| prompt.target.trim().eq_ignore_ascii_case(wanted.trim()))
+        }))
+    }
+
+    fn write_prompts(&self, language: &str, targets: &[Target]) -> Result<(), SayItError> {
+        let now = (self.now_ms)();
+        let request = generation_prompt(&self.ports.context.profile(), language, targets);
+        let written = parse_generated(self.ports.writer.generate(&request)?, targets);
+        let made: Vec<NewPrompt> = written
             .into_iter()
-            .find(|prompt| prompt.is_valid(now, language)))
+            .map(|item| {
+                let target = &targets[item.target_index];
+                NewPrompt {
+                    key: target.key.clone(),
+                    kind: target.kind,
+                    source: target.source,
+                    target: target.text.clone(),
+                    cue: item.cue,
+                    native_language: language.to_string(),
+                    english: item.english,
+                    used_wording: item.used,
+                    created_at: now,
+                }
+            })
+            .collect();
+        self.ports.store.add(&made)
+    }
+
+    fn write_about(&self, language: &str, phrase: &str) -> Result<(), SayItError> {
+        let today = self.ports.context.today()?;
+        let candidates = self.ports.targets.candidates(&today)?;
+        let wanted = candidates
+            .due
+            .into_iter()
+            .chain(candidates.today)
+            .find(|target| target.text.trim().eq_ignore_ascii_case(phrase.trim()));
+        match wanted {
+            Some(target) => self.write_prompts(language, &[target]),
+            None => Ok(()),
+        }
     }
 
     fn fill(&self, language: &str) -> Result<(), SayItError> {
@@ -97,26 +138,7 @@ impl SayItService {
         if targets.is_empty() {
             return Ok(());
         }
-        let request = generation_prompt(&self.ports.context.profile(), language, &targets);
-        let written = parse_generated(self.ports.writer.generate(&request)?, &targets);
-        let made: Vec<NewPrompt> = written
-            .into_iter()
-            .map(|item| {
-                let target = &targets[item.target_index];
-                NewPrompt {
-                    key: target.key.clone(),
-                    kind: target.kind,
-                    source: target.source,
-                    target: target.text.clone(),
-                    cue: item.cue,
-                    native_language: language.to_string(),
-                    english: item.english,
-                    used_wording: item.used,
-                    created_at: now,
-                }
-            })
-            .collect();
-        self.ports.store.add(&made)
+        self.write_prompts(language, &targets)
     }
 
     pub fn refill_in_background(&self) {
@@ -137,20 +159,29 @@ impl SayItService {
         }
     }
 
-    pub fn next(&self) -> Result<Option<SayItPrompt>, SayItError> {
+    pub fn next(&self, phrase: Option<&str>) -> Result<Option<SayItPrompt>, SayItError> {
         let Some(language) = self.language()? else {
             return Ok(None);
         };
-        let mut prompt = self.first_valid(&language)?;
+        let mut prompt = self.first_valid(&language, phrase)?;
         if prompt.is_none() {
             let _gate = self
                 .gate
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
-            prompt = self.first_valid(&language)?;
+            prompt = self.first_valid(&language, phrase)?;
+            if prompt.is_none() {
+                if let Some(phrase) = phrase {
+                    self.write_about(&language, phrase)?;
+                    prompt = self.first_valid(&language, Some(phrase))?;
+                }
+            }
+            if prompt.is_none() {
+                prompt = self.first_valid(&language, None)?;
+            }
             if prompt.is_none() {
                 self.fill(&language)?;
-                prompt = self.first_valid(&language)?;
+                prompt = self.first_valid(&language, None)?;
             }
         }
         self.refill_in_background();

@@ -82,6 +82,7 @@ at most two fixes against the transcript in Rust and saves them as `mistakes` ro
 
 The widget is a WidgetKit extension (`EvaWidget.appex`, SwiftUI, small and medium sizes) inside
 the app bundle. It never talks to the app: the app writes a JSON snapshot and the widget reads it.
+It shows the phrase of the hour; the whole widget is one tap.
 
 ```mermaid
 sequenceDiagram
@@ -90,38 +91,44 @@ sequenceDiagram
     participant Kit as WidgetKit
     participant Widget as EvaWidget.appex
     Scheduler->>Scheduler: refresh_widget every minute
-    Scheduler->>File: write when the cards changed
+    Scheduler->>File: write when the hours changed
     Scheduler->>Kit: reloadAllTimelines (Swift static lib)
     Kit->>Widget: getTimeline
     Widget->>File: read (sandbox read-only exception)
-    Widget-->>Kit: card + Practise now + Next
-    Kit->>Scheduler: english-trainer://check-in opens the panel
+    Widget-->>Kit: one entry per hour until 23:00, policy atEnd
+    Kit->>Scheduler: english-trainer://check-in/say-it opens the panel on Say it
 ```
 
-- **Snapshot.** `CheckInService::refresh_widget` builds it from today's construction (text,
-  meaning, example) and up to three due phrases (phrase and meaning) plus the due count; nothing
-  from transcripts, answers or keys. It is written to
+- **Phrase of the hour.** `check_in/phrase_of_hour.rs` picks one phrase per hour from the first
+  non-empty pool: today's phrases of the Lesson of the day, then due Memory phrases, then the
+  built-in constructions. The index is `(local day × 24 + hour) mod pool size`, so the phrase changes
+  every hour and every check-in surface shows the same one for the same hour. The overview carries it
+  as `phrase_of_hour`, with the phrase marked inside its example (the phrase or one of its forms,
+  ignoring case and curly quotes) and, for today's phrases, the pips (`position` of `of`, at most 4).
+- **Snapshot.** `CheckInService::refresh_widget` writes `{ entries }`: one entry per hour from the
+  current hour to 23:00, each with its start (`at_ms`) and the phrase fields of that hour (phrase,
+  meaning, when, marked example, position, of). It holds phrases only: nothing from transcripts,
+  answers or keys. It is written to
   `~/Library/Application Support/com.user.english-trainer/widget/snapshot.json` only when it
   differs from the last one, then `WidgetCenter.reloadAllTimelines()` runs through a Swift static
-  library (`apple/WidgetReload.swift`) that `build.rs` links. The widget also asks for a new
-  timeline every hour, so it stays current while the app is closed.
+  library (`apple/WidgetReload.swift`) that `build.rs` links. After the last entry WidgetKit asks for
+  a new timeline, so the widget stays current while the app is closed.
+- **Look.** The system widget background, so it follows light and dark; text in primary and
+  secondary; the accent only on widgetAccentable parts, and the marked phrase is semibold with a
+  light fill, so the monochrome desktop rendering still reads.
 - **Spike outcome (#282).** Verified on macOS 27 with the Command Line Tools and Xcode 27:
   - an ad-hoc signed appex built with plain `swiftc` (`-application-extension`, entry point
     `_NSExtensionMain`) registers and runs; no Team ID or app group is needed;
   - its sandbox honours `temporary-exception.files.home-relative-path.read-only` for the
     snapshot folder under ad-hoc signing (the probe read the file; `~/Documents` stayed blocked);
   - the Swift static library with an `@_cdecl` entry point links into the Rust binary and reloads
-    timelines;
-  - the interactive Next button (an `AppIntent`) needs `Metadata.appintents`, which
-    `appintentsmetadataprocessor` makes from the compiler's const values; it ships with Xcode, not
-    the Command Line Tools. Without Xcode the widget is built without it and Next does nothing.
+    timelines.
 - **Build.** `scripts/embed-widget.sh` runs after `tauri build` in `scripts/build-macos.sh`: it
-  compiles the extension, writes the metadata, puts the appex in `Contents/PlugIns`, signs it with
-  its sandbox entitlements and re-signs the app keeping Tauri's entitlements and flags. `bun run dev`
-  has no widget. Next keeps its position in the extension's own defaults; Practise now and a click
-  anywhere open `english-trainer://check-in` (`CFBundleURLTypes` in `Info.plist`), which
-  `RunEvent::Opened` turns into the panel under the menu-bar icon. Windows has no widget and
-  writes no snapshot.
+  compiles the extension, puts the appex in `Contents/PlugIns`, signs it with its sandbox
+  entitlements and re-signs the app keeping Tauri's entitlements and flags. `bun run dev` has no
+  widget. A tap opens `english-trainer://check-in/say-it` (`CFBundleURLTypes` in `Info.plist`), which
+  `RunEvent::Opened` turns into the panel under the menu-bar icon plus a `check-in-say-it` event; the
+  panel then opens Say it for the phrase of the hour. Windows has no widget and writes no snapshot.
 
 ## 4. Audio, speech recognition and speech output
 

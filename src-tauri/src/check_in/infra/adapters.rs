@@ -1,11 +1,14 @@
 use crate::check_in::{
     error::CheckInError,
-    ports::{FocusSource, PhraseMemory},
+    phrase_of_hour::PoolPhrase,
+    ports::{FocusSource, PhraseMemory, TodayPhrases},
     widget::{DueMemory, DuePhrase},
     FocusCard,
 };
 use crate::conversation::SessionStore;
+use crate::daily_phrases::DailyPhrasesService;
 use crate::learning::{CardOrigin, LearningService};
+use tauri::{AppHandle, Manager};
 
 pub struct LearningMemory {
     learning: LearningService,
@@ -44,8 +47,40 @@ impl PhraseMemory for LearningMemory {
                     meaning: card.meaning_or_note,
                 })
                 .collect(),
-            count: memory.due_count,
         })
+    }
+}
+
+pub struct LessonPhrases {
+    app: AppHandle,
+}
+
+impl LessonPhrases {
+    pub fn new(app: AppHandle) -> Self {
+        Self { app }
+    }
+}
+
+impl TodayPhrases for LessonPhrases {
+    fn today(&self) -> Result<Vec<PoolPhrase>, CheckInError> {
+        let Some(phrases) = self.app.try_state::<DailyPhrasesService>() else {
+            return Ok(Vec::new());
+        };
+        let today = phrases
+            .today()
+            .map_err(CheckInError::storage("read today's phrases for"))?;
+        Ok(today
+            .into_iter()
+            .map(|phrase| PoolPhrase {
+                needles: std::iter::once(phrase.phrase.clone())
+                    .chain(phrase.forms)
+                    .collect(),
+                text: phrase.phrase,
+                meaning: phrase.meaning,
+                when: phrase.when,
+                example: phrase.example,
+            })
+            .collect())
     }
 }
 

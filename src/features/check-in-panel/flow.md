@@ -220,6 +220,37 @@ sequenceDiagram
     Learner->>View: Another one
 ```
 
+### From the desktop widget
+
+The widget is one tap on `english-trainer://check-in/say-it`. `open_link` shows the panel and emits
+`check-in-say-it` to it. The panel reads a fresh overview, takes the phrase of the hour and opens
+Say it with `nextSayIt(phrase)`.
+
+```mermaid
+sequenceDiagram
+    actor Learner
+    participant Widget as EvaWidget
+    participant Rust as open_link (Rust)
+    participant View as CheckInPanel
+    participant Core as CheckInService (core/check-in)
+    participant Say as say_it service
+
+    Learner->>Widget: taps the phrase of the hour
+    Widget->>Rust: english-trainer://check-in/say-it
+    Rust->>View: shows the panel, emits check-in-say-it
+    View->>Core: overview
+    Core-->>View: phrase_of_hour
+    View->>Core: nextSayIt(phrase)
+    Core->>Say: next_say_it_prompt(phrase)
+    alt a valid cached prompt has that target
+        Say-->>View: that prompt
+    else today's or a due phrase has that text
+        Say-->>View: a prompt written for it
+    else a construction or no match
+        Say-->>View: the normal next prompt
+    end
+```
+
 A failed check keeps the sentence waiting and shows the message above the mic, so the learner can
 answer again. Nothing is cached without a native language other than English; the view then says
 what is missing.
