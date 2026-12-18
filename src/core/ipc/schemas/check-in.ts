@@ -4,6 +4,9 @@ import type { CheckInSettings } from '../bindings/CheckInSettings';
 import type { ConstructionAttempt } from '../bindings/ConstructionAttempt';
 import type { ConstructionCard } from '../bindings/ConstructionCard';
 import type { FocusCard } from '../bindings/FocusCard';
+import type { HourPhrase } from '../bindings/HourPhrase';
+import type { HourSource } from '../bindings/HourSource';
+import type { MarkedExample } from '../bindings/MarkedExample';
 import type { PromptsPerDay } from '../bindings/PromptsPerDay';
 import type { SayItCheck } from '../bindings/SayItCheck';
 import type { SayItPrompt } from '../bindings/SayItPrompt';
@@ -44,10 +47,32 @@ const FocusCardSchema = bindingSchema<FocusCard>()(
   Schema.Struct({ title: Schema.String, summary: Schema.String }),
 );
 
+const HourSourceSchema = bindingSchema<HourSource>()(
+  Schema.Literals(['today', 'due', 'construction']),
+);
+
+const MarkedExampleSchema = bindingSchema<MarkedExample>()(
+  Schema.Struct({ before: Schema.String, mark: Schema.String, after: Schema.String }),
+);
+
+const HourPhraseSchema = bindingSchema<HourPhrase>()(
+  Schema.Struct({
+    hour: Schema.Int,
+    phrase: Schema.String,
+    meaning: Schema.String,
+    when: Schema.NullOr(Schema.String),
+    example: Schema.NullOr(MarkedExampleSchema),
+    source: HourSourceSchema,
+    position: Schema.Int,
+    of: Schema.Int,
+  }),
+);
+
 export const CheckInOverviewSchema = bindingSchema<CheckInOverview>()(
   Schema.Struct({
     settings: CheckInSettingsSchema,
     construction: ConstructionCardSchema,
+    phrase_of_hour: HourPhraseSchema,
     focus: Schema.NullOr(FocusCardSchema),
     snoozed_until_ms: Schema.NullOr(Schema.Int),
   }),

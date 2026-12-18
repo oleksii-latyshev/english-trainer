@@ -2,5 +2,6 @@
 import type { CheckInSettings } from "./CheckInSettings";
 import type { ConstructionCard } from "./ConstructionCard";
 import type { FocusCard } from "./FocusCard";
+import type { HourPhrase } from "./HourPhrase";
 
-export type CheckInOverview = { settings: CheckInSettings, construction: ConstructionCard, focus: FocusCard | null, snoozed_until_ms: number | null, };
+export type CheckInOverview = { settings: CheckInSettings, construction: ConstructionCard, phrase_of_hour: HourPhrase, focus: FocusCard | null, snoozed_until_ms: number | null, };

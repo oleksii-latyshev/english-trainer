@@ -25,6 +25,16 @@ function makeRegistry(reject = false) {
           return Effect.succeed({
             settings: stored,
             construction: { id: 'a', text: 'A …', meaning: 'm', when: 'w', example: 'e' },
+            phrase_of_hour: {
+              hour: 14,
+              phrase: 'A …',
+              meaning: 'm',
+              when: null,
+              example: null,
+              source: 'construction',
+              position: 0,
+              of: 0,
+            },
             focus: null,
             snoozed_until_ms: null,
           });

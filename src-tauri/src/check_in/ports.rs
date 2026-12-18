@@ -2,6 +2,7 @@ use super::{
     breakpoints::Signals,
     domain::{CheckInSettings, Moment, NudgeState},
     error::CheckInError,
+    phrase_of_hour::PoolPhrase,
     self_talk::SelfTalkFix,
     widget::{DueMemory, WidgetSnapshot},
     FocusCard,
@@ -31,6 +32,10 @@ pub trait Nudger: Send + Sync {
 pub trait PhraseMemory: Send + Sync {
     fn remember(&self, phrase: &str, meaning: &str) -> Result<(), CheckInError>;
     fn due(&self) -> Result<DueMemory, CheckInError>;
+}
+
+pub trait TodayPhrases: Send + Sync {
+    fn today(&self) -> Result<Vec<PoolPhrase>, CheckInError>;
 }
 
 pub trait FocusSource: Send + Sync {
