@@ -1,27 +1,59 @@
 import { useAtomValue } from '@effect/atom-react';
 import { Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
-import {
-  AudioLines,
-  Languages,
-  MessageCircle,
-  Quote,
-  Repeat,
-  Settings,
-  Target,
-} from 'lucide-react';
-import { checkInOverviewAtom } from '@/core/check-in';
+import { MessageCircle, Repeat, Settings, Target, Timer } from 'lucide-react';
+import { checkInOverviewAtom, type HourPhrase } from '@/core/check-in';
+import { evaStageAtom } from '@/core/eva-growth';
 import { dueMemory, learningMemoryAtom } from '@/core/learning-memory';
 import { Button } from '@/shared/ui/button';
 import { Chip } from '@/shared/ui/chip';
-import { IconTile } from '@/shared/ui/icon-tile';
-import { ListFootnote, ListGroup, ListLinkRow } from '@/shared/ui/list-group';
-import { Notice } from '@/shared/ui/notice';
+import { Eva } from '@/shared/ui/eva';
+import { GlassInset } from '@/shared/ui/glass-inset';
+import { MarkedTarget } from '@/shared/ui/marked-target';
+import { QuietRow } from '@/shared/ui/quiet-row';
 import { CHECK_IN_SETTINGS_PATH } from '../../helpers/app-paths';
+import { hourLabel } from '../../helpers/clock-time';
 import { dueSummary } from '../../helpers/due-pick';
-import { snoozeLine } from '../../helpers/snooze-line';
 import { usePanelCommands } from '../../model/use-panel';
+import { CardNote } from '../check-in-card/note';
 import { PanelFrame } from '../panel-frame';
+import { PanelFooter } from '../panel-frame/footer';
+
+const SELF_TALK_SUBTITLE = 'Say what you are doing';
+
+function PhraseInset({ phrase }: { phrase: HourPhrase }) {
+  return (
+    <GlassInset className="gap-1.5">
+      <p className="text-phrase m-0 leading-tight font-bold wrap-anywhere">{phrase.phrase}</p>
+      <p className="text-control text-muted m-0">{phrase.meaning}</p>
+      {phrase.example !== null && (
+        <p className="text-caption text-faint leading-copy m-0">
+          <MarkedTarget {...phrase.example} />
+        </p>
+      )}
+    </GlassInset>
+  );
+}
+
+function Header({ hour }: { hour: number }) {
+  const commands = usePanelCommands();
+  const stage = useAtomValue(evaStageAtom);
+  return (
+    <header className="flex items-center gap-2">
+      <Eva decorative mood="happy" size={20} stage={stage} />
+      <h1 className="text-muted m-0 flex-1 truncate text-xs font-semibold">{hourLabel(hour)}</h1>
+      <Button
+        aria-label="Check-in settings"
+        iconOnly
+        onClick={() => commands.openApp(CHECK_IN_SETTINGS_PATH)}
+        size="sm"
+        tone="quiet"
+      >
+        <Settings aria-hidden="true" />
+      </Button>
+    </header>
+  );
+}
 
 export function PanelHome() {
   const commands = usePanelCommands();
@@ -29,100 +61,53 @@ export function PanelHome() {
   const due = dueMemory(useAtomValue(learningMemoryAtom));
   const dueCount = due.tag === 'ready' ? due.dueCount : 0;
 
+  if (overview === null) {
+    return (
+      <PanelFrame>
+        <CardNote>Loading check-ins…</CardNote>
+      </PanelFrame>
+    );
+  }
+  const { phrase_of_hour: phrase } = overview;
   return (
-    <PanelFrame isHome subtitle="Pick one, or close this" title="Got a minute?">
-      {overview === null ? (
-        <Notice role="status" tone="quiet">
-          Loading check-ins…
-        </Notice>
-      ) : (
-        <ListGroup>
-          <ListLinkRow
-            icon={
-              <IconTile tone="sky">
-                <MessageCircle />
-              </IconTile>
-            }
-            onClick={commands.openTalk}
-            subtitle="About 2 minutes with Eva"
-            title="Small talk"
+    <PanelFrame>
+      <Header hour={phrase.hour} />
+      <PhraseInset phrase={phrase} />
+      <Button onClick={() => commands.openSayIt(phrase.phrase)} tone="primary">
+        Say it in English
+      </Button>
+      <nav aria-label="Check-ins" className="flex flex-col">
+        {dueCount > 0 && (
+          <QuietRow
+            icon={<Repeat />}
+            onClick={commands.openDue}
+            subtitle={dueSummary(dueCount)}
+            title="Due today"
+            trailing={<Chip tone="sky">{dueCount}</Chip>}
           />
-          <ListLinkRow
-            icon={
-              <IconTile tone="green">
-                <Quote />
-              </IconTile>
-            }
-            onClick={commands.openConstruction}
-            subtitle={overview.construction.text}
-            title="A construction"
+        )}
+        {overview.focus !== null && (
+          <QuietRow
+            icon={<Target />}
+            onClick={commands.openFocus}
+            subtitle={overview.focus.title}
+            title="Your focus"
           />
-          <ListLinkRow
-            icon={
-              <IconTile tone="grey">
-                <AudioLines />
-              </IconTile>
-            }
-            onClick={commands.openSelfTalk}
-            subtitle="One minute on what you're doing now"
-            title="Self-talk"
-          />
-          <ListLinkRow
-            icon={
-              <IconTile tone="green">
-                <Languages />
-              </IconTile>
-            }
-            onClick={commands.openSayIt}
-            subtitle="A sentence about your work, said in English"
-            title="Say it in English"
-          />
-          {dueCount > 0 && (
-            <ListLinkRow
-              icon={
-                <IconTile tone="red">
-                  <Repeat />
-                </IconTile>
-              }
-              onClick={commands.openDue}
-              subtitle={dueSummary(dueCount)}
-              title="Due today"
-              trailing={<Chip tone="sky">{dueCount}</Chip>}
-            />
-          )}
-          {overview.focus !== null && (
-            <ListLinkRow
-              icon={
-                <IconTile tone="amber">
-                  <Target />
-                </IconTile>
-              }
-              onClick={commands.openFocus}
-              subtitle={overview.focus.title}
-              title="Your focus"
-            />
-          )}
-        </ListGroup>
-      )}
-      <ListFootnote className="px-1">
-        Check-ins count in Memory and Progress like any practice.
-      </ListFootnote>
-      {overview !== null && overview.snoozed_until_ms !== null && (
-        <p className="text-faint m-0 px-1 text-xs">{snoozeLine(overview.snoozed_until_ms)}</p>
-      )}
-      <div className="mt-auto flex items-center gap-2">
-        <Button className="flex-1" onClick={() => commands.openApp()} tone="primary">
-          Open English Trainer
-        </Button>
-        <Button
-          aria-label="Check-in settings"
-          iconOnly
-          onClick={() => commands.openApp(CHECK_IN_SETTINGS_PATH)}
-          tone="secondary"
-        >
-          <Settings aria-hidden="true" />
-        </Button>
-      </div>
+        )}
+        <QuietRow
+          icon={<Timer />}
+          onClick={commands.openSelfTalk}
+          subtitle={SELF_TALK_SUBTITLE}
+          title="One minute about now"
+        />
+        <QuietRow
+          icon={<MessageCircle />}
+          onClick={commands.openTalk}
+          subtitle="About 2 minutes with Eva"
+          title="Small talk"
+        />
+      </nav>
+      <PanelFooter status={overview.prompt_status} />
     </PanelFrame>
   );
 }

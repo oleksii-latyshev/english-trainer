@@ -90,6 +90,13 @@ export function startSayIt(registry: AtomRegistry.AtomRegistry, phrase?: string)
   registry.set(loadSayItAtom, phrase);
 }
 
+export function retrySayIt(registry: AtomRegistry.AtomRegistry) {
+  const state = registry.get(sayItStateAtom);
+  if (state.tag !== 'done') return;
+  resetCapture(registry);
+  registry.set(sayItStateAtom, { tag: 'asking', prompt: state.prompt, error: '' });
+}
+
 export function submitSayItTyped(registry: AtomRegistry.AtomRegistry, answer: string) {
   registry.set(submitSayItAtom, { answer, input: 'typed' });
 }

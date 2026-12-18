@@ -3,7 +3,6 @@ import { practiceErrorAtom, practiceStateAtom } from '@/core/practice-session';
 import { pendingReplyAtom, sendFailureAtom, sendPendingAtom } from '@/core/practice-turn';
 import { Button } from '@/shared/ui/button';
 import { ChatBubble } from '@/shared/ui/chat-bubble';
-import { Notice } from '@/shared/ui/notice';
 import { debriefPath } from '../../helpers/app-paths';
 import {
   isTalkLive,
@@ -15,18 +14,19 @@ import {
   talkRetryTextAtom,
 } from '../../model/talk';
 import { usePanelCommands } from '../../model/use-panel';
-import { AnswerMic } from '../answer-mic';
-import { PanelFrame } from '../panel-frame';
-import { PanelFooter } from '../panel-frame/footer';
+import { CardActions } from '../check-in-card/actions';
+import { AnswerControls } from '../check-in-card/answer-controls';
+import { CardFrame } from '../check-in-card/card-frame';
+import { CardAlert, CardNote } from '../check-in-card/note';
 
-const SHOWN_BUBBLES = 4;
+const SHOWN_BUBBLES = 2;
 
 function Conversation() {
   const bubbles = useAtomValue(talkBubblesAtom);
   const isSending = useAtomValue(sendPendingAtom);
   const pending = useAtomValue(pendingReplyAtom);
   return (
-    <div aria-label="Conversation" className="flex flex-col gap-2" role="log">
+    <div aria-label="Conversation" className="flex flex-col gap-2 overflow-hidden" role="log">
       {bubbles.slice(-SHOWN_BUBBLES).map((bubble) => (
         <ChatBubble
           author={bubble.from === 'eva' ? 'Eva' : 'You'}
@@ -47,43 +47,42 @@ function Conversation() {
 
 function LiveTalk() {
   const commands = usePanelCommands();
-  const clock = useAtomValue(talkClockAtom);
   const state = useAtomValue(practiceStateAtom);
   const isSending = useAtomValue(sendPendingAtom);
   const failure = useAtomValue(sendFailureAtom);
   const retryText = useAtomValue(talkRetryTextAtom);
   const isFinishing = state.tag === 'finishing';
-  const hint = clock === null ? 'Tap to send' : `${clock.label} · tap to send`;
   return (
     <>
       <Conversation />
       {failure !== undefined && (
-        <Notice role="alert" tone="warn">
-          {failure.message}
+        <>
+          <CardAlert>{failure.message}</CardAlert>
           {retryText !== null && (
-            <Button
-              className="mt-2"
-              onClick={() => commands.retryTalk(retryText)}
-              size="sm"
-              tone="secondary"
-            >
+            <Button onClick={() => commands.retryTalk(retryText)} size="sm" tone="secondary">
               Try again
             </Button>
           )}
-        </Notice>
+        </>
       )}
-      <AnswerMic hint={hint} isDisabled={isSending || isFinishing} untilStopped={false} />
-      <Button
-        className="self-center"
-        onClick={commands.finishTalk}
-        pending={isFinishing}
-        tone="secondary"
-      >
-        Finish
-      </Button>
-      <p className="text-faint m-0 text-center text-xs">
-        Your answers get the usual Debrief after you finish.
-      </p>
+      <AnswerControls
+        hint="Tap Send when you are done talking"
+        isDisabled={isSending || isFinishing}
+        startLabel="Answer"
+        stopLabel="Send"
+        untilStopped={false}
+      />
+      <CardActions>
+        <Button
+          className="flex-1"
+          onClick={commands.finishTalk}
+          pending={isFinishing}
+          tone="secondary"
+        >
+          Finish
+        </Button>
+      </CardActions>
+      <CardNote>Your answers get the usual Debrief after you finish.</CardNote>
     </>
   );
 }
@@ -92,15 +91,19 @@ function FinishedTalk({ sessionId }: { sessionId: number }) {
   const commands = usePanelCommands();
   return (
     <>
-      <Notice role="status" tone="plain">
-        That counts toward Memory and Progress like any practice.
-      </Notice>
-      <Button onClick={() => commands.openApp(debriefPath(sessionId))} tone="primary">
-        See the Debrief
-      </Button>
-      <Button onClick={commands.home} tone="secondary">
-        Back to check-ins
-      </Button>
+      <CardNote>That counts toward Memory and Progress like any practice.</CardNote>
+      <CardActions>
+        <Button
+          className="flex-1"
+          onClick={() => commands.openApp(debriefPath(sessionId))}
+          tone="primary"
+        >
+          See the Debrief
+        </Button>
+        <Button className="flex-1" onClick={commands.home} tone="secondary">
+          Done
+        </Button>
+      </CardActions>
     </>
   );
 }
@@ -114,12 +117,12 @@ function TalkBody() {
   if (isBlocked) {
     return (
       <>
-        <Notice role="status" tone="plain">
-          You're in a conversation in the app. Finish it there first.
-        </Notice>
-        <Button onClick={() => commands.openApp()} tone="primary">
-          Open app
-        </Button>
+        <CardNote>You're in a conversation in the app. Finish it there first.</CardNote>
+        <CardActions>
+          <Button className="flex-1" onClick={() => commands.openApp()} tone="primary">
+            Open app
+          </Button>
+        </CardActions>
       </>
     );
   }
@@ -130,28 +133,24 @@ function TalkBody() {
   if (error !== '') {
     return (
       <>
-        <Notice role="alert" tone="warn">
-          {error}
-        </Notice>
-        <Button onClick={commands.openTalk} tone="secondary">
-          Try again
-        </Button>
+        <CardAlert>{error}</CardAlert>
+        <CardActions>
+          <Button className="flex-1" onClick={commands.openTalk} tone="primary">
+            Try again
+          </Button>
+        </CardActions>
       </>
     );
   }
-  return (
-    <Notice role="status" tone="quiet">
-      Starting the conversation…
-    </Notice>
-  );
+  return <CardNote>Starting the conversation…</CardNote>;
 }
 
 export function TalkView() {
   useAtomMount(talkEffectsAtom);
+  const clock = useAtomValue(talkClockAtom);
   return (
-    <PanelFrame subtitle="About 2 minutes with Eva" title="Small talk">
+    <CardFrame kind="Small talk" timer={clock?.label ?? null}>
       <TalkBody />
-      <PanelFooter />
-    </PanelFrame>
+    </CardFrame>
   );
 }

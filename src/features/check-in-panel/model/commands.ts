@@ -2,7 +2,6 @@ import { Effect } from 'effect';
 import { Atom, type AtomRegistry } from 'effect/reactivity';
 import { CHECK_IN, CheckInService, checkInRuntime } from '@/core/check-in';
 import type { TalkKind } from '../types';
-import { startConstruction } from './construction';
 import { askNextDue, leaveDueAtom, startDue } from './due';
 import { panelViewAtom, showView } from './navigation';
 import { startSayIt } from './say-it';
@@ -18,14 +17,32 @@ export const hidePanelAtom = Atom.keepAlive(
   ),
 );
 
-export const snoozeAndHideAtom = Atom.keepAlive(
+export const snoozeAtom = Atom.keepAlive(
   checkInRuntime.fn(
     Effect.fn('snoozeCheckIns')(function* () {
       const service = yield* CheckInService;
       yield* service.snooze;
-      yield* service.hidePanel;
     }),
     { reactivityKeys: CHECK_IN },
+  ),
+);
+
+export const resumeAtom = Atom.keepAlive(
+  checkInRuntime.fn(
+    Effect.fn('resumeCheckIns')(function* () {
+      const service = yield* CheckInService;
+      yield* service.resume;
+    }),
+    { reactivityKeys: CHECK_IN },
+  ),
+);
+
+export const fitPanelAtom = Atom.keepAlive(
+  checkInRuntime.fn(
+    Effect.fn('fitCheckInPanel')(function* (height: number) {
+      const service = yield* CheckInService;
+      yield* service.fitPanel(height);
+    }),
   ),
 );
 
@@ -41,11 +58,6 @@ export const openAppAtom = Atom.keepAlive(
 export function goHome(registry: AtomRegistry.AtomRegistry) {
   if (registry.get(panelViewAtom) === 'due') registry.set(leaveDueAtom, undefined);
   showView(registry, 'home');
-}
-
-export function openConstruction(registry: AtomRegistry.AtomRegistry) {
-  showView(registry, 'construction');
-  startConstruction(registry);
 }
 
 export function openSelfTalk(registry: AtomRegistry.AtomRegistry) {

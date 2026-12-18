@@ -60,14 +60,23 @@ export class CheckInBackend {
           overview = { ...overview, settings };
           return settings;
         },
-        snooze_check_ins: () => null,
+        snooze_check_ins: () => {
+          const until = Date.now() + 60 * 60 * 1000;
+          overview = {
+            ...overview,
+            snoozed_until_ms: until,
+            prompt_status: { kind: 'busy', until_ms: until },
+          };
+          return null;
+        },
+        resume_check_ins: () => {
+          overview = { ...overview, snoozed_until_ms: null, prompt_status: { kind: 'on' } };
+          return null;
+        },
+        fit_check_in_panel: () => null,
         finish_check_in: () => null,
         hide_check_in_panel: () => null,
         open_in_main_window: () => null,
-        try_construction: (args) => {
-          const used = String(args.sentence).toLowerCase().includes('turns out');
-          return { used, saved: used };
-        },
         next_say_it_prompt: () => {
           const next = waiting.shift() ?? null;
           if (next !== null) served.set(next.id, next);

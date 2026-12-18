@@ -1,16 +1,30 @@
-import { focusOverview, quietOverview, selfTalkSpoken, twoSelfTalkFixes } from '../data/check-in';
+import {
+  focusOnOverview,
+  focusOverview,
+  quietOverview,
+  sayItPrompts,
+  selfTalkSpoken,
+  twoSelfTalkFixes,
+} from '../data/check-in';
 import { expect, test } from '../fixtures';
 
-test('the panel lists the kinds that apply and hides the empty ones', async ({ panel, tauri }) => {
+test('home shows the phrase of the hour, Say it in English and the rows that apply', async ({
+  panel,
+  tauri,
+}) => {
   tauri.checkIn.with(focusOverview);
   tauri.review.withDuePhrase();
   await panel.open();
 
-  await expect(panel.heading).toBeVisible();
-  await expect(panel.smallTalk).toContainText('About 2 minutes with Eva');
-  await expect(panel.construction).toContainText('It turns out (that) …');
-  await expect(panel.dueToday).toContainText('1 phrase or mistake');
+  await expect(panel.phraseLabel).toHaveText('Phrase of the hour · 14:00');
+  await expect(panel.text("You found out something you didn't expect.")).toBeVisible();
+  await expect(panel.text('the key was wrong.')).toBeVisible();
+  await expect(panel.sayIt).toBeVisible();
+  await expect(panel.dueToday).toContainText('1 phrase to recall');
   await expect(panel.focus).toContainText('Subject-verb agreement');
+  await expect(panel.selfTalk).toContainText('Say what you are doing');
+  await expect(panel.smallTalk).toContainText('About 2 minutes with Eva');
+  await expect(panel.footer).toContainText('Prompts on · next one at a break');
 });
 
 test('Due today and Your focus are hidden when there is nothing', async ({ panel, tauri }) => {
@@ -22,41 +36,22 @@ test('Due today and Your focus are hidden when there is nothing', async ({ panel
   await expect(panel.focus).toHaveCount(0);
 });
 
-test('a sentence that uses the construction is saved and finishes the check-in', async ({
+test('Say it in English opens the say-it card for the phrase of the hour', async ({
   panel,
   tauri,
 }) => {
-  tauri.speech.grantMicrophone();
-  tauri.checkIn.hearing('It turns out the deploy was fine.');
+  tauri.checkIn.askingToSayIt(sayItPrompts);
   await panel.open();
-  await panel.construction.click();
-  await expect(panel.card('Means')).toContainText("didn't expect");
+  await panel.sayIt.click();
 
-  await panel.answerAloud();
-
-  await expect(panel.card('Saved to Memory')).toContainText('It turns out the deploy was fine.');
-  expect(await tauri.calls('try_construction')).toEqual([
-    expect.objectContaining({
-      args: { construction_id: 'it_turns_out', sentence: 'It turns out the deploy was fine.' },
-    }),
+  await expect(panel.text('Я сегодня устал, однако продолжаю работать.')).toBeVisible();
+  await expect(panel.text('Say it in English', { exact: true })).toBeVisible();
+  expect(await tauri.calls('next_say_it_prompt')).toEqual([
+    expect.objectContaining({ args: { phrase: 'It turns out (that) …' } }),
   ]);
-  await expect.poll(async () => (await tauri.calls('finish_check_in')).length).toBe(1);
-});
 
-test('a sentence without it asks for one more try and does not finish the check-in', async ({
-  panel,
-  tauri,
-}) => {
-  tauri.speech.grantMicrophone();
-  tauri.checkIn.hearing('The deploy was fine.');
-  await panel.open();
-  await panel.construction.click();
-
-  await panel.answerAloud();
-
-  await expect(panel.card('Try again')).toContainText('Not quite — try once more with');
-  await expect(panel.startSpeaking).toBeVisible();
-  expect(await tauri.calls('finish_check_in')).toHaveLength(0);
+  await panel.back.click();
+  await expect(panel.phraseLabel).toBeVisible();
 });
 
 test('self-talk sends the minute to Rust and shows the fixes saved for review', async ({
@@ -66,21 +61,19 @@ test('self-talk sends the minute to Rust and shows the fixes saved for review', 
   tauri.speech.grantMicrophone();
   tauri.checkIn.hearing(selfTalkSpoken).findingFixes(twoSelfTalkFixes);
   await panel.open();
-  await expect(panel.selfTalk).toContainText("One minute on what you're doing now");
   await panel.selfTalk.click();
-  await expect(panel.card('Say it out loud')).toContainText('What are you doing right now?');
+  await expect(panel.text('What are you doing right now?')).toBeVisible();
 
   await panel.startSpeaking.click();
   await expect(panel.countdown).toBeVisible();
   await panel.sendAnswer();
 
-  const first = panel.card('Fix 1');
+  const first = panel.card('Fix');
   await expect(first).toContainText('You said: “I explain the team what changed”');
   await expect(first).toContainText('Explain takes to before the person');
   await expect(first).toContainText('Copies Russian “объясняю команде”');
   await expect(first).toContainText('I explain to the team what changed.');
-  await expect(panel.card('Fix 2')).toContainText("Right now I'm reviewing a pull request");
-  await expect(panel.text('Saved to Mistakes for review.')).toBeVisible();
+  await expect(panel.text('1 more saved to Mistakes for review.')).toBeVisible();
   expect(await tauri.calls('self_talk_check_in')).toEqual([
     expect.objectContaining({ args: { transcript: selfTalkSpoken } }),
   ]);
@@ -99,7 +92,7 @@ test('self-talk with nothing to fix says so', async ({ panel, tauri }) => {
 
   await panel.answerAloud();
 
-  await expect(panel.card('Nothing to fix')).toContainText('That sounded natural.');
+  await expect(panel.text('That sounded natural.')).toBeVisible();
 });
 
 test('a failed self-talk review keeps the words and offers Try again', async ({ panel, tauri }) => {
@@ -117,16 +110,39 @@ test('a failed self-talk review keeps the words and offers Try again', async ({ 
     .toEqual([{ transcript: selfTalkSpoken }, { transcript: selfTalkSpoken }]);
 });
 
-test('Snooze and Not now go to Rust', async ({ panel, tauri }) => {
+test('Busy 1 h snoozes, the footer names the time and Resume undoes it', async ({
+  panel,
+  tauri,
+}) => {
   await panel.open();
-  await panel.construction.click();
+  await expect(panel.footer).toContainText('Prompts on · next one at a break');
 
-  await panel.snooze.click();
+  await panel.busy.click();
   await expect.poll(async () => (await tauri.calls('snooze_check_ins')).length).toBe(1);
-  await expect.poll(async () => (await tauri.calls('hide_check_in_panel')).length).toBe(1);
+  await expect(panel.footer).toContainText(/Quiet until \d\d:\d\d \(Busy\)/);
+  await expect(panel.busy).toHaveCount(0);
 
-  await panel.notNow.click();
-  await expect.poll(async () => (await tauri.calls('hide_check_in_panel')).length).toBe(2);
+  await panel.resume.click();
+  await expect.poll(async () => (await tauri.calls('resume_check_ins')).length).toBe(1);
+  await expect(panel.footer).toContainText('Prompts on · next one at a break');
+});
+
+test('Focus is explained as a calm notice without a button', async ({ panel, tauri }) => {
+  tauri.checkIn.with(focusOnOverview);
+  await panel.open();
+
+  await expect(
+    panel.text('Focus is on, so prompts wait. Everything here still works.'),
+  ).toBeVisible();
+  await expect(panel.busy).toHaveCount(0);
+  await expect(panel.resume).toHaveCount(0);
+});
+
+test('Escape puts the panel off', async ({ panel, tauri }) => {
+  await panel.open();
+  await panel.page.keyboard.press('Escape');
+
+  await expect.poll(async () => (await tauri.calls('hide_check_in_panel')).length).toBe(1);
 });
 
 test('small talk starts a two-minute voice session and finishing offers the Debrief', async ({
