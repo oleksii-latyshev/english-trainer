@@ -322,7 +322,11 @@ mod tests {
                 "{name}"
             );
             let words = super::super::material::display_words(&material.build_sentence);
-            assert_eq!(material.build_words.len(), words.len(), "{name}");
+            assert_eq!(
+                material.build_words.len(),
+                words.len() + material.build_distractors.len(),
+                "{name}"
+            );
             assert_ne!(material.build_words, words, "{name}");
             assert!(!material.hint.is_empty(), "{name}");
         }

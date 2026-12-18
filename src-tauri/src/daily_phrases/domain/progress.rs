@@ -103,7 +103,13 @@ pub fn next_step(entries: &[PhraseEntry]) -> Option<NextPhraseStep> {
 }
 
 pub fn build_passes(material: &PhraseMaterial, answer: Option<&str>) -> bool {
-    answer.is_some_and(|text| tokens(text) == tokens(&material.build_sentence))
+    answer.is_some_and(|text| {
+        let answer = tokens(text);
+        material
+            .accepted_builds()
+            .iter()
+            .any(|version| tokens(version) == answer)
+    })
 }
 
 pub fn fill_passes(material: &PhraseMaterial, answer: Option<&str>) -> bool {
@@ -300,6 +306,24 @@ mod tests {
             Some("keep we track of every bug in one shared board")
         ));
         assert!(!build_passes(&entry.material, None));
+    }
+
+    #[test]
+    fn build_passes_in_any_accepted_order_and_misses_with_a_distractor() {
+        let mut entry = keep_track();
+        entry.material.build_accepted = vec![
+            entry.material.build_sentence.clone(),
+            "In one shared board we keep track of every bug.".into(),
+        ];
+        entry.material.build_distractors = vec!["on".into()];
+        assert!(build_passes(
+            &entry.material,
+            Some("In one shared board we keep track of every bug")
+        ));
+        assert!(!build_passes(
+            &entry.material,
+            Some("We keep track on every bug in one shared board")
+        ));
     }
 
     #[test]
