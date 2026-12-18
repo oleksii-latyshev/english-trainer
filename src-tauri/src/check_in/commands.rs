@@ -88,11 +88,18 @@ pub async fn self_talk_check_in(
 }
 
 #[tauri::command]
-pub fn hide_check_in_panel(app: tauri::AppHandle) {
+pub async fn hide_check_in_panel(
+    app: tauri::AppHandle,
+    service: tauri::State<'_, CheckInService>,
+) -> Result<(), IpcError> {
     #[cfg(target_os = "macos")]
     super::infra::panel::hide_panel(&app);
     #[cfg(not(target_os = "macos"))]
     let _ = app;
+    run(service, "Could not put the check-in off.", |service| {
+        service.put_off()
+    })
+    .await
 }
 
 #[tauri::command]

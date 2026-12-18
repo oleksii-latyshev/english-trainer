@@ -732,13 +732,14 @@ in the menu bar whenever the app runs; a click opens a small panel with five kin
 Only one conversation runs at a time: while one is open in the app, small talk and focus send the
 learner there.
 
-**Nudges** are opt-in and off by default (Settings › Check-ins): how often (every hour, two or three
-hours), quiet hours (default 19:00–09:00) and weekdays only. A nudge is an ordinary macOS
+**Nudges** are opt-in and off by default (Settings › Check-ins): how often (Rarely, Sometimes or
+Often: up to 3, 6 or 10 a day), quiet hours (default 19:00–09:00) and weekdays only. A nudge is an ordinary macOS
 notification that alternately names today's construction and offers a minute of self-talk, plus a dot on Eva in the menu bar; clicking it opens the
-panel. It is never sent while a full-screen app is in front, macOS holds it back during Focus, and
-it is withdrawn after 20 minutes: nothing piles up and nothing is counted against the learner.
-Finishing any check-in restarts the interval; Snooze holds nudges for an hour; Not now closes the
-panel. No streaks, no counters of missed check-ins.
+panel. Until the card below is built, the nudge already follows its timing: it waits for a
+breakpoint and keeps the gap, the cap and the back-off. macOS holds it back during Focus, and it is
+withdrawn after 20 minutes, which counts as ignored for the back-off only: nothing piles up and
+nothing is shown to the learner. Finishing any check-in resets the gap; Snooze is Busy and holds
+nudges for an hour; closing the panel is Later. No streaks, no counters of missed check-ins.
 
 **Prompts at breakpoints** (opt-in, Settings › Check-ins; evidence and examples in
 [research/proactive-practice.md](research/proactive-practice.md)) replace the clock-driven nudge. A

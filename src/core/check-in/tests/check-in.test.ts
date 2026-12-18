@@ -8,7 +8,7 @@ import { CheckInService } from '../services/check-in-service';
 
 const SETTINGS = {
   nudges: false,
-  every: 'two_hours',
+  per_day: 'sometimes',
   quiet_from_minute: 1140,
   quiet_to_minute: 480,
   weekdays_only: true,

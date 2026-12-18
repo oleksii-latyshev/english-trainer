@@ -1,13 +1,14 @@
 use super::{
+    breakpoints::{decide_prompt, PromptDecision, Watch},
     constructions::{construction_for_day, find_construction, uses_construction, ConstructionCard},
     domain::{
-        decide_nudge, next_nudge_kind, nudge_body, nudge_has_expired, snooze_until,
-        CheckInSettings, NudgeDecision,
+        next_nudge_kind, nudge_body, nudge_has_expired, snooze_until, CheckInSettings, Moment,
+        NudgeState, PromptOutcome,
     },
     error::CheckInError,
     ports::{
         CheckInStore, FocusSource, LocalClock, Nudger, PhraseMemory, ReviewShelf, SelfTalkCoach,
-        SurroundingsProbe, WidgetShelf,
+        SignalsProbe, WidgetShelf,
     },
     self_talk::{spoken_part, validate_fixes, SelfTalkResult},
     widget::{widget_snapshot, WidgetSnapshot},
@@ -44,7 +45,7 @@ pub struct ConstructionAttempt {
 pub struct CheckInPorts {
     pub store: Arc<dyn CheckInStore>,
     pub clock: Arc<dyn LocalClock>,
-    pub surroundings: Arc<dyn SurroundingsProbe>,
+    pub signals: Arc<dyn SignalsProbe>,
     pub nudger: Arc<dyn Nudger>,
     pub memory: Arc<dyn PhraseMemory>,
     pub focus: Arc<dyn FocusSource>,
@@ -53,10 +54,17 @@ pub struct CheckInPorts {
     pub review: Arc<dyn ReviewShelf>,
 }
 
+#[derive(Default)]
+struct Watching {
+    watch: Watch,
+    last_line: String,
+}
+
 #[derive(Clone)]
 pub struct CheckInService {
     ports: Arc<CheckInPorts>,
     state_lock: Arc<Mutex<()>>,
+    watch: Arc<Mutex<Watching>>,
     shown_on_widget: Arc<Mutex<Option<WidgetSnapshot>>>,
 }
 
@@ -65,6 +73,7 @@ impl CheckInService {
         Self {
             ports: Arc::new(ports),
             state_lock: Arc::new(Mutex::new(())),
+            watch: Arc::new(Mutex::new(Watching::default())),
             shown_on_widget: Arc::new(Mutex::new(None)),
         }
     }
@@ -116,6 +125,7 @@ impl CheckInService {
             let now = ports.clock.now()?.epoch_ms;
             let mut state = ports.store.state()?;
             state.snoozed_until_ms = Some(snooze_until(now, SNOOZE_MINUTES));
+            state.settle_last_prompt(PromptOutcome::Busy);
             ports.store.save_state(&state)?;
             ports.nudger.withdraw();
             Ok(())
@@ -127,8 +137,23 @@ impl CheckInService {
             let now = ports.clock.now()?.epoch_ms;
             let mut state = ports.store.state()?;
             state.last_practice_ms = Some(now);
+            state.settle_last_prompt(PromptOutcome::Answered);
             ports.store.save_state(&state)?;
             ports.nudger.withdraw();
+            Ok(())
+        })
+    }
+
+    pub fn put_off(&self) -> Result<(), CheckInError> {
+        self.settle(PromptOutcome::Later)
+    }
+
+    fn settle(&self, outcome: PromptOutcome) -> Result<(), CheckInError> {
+        self.locked(|ports| {
+            let mut state = ports.store.state()?;
+            if state.settle_last_prompt(outcome) {
+                ports.store.save_state(&state)?;
+            }
             Ok(())
         })
     }
@@ -182,36 +207,57 @@ impl CheckInService {
         Ok(true)
     }
 
-    pub fn tick(&self) -> Result<NudgeDecision, CheckInError> {
+    pub fn tick(&self) -> Result<PromptDecision, CheckInError> {
+        let signals = self.ports.signals.signals();
         self.locked(|ports| {
             let moment = ports.clock.now()?;
             let settings = ports.store.settings()?;
             let mut state = ports.store.state()?;
             if nudge_has_expired(&state, moment.epoch_ms) {
                 ports.nudger.withdraw();
+                if state.settle_last_prompt(PromptOutcome::Ignored) {
+                    ports.store.save_state(&state)?;
+                }
             }
-            let decision =
-                decide_nudge(&settings, &state, moment, ports.surroundings.surroundings());
-            if decision == NudgeDecision::Nudge {
-                let kind = next_nudge_kind(&state);
-                let construction = construction_for_day(moment.local_day);
-                ports.nudger.nudge(&nudge_body(kind, construction.phrase));
-                state.last_nudge_ms = Some(moment.epoch_ms);
-                state.last_nudge_kind = Some(kind);
-                ports.store.save_state(&state)?;
+            let mut watching = self
+                .watch
+                .lock()
+                .map_err(|_| CheckInError::storage("lock")(std::io::Error::other("poisoned")))?;
+            watching.watch = watching.watch.observe(&settings, &signals, moment);
+            let open = watching.watch.open_breakpoint();
+            let decision = decide_prompt(&settings, &state, &signals, open, moment);
+            if let PromptDecision::Show(_) = decision {
+                show_prompt(ports, &mut state, moment)?;
+                watching.watch.close_breakpoint();
+            }
+            let line = decision.log_line(open);
+            if line != watching.last_line {
+                crate::diagnostics::log("check-in", format_args!("{line}"));
+                watching.last_line = line;
             }
             Ok(decision)
         })
     }
 }
 
+fn show_prompt(
+    ports: &CheckInPorts,
+    state: &mut NudgeState,
+    moment: Moment,
+) -> Result<(), CheckInError> {
+    let kind = next_nudge_kind(state);
+    let construction = construction_for_day(moment.local_day);
+    ports.nudger.nudge(&nudge_body(kind, construction.phrase));
+    state.record_prompt(moment, kind);
+    ports.store.save_state(state)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::check_in::breakpoints::{Breakpoint, Hold, Signals};
     use crate::check_in::constructions::CONSTRUCTIONS;
-    use crate::check_in::domain::{
-        Hold, Moment, NudgeKind, NudgeState, Surroundings, NUDGE_SHELF_LIFE_MS,
-    };
+    use crate::check_in::domain::{NudgeKind, NUDGE_SHELF_LIFE_MS};
     use crate::check_in::self_talk::SelfTalkFix;
     use crate::check_in::widget::{DueMemory, DuePhrase};
     use serde_json::{json, Value};
@@ -244,10 +290,10 @@ mod tests {
             Ok(())
         }
         fn state(&self) -> Result<NudgeState, CheckInError> {
-            Ok(*self.state.lock().unwrap())
+            Ok(self.state.lock().unwrap().clone())
         }
         fn save_state(&self, state: &NudgeState) -> Result<(), CheckInError> {
-            *self.state.lock().unwrap() = *state;
+            *self.state.lock().unwrap() = state.clone();
             Ok(())
         }
     }
@@ -264,10 +310,11 @@ mod tests {
         }
     }
 
-    impl SurroundingsProbe for Fake {
-        fn surroundings(&self) -> Surroundings {
-            Surroundings {
-                full_screen_app_in_front: *self.full_screen.lock().unwrap(),
+    impl SignalsProbe for Fake {
+        fn signals(&self) -> Signals {
+            Signals {
+                full_screen: *self.full_screen.lock().unwrap(),
+                ..Signals::default()
             }
         }
     }
@@ -350,7 +397,7 @@ mod tests {
         let service = CheckInService::new(CheckInPorts {
             store: fake.clone(),
             clock: fake.clone(),
-            surroundings: fake.clone(),
+            signals: fake.clone(),
             nudger: fake.clone(),
             memory: fake.clone(),
             focus: fake.clone(),
@@ -379,56 +426,86 @@ mod tests {
         let (service, fake) = service();
         assert_eq!(
             service.tick().unwrap(),
-            NudgeDecision::Hold(Hold::NudgesOff)
+            PromptDecision::Hold(Hold::NudgesOff)
         );
         assert!(fake.nudges.lock().unwrap().is_empty());
     }
 
+    fn come_back(service: &CheckInService, fake: &Fake) -> PromptDecision {
+        advance(fake, 5 * MINUTE);
+        service.tick().unwrap()
+    }
+
+    const MINUTE: i64 = 60 * 1000;
+    const SHOWN: PromptDecision = PromptDecision::Show(Breakpoint::BackFromIdle);
+
+    fn outcomes(fake: &Fake) -> Vec<PromptOutcome> {
+        fake.state
+            .lock()
+            .unwrap()
+            .prompts
+            .iter()
+            .map(|prompt| prompt.outcome)
+            .collect()
+    }
+
     #[test]
-    fn nudges_wait_out_the_interval_and_alternate_the_construction_with_self_talk() {
+    fn prompts_come_only_at_breakpoints_keep_the_gap_and_alternate_kinds() {
         let (service, fake) = service();
         turn_on(&service);
-        assert_eq!(service.tick().unwrap(), NudgeDecision::Nudge);
-        advance(&fake, HOUR);
-        assert_eq!(service.tick().unwrap(), NudgeDecision::Hold(Hold::TooSoon));
-        advance(&fake, HOUR);
-        assert_eq!(service.tick().unwrap(), NudgeDecision::Nudge);
-        advance(&fake, 2 * HOUR);
-        assert_eq!(service.tick().unwrap(), NudgeDecision::Nudge);
-        let phrase = construction_for_day(1_004 / 24).phrase;
+        assert_eq!(
+            service.tick().unwrap(),
+            PromptDecision::Hold(Hold::NoBreakpoint)
+        );
+        assert_eq!(come_back(&service, &fake), SHOWN);
+        service.practised().unwrap();
+        advance(&fake, 30 * MINUTE);
+        assert_eq!(service.tick().unwrap(), PromptDecision::Hold(Hold::TooSoon));
+        assert_eq!(
+            come_back(&service, &fake),
+            PromptDecision::Hold(Hold::TooSoon)
+        );
+        advance(&fake, 10 * MINUTE);
+        assert_eq!(service.tick().unwrap(), SHOWN);
+        let phrase = construction_for_day(1_000 / 24).phrase;
         assert_eq!(
             *fake.nudges.lock().unwrap(),
             vec![
                 nudge_body(NudgeKind::Construction, phrase),
                 nudge_body(NudgeKind::SelfTalk, phrase),
-                nudge_body(NudgeKind::Construction, phrase)
             ]
+        );
+        assert_eq!(
+            outcomes(&fake),
+            vec![PromptOutcome::Answered, PromptOutcome::Shown]
         );
     }
 
     #[test]
-    fn a_held_self_talk_nudge_waits_for_full_screen_and_snooze_to_pass() {
+    fn a_held_breakpoint_stays_open_until_full_screen_ends() {
         let (service, fake) = service();
         turn_on(&service);
         service.tick().unwrap();
-        advance(&fake, 2 * HOUR);
         *fake.full_screen.lock().unwrap() = true;
         assert_eq!(
-            service.tick().unwrap(),
-            NudgeDecision::Hold(Hold::FullScreen)
+            come_back(&service, &fake),
+            PromptDecision::Hold(Hold::FullScreen)
         );
         *fake.full_screen.lock().unwrap() = false;
-        service.snooze().unwrap();
-        assert_eq!(service.tick().unwrap(), NudgeDecision::Hold(Hold::Snoozed));
-        advance(&fake, HOUR);
-        assert_eq!(service.tick().unwrap(), NudgeDecision::Nudge);
-        assert_eq!(
-            fake.nudges.lock().unwrap().last().cloned(),
-            Some(nudge_body(
-                NudgeKind::SelfTalk,
-                construction_for_day(1_003 / 24).phrase
-            ))
-        );
+        advance(&fake, MINUTE);
+        assert_eq!(service.tick().unwrap(), SHOWN);
+    }
+
+    #[test]
+    fn closing_the_panel_puts_a_shown_prompt_off_until_the_next_breakpoint() {
+        let (service, fake) = service();
+        turn_on(&service);
+        service.tick().unwrap();
+        come_back(&service, &fake);
+        service.put_off().unwrap();
+        assert_eq!(outcomes(&fake), vec![PromptOutcome::Later]);
+        advance(&fake, 45 * MINUTE);
+        assert_eq!(come_back(&service, &fake), SHOWN);
     }
 
     fn coach_says(fake: &Fake, reply: Value) {
@@ -472,7 +549,7 @@ mod tests {
             fake.state.lock().unwrap().last_practice_ms,
             Some(1_000 * HOUR)
         );
-        assert_eq!(service.tick().unwrap(), NudgeDecision::Hold(Hold::TooSoon));
+        assert_eq!(service.tick().unwrap(), PromptDecision::Hold(Hold::TooSoon));
     }
 
     #[test]
@@ -502,49 +579,54 @@ mod tests {
     }
 
     #[test]
-    fn an_unanswered_nudge_is_withdrawn_after_its_shelf_life() {
+    fn an_untouched_prompt_is_withdrawn_counted_as_ignored_and_doubles_the_gap() {
         let (service, fake) = service();
         turn_on(&service);
         service.tick().unwrap();
+        come_back(&service, &fake);
         let before = *fake.withdrawals.lock().unwrap();
         advance(&fake, NUDGE_SHELF_LIFE_MS);
         service.tick().unwrap();
         assert_eq!(*fake.withdrawals.lock().unwrap(), before + 1);
-    }
-
-    #[test]
-    fn full_screen_holds_and_the_nudge_comes_once_it_is_gone() {
-        let (service, fake) = service();
-        turn_on(&service);
-        *fake.full_screen.lock().unwrap() = true;
+        assert_eq!(outcomes(&fake), vec![PromptOutcome::Ignored]);
+        advance(&fake, 60 * MINUTE);
         assert_eq!(
-            service.tick().unwrap(),
-            NudgeDecision::Hold(Hold::FullScreen)
+            come_back(&service, &fake),
+            PromptDecision::Hold(Hold::TooSoon)
         );
-        *fake.full_screen.lock().unwrap() = false;
-        assert_eq!(service.tick().unwrap(), NudgeDecision::Nudge);
+        advance(&fake, 10 * MINUTE);
+        assert_eq!(service.tick().unwrap(), SHOWN);
     }
 
     #[test]
-    fn snooze_withdraws_the_nudge_and_holds_for_an_hour() {
+    fn busy_withdraws_the_prompt_and_holds_for_an_hour() {
         let (service, fake) = service();
         turn_on(&service);
+        service.tick().unwrap();
+        come_back(&service, &fake);
         service.snooze().unwrap();
         assert_eq!(*fake.withdrawals.lock().unwrap(), 1);
-        assert_eq!(service.tick().unwrap(), NudgeDecision::Hold(Hold::Snoozed));
+        assert_eq!(outcomes(&fake), vec![PromptOutcome::Busy]);
+        assert_eq!(come_back(&service, &fake), PromptDecision::Hold(Hold::Busy));
         assert!(service.overview().unwrap().snoozed_until_ms.is_some());
         advance(&fake, HOUR);
-        assert_eq!(service.tick().unwrap(), NudgeDecision::Nudge);
         assert_eq!(service.overview().unwrap().snoozed_until_ms, None);
+        assert_eq!(
+            come_back(&service, &fake),
+            PromptDecision::Hold(Hold::TooSoon)
+        );
+        advance(&fake, 20 * MINUTE);
+        assert_eq!(service.tick().unwrap(), SHOWN);
     }
 
     #[test]
-    fn practice_counts_like_a_nudge_for_the_interval() {
+    fn practice_counts_like_a_prompt_for_the_gap() {
         let (service, fake) = service();
         turn_on(&service);
+        service.tick().unwrap();
         service.practised().unwrap();
-        advance(&fake, HOUR);
-        assert_eq!(service.tick().unwrap(), NudgeDecision::Hold(Hold::TooSoon));
+        advance(&fake, 30 * MINUTE);
+        assert_eq!(service.tick().unwrap(), PromptDecision::Hold(Hold::TooSoon));
     }
 
     #[test]

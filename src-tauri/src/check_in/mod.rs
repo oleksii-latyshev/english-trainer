@@ -1,3 +1,4 @@
+mod breakpoints;
 pub mod commands;
 mod constructions;
 mod domain;

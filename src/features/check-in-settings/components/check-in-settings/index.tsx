@@ -16,7 +16,7 @@ import { Notice } from '@/shared/ui/notice';
 import { SegmentedControl } from '@/shared/ui/segmented-control';
 import { Switch } from '@/shared/ui/switch';
 import { minutesToTime, timeToMinutes } from '../../helpers/time-field';
-import { EVERY_OPTIONS } from './constants';
+import { PER_DAY_OPTIONS } from './constants';
 
 const LOAD_FAILED = 'Check-in settings could not be loaded.';
 const SAVE_FAILED = 'Check-in settings could not be saved. Please try again.';
@@ -66,12 +66,15 @@ export function CheckInSettings() {
               onCheckedChange={(nudges) => change({ nudges })}
             />
           </FormRow>
-          <FormRow title="How often">
+          <FormRow
+            description="Up to 3, 6 or 10 a day, at least 45 minutes apart"
+            title="How often"
+          >
             <SegmentedControl
               label="How often"
-              onChange={(every) => change({ every })}
-              options={EVERY_OPTIONS}
-              value={settings.every}
+              onChange={(per_day) => change({ per_day })}
+              options={PER_DAY_OPTIONS}
+              value={settings.per_day}
             />
           </FormRow>
           <FormRow title="Quiet hours">
