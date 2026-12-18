@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { CheckInPanelScreen } from '@/screens/check-in-panel';
 import './styles.css';
 
@@ -8,5 +9,8 @@ export function isCheckInWindow(): boolean {
 }
 
 export function CheckInApp() {
+  useEffect(() => {
+    document.documentElement.dataset.window = PANEL_WINDOW;
+  }, []);
   return <CheckInPanelScreen />;
 }

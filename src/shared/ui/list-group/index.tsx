@@ -1,7 +1,6 @@
 import { Button as BaseButton } from '@base-ui/react/button';
-import { ChevronRight } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { listAction, listFootnote, listGroup, listLink, listRow } from './styles';
+import { listAction, listFootnote, listGroup, listRow } from './styles';
 
 const { root, copy, title: titleSlot, badge, subtitle: subtitleSlot, trailing } = listRow();
 
@@ -77,25 +76,6 @@ export function ListActionRow({
   return (
     <BaseButton className={listAction()} disabled={disabled} onClick={onClick} type={type}>
       {children}
-    </BaseButton>
-  );
-}
-
-type LinkRowProps = TextProps & {
-  icon: ReactNode;
-  trailing?: ReactNode;
-  onClick: () => void;
-};
-
-export function ListLinkRow({ icon, trailing: trailingContent, onClick, ...text }: LinkRowProps) {
-  return (
-    <BaseButton className={listLink()} onClick={onClick} type="button">
-      {icon}
-      <ListRowText {...text} />
-      <span className={trailing()}>
-        {trailingContent}
-        <ChevronRight aria-hidden="true" className="text-faint size-4" />
-      </span>
     </BaseButton>
   );
 }
