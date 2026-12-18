@@ -3,7 +3,7 @@
 The approved visual design is the **glass design canvas**:
 <https://claude.ai/artifact/2JbngoUp7LVQToZZgzzmuK> — Start, Talk (all turn states, help, stuck,
 translate), Wrap-up, Review, Write-then-speak, Mistake practice, Memory, Settings, First run, Growth,
-app icon, components. It supersedes the earlier violet canvas and the HTML prototypes (in git history).
+app icon, components, and the row "Check-ins at work" (top-right card, menu-bar panel, widget; #370). It supersedes the earlier violet canvas and the HTML prototypes (in git history).
 
 Every element of the canvas is either built or listed in [ROADMAP](ROADMAP.md); none is dropped
 silently. Light boards exist for Talk and Start; the other screens follow their tokens. The Start board "Start — simple" is built: Eva on top, one accent mic button (the `invite` state and `hero` size of `RecordButton`; the ready mic colour of the recording screens is unchanged), a summary line with Change, Other practice tiles and the sidebar's "Last 30 days" block. Not yet designed: the
@@ -108,3 +108,47 @@ The voice visual, the microphone control and the status label always agree.
 
 While a session is active the microphone stays open (macOS orange indicator), so Pause is always
 visible. A reply from the on-device backup model carries a subtle "on-device" marker.
+
+## Check-ins at work
+
+Boards: the canvas row "Check-ins at work" —
+[card offers](https://claude.ai/artifact/2JbngoUp7LVQToZZgzzmuK#artboard-CheckInCardOffers),
+[card answering](https://claude.ai/artifact/2JbngoUp7LVQToZZgzzmuK#artboard-CheckInCardAnswer),
+[menu-bar panel](https://claude.ai/artifact/2JbngoUp7LVQToZZgzzmuK#artboard-CheckInMenuPanel),
+[widget](https://claude.ai/artifact/2JbngoUp7LVQToZZgzzmuK#artboard-CheckInWidgetHour),
+[light theme](https://claude.ai/artifact/2JbngoUp7LVQToZZgzzmuK#artboard-CheckInLight). Behaviour is
+in PRODUCT_SPEC §9.7. The owner settled the open choices on 2026-12-18: × means Later with Busy behind
+it, a result stays until Done, and the widget keeps its quiet "Say it" hint.
+
+Every surface outside the window is read in 2–3 seconds: Eva small (16 px on the card, 20 px in
+the panel, 14 px on the widget) and calm, the kind as a short label, the cue or phrase as the
+largest text, one primary action. No coloured icon tiles, no counts of what was missed.
+
+**Top-right card.** A glass card 360 px wide, 16 px from the right edge and 8 px under the menu bar;
+it slides in from the right and never takes keyboard focus unless clicked.
+
+| Part | Look |
+| :--- | :--- |
+| Header, 24 px | Eva 16 px · kind (12/600 secondary: Say it in English, Fix it again, One minute about now, Remember the phrase, Fill the gap) · timer when recording · × |
+| Cue | 17/600; a Russian cue in «», an English question as is; shrinks to 13 secondary while answering |
+| Target chip | sky glass, 26 px: "Use **however**", "Rule: **agree** without “am”" |
+| Actions | primary pill 40 px (Say it, Talk for a minute, Done, Say it again) + one 40 px round secondary (Type instead, Hear it) |
+| Answer timer | 3 px accent line along the bottom edge, drains over 60 s, pauses on hover |
+| Live transcript | 17/600, the target marked (accent 20 %), the newest words tertiary, an accent caret; level bars beside Done |
+| Result | pass: green check + "You used *however*"; miss: amber dot + "Almost — one fix" (never red). Then "You said" (14 secondary), "More natural" (16/600 green, target marked) and, on a miss, one short why in a glass inset. It stays until Done; it never closes by itself |
+| Later / Busy | × = Later; Busy behind it on hover or a long press (no separate buttons); afterwards a 48 px pill ("Later — at your next break", "Quiet for an hour, until 15:10") with Undo for 3 s |
+
+**Menu-bar panel.** A glass popover 340 px wide that never scrolls: header (Eva 20 px, "Phrase of
+the hour · 14:00", Settings gear), the phrase in a glass inset (22/700, meaning, example with the
+phrase marked), the primary "Say it in English", then quiet 52 px rows with a monochrome icon (Due
+today with a count chip, Your focus, One minute about now, Small talk), and a footer line saying
+what prompts do next with "Busy 1 h" or "Resume". A started check-in shows the card states inside
+the panel with Back.
+
+**Widget.** Small 170 × 170 and medium 364 × 170 on the glass widget ground: Eva 14 px and the hour,
+the phrase (21/700, wraps to two lines before it shrinks), the meaning; medium adds "Use it when" and
+an example with the phrase marked. A quiet "Say it" with a mic and four dots for today's phrases sit
+at the bottom; the whole widget is one tap that opens Say it in English for that phrase. It reads in
+the monochrome desktop rendering (no meaning carried by colour) and follows the system light/dark
+appearance. No buttons, streaks or counts.
+
