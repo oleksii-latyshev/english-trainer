@@ -113,6 +113,19 @@ export class DailyPhrasesBackend {
           };
           return phrasesView();
         }
+        let reads = 0;
+        function buildPrompt(phrase: PhraseSeed) {
+          return phrase.build && reads > 1
+            ? { text: phrase.build.prompt, native_language: 'Russian' }
+            : { text: phrase.meaning, native_language: null };
+        }
+        function accepted(phrase: PhraseSeed): readonly string[] {
+          return phrase.build?.accepted ?? [phrase.build_sentence];
+        }
+        function startPhrases() {
+          reads += 1;
+          return phrasesView();
+        }
         function phrasesView() {
           return {
             earlier: earlierView(),
@@ -132,15 +145,18 @@ export class DailyPhrasesBackend {
                 examples: phrase.examples,
                 forms: phrase.forms,
                 build_sentence: phrase.build_sentence,
-                build_words: phrase.build_sentence.split(' ').reverse(),
-                build_accepted: [phrase.build_sentence],
-                build_distractors: [],
+                build_words: [
+                  ...(phrase.build?.distractors ?? []),
+                  ...phrase.build_sentence.split(' ').reverse(),
+                ],
+                build_accepted: accepted(phrase),
+                build_distractors: phrase.build?.distractors ?? [],
                 gap: phrase.gap,
                 hint: phrase.hint,
                 question: phrase.question,
                 session_id: null,
               },
-              build_prompt: { text: phrase.meaning, native_language: null },
+              build_prompt: buildPrompt(phrase),
               met: entries[position].met,
               build: entries[position].build,
               fill: entries[position].fill,
@@ -153,7 +169,8 @@ export class DailyPhrasesBackend {
           if (stage === 'meet') entry.met = true;
           if (stage === 'build') {
             entry.build = {
-              passed: text !== null && plain(text) === plain(phrase.build_sentence),
+              passed:
+                text !== null && accepted(phrase).some((version) => plain(version) === plain(text)),
               answer: text,
             };
           }
@@ -230,7 +247,7 @@ export class DailyPhrasesBackend {
           send_practice_turn: sendTurn,
         };
         const handlers: Record<string, (args: Record<string, unknown>) => unknown> = {
-          start_daily_phrases: phrasesView,
+          start_daily_phrases: startPhrases,
           answer_daily_phrase: answerPhrase,
           answer_earlier_phrase: answerEarlier,
           get_today_phrases: todayPhrases,

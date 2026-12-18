@@ -20,6 +20,7 @@ import type { SpokenTarget, SpokenView } from '../../types';
 type Props = {
   target: SpokenTarget;
   blockedReason: string | null;
+  idleHint?: string;
 };
 
 const PROGRESS: Partial<Record<SpokenView['tag'], string>> = {
@@ -28,7 +29,9 @@ const PROGRESS: Partial<Record<SpokenView['tag'], string>> = {
   saving: 'Checking your answer…',
 };
 
-function Hint({ view, blockedReason }: { view: SpokenView; blockedReason: string | null }) {
+type HintProps = { view: SpokenView; blockedReason: string | null; idleHint: string };
+
+function Hint({ view, blockedReason, idleHint }: HintProps) {
   if (view.tag === 'failed') {
     return (
       <Notice className="rounded-control max-w-xl border" role="alert" tone="warn">
@@ -53,12 +56,16 @@ function Hint({ view, blockedReason }: { view: SpokenView; blockedReason: string
   }
   return (
     <span className="text-caption text-muted font-semibold">
-      {blockedReason ?? (view.tag === 'busy' ? BUSY_CAPTURE_REASON : 'Press and answer aloud')}
+      {blockedReason ?? (view.tag === 'busy' ? BUSY_CAPTURE_REASON : idleHint)}
     </span>
   );
 }
 
-export function DrillCapture({ target, blockedReason }: Props) {
+export function DrillCapture({
+  target,
+  blockedReason,
+  idleHint = 'Press and answer aloud',
+}: Props) {
   const registry = useContext(RegistryContext);
   const view = useAtomValue(spokenViewAtom(target.key));
   const liveText = useAtomValue(liveTranscriptAtom);
@@ -100,7 +107,7 @@ export function DrillCapture({ target, blockedReason }: Props) {
         )}
       </div>
       {isWorking && <LiveTranscript className="w-full max-w-xl" text={liveText} />}
-      <Hint blockedReason={blockedReason} view={view} />
+      <Hint blockedReason={blockedReason} idleHint={idleHint} view={view} />
     </div>
   );
 }

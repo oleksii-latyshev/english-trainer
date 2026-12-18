@@ -12,6 +12,11 @@ export type PhraseSeed = {
   readonly collocations: readonly string[];
   readonly examples: readonly string[];
   readonly build_sentence: string;
+  readonly build?: {
+    readonly accepted: readonly string[];
+    readonly distractors: readonly string[];
+    readonly prompt: string;
+  };
   readonly gap: { readonly before: string; readonly answer: string; readonly after: string };
   readonly hint: string;
   readonly question: string;
@@ -60,6 +65,14 @@ export const phrases: readonly PhraseSeed[] = [
       'The Kanban board shows what is blocked.',
     ],
     build_sentence: 'I moved the ticket to Done on our Kanban board',
+    build: {
+      accepted: [
+        'I moved the ticket to Done on our Kanban board',
+        'On our Kanban board I moved the ticket to Done',
+      ],
+      distractors: ['desk'],
+      prompt: 'Я перенёс задачу в Done на нашей канбан-доске.',
+    },
     gap: {
       before: 'Every morning we look at the ',
       answer: 'Kanban board',

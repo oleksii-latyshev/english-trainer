@@ -61,9 +61,21 @@ impl PhraseMaterial {
             self.build_accepted = vec![self.build_sentence.clone()];
             self.build_distractors = Vec::new();
         }
-        self.build_words = shuffled(&display_words(&self.build_sentence), &self.build_sentence);
+        let tiles: Vec<String> = display_words(&self.build_sentence)
+            .into_iter()
+            .chain(self.build_distractors.iter().cloned())
+            .collect();
+        self.build_words = shuffled(&tiles, &self.build_sentence);
         self.hint = hint_of(&self.gap.answer);
         self
+    }
+
+    pub fn accepted_builds(&self) -> &[String] {
+        if self.build_accepted.is_empty() {
+            std::slice::from_ref(&self.build_sentence)
+        } else {
+            &self.build_accepted
+        }
     }
 
     pub fn uses_a_form(&self, text: &str) -> bool {

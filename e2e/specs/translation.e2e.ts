@@ -252,6 +252,9 @@ test('an instruction line in a lesson step is translated with its own line as co
   await lesson.startLesson.click();
   await lesson.nextPhrase.click();
   await lesson.startPractising.click();
+  await lesson.buildShowMe.click();
+  await lesson.phraseNext.click();
+  await expect(lesson.phrasesLine).toHaveText('Phrase 2 of 2 · Build');
   const build = lesson.phraseStage('Build');
   await expect(build).toContainText('Tap the words in order. Meaning:');
   const { translation } = app;

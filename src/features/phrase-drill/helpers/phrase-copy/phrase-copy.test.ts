@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'bun:test';
-import type { PhraseStage } from '@/core/phrase-drill';
+import type { PhraseMaterial, PhraseStage } from '@/core/phrase-drill';
 import {
+  alsoAccepted,
   bubbleText,
+  buildMissNote,
   buildNote,
   earlierNote,
   fillNote,
@@ -55,10 +57,10 @@ describe('stage copy', () => {
 });
 
 describe('results', () => {
-  test('Build says right, not quite or here it is', () => {
-    expect(buildNote(false, true)).toBe('Right.');
-    expect(buildNote(false, false)).toBe('Not quite. Compare with this order.');
-    expect(buildNote(true, false)).toBe('Here it is.');
+  test('Build says built it, close or here is one way', () => {
+    expect(buildNote(false, true)).toBe('Built it');
+    expect(buildNote(false, false)).toBe('Close — here is one way to say it');
+    expect(buildNote(true, false)).toBe('Here is one way to say it');
   });
 
   test('Fill names what was written and what fits', () => {
@@ -88,10 +90,80 @@ describe('build words', () => {
 });
 
 describe('placed marks', () => {
-  test('each placed word is right only in its place in the sentence', () => {
+  test('each placed word is right only in its place in an accepted version', () => {
     const words = ['out', 'We', 'rolled', 'it'];
-    expect(placedMarks(words, [1, 2, 0, 3], 'We rolled out it.')).toEqual([true, true, true, true]);
-    expect(placedMarks(words, [1, 0, 2], 'We rolled out it.')).toEqual([true, false, false]);
+    expect(placedMarks(words, [1, 2, 0, 3], ['We rolled out it.'])).toEqual([
+      true,
+      true,
+      true,
+      true,
+    ]);
+    expect(placedMarks(words, [1, 0, 2], ['We rolled out it.'])).toEqual([true, false, false]);
+  });
+
+  test('a word in the place of another accepted version is right', () => {
+    const words = ['today', 'We', 'rolled', 'it', 'out'];
+    const accepted = ['We rolled it out today.', 'Today we rolled it out.'];
+    expect(placedMarks(words, [0, 1, 2], accepted)).toEqual([true, true, true]);
+  });
+});
+
+describe('build check notes', () => {
+  const material: PhraseMaterial = {
+    phrase: 'sort out',
+    source: 'calque',
+    source_note: null,
+    said: null,
+    better: null,
+    meaning: 'To deal with a problem until it is solved.',
+    when: null,
+    not_when: null,
+    pattern: null,
+    collocations: [],
+    examples: [],
+    forms: ['sort out', 'sorted out'],
+    build_words: [],
+    gap: { before: '', answer: 'sort out', after: '' },
+    hint: 's… o…',
+    question: 'What did you fix last week?',
+    session_id: null,
+    build_sentence: 'I need to sort out this bug before the release.',
+    build_accepted: [
+      'I need to sort out this bug before the release.',
+      'Before the release I need to sort out this bug.',
+    ],
+    build_distractors: ['with', 'on'],
+  };
+
+  test('names a distractor that was left in', () => {
+    expect(buildMissNote(material, 'I need to sort out with this bug before the release')).toBe(
+      '“with” does not belong in this sentence.',
+    );
+  });
+
+  test('says when words are missing', () => {
+    expect(buildMissNote(material, 'I need to sort out this bug')).toBe(
+      'Some words are still missing.',
+    );
+  });
+
+  test('asks to keep the phrase in one piece', () => {
+    expect(buildMissNote(material, 'I need to sort this bug out before the release')).toBe(
+      'Keep “sort out” in one piece.',
+    );
+  });
+
+  test('otherwise the order is different', () => {
+    expect(buildMissNote(material, 'I need to sort out the bug before this release')).toBe(
+      'The words are in a different order.',
+    );
+  });
+
+  test('lists the other accepted orders', () => {
+    expect(alsoAccepted(material)).toBe(
+      'Also accepted: “Before the release I need to sort out this bug.”',
+    );
+    expect(alsoAccepted({ ...material, build_accepted: [] })).toBeNull();
   });
 });
 

@@ -130,9 +130,11 @@ export function readyLabel(card: PhraseCard): string {
   return card.use_result.used ? 'Ready to use' : 'Needs practice';
 }
 
+export const SAY_IT_ONCE = 'Now say it aloud once.';
+
 export function buildNote(isShown: boolean, passed: boolean): string {
-  if (isShown) return 'Here it is.';
-  return passed ? 'Right.' : 'Not quite. Compare with this order.';
+  if (isShown) return 'Here is one way to say it';
+  return passed ? 'Built it' : 'Close — here is one way to say it';
 }
 
 export function fillNote(
@@ -158,16 +160,55 @@ function bareWord(word: string): string {
   return word.toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
 }
 
-export function placedMarks(
-  words: readonly string[],
-  placed: readonly number[],
-  sentence: string,
-): readonly boolean[] {
-  const expected = sentence
+function bareWords(text: string): readonly string[] {
+  return text
     .split(/\s+/)
     .map(bareWord)
     .filter((word) => word !== '');
-  return placed.map((index, at) => bareWord(words[index] ?? '') === expected[at]);
+}
+
+function sameWords(left: string, right: string): boolean {
+  return bareWords(left).join(' ') === bareWords(right).join(' ');
+}
+
+function holdsRun(words: readonly string[], run: readonly string[]): boolean {
+  return run.length > 0 && ` ${words.join(' ')} `.includes(` ${run.join(' ')} `);
+}
+
+export function acceptedBuilds(material: PhraseMaterial): readonly string[] {
+  return material.build_accepted.length > 0 ? material.build_accepted : [material.build_sentence];
+}
+
+export function alsoAccepted(material: PhraseMaterial): string | null {
+  const others = acceptedBuilds(material).filter(
+    (version) => !sameWords(version, material.build_sentence),
+  );
+  if (others.length === 0) return null;
+  return `Also accepted: ${others.map((version) => `“${version}”`).join(', ')}`;
+}
+
+export function buildMissNote(material: PhraseMaterial, answer: string): string {
+  const words = bareWords(answer);
+  const distractor = material.build_distractors.find((tile) => words.includes(bareWord(tile)));
+  if (distractor !== undefined) return `“${distractor}” does not belong in this sentence.`;
+  if (words.length < bareWords(material.build_sentence).length) {
+    return 'Some words are still missing.';
+  }
+  if (!material.forms.some((form) => holdsRun(words, bareWords(form)))) {
+    return `Keep “${material.phrase}” in one piece.`;
+  }
+  return 'The words are in a different order.';
+}
+
+export function placedMarks(
+  words: readonly string[],
+  placed: readonly number[],
+  accepted: readonly string[],
+): readonly boolean[] {
+  const versions = accepted.map(bareWords);
+  return placed.map((index, at) =>
+    versions.some((version) => bareWord(words[index] ?? '') === version[at]),
+  );
 }
 
 export function poolIndexes(words: readonly string[], placed: readonly number[]): number[] {
