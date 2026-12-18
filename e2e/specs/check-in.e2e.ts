@@ -246,6 +246,7 @@ test('Settings › Check-ins saves each change', async ({ app, settings, tauri }
   await expect.poll(async () => (await tauri.calls('save_check_in_settings')).length).toBe(1);
   await settings.howOften('Often').click();
   await settings.onlyWeekdays.click();
+  await settings.showAsCard.click();
   await settings.quietFrom.fill('21:30');
 
   await expect
@@ -257,6 +258,7 @@ test('Settings › Check-ins saves each change', async ({ app, settings, tauri }
         quiet_from_minute: 21 * 60 + 30,
         quiet_to_minute: 8 * 60,
         weekdays_only: false,
+        card: true,
       },
     });
 });

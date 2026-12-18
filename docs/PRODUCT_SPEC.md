@@ -742,9 +742,11 @@ learner there.
 
 **Nudges** are opt-in and off by default (Settings › Check-ins): how often (Rarely, Sometimes or
 Often: up to 3, 6 or 10 a day), quiet hours (default 19:00–09:00) and weekdays only. A nudge is an ordinary macOS
-notification that alternately names today's construction and offers a minute of self-talk, plus a dot on Eva in the menu bar; clicking it opens the
-panel. Until the card below is built, the nudge already follows its timing: it waits for a
-breakpoint and keeps the gap, the cap and the back-off. macOS holds it back during Focus, and it is
+notification that alternately offers a sentence to say in English and a minute of self-talk, plus a dot on Eva in the menu bar; clicking it opens the
+panel. With **Show prompts as a card at the top right** on (Settings › Check-ins, off by default) the same prompt is a glass
+card in the top-right corner instead of a notification: the offer (Say it in English, Fix it again when the target is a rule, or One minute about now), the answer by voice or typed, and a result that stays until Done. × means Later and Busy
+sits behind it (hover or long press); either folds the card into a pill with Undo for 3 seconds. A card left alone for a minute slides out and counts as ignored. The card never takes the keyboard until the learner
+chooses to type. Either way the nudge waits for a breakpoint and keeps the gap, the cap and the back-off. macOS holds it back during Focus, and it is
 withdrawn after 20 minutes, which counts as ignored for the back-off only: nothing piles up and
 nothing is shown to the learner. Finishing any check-in resets the gap; Busy holds
 nudges for an hour and Resume ends it early; closing the panel is Later. No streaks, no counters of missed check-ins.

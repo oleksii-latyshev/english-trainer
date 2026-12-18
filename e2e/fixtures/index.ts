@@ -1,5 +1,6 @@
 import { test as base, expect } from '@playwright/test';
 import { App } from '../pages/app';
+import { CheckInCardPage } from '../pages/check-in-card-page';
 import { CheckInPanelPage } from '../pages/check-in-panel-page';
 import { ConversationsPage } from '../pages/conversations-page';
 import { FirstRunPage } from '../pages/first-run-page';
@@ -28,6 +29,7 @@ type Fixtures = {
   app: App;
   start: StartPage;
   panel: CheckInPanelPage;
+  card: CheckInCardPage;
   conversations: ConversationsPage;
   growth: GrowthPage;
   progress: ProgressPage;
@@ -67,6 +69,9 @@ export const test = base.extend<Fixtures>({
   },
   panel: async ({ page, tauri }, use) => {
     await use(new CheckInPanelPage(page, tauri));
+  },
+  card: async ({ page, tauri }, use) => {
+    await use(new CheckInCardPage(page, tauri));
   },
   conversations: async ({ page }, use) => {
     await use(new ConversationsPage(page));
