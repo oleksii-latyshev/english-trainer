@@ -640,34 +640,47 @@ mod tests {
     fn switching_apps_after_twenty_minutes_in_one_opens_a_breakpoint() {
         let browser = Signals {
             front_app: Some("com.example.browser".into()),
-            ..calm()
+            ..idle(20 * MINUTE_MS)
         };
         let opened = watch_through(&[
             (START, calm()),
-            (START + 20 * MINUTE_MS, browser.clone()),
-            (START + 25 * MINUTE_MS, calm()),
+            (START + 20 * MINUTE_MS, browser),
+            (START + 25 * MINUTE_MS, idle(25 * MINUTE_MS)),
         ]);
         assert_eq!(opened, vec![None, Some(Breakpoint::AppSwitch), None]);
     }
 
     #[test]
     fn the_day_starts_ten_minutes_after_the_first_activity_outside_quiet_hours() {
-        let morning = 1_000 * DAY + 8 * HOUR + 50 * MINUTE_MS;
+        let nine = 1_000 * DAY + 9 * HOUR;
         let opened = watch_through(&[
-            (morning, calm()),
-            (morning + 10 * MINUTE_MS, calm()),
-            (morning + 20 * MINUTE_MS, calm()),
-            (morning + 21 * MINUTE_MS, calm()),
-            (morning + 30 * MINUTE_MS, calm()),
+            (nine, idle(0)),
+            (nine + 10 * MINUTE_MS, idle(10 * MINUTE_MS)),
+            (nine + 11 * MINUTE_MS, idle(11 * MINUTE_MS)),
+            (nine + 20 * MINUTE_MS, idle(20 * MINUTE_MS)),
         ]);
         assert_eq!(
             opened,
             vec![
                 None,
-                None,
                 Some(Breakpoint::DayStart),
                 Some(Breakpoint::DayStart),
                 None
+            ]
+        );
+        let quiet_morning = watch_through(&[
+            (nine - 10 * MINUTE_MS, idle(0)),
+            (nine - MINUTE_MS, idle(9 * MINUTE_MS)),
+            (nine + 5 * MINUTE_MS, idle(0)),
+            (nine + 15 * MINUTE_MS, idle(10 * MINUTE_MS)),
+        ]);
+        assert_eq!(
+            quiet_morning,
+            vec![
+                None,
+                None,
+                Some(Breakpoint::BackFromIdle),
+                Some(Breakpoint::DayStart)
             ]
         );
     }
