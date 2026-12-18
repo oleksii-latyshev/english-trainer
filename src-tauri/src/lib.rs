@@ -103,6 +103,33 @@ fn set_dock_icon(
     })
 }
 
+fn install_say_it(
+    app: &tauri::App,
+    sessions: &conversation::SessionStore,
+    learning: learning::LearningService,
+) {
+    let service = check_in::say_it::SayItService::new(
+        check_in::say_it::SayItPorts {
+            context: std::sync::Arc::new(check_in::say_it::infra::SessionLearner::new(
+                sessions.clone(),
+            )),
+            targets: std::sync::Arc::new(check_in::say_it::infra::MemoryAndMistakeTargets::new(
+                learning.clone(),
+                sessions.clone(),
+            )),
+            store: std::sync::Arc::new(check_in::say_it::infra::SessionPromptStore::new(
+                sessions.clone(),
+            )),
+            writer: std::sync::Arc::new(check_in::say_it::infra::ClaudeSentenceWriter),
+            reviewer: std::sync::Arc::new(check_in::say_it::infra::LearningReviewer::new(learning)),
+        },
+        check_in::say_it::spawn_refill_thread,
+        learning::now_ms,
+    );
+    service.refill_in_background();
+    app.manage(service);
+}
+
 fn install_check_ins(
     app: &tauri::App,
     app_data: &std::path::Path,
@@ -111,14 +138,14 @@ fn install_check_ins(
     lessons_due: std::sync::Arc<dyn Fn() + Send + Sync>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     #[cfg(target_os = "macos")]
-    let (surroundings, nudger, widget): (
-        std::sync::Arc<dyn check_in::ports::SurroundingsProbe>,
+    let (signals, nudger, widget): (
+        std::sync::Arc<dyn check_in::ports::SignalsProbe>,
         std::sync::Arc<dyn check_in::ports::Nudger>,
         std::sync::Arc<dyn check_in::ports::WidgetShelf>,
     ) = {
         let handle = app.handle().clone();
         (
-            std::sync::Arc::new(check_in::infra::ScreenSurroundings),
+            std::sync::Arc::new(check_in::infra::MacSignals),
             std::sync::Arc::new(check_in::infra::NotificationNudger::new(move |waiting| {
                 check_in::infra::panel::mark_nudge(&handle, waiting)
             })),
@@ -126,7 +153,7 @@ fn install_check_ins(
         )
     };
     #[cfg(not(target_os = "macos"))]
-    let (surroundings, nudger, widget) = (
+    let (signals, nudger, widget) = (
         std::sync::Arc::new(check_in::infra::NoNudges),
         std::sync::Arc::new(check_in::infra::NoNudges),
         std::sync::Arc::new(check_in::infra::NoNudges),
@@ -136,7 +163,7 @@ fn install_check_ins(
             app_data.join("check-ins.json"),
         )),
         clock: std::sync::Arc::new(check_in::infra::SystemLocalClock),
-        surroundings,
+        signals,
         nudger,
         memory: std::sync::Arc::new(check_in::infra::LearningMemory::new(learning)),
         focus: std::sync::Arc::new(check_in::infra::SessionFocus::new(sessions.clone())),
@@ -406,6 +433,7 @@ pub fn run() {
                 learning_service.clone(),
                 std::sync::Arc::new(move || self_talk_lesson_kick.kick()),
             )?;
+            install_say_it(app, &sessions, learning_service.clone());
             install_word_capture(app, &app_data, learning_service.clone())?;
             app.manage(learning::ReviewService::new(
                 learning::SessionLearningStore::new(sessions.clone()),
@@ -680,6 +708,8 @@ pub fn run() {
             check_in::commands::finish_check_in,
             check_in::commands::try_construction,
             check_in::commands::self_talk_check_in,
+            check_in::say_it::commands::next_say_it_prompt,
+            check_in::say_it::commands::answer_say_it_prompt,
             check_in::commands::hide_check_in_panel,
             check_in::commands::open_in_main_window,
             word_capture::commands::get_word_capture_overview,

@@ -710,7 +710,7 @@ day.
 ### 9.7 Check-ins from the menu bar
 
 Practice comes to the learner while they work, so it does not depend on opening the app. Eva sits
-in the menu bar whenever the app runs; a click opens a small panel with five kinds of check-in:
+in the menu bar whenever the app runs; a click opens a small panel with six kinds of check-in:
 
 - **Small talk** — a spoken conversation of about two minutes, the usual voice session with a
   two-minute goal. Its answers get the usual Debrief, minutes and Progress.
@@ -724,6 +724,15 @@ in the menu bar whenever the app runs; a click opens a small panel with five kin
   contrast and, for a word-for-word copy, the native-language source. The fixes are saved to
   Mistakes, where they get their lesson and enter the review ladder; nothing to fix says so. The
   audio is discarded after transcription and the transcript itself is not stored.
+- **Say it in English** — a short sentence in the native language about the learner's work («Я
+  сегодня устал, однако продолжаю работать»), with the target named under it (a due phrase, one of
+  today's phrases of the day or an open Mistakes rule). The learner says or types it in English. Claude
+  Code (Sonnet) checks that the target is used in a grammatical sentence that keeps the meaning, and the
+  panel shows what they said, a natural version and, on a miss, one short why. A spoken answer on a
+  phrase moves its review date as a Memory review does; a typed one and a rule leave the schedule
+  alone. Sentences are written ahead in the background from About you, so the next one shows at once.
+  The kind is available only when a native language other than English is set; the panel says so
+  otherwise. **Another one** loads the next sentence.
 - **Due today** — the first due phrase or mistake as a one-item spoken review; the answer moves its
   review date as in Memory.
 - **Your focus** — the rule from the latest Debrief with open mistakes; it starts the two-minute
@@ -732,13 +741,14 @@ in the menu bar whenever the app runs; a click opens a small panel with five kin
 Only one conversation runs at a time: while one is open in the app, small talk and focus send the
 learner there.
 
-**Nudges** are opt-in and off by default (Settings › Check-ins): how often (every hour, two or three
-hours), quiet hours (default 19:00–09:00) and weekdays only. A nudge is an ordinary macOS
+**Nudges** are opt-in and off by default (Settings › Check-ins): how often (Rarely, Sometimes or
+Often: up to 3, 6 or 10 a day), quiet hours (default 19:00–09:00) and weekdays only. A nudge is an ordinary macOS
 notification that alternately names today's construction and offers a minute of self-talk, plus a dot on Eva in the menu bar; clicking it opens the
-panel. It is never sent while a full-screen app is in front, macOS holds it back during Focus, and
-it is withdrawn after 20 minutes: nothing piles up and nothing is counted against the learner.
-Finishing any check-in restarts the interval; Snooze holds nudges for an hour; Not now closes the
-panel. No streaks, no counters of missed check-ins.
+panel. Until the card below is built, the nudge already follows its timing: it waits for a
+breakpoint and keeps the gap, the cap and the back-off. macOS holds it back during Focus, and it is
+withdrawn after 20 minutes, which counts as ignored for the back-off only: nothing piles up and
+nothing is shown to the learner. Finishing any check-in resets the gap; Snooze is Busy and holds
+nudges for an hour; closing the panel is Later. No streaks, no counters of missed check-ins.
 
 **Prompts at breakpoints** (opt-in, Settings › Check-ins; evidence and examples in
 [research/proactive-practice.md](research/proactive-practice.md)) replace the clock-driven nudge. A

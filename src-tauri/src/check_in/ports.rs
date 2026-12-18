@@ -1,5 +1,6 @@
 use super::{
-    domain::{CheckInSettings, Moment, NudgeState, Surroundings},
+    breakpoints::Signals,
+    domain::{CheckInSettings, Moment, NudgeState},
     error::CheckInError,
     self_talk::SelfTalkFix,
     widget::{DueMemory, WidgetSnapshot},
@@ -17,8 +18,8 @@ pub trait LocalClock: Send + Sync {
     fn now(&self) -> Result<Moment, CheckInError>;
 }
 
-pub trait SurroundingsProbe: Send + Sync {
-    fn surroundings(&self) -> Surroundings;
+pub trait SignalsProbe: Send + Sync {
+    fn signals(&self) -> Signals;
 }
 
 pub trait Nudger: Send + Sync {

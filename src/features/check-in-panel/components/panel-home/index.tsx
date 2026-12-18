@@ -1,7 +1,15 @@
 import { useAtomValue } from '@effect/atom-react';
 import { Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
-import { AudioLines, MessageCircle, Quote, Repeat, Settings, Target } from 'lucide-react';
+import {
+  AudioLines,
+  Languages,
+  MessageCircle,
+  Quote,
+  Repeat,
+  Settings,
+  Target,
+} from 'lucide-react';
 import { checkInOverviewAtom } from '@/core/check-in';
 import { dueMemory, learningMemoryAtom } from '@/core/learning-memory';
 import { Button } from '@/shared/ui/button';
@@ -58,6 +66,16 @@ export function PanelHome() {
             onClick={commands.openSelfTalk}
             subtitle="One minute on what you're doing now"
             title="Self-talk"
+          />
+          <ListLinkRow
+            icon={
+              <IconTile tone="green">
+                <Languages />
+              </IconTile>
+            }
+            onClick={commands.openSayIt}
+            subtitle="A sentence about your work, said in English"
+            title="Say it in English"
           />
           {dueCount > 0 && (
             <ListLinkRow

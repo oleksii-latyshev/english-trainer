@@ -4,23 +4,26 @@ import type { CheckInSettings } from '../bindings/CheckInSettings';
 import type { ConstructionAttempt } from '../bindings/ConstructionAttempt';
 import type { ConstructionCard } from '../bindings/ConstructionCard';
 import type { FocusCard } from '../bindings/FocusCard';
-import type { NudgeEvery } from '../bindings/NudgeEvery';
+import type { PromptsPerDay } from '../bindings/PromptsPerDay';
+import type { SayItCheck } from '../bindings/SayItCheck';
+import type { SayItPrompt } from '../bindings/SayItPrompt';
 import type { SelfTalkFix } from '../bindings/SelfTalkFix';
 import type { SelfTalkResult } from '../bindings/SelfTalkResult';
+import type { TargetKind } from '../bindings/TargetKind';
 import { bindingSchema } from './binding-schema';
 import { CalqueSourceSchema } from './calque';
 import { ContrastLineSchema } from './mistakes';
 
 const Minute = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 1439 }));
 
-const NudgeEverySchema = bindingSchema<NudgeEvery>()(
-  Schema.Literals(['hour', 'two_hours', 'three_hours']),
+const PromptsPerDaySchema = bindingSchema<PromptsPerDay>()(
+  Schema.Literals(['rarely', 'sometimes', 'often']),
 );
 
 export const CheckInSettingsSchema = bindingSchema<CheckInSettings>()(
   Schema.Struct({
     nudges: Schema.Boolean,
-    every: NudgeEverySchema,
+    per_day: PromptsPerDaySchema,
     quiet_from_minute: Minute,
     quiet_to_minute: Minute,
     weekdays_only: Schema.Boolean,
@@ -66,4 +69,25 @@ const SelfTalkFixSchema = bindingSchema<SelfTalkFix>()(
 
 export const SelfTalkResultSchema = bindingSchema<SelfTalkResult>()(
   Schema.Struct({ fixes: Schema.Array(SelfTalkFixSchema) }),
+);
+
+const TargetKindSchema = bindingSchema<TargetKind>()(Schema.Literals(['phrase', 'rule']));
+
+export const SayItPromptSchema = bindingSchema<SayItPrompt>()(
+  Schema.Struct({
+    id: Schema.Int,
+    cue: Schema.String,
+    target: Schema.String,
+    target_kind: TargetKindSchema,
+  }),
+);
+
+export const SayItCheckSchema = bindingSchema<SayItCheck>()(
+  Schema.Struct({
+    passed: Schema.Boolean,
+    answer: Schema.String,
+    natural: Schema.String,
+    why: Schema.NullOr(Schema.String),
+    counted: Schema.Boolean,
+  }),
 );

@@ -1,10 +1,11 @@
 import type { CheckInOverview } from '@/core/ipc/bindings/CheckInOverview';
+import type { SayItPrompt } from '@/core/ipc/bindings/SayItPrompt';
 import type { SelfTalkResult } from '@/core/ipc/bindings/SelfTalkResult';
 
 export const quietOverview: CheckInOverview = {
   settings: {
     nudges: false,
-    every: 'two_hours',
+    per_day: 'sometimes',
     quiet_from_minute: 19 * 60,
     quiet_to_minute: 8 * 60,
     weekdays_only: true,
@@ -55,3 +56,18 @@ export const twoSelfTalkFixes: SelfTalkResult = {
     },
   ],
 };
+
+export const sayItPrompts: SayItPrompt[] = [
+  {
+    id: 1,
+    cue: 'Я сегодня устал, однако продолжаю работать.',
+    target: 'however',
+    target_kind: 'phrase',
+  },
+  {
+    id: 2,
+    cue: 'Мы решили проблему с кэшем до релиза.',
+    target: 'sort out',
+    target_kind: 'phrase',
+  },
+];

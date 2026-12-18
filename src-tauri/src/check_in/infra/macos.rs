@@ -1,7 +1,4 @@
-use crate::check_in::{
-    domain::Surroundings,
-    ports::{Nudger, SurroundingsProbe},
-};
+use crate::check_in::ports::Nudger;
 use block2::RcBlock;
 use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, Bool, NSObject, NSObjectProtocol, ProtocolObject};
@@ -19,8 +16,6 @@ use objc2_user_notifications::{
 
 const NUDGE_ID: &str = "check-in-nudge";
 const MAX_DISPLAYS: usize = 16;
-
-pub struct ScreenSurroundings;
 
 fn number(dictionary: &NSDictionary<NSString, AnyObject>, key: &str) -> Option<f64> {
     let value = dictionary.objectForKey(&NSString::from_str(key))?;
@@ -48,7 +43,7 @@ fn display_sizes() -> Vec<(f64, f64)> {
         .collect()
 }
 
-fn front_window_fills_a_display() -> bool {
+pub(super) fn front_window_fills_a_display() -> bool {
     let Some(windows) = CGWindowListCopyWindowInfo(
         CGWindowListOption::OptionOnScreenOnly | CGWindowListOption::ExcludeDesktopElements,
         0,
@@ -79,14 +74,6 @@ fn front_window_fills_a_display() -> bool {
         .any(|(display_width, display_height)| {
             (width - display_width).abs() < 1.0 && (height - display_height).abs() < 1.0
         })
-}
-
-impl SurroundingsProbe for ScreenSurroundings {
-    fn surroundings(&self) -> Surroundings {
-        Surroundings {
-            full_screen_app_in_front: front_window_fills_a_display(),
-        }
-    }
 }
 
 pub struct NotificationNudger {

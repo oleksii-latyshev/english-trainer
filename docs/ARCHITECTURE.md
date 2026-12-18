@@ -54,14 +54,23 @@ How the running system is shaped. Numbers, limits and error codes live in
 ### 3.1 Check-ins and nudges
 
 `check_in/` owns the menu-bar item, the panel window and the nudge schedule. A scheduler thread
-calls `CheckInService::tick` every minute; the pure `decide_nudge` holds a nudge when nudges are
-off, on a weekend with weekdays only, in quiet hours, while snoozed, before the interval since the
-last nudge or check-in, or while the front window fills a display (CoreGraphics window list; no
-window titles or content are read, so no Screen Recording permission). Focus has no public API for
-an ad-hoc signed app, so nudges are plain `UNUserNotificationCenter` notifications at the active
+calls `CheckInService::tick` every 15 seconds. `MacSignals` (`SignalsProbe`) reads what needs no
+new permission: seconds since any input and since the last key press (`CGEventSource`), whether
+another process records from the microphone (the CoreAudio process list, the default input device
+as a fallback), the frontmost app's bundle id (`NSWorkspace`, kept in memory only), whether the
+front window fills a display (CoreGraphics window list; no window titles or content are read, so no
+Screen Recording permission) and Focus status only where `INFocusStatusCenter` is already
+authorized. The pure `Watch` turns successive readings into breakpoints (back after 3 minutes away,
+30 seconds after a call releases the microphone, an app switch after 20 minutes in one app, 10
+minutes into the day), and the pure `decide_prompt` shows a nudge at an open breakpoint or holds it
+with a reason: off, weekend, quiet hours, three skipped in a row, the daily cap, Busy, the gap
+(45 minutes doubled per ignored or Busy prompt up to 3 hours), no breakpoint, full screen, Focus,
+the microphone or typing. The reason goes to the diagnostics log when it changes, without content.
+Focus status is unreliable for an ad-hoc signed app, so nudges are plain `UNUserNotificationCenter` notifications at the active
 interruption level, which macOS itself holds back during Focus; time-sensitive is never used. An
-unanswered nudge is removed after 20 minutes. Notifications need the app bundle, so `bun run dev`
-(an unbundled binary) shows the menu-bar dot but sends none. Settings and nudge times live in
+unanswered nudge is removed after 20 minutes and counts as ignored. Notifications need the app bundle, so `bun run dev`
+(an unbundled binary) shows the menu-bar dot but sends none. Settings, nudge times and today's
+prompts (time, kind and outcome: shown, answered, later, busy, ignored; no text, no app) live in
 `check-ins.json` in the app data folder, not in SQLite. Check-in results go through the existing
 paths: a voice session, `save_phrase` and the spoken-review run. Nudges alternate between the
 construction and self-talk (`next_nudge_kind`, the last kind kept in `check-ins.json`). Self-talk

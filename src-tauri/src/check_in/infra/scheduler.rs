@@ -1,7 +1,7 @@
 use crate::check_in::CheckInService;
 use std::time::Duration;
 
-const TICK: Duration = Duration::from_secs(60);
+const TICK: Duration = Duration::from_secs(15);
 
 pub fn start_scheduler(service: CheckInService) -> std::io::Result<()> {
     std::thread::Builder::new()

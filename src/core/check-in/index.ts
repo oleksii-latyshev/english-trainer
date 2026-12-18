@@ -12,5 +12,8 @@ export type {
   CheckInFailure,
   CheckInSettings,
   ConstructionCard,
+  SayItCheck,
+  SayItInput,
+  SayItPrompt,
   SelfTalkFix,
 } from './types';

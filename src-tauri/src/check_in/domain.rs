@@ -5,23 +5,23 @@ pub const NUDGE_SHELF_LIFE_MS: i64 = 20 * 60 * 1000;
 pub const MINUTES_PER_DAY: u16 = 24 * 60;
 const MINUTE_MS: i64 = 60 * 1000;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
 #[ts(export)]
-pub enum NudgeEvery {
-    Hour,
-    TwoHours,
-    ThreeHours,
+pub enum PromptsPerDay {
+    Rarely,
+    #[default]
+    Sometimes,
+    Often,
 }
 
-impl NudgeEvery {
-    fn interval_ms(self) -> i64 {
-        let hours = match self {
-            Self::Hour => 1,
-            Self::TwoHours => 2,
-            Self::ThreeHours => 3,
-        };
-        hours * 60 * MINUTE_MS
+impl PromptsPerDay {
+    pub fn cap(self) -> usize {
+        match self {
+            Self::Rarely => 3,
+            Self::Sometimes => 6,
+            Self::Often => 10,
+        }
     }
 }
 
@@ -29,7 +29,8 @@ impl NudgeEvery {
 #[ts(export)]
 pub struct CheckInSettings {
     pub nudges: bool,
-    pub every: NudgeEvery,
+    #[serde(default)]
+    pub per_day: PromptsPerDay,
     pub quiet_from_minute: u16,
     pub quiet_to_minute: u16,
     pub weekdays_only: bool,
@@ -39,7 +40,7 @@ impl Default for CheckInSettings {
     fn default() -> Self {
         Self {
             nudges: false,
-            every: NudgeEvery::TwoHours,
+            per_day: PromptsPerDay::Sometimes,
             quiet_from_minute: 19 * 60,
             quiet_to_minute: 9 * 60,
             weekdays_only: true,
@@ -52,7 +53,7 @@ impl CheckInSettings {
         self.quiet_from_minute < MINUTES_PER_DAY && self.quiet_to_minute < MINUTES_PER_DAY
     }
 
-    fn is_quiet_at(&self, minute_of_day: u16) -> bool {
+    pub fn is_quiet_at(&self, minute_of_day: u16) -> bool {
         let (from, to) = (self.quiet_from_minute, self.quiet_to_minute);
         if from == to {
             return false;
@@ -71,13 +72,65 @@ pub enum NudgeKind {
     SelfTalk,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PromptOutcome {
+    Shown,
+    Answered,
+    Later,
+    Busy,
+    Ignored,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PromptRecord {
+    pub at_ms: i64,
+    pub local_day: i64,
+    pub kind: NudgeKind,
+    pub outcome: PromptOutcome,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct NudgeState {
     pub last_nudge_ms: Option<i64>,
     pub last_practice_ms: Option<i64>,
     pub snoozed_until_ms: Option<i64>,
     #[serde(default)]
     pub last_nudge_kind: Option<NudgeKind>,
+    #[serde(default)]
+    pub prompts: Vec<PromptRecord>,
+}
+
+impl NudgeState {
+    pub fn record_prompt(&mut self, at: Moment, kind: NudgeKind) {
+        self.last_nudge_ms = Some(at.epoch_ms);
+        self.last_nudge_kind = Some(kind);
+        self.prompts
+            .retain(|prompt| prompt.local_day == at.local_day);
+        self.prompts.push(PromptRecord {
+            at_ms: at.epoch_ms,
+            local_day: at.local_day,
+            kind,
+            outcome: PromptOutcome::Shown,
+        });
+    }
+
+    pub fn settle_last_prompt(&mut self, outcome: PromptOutcome) -> bool {
+        let Some(last) = self.prompts.last_mut() else {
+            return false;
+        };
+        let open = match outcome {
+            PromptOutcome::Answered | PromptOutcome::Busy => {
+                matches!(last.outcome, PromptOutcome::Shown | PromptOutcome::Later)
+            }
+            PromptOutcome::Later | PromptOutcome::Ignored => last.outcome == PromptOutcome::Shown,
+            PromptOutcome::Shown => false,
+        };
+        if open {
+            last.outcome = outcome;
+        }
+        open
+    }
 }
 
 pub fn next_nudge_kind(state: &NudgeState) -> NudgeKind {
@@ -93,53 +146,6 @@ pub struct Moment {
     pub local_day: i64,
     pub minute_of_day: u16,
     pub is_weekend: bool,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Surroundings {
-    pub full_screen_app_in_front: bool,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Hold {
-    NudgesOff,
-    Weekend,
-    QuietHours,
-    Snoozed,
-    TooSoon,
-    FullScreen,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum NudgeDecision {
-    Nudge,
-    Hold(Hold),
-}
-
-pub fn decide_nudge(
-    settings: &CheckInSettings,
-    state: &NudgeState,
-    moment: Moment,
-    surroundings: Surroundings,
-) -> NudgeDecision {
-    let now = moment.epoch_ms;
-    let latest = state.last_nudge_ms.max(state.last_practice_ms);
-    let hold = if !settings.nudges {
-        Some(Hold::NudgesOff)
-    } else if settings.weekdays_only && moment.is_weekend {
-        Some(Hold::Weekend)
-    } else if settings.is_quiet_at(moment.minute_of_day) {
-        Some(Hold::QuietHours)
-    } else if state.snoozed_until_ms.is_some_and(|until| now < until) {
-        Some(Hold::Snoozed)
-    } else if latest.is_some_and(|at| now - at < settings.every.interval_ms()) {
-        Some(Hold::TooSoon)
-    } else if surroundings.full_screen_app_in_front {
-        Some(Hold::FullScreen)
-    } else {
-        None
-    };
-    hold.map_or(NudgeDecision::Nudge, NudgeDecision::Hold)
 }
 
 pub fn nudge_body(kind: NudgeKind, construction_phrase: &str) -> String {
@@ -168,200 +174,61 @@ pub fn snooze_until(now_ms: i64, minutes: u16) -> i64 {
 mod tests {
     use super::*;
 
-    const HOUR: i64 = 60 * MINUTE_MS;
-
-    fn on() -> CheckInSettings {
-        CheckInSettings {
-            nudges: true,
-            ..CheckInSettings::default()
-        }
-    }
-
-    fn at(minute_of_day: u16) -> Moment {
+    fn moment(epoch_ms: i64, local_day: i64) -> Moment {
         Moment {
-            epoch_ms: 100 * HOUR,
-            local_day: 4,
-            minute_of_day,
+            epoch_ms,
+            local_day,
+            minute_of_day: 14 * 60,
             is_weekend: false,
         }
     }
 
-    fn calm() -> Surroundings {
-        Surroundings {
-            full_screen_app_in_front: false,
-        }
-    }
-
-    fn decide(settings: &CheckInSettings, state: &NudgeState, moment: Moment) -> NudgeDecision {
-        decide_nudge(settings, state, moment, calm())
+    #[test]
+    fn the_daily_cap_follows_how_often() {
+        assert_eq!(PromptsPerDay::Rarely.cap(), 3);
+        assert_eq!(PromptsPerDay::Sometimes.cap(), 6);
+        assert_eq!(PromptsPerDay::Often.cap(), 10);
+        assert_eq!(CheckInSettings::default().per_day, PromptsPerDay::Sometimes);
     }
 
     #[test]
-    fn nudges_are_off_by_default() {
-        let settings = CheckInSettings::default();
-        assert!(!settings.nudges);
+    fn a_prompt_is_recorded_without_content_and_only_today_is_kept() {
+        let mut state = NudgeState::default();
+        state.record_prompt(moment(10, 1), NudgeKind::Construction);
+        state.record_prompt(moment(20, 2), NudgeKind::SelfTalk);
         assert_eq!(
-            decide(&settings, &NudgeState::default(), at(14 * 60)),
-            NudgeDecision::Hold(Hold::NudgesOff)
+            state.prompts,
+            vec![PromptRecord {
+                at_ms: 20,
+                local_day: 2,
+                kind: NudgeKind::SelfTalk,
+                outcome: PromptOutcome::Shown,
+            }]
         );
+        assert_eq!(state.last_nudge_ms, Some(20));
+        assert_eq!(state.last_nudge_kind, Some(NudgeKind::SelfTalk));
     }
 
     #[test]
-    fn a_first_nudge_comes_in_working_hours_when_turned_on() {
-        assert_eq!(
-            decide(&on(), &NudgeState::default(), at(14 * 60)),
-            NudgeDecision::Nudge
-        );
+    fn an_outcome_settles_only_a_prompt_still_open_for_it() {
+        let mut state = NudgeState::default();
+        assert!(!state.settle_last_prompt(PromptOutcome::Answered));
+        state.record_prompt(moment(10, 1), NudgeKind::Construction);
+        assert!(state.settle_last_prompt(PromptOutcome::Later));
+        assert!(!state.settle_last_prompt(PromptOutcome::Ignored));
+        assert!(state.settle_last_prompt(PromptOutcome::Answered));
+        assert!(!state.settle_last_prompt(PromptOutcome::Busy));
+        assert_eq!(state.prompts[0].outcome, PromptOutcome::Answered);
     }
 
     #[test]
-    fn quiet_hours_across_midnight_hold_late_evening_night_and_early_morning() {
-        for minute in [19 * 60, 23 * 60 + 59, 0, 3 * 60, 9 * 60 - 1] {
-            assert_eq!(
-                decide(&on(), &NudgeState::default(), at(minute)),
-                NudgeDecision::Hold(Hold::QuietHours),
-                "minute {minute}"
-            );
-        }
-        for minute in [9 * 60, 12 * 60, 19 * 60 - 1] {
-            assert_eq!(
-                decide(&on(), &NudgeState::default(), at(minute)),
-                NudgeDecision::Nudge,
-                "minute {minute}"
-            );
-        }
-    }
-
-    #[test]
-    fn quiet_hours_within_one_day_hold_only_that_range() {
-        let settings = CheckInSettings {
-            quiet_from_minute: 12 * 60,
-            quiet_to_minute: 13 * 60,
-            ..on()
-        };
-        assert_eq!(
-            decide(&settings, &NudgeState::default(), at(12 * 60 + 30)),
-            NudgeDecision::Hold(Hold::QuietHours)
-        );
-        assert_eq!(
-            decide(&settings, &NudgeState::default(), at(13 * 60)),
-            NudgeDecision::Nudge
-        );
-        assert_eq!(
-            decide(&settings, &NudgeState::default(), at(22 * 60)),
-            NudgeDecision::Nudge
-        );
-    }
-
-    #[test]
-    fn equal_quiet_bounds_mean_no_quiet_hours() {
-        let settings = CheckInSettings {
-            quiet_from_minute: 0,
-            quiet_to_minute: 0,
-            ..on()
-        };
-        assert_eq!(
-            decide(&settings, &NudgeState::default(), at(3 * 60)),
-            NudgeDecision::Nudge
-        );
-    }
-
-    #[test]
-    fn weekends_are_held_only_when_weekdays_only_is_on() {
-        let saturday = Moment {
-            is_weekend: true,
-            ..at(14 * 60)
-        };
-        assert_eq!(
-            decide(&on(), &NudgeState::default(), saturday),
-            NudgeDecision::Hold(Hold::Weekend)
-        );
-        let every_day = CheckInSettings {
-            weekdays_only: false,
-            ..on()
-        };
-        assert_eq!(
-            decide(&every_day, &NudgeState::default(), saturday),
-            NudgeDecision::Nudge
-        );
-    }
-
-    #[test]
-    fn frequency_counts_from_the_last_nudge_or_the_last_practice() {
-        let now = at(14 * 60);
-        let settings = on();
-        for state in [
-            NudgeState {
-                last_nudge_ms: Some(now.epoch_ms - HOUR),
-                ..NudgeState::default()
-            },
-            NudgeState {
-                last_practice_ms: Some(now.epoch_ms - 2 * HOUR + 1),
-                ..NudgeState::default()
-            },
-        ] {
-            assert_eq!(
-                decide(&settings, &state, now),
-                NudgeDecision::Hold(Hold::TooSoon)
-            );
-        }
-        let later = NudgeState {
-            last_nudge_ms: Some(now.epoch_ms - 2 * HOUR),
-            last_practice_ms: Some(now.epoch_ms - 3 * HOUR),
-            ..NudgeState::default()
-        };
-        assert_eq!(decide(&settings, &later, now), NudgeDecision::Nudge);
-    }
-
-    #[test]
-    fn each_frequency_has_its_own_interval() {
-        let now = at(14 * 60);
-        let state = NudgeState {
-            last_nudge_ms: Some(now.epoch_ms - 90 * MINUTE_MS),
-            ..NudgeState::default()
-        };
-        let with = |every| CheckInSettings { every, ..on() };
-        assert_eq!(
-            decide(&with(NudgeEvery::Hour), &state, now),
-            NudgeDecision::Nudge
-        );
-        assert_eq!(
-            decide(&with(NudgeEvery::TwoHours), &state, now),
-            NudgeDecision::Hold(Hold::TooSoon)
-        );
-        assert_eq!(
-            decide(&with(NudgeEvery::ThreeHours), &state, now),
-            NudgeDecision::Hold(Hold::TooSoon)
-        );
-    }
-
-    #[test]
-    fn a_snooze_holds_until_it_ends() {
-        let now = at(14 * 60);
-        let snoozed = NudgeState {
-            snoozed_until_ms: Some(snooze_until(now.epoch_ms - 30 * MINUTE_MS, 60)),
-            ..NudgeState::default()
-        };
-        assert_eq!(
-            decide(&on(), &snoozed, now),
-            NudgeDecision::Hold(Hold::Snoozed)
-        );
-        let over = NudgeState {
-            snoozed_until_ms: Some(now.epoch_ms),
-            ..NudgeState::default()
-        };
-        assert_eq!(decide(&on(), &over, now), NudgeDecision::Nudge);
-    }
-
-    #[test]
-    fn a_full_screen_app_in_front_holds_the_nudge() {
-        let busy = Surroundings {
-            full_screen_app_in_front: true,
-        };
-        assert_eq!(
-            decide_nudge(&on(), &NudgeState::default(), at(14 * 60), busy),
-            NudgeDecision::Hold(Hold::FullScreen)
-        );
+    fn settings_saved_with_the_old_interval_still_read() {
+        let settings: CheckInSettings = serde_json::from_str(
+            r#"{"nudges":true,"every":"hour","quiet_from_minute":1140,"quiet_to_minute":540,"weekdays_only":true}"#,
+        )
+        .unwrap();
+        assert_eq!(settings.per_day, PromptsPerDay::Sometimes);
+        assert!(settings.nudges);
     }
 
     #[test]
@@ -425,7 +292,7 @@ mod tests {
     #[test]
     fn settings_cross_ipc_in_snake_case() {
         let json = serde_json::to_value(CheckInSettings::default()).unwrap();
-        assert_eq!(json["every"], "two_hours");
+        assert_eq!(json["per_day"], "sometimes");
         assert_eq!(json["quiet_from_minute"], 19 * 60);
         assert_eq!(json["nudges"], false);
     }

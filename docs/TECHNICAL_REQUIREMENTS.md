@@ -584,6 +584,7 @@ SQLite at `<app data>/english-trainer.sqlite3`. Tables:
 | Memory | `mistakes`, `mistake_occurrences`, `phrase_cards` (`translation`, `translation_language` migration 46), `phrase_card_origins` (migration 46: one row per card and origin `phrase_of_the_day` with `lesson_day`, `debrief`, `other_app` or `check_in`; backfilled from `daily_phrase_items` and the card's Debrief turn), `review_events`, `memory_review_runs`, `memory_review_items` (with `is_cued`), `review_material_preparations` |
 | Usage evidence | `turn_usage_assessments`, `learning_usage_events`, `learning_usage_counter_baselines` |
 | Settings | `ai_settings`; `speech_settings` (`model_file`, empty until chosen; `keep_raw_audio`, default off; `live_transcript`, default on); `glossary_terms` (ordered, seeded once with 27 words); `personal_profile`; `translation_settings`; `translation_cache` (`text`, `native_language`, `translation`, `created_at_ms`) |
+| Say it in English | `say_it_prompts` (migration 49): one row per written sentence with the target (`target_kind` phrase or rule, `card_id` cascading from `phrase_cards`, `rule_key`), its `source` (due, today, rule), the native-language `cue`, the reference `english`, the `used_wording`, and after the answer `answered_at`, `passed` and `input`; the learner's own sentence is never stored |
 | API usage | `api_usage_days` (requests per Pacific day, source and model), `api_usage_last_limit` (last limit error per source) |
 
 Session rows also carry the practice mode/phase columns and `is_mistake_practice` (default false).
