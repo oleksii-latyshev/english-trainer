@@ -777,11 +777,13 @@ waits for the next breakpoint; **Busy** holds an hour. Each ignored or Busy prom
 to three hours, three in a row end prompts for the day, and any answer resets the gap. Only the
 prompt's kind, phrase, time and outcome are kept, for the gap and the rotation.
 
-**The desktop widget** (macOS, small and medium) shows today's construction with its meaning (and
-its example on the medium size) or a due phrase with its meaning, and on the medium size how many
-items are due. **Practise now** opens the check-in panel; **Next** steps through today's
-construction and up to three due phrases. It updates when the app's cards change and keeps showing
-the last cards while the app is closed. It never shows anything the learner said.
+**The desktop widget** (macOS, small and medium) shows one phrase of the hour: the phrase, its
+meaning and, on the medium size, when to use it and an example with the phrase marked. The phrase
+comes from today's phrases, else the due ones, else the built-in constructions, and changes every
+hour; the menu-bar panel and the check-in card show the same one for the same hour. The footer says
+"Say it" and, for today's phrases, shows four dots. The whole widget is one tap: it opens the panel
+on Say it in English for that phrase. It has no buttons, counts or streaks, follows light and dark,
+and never shows anything the learner said.
 
 **Words from other apps** (macOS, opt-in, off by default; Settings › Words from other apps). The
 learner selects a word or a short phrase in any app (a doc, Slack, the browser) and presses a
