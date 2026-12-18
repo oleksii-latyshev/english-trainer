@@ -7,6 +7,8 @@ import {
   IpcEvents,
   invokeCommand,
   invokeUnitCommand,
+  SayItCheckSchema,
+  SayItPromptSchema,
   SelfTalkResultSchema,
 } from '@/core/ipc';
 import type {
@@ -14,6 +16,9 @@ import type {
   CheckInOverview,
   CheckInSettings,
   ConstructionAttempt,
+  SayItCheck,
+  SayItInput,
+  SayItPrompt,
   SelfTalkResult,
 } from '../types';
 
@@ -30,6 +35,12 @@ type CheckInServiceShape = {
     constructionId: string,
     sentence: string,
   ) => Effect.Effect<ConstructionAttempt, CheckInFailure>;
+  readonly nextSayIt: Effect.Effect<SayItPrompt | null, CheckInFailure>;
+  readonly answerSayIt: (
+    promptId: number,
+    answer: string,
+    input: SayItInput,
+  ) => Effect.Effect<SayItCheck, CheckInFailure>;
   readonly selfTalk: (transcript: string) => Effect.Effect<SelfTalkResult, CheckInFailure>;
   readonly hidePanel: Effect.Effect<void, CheckInFailure>;
   readonly openInApp: (path?: string) => Effect.Effect<void, CheckInFailure>;
@@ -54,6 +65,13 @@ export class CheckInService extends Context.Service<CheckInService, CheckInServi
           invokeCommand(ipc, 'try_construction', ConstructionAttemptSchema, {
             construction_id: constructionId,
             sentence,
+          }),
+        nextSayIt: invokeCommand(ipc, 'next_say_it_prompt', Schema.NullOr(SayItPromptSchema)),
+        answerSayIt: (promptId, answer, input) =>
+          invokeCommand(ipc, 'answer_say_it_prompt', SayItCheckSchema, {
+            prompt_id: promptId,
+            answer,
+            input,
           }),
         selfTalk: (transcript) =>
           invokeCommand(ipc, 'self_talk_check_in', SelfTalkResultSchema, { transcript }),

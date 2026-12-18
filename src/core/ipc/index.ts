@@ -83,6 +83,8 @@ export {
   CheckInOverviewSchema,
   CheckInSettingsSchema,
   ConstructionAttemptSchema,
+  SayItCheckSchema,
+  SayItPromptSchema,
   SelfTalkResultSchema,
 } from './schemas/check-in';
 export { ClaudeLoginSchema } from './schemas/claude-login';

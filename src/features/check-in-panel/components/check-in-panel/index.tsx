@@ -5,6 +5,7 @@ import { ConstructionView } from '../construction-view';
 import { DueView } from '../due-view';
 import { FocusView } from '../focus-view';
 import { PanelHome } from '../panel-home';
+import { SayItView } from '../say-it-view';
 import { SelfTalkView } from '../self-talk-view';
 import { TalkView } from '../talk-view';
 
@@ -24,5 +25,7 @@ export function CheckInPanel() {
       return <DueView />;
     case 'focus':
       return <FocusView />;
+    case 'say-it':
+      return <SayItView />;
   }
 }

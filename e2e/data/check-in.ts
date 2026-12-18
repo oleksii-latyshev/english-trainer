@@ -1,4 +1,5 @@
 import type { CheckInOverview } from '@/core/ipc/bindings/CheckInOverview';
+import type { SayItPrompt } from '@/core/ipc/bindings/SayItPrompt';
 import type { SelfTalkResult } from '@/core/ipc/bindings/SelfTalkResult';
 
 export const quietOverview: CheckInOverview = {
@@ -55,3 +56,18 @@ export const twoSelfTalkFixes: SelfTalkResult = {
     },
   ],
 };
+
+export const sayItPrompts: SayItPrompt[] = [
+  {
+    id: 1,
+    cue: 'Я сегодня устал, однако продолжаю работать.',
+    target: 'however',
+    target_kind: 'phrase',
+  },
+  {
+    id: 2,
+    cue: 'Мы решили проблему с кэшем до релиза.',
+    target: 'sort out',
+    target_kind: 'phrase',
+  },
+];

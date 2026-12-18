@@ -1,6 +1,6 @@
-import type { SelfTalkFix } from '@/core/check-in';
+import type { SayItCheck, SayItInput, SayItPrompt, SelfTalkFix } from '@/core/check-in';
 
-export type PanelView = 'home' | 'talk' | 'construction' | 'self-talk' | 'due' | 'focus';
+export type PanelView = 'home' | 'talk' | 'construction' | 'self-talk' | 'due' | 'focus' | 'say-it';
 
 export type TalkKind = 'talk' | 'focus';
 
@@ -20,3 +20,16 @@ export type ConstructionOutcome = {
   readonly sentence: string;
   readonly used: boolean;
 };
+
+export type SayItState =
+  | { readonly tag: 'loading' }
+  | { readonly tag: 'none' }
+  | { readonly tag: 'failed'; readonly message: string }
+  | { readonly tag: 'asking'; readonly prompt: SayItPrompt; readonly error: string }
+  | {
+      readonly tag: 'checking';
+      readonly prompt: SayItPrompt;
+      readonly answer: string;
+      readonly input: SayItInput;
+    }
+  | { readonly tag: 'done'; readonly prompt: SayItPrompt; readonly check: SayItCheck };

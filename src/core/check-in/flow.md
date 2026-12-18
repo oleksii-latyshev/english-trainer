@@ -37,7 +37,8 @@ sequenceDiagram
 the back-off, withdraws a shown notification and clears the menu-bar dot. A missed nudge only
 lengthens the gap; there is nothing to catch up on and nothing is shown. Closing the panel
 (`hide_check_in_panel`) marks a shown nudge Later and Snooze (`snooze_check_ins`) marks it Busy. The panel's own commands (`hide_check_in_panel`, `snooze_check_ins`, `try_construction`,
-`self_talk_check_in`, `open_in_main_window`) are on `CheckInService` and are called by the panel feature.
+`self_talk_check_in`, `open_in_main_window`) are on `CheckInService`; `next_say_it_prompt` and
+`answer_say_it_prompt` are on `SayItService` and are called by the panel feature.
 
 ## When a nudge is shown (Rust)
 

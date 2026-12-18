@@ -8,10 +8,12 @@ import {
   openConstruction,
   openDue,
   openFocus,
+  openSayIt,
   openSelfTalk,
   openTalk,
   snoozeAndHideAtom,
 } from './commands';
+import { submitSayItTyped } from './say-it';
 import { findFixesAtom } from './self-talk';
 import { finishTalkAtom, sendTalkAnswer } from './talk';
 
@@ -28,6 +30,8 @@ export function usePanelCommands() {
     openSelfTalk: () => openSelfTalk(registry),
     openDue: () => openDue(registry),
     openFocus: () => openFocus(registry),
+    openSayIt: () => openSayIt(registry),
+    submitSayItTyped: (answer: string) => submitSayItTyped(registry, answer),
     nextDue: () => nextDue(registry),
     finishTalk: () => registry.set(finishTalkAtom, undefined),
     retryTalk: (text: string) => sendTalkAnswer(registry, text),

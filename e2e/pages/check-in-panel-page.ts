@@ -10,6 +10,10 @@ export class CheckInPanelPage {
   readonly selfTalk: Locator;
   readonly dueToday: Locator;
   readonly focus: Locator;
+  readonly sayIt: Locator;
+  readonly typedAnswer: Locator;
+  readonly check: Locator;
+  readonly anotherOne: Locator;
   readonly notNow: Locator;
   readonly snooze: Locator;
   readonly openApp: Locator;
@@ -33,6 +37,10 @@ export class CheckInPanelPage {
     this.selfTalk = page.getByRole('button', { name: /Self-talk/ });
     this.dueToday = page.getByRole('button', { name: /Due today/ });
     this.focus = page.getByRole('button', { name: /Your focus/ });
+    this.sayIt = page.getByRole('button', { name: /Say it in English/ });
+    this.typedAnswer = page.getByRole('textbox', { name: 'Type your sentence' });
+    this.check = page.getByRole('button', { name: 'Check', exact: true });
+    this.anotherOne = page.getByRole('button', { name: 'Another one' });
     this.notNow = page.getByRole('button', { name: 'Not now' });
     this.snooze = page.getByRole('button', { name: 'Snooze 1 h' });
     this.openApp = page.getByRole('button', { name: 'Open app' });
