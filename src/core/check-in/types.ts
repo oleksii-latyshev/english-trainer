@@ -1,7 +1,6 @@
 import type {
   CheckInOverviewSchema,
   CheckInSettingsSchema,
-  ConstructionAttemptSchema,
   IpcDecodeError,
   IpcError,
   SayItCheckSchema,
@@ -13,9 +12,9 @@ export type CheckInOverview = typeof CheckInOverviewSchema.Type;
 
 export type CheckInSettings = typeof CheckInSettingsSchema.Type;
 
-export type ConstructionCard = CheckInOverview['construction'];
+export type PromptStatus = CheckInOverview['prompt_status'];
 
-export type ConstructionAttempt = typeof ConstructionAttemptSchema.Type;
+export type HourPhrase = CheckInOverview['phrase_of_hour'];
 
 export type SelfTalkResult = typeof SelfTalkResultSchema.Type;
 

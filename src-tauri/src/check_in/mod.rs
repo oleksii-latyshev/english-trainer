@@ -9,6 +9,7 @@ pub mod ports;
 pub mod say_it;
 mod self_talk;
 mod service;
+mod status;
 mod widget;
 
 pub use service::{CheckInPorts, CheckInService, FocusCard};

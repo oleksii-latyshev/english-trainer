@@ -82,7 +82,6 @@ export { ApiUsageOverviewSchema } from './schemas/api-usage';
 export {
   CheckInOverviewSchema,
   CheckInSettingsSchema,
-  ConstructionAttemptSchema,
   SayItCheckSchema,
   SayItPromptSchema,
   SelfTalkResultSchema,

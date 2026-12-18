@@ -55,6 +55,14 @@ pub async fn snooze_check_ins(service: tauri::State<'_, CheckInService>) -> Resu
 }
 
 #[tauri::command]
+pub async fn resume_check_ins(service: tauri::State<'_, CheckInService>) -> Result<(), IpcError> {
+    run(service, "Could not resume check-ins.", |service| {
+        service.resume()
+    })
+    .await
+}
+
+#[tauri::command]
 pub async fn finish_check_in(service: tauri::State<'_, CheckInService>) -> Result<(), IpcError> {
     run(service, "Could not save the check-in.", |service| {
         service.practised()
@@ -108,4 +116,12 @@ pub fn open_in_main_window(app: tauri::AppHandle, path: Option<String>) {
     super::infra::panel::open_in_app(&app, path);
     #[cfg(not(target_os = "macos"))]
     let _ = (app, path);
+}
+
+#[tauri::command]
+pub fn fit_check_in_panel(app: tauri::AppHandle, height: f64) {
+    #[cfg(target_os = "macos")]
+    super::infra::panel::fit_panel(&app, height);
+    #[cfg(not(target_os = "macos"))]
+    let _ = (app, height);
 }

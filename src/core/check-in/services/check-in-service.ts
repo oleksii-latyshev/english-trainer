@@ -2,7 +2,6 @@ import { Context, Effect, Layer, Schema, type Stream } from 'effect';
 import {
   CheckInOverviewSchema,
   CheckInSettingsSchema,
-  ConstructionAttemptSchema,
   Ipc,
   IpcEvents,
   invokeCommand,
@@ -15,7 +14,6 @@ import type {
   CheckInFailure,
   CheckInOverview,
   CheckInSettings,
-  ConstructionAttempt,
   SayItCheck,
   SayItInput,
   SayItPrompt,
@@ -32,10 +30,8 @@ type CheckInServiceShape = {
   ) => Effect.Effect<CheckInSettings, CheckInFailure>;
   readonly snooze: Effect.Effect<void, CheckInFailure>;
   readonly finish: Effect.Effect<void, CheckInFailure>;
-  readonly tryConstruction: (
-    constructionId: string,
-    sentence: string,
-  ) => Effect.Effect<ConstructionAttempt, CheckInFailure>;
+  readonly resume: Effect.Effect<void, CheckInFailure>;
+  readonly fitPanel: (height: number) => Effect.Effect<void, CheckInFailure>;
   readonly nextSayIt: (phrase?: string) => Effect.Effect<SayItPrompt | null, CheckInFailure>;
   readonly answerSayIt: (
     promptId: number,
@@ -63,11 +59,8 @@ export class CheckInService extends Context.Service<CheckInService, CheckInServi
           invokeCommand(ipc, 'save_check_in_settings', CheckInSettingsSchema, { settings }),
         snooze: invokeUnitCommand(ipc, 'snooze_check_ins'),
         finish: invokeUnitCommand(ipc, 'finish_check_in'),
-        tryConstruction: (constructionId, sentence) =>
-          invokeCommand(ipc, 'try_construction', ConstructionAttemptSchema, {
-            construction_id: constructionId,
-            sentence,
-          }),
+        resume: invokeUnitCommand(ipc, 'resume_check_ins'),
+        fitPanel: (height) => invokeUnitCommand(ipc, 'fit_check_in_panel', { height }),
         nextSayIt: (phrase) =>
           invokeCommand(
             ipc,

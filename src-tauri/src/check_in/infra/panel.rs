@@ -1,7 +1,8 @@
 use tauri::image::Image;
 use tauri::tray::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
+use tauri::window::{Effect, EffectState, EffectsBuilder};
 use tauri::{
-    AppHandle, Emitter, Manager, PhysicalPosition, Rect, WebviewUrl, WebviewWindow,
+    AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, Rect, WebviewUrl, WebviewWindow,
     WebviewWindowBuilder,
 };
 
@@ -13,7 +14,10 @@ const TRAY_ID: &str = "check-in";
 const LINK_SCHEME: &str = "english-trainer";
 const MAIN_LABEL: &str = "main";
 const PANEL_WIDTH: f64 = 340.0;
-const PANEL_HEIGHT: f64 = 600.0;
+const PANEL_HEIGHT: f64 = 360.0;
+const PANEL_MIN_HEIGHT: f64 = 120.0;
+const PANEL_MAX_HEIGHT: f64 = 720.0;
+const PANEL_RADIUS: f64 = 24.0;
 const PANEL_GAP: f64 = 6.0;
 const ICON: &[u8] = include_bytes!("../../../icons/tray-eva.png");
 const ICON_NUDGE: &[u8] = include_bytes!("../../../icons/tray-eva-nudge.png");
@@ -34,6 +38,14 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
     .inner_size(PANEL_WIDTH, PANEL_HEIGHT)
     .resizable(false)
     .decorations(false)
+    .transparent(true)
+    .effects(
+        EffectsBuilder::new()
+            .effect(Effect::Popover)
+            .state(EffectState::Active)
+            .radius(PANEL_RADIUS)
+            .build(),
+    )
     .always_on_top(true)
     .visible_on_all_workspaces(true)
     .skip_taskbar(true)
@@ -113,6 +125,24 @@ pub fn open_link(app: &AppHandle, url: &tauri::Url) {
                 "ask the panel for Say it",
             );
         }
+    }
+}
+
+pub fn fit_panel(app: &AppHandle, height: f64) {
+    let Some(window) = panel(app) else {
+        return;
+    };
+    let height = height.clamp(PANEL_MIN_HEIGHT, PANEL_MAX_HEIGHT);
+    let top_left = window.outer_position();
+    ignore(
+        window.set_size(LogicalSize::new(PANEL_WIDTH, height)),
+        "fit the check-in panel to its content",
+    );
+    if let Ok(position) = top_left {
+        ignore(
+            window.set_position(position),
+            "keep the check-in panel under the menu bar",
+        );
     }
 }
 
