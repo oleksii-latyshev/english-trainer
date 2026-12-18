@@ -117,7 +117,8 @@ Boards: the canvas row "Check-ins at work" —
 [menu-bar panel](https://claude.ai/artifact/2JbngoUp7LVQToZZgzzmuK#artboard-CheckInMenuPanel),
 [widget](https://claude.ai/artifact/2JbngoUp7LVQToZZgzzmuK#artboard-CheckInWidgetHour),
 [light theme](https://claude.ai/artifact/2JbngoUp7LVQToZZgzzmuK#artboard-CheckInLight). Behaviour is
-in PRODUCT_SPEC §9.7.
+in PRODUCT_SPEC §9.7. The owner settled the open choices on 2026-12-18: × means Later with Busy behind
+it, a result stays until Done, and the widget keeps its quiet "Say it" hint.
 
 Every surface outside the window is read in 2–3 seconds: Eva small (16 px on the card, 20 px in
 the panel, 14 px on the widget) and calm, the kind as a short label, the cue or phrase as the
@@ -134,8 +135,8 @@ it slides in from the right and never takes keyboard focus unless clicked.
 | Actions | primary pill 40 px (Say it, Talk for a minute, Done, Say it again) + one 40 px round secondary (Type instead, Hear it) |
 | Answer timer | 3 px accent line along the bottom edge, drains over 60 s, pauses on hover |
 | Live transcript | 17/600, the target marked (accent 20 %), the newest words tertiary, an accent caret; level bars beside Done |
-| Result | pass: green check + "You used *however*"; miss: amber dot + "Almost — one fix" (never red). Then "You said" (14 secondary), "More natural" (16/600 green, target marked) and, on a miss, one short why in a glass inset |
-| Later / Busy | × = Later; Busy behind it; afterwards a 48 px pill ("Later — at your next break", "Quiet for an hour, until 15:10") with Undo for 3 s |
+| Result | pass: green check + "You used *however*"; miss: amber dot + "Almost — one fix" (never red). Then "You said" (14 secondary), "More natural" (16/600 green, target marked) and, on a miss, one short why in a glass inset. It stays until Done; it never closes by itself |
+| Later / Busy | × = Later; Busy behind it on hover or a long press (no separate buttons); afterwards a 48 px pill ("Later — at your next break", "Quiet for an hour, until 15:10") with Undo for 3 s |
 
 **Menu-bar panel.** A glass popover 340 px wide that never scrolls: header (Eva 20 px, "Phrase of
 the hour · 14:00", Settings gear), the phrase in a glass inset (22/700, meaning, example with the
