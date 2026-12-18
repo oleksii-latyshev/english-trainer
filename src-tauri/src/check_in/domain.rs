@@ -36,6 +36,7 @@ pub struct CheckInSettings {
     pub weekdays_only: bool,
     #[serde(default)]
     pub app_kind_questions: bool,
+    #[serde(default)]
     pub card: bool,
 }
 

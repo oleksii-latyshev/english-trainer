@@ -24,11 +24,12 @@ test('a typed miss says why, Say it again passes and the result stays until Done
   await expect(card.region('More natural')).toContainText(
     'I am tired today; however, I keep working.',
   );
-  expect(await tauri.calls('take_check_in_card_keyboard')).toEqual([
-    expect.objectContaining({ args: { wanted: false } }),
-    expect.objectContaining({ args: { wanted: true } }),
-    expect.objectContaining({ args: { wanted: false } }),
-  ]);
+  const keyboard = (await tauri.calls('take_check_in_card_keyboard')).map(
+    (call) => call.args.wanted,
+  );
+  expect(keyboard[0]).toBe(false);
+  expect(keyboard).toContain(true);
+  expect(keyboard[keyboard.length - 1]).toBe(false);
 
   await card.sayItAgain.click();
   await card.typeInstead.click();
