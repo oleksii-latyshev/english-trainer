@@ -64,7 +64,7 @@ export function PanelHome() {
               </IconTile>
             }
             onClick={commands.openSelfTalk}
-            subtitle="One minute on what you're doing now"
+            subtitle={overview.self_talk_question ?? "One minute on what you're doing now"}
             title="Self-talk"
           />
           <ListLinkRow

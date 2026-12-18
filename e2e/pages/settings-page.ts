@@ -21,6 +21,7 @@ export class SettingsPage {
   readonly planningPause: Locator;
   readonly listenAutomatically: Locator;
   readonly onlyWeekdays: Locator;
+  readonly askAboutTheApp: Locator;
   readonly quietFrom: Locator;
   readonly quietTo: Locator;
   readonly saveWords: Locator;
@@ -35,6 +36,7 @@ export class SettingsPage {
     });
     this.nudgeMe = page.getByRole('switch', { name: 'Nudge me' });
     this.onlyWeekdays = page.getByRole('switch', { name: 'Only on weekdays' });
+    this.askAboutTheApp = page.getByRole('switch', { name: 'Ask about the app in front' });
     this.quietFrom = page.getByLabel('Quiet hours from');
     this.quietTo = page.getByLabel('Quiet hours to');
     this.saveWords = page.getByRole('switch', { name: 'Save words from other apps' });

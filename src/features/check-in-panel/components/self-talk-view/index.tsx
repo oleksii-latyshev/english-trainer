@@ -1,5 +1,7 @@
 import { useAtomMount, useAtomValue } from '@effect/atom-react';
-import type { SelfTalkFix } from '@/core/check-in';
+import { Option } from 'effect';
+import { AsyncResult } from 'effect/reactivity';
+import { checkInOverviewAtom, type SelfTalkFix } from '@/core/check-in';
 import { useShownCalque } from '@/core/translation-settings';
 import { Button } from '@/shared/ui/button';
 import { CalqueNote } from '@/shared/ui/calque-note';
@@ -21,12 +23,14 @@ import { PanelFooter } from '../panel-frame/footer';
 
 function Speaking() {
   const clock = useAtomValue(selfTalkClockAtom);
+  const overview = Option.getOrNull(AsyncResult.value(useAtomValue(checkInOverviewAtom)));
+  const question = overview?.self_talk_question ?? 'What are you doing right now?';
   return (
     <>
       <InfoCard label="Say it out loud" tone="accent">
         <p className="text-body m-0">
-          What are you doing right now? The task, the next step, what is in the way. Eva picks one
-          or two things to fix.
+          {question} The task, the next step, what is in the way. Eva picks one or two things to
+          fix.
         </p>
       </InfoCard>
       {clock !== null && (
