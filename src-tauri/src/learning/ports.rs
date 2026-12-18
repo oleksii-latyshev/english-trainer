@@ -2,6 +2,7 @@ use super::error::LearningError;
 use super::memory_recall::{MemoryRecallResult, MemoryReviewRun};
 use super::models::{
     CardOrigin, CardTranslation, LearningItemType, LearningMemoryView, PhraseCardRecord,
+    ReviewResponse,
 };
 use super::review_material::{ReviewMaterialRow, StoredReviewMaterial};
 use super::usage::{MemoryUsageEvidence, TurnUsageAssessment};
@@ -32,6 +33,7 @@ pub trait LearningStore: Send + Sync {
         card_id: u64,
         translation: &CardTranslation,
     ) -> Result<(), LearningError>;
+    fn review_phrase(&self, card_id: u64, response: ReviewResponse) -> Result<(), LearningError>;
     fn archive(&self, item_type: LearningItemType, item_id: u64) -> Result<bool, LearningError>;
     fn delete_mistake(&self, mistake_id: u64) -> Result<bool, LearningError>;
     fn delete_phrase(&self, phrase_id: u64) -> Result<bool, LearningError>;

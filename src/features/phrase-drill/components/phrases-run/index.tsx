@@ -4,6 +4,8 @@ import { useContext, useEffect } from 'react';
 import { Button } from '@/shared/ui/button';
 import { Notice } from '@/shared/ui/notice';
 import {
+  EARLIER_TITLE,
+  earlierLine,
   entryAt,
   headLine,
   NO_PHRASES,
@@ -13,10 +15,12 @@ import {
 import {
   dailyPhrasesLoadAtom,
   dailyPhrasesViewAtom,
+  shownEarlierAtom,
   shownStepAtom,
 } from '../../model/daily-phrases';
 import { spokenEffectsAtom, spokenGuardAtom } from '../../model/spoken';
 import { DrillHeader } from '../drill-header';
+import { EarlierPhrase } from '../earlier-phrase';
 import { PhrasesStage } from '../phrases-stage';
 import { PhrasesSummary } from '../phrases-summary';
 
@@ -30,11 +34,18 @@ export function PhrasesRun({ micBlockedReason, onDone, nextLabel = 'Next: Talk' 
   useAtomMount(spokenEffectsAtom);
   useAtomMount(spokenGuardAtom);
   const registry = useContext(RegistryContext);
-  useEffect(() => () => registry.set(shownStepAtom, null), [registry]);
+  useEffect(
+    () => () => {
+      registry.set(shownStepAtom, null);
+      registry.set(shownEarlierAtom, null);
+    },
+    [registry],
+  );
   const load = useAtomValue(dailyPhrasesLoadAtom);
   const reload = useAtomRefresh(dailyPhrasesLoadAtom);
   const view = useAtomValue(dailyPhrasesViewAtom);
   const shown = useAtomValue(shownStepAtom);
+  const shownEarlier = useAtomValue(shownEarlierAtom);
   if (view === null) {
     if (AsyncResult.isFailure(load)) {
       return (
@@ -54,6 +65,28 @@ export function PhrasesRun({ micBlockedReason, onDone, nextLabel = 'Next: Talk' 
       <Notice role="status" tone="quiet">
         Opening the phrases of the day…
       </Notice>
+    );
+  }
+  const earlierIndex = view.earlier.findIndex((phrase) =>
+    shownEarlier === null ? phrase.result === null : phrase.position === shownEarlier,
+  );
+  const earlier = view.earlier[earlierIndex];
+  if (earlier !== undefined) {
+    return (
+      <>
+        <DrillHeader
+          isRetry={false}
+          line={earlierLine(earlierIndex, view.earlier.length)}
+          names={view.earlier.map((phrase) => `${phrase.position + 1}`)}
+          reached={earlierIndex}
+          title={EARLIER_TITLE}
+        />
+        <EarlierPhrase
+          key={earlier.position}
+          micBlockedReason={micBlockedReason}
+          phrase={earlier}
+        />
+      </>
     );
   }
   if (view.entries.length === 0) {

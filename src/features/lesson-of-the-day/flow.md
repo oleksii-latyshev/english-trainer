@@ -40,7 +40,7 @@ sequenceDiagram
     Card-->>Learner: Start lesson with Standard or Long (remembered), Continue lesson (step N of M, Next: step) or See result
     Learner->>Card: picks a length, Start lesson
     Card->>Rust: start_lesson(length)
-    Rust->>Rust: today's lesson, created once; it opens today's Fix yesterday set (mistakes context) and today's phrases (daily_phrases context); each step is not needed when its set is empty
+    Rust->>Rust: today's lesson, created once; it opens today's Fix yesterday set (mistakes context) and today's phrases with the due phrases of earlier days (daily_phrases context); each step is not needed when its set is empty
     Rust-->>Card: the lesson view
     Card->>Route: open /lesson
     Route-->>Learner: the current step under the step strip

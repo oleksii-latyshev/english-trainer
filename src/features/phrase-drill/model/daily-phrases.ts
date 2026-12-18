@@ -4,6 +4,7 @@ import { ipcFailureMessage } from '@/core/ipc';
 import {
   DailyPhrasesService,
   type DailyPhrasesView,
+  type EarlierAnswer,
   type PhraseAnswer,
   type PhraseDrillFailure,
   type PhraseStage,
@@ -18,6 +19,8 @@ export type ShownStep = { readonly position: number; readonly stage: PhraseStage
 export const dailyPhrasesViewAtom = Atom.make<DailyPhrasesView | null>(null);
 
 export const shownStepAtom = Atom.make<ShownStep | null>(null);
+
+export const shownEarlierAtom = Atom.make<number | null>(null);
 
 export const placedWordsAtom = Atom.family((_key: string) => Atom.make<readonly number[]>([]));
 
@@ -42,6 +45,7 @@ export const dailyPhrasesLoadAtom = phraseDrillRuntime.atom((get) =>
     const view = yield* service.start();
     get.registry.set(dailyPhrasesViewAtom, view);
     get.registry.set(shownStepAtom, null);
+    get.registry.set(shownEarlierAtom, null);
     return view;
   }),
 );
@@ -110,6 +114,21 @@ export const leaveUseStageAtom = Atom.keepAlive(
     }),
   ),
 );
+
+export const answerEarlierPhraseAtom = Atom.keepAlive(
+  phraseDrillRuntime.fn(
+    Effect.fn('answerEarlierPhrase')(function* (request: EarlierAnswer, get: Atom.FnContext) {
+      const service = yield* DailyPhrasesService;
+      const view = yield* reportFailure(service.answerEarlier(request));
+      get.registry.set(dailyPhrasesViewAtom, view);
+      get.registry.set(shownEarlierAtom, request.position);
+    }),
+  ),
+);
+
+export function leaveEarlier(registry: AtomRegistry.AtomRegistry) {
+  registry.set(shownEarlierAtom, null);
+}
 
 export function showNextStep(registry: AtomRegistry.AtomRegistry) {
   registry.set(shownStepAtom, null);

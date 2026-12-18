@@ -14,6 +14,8 @@ export type {
   DrillItemRef,
   DrillNext,
   DrillStep,
+  EarlierAnswer,
+  EarlierPhrase,
   NextPhraseStep,
   PhraseAnswer,
   PhraseCard,

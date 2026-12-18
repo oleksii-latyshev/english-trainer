@@ -37,6 +37,8 @@ export class LessonPage {
   readonly fixNext: Locator;
   readonly nothingToFix: Locator;
   readonly phrasesHeading: Locator;
+  readonly earlierHeading: Locator;
+  readonly earlierCard: Locator;
   readonly phrasesLine: Locator;
   readonly phrasesSummary: Locator;
   readonly phrasesNext: Locator;
@@ -101,6 +103,8 @@ export class LessonPage {
     this.stopRecording = this.fixCard.getByRole('button', { name: 'Stop recording' });
     this.fixNext = this.fixCard.getByRole('button', { name: 'Next', exact: true });
     this.phrasesHeading = page.getByRole('heading', { name: 'Phrases of the day', level: 1 });
+    this.earlierHeading = page.getByRole('heading', { name: 'Back from earlier', level: 1 });
+    this.earlierCard = page.getByRole('region', { name: 'Say it in English', exact: true });
     this.phrasesLine = page.getByText(/^Phrase \d+ of \d+ · /);
     this.phrasesSummary = page.getByRole('region', { name: 'Phrases summary' });
     this.phrasesNext = this.phrasesSummary.getByRole('button', { name: /^Next: (Talk|Listen)$/ });

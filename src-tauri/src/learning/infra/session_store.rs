@@ -1,7 +1,7 @@
 use super::ids::{now_ms, storage};
 use super::sqlite;
 use super::usage;
-use super::{review_answers, review_material, review_runs};
+use super::{review_answers, review_material, review_runs, review_schedule};
 use crate::conversation::SessionStore;
 use crate::learning::review_material::{ReviewMaterialRow, StoredReviewMaterial};
 use crate::learning::usage_rules::UsagePreparation;
@@ -9,7 +9,7 @@ use crate::learning::{
     error::LearningError,
     ports::{LearningStore, PhraseSource, ReviewMaterialStore, ReviewRunStore, UsageStore},
     CardOrigin, CardTranslation, LearningItemType, LearningMemoryView, MemoryRecallResult,
-    MemoryReviewRun, MemoryUsageEvidence, PhraseCardRecord, TurnUsageAssessment,
+    MemoryReviewRun, MemoryUsageEvidence, PhraseCardRecord, ReviewResponse, TurnUsageAssessment,
 };
 use crate::providers::{
     ReviewMaterialRequest, ReviewMaterialResult, UsageReviewRequest, UsageReviewResponse,
@@ -75,6 +75,25 @@ impl LearningStore for SessionLearningStore {
                 sqlite::save_card_translation(connection, card_id, translation)
             })
             .map_err(storage("save"))
+    }
+
+    fn review_phrase(&self, card_id: u64, response: ReviewResponse) -> Result<(), LearningError> {
+        self.sessions
+            .with_connection(|connection| {
+                let transaction = connection.transaction()?;
+                review_schedule::record_review_schedule(
+                    &transaction,
+                    LearningItemType::Phrase,
+                    card_id,
+                    response,
+                    now_ms(),
+                )?;
+                transaction.commit()
+            })
+            .map_err(|error| match error {
+                rusqlite::Error::QueryReturnedNoRows => LearningError::ItemNotFound,
+                other => storage("update")(other),
+            })
     }
 
     fn archive(&self, item_type: LearningItemType, item_id: u64) -> Result<bool, LearningError> {

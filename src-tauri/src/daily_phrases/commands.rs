@@ -34,6 +34,22 @@ pub async fn answer_daily_phrase(
 }
 
 #[tauri::command]
+pub async fn answer_earlier_phrase(
+    service: tauri::State<'_, DailyPhrasesService>,
+    position: u32,
+    answer: Option<String>,
+    input: InputKind,
+) -> Result<DailyPhrasesView, IpcError> {
+    let service = service.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        service.answer_earlier(position, answer.as_deref(), input)
+    })
+    .await
+    .map_err(IpcError::task_failed("Could not save your answer."))?
+    .map_err(IpcError::from)
+}
+
+#[tauri::command]
 pub async fn get_today_phrases(
     service: tauri::State<'_, DailyPhrasesService>,
 ) -> Result<Vec<TodayPhrase>, IpcError> {

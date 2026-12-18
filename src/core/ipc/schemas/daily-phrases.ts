@@ -1,6 +1,8 @@
 import { Schema } from 'effect';
 import type { BuildPrompt } from '../bindings/BuildPrompt';
 import type { DailyPhrasesView } from '../bindings/DailyPhrasesView';
+import type { EarlierPhraseView } from '../bindings/EarlierPhraseView';
+import type { EarlierResult } from '../bindings/EarlierResult';
 import type { NextPhraseStep } from '../bindings/NextPhraseStep';
 import type { PhraseCardView } from '../bindings/PhraseCardView';
 import type { PhraseGap } from '../bindings/PhraseGap';
@@ -88,12 +90,32 @@ const PhraseCardViewSchema = bindingSchema<PhraseCardView>()(
   }),
 );
 
+const EarlierResultSchema = bindingSchema<EarlierResult>()(
+  Schema.Struct({
+    answer: Schema.NullOr(Schema.String),
+    used: Schema.Boolean,
+    counted: Schema.Boolean,
+  }),
+);
+
+const EarlierPhraseViewSchema = bindingSchema<EarlierPhraseView>()(
+  Schema.Struct({
+    position: Count,
+    phrase: Schema.String,
+    forms: Schema.Array(Schema.String),
+    prompt: BuildPromptSchema,
+    sentence: Schema.String,
+    result: Schema.NullOr(EarlierResultSchema),
+  }),
+);
+
 const NextPhraseStepSchema = bindingSchema<NextPhraseStep>()(
   Schema.Struct({ position: Count, stage: PhraseStageSchema }),
 );
 
 export const DailyPhrasesViewSchema = bindingSchema<DailyPhrasesView>()(
   Schema.Struct({
+    earlier: Schema.Array(EarlierPhraseViewSchema),
     entries: Schema.Array(PhraseCardViewSchema),
     next: Schema.NullOr(NextPhraseStepSchema),
   }),

@@ -22,6 +22,31 @@ export type PhraseSeed = {
   readonly question: string;
 };
 
+export type EarlierSeed = {
+  readonly phrase: string;
+  readonly forms: readonly string[];
+  readonly prompt: string;
+  readonly language: string | null;
+  readonly sentence: string;
+};
+
+export const earlierPhrases: readonly EarlierSeed[] = [
+  {
+    phrase: 'sort out',
+    forms: ['sort out', 'sorted out', 'sorts out'],
+    prompt: 'Мне нужно разобраться с этой ошибкой до релиза.',
+    language: 'ru',
+    sentence: 'I need to sort out this bug before the release.',
+  },
+  {
+    phrase: 'keep track of',
+    forms: ['keep track of', 'kept track of', 'keeps track of'],
+    prompt: 'Follow how something changes over time.',
+    language: null,
+    sentence: 'We keep track of every bug in one shared board.',
+  },
+];
+
 export const phrases: readonly PhraseSeed[] = [
   {
     phrase: 'Kanban board',

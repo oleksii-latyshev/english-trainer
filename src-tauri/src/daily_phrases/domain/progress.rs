@@ -1,4 +1,5 @@
 use super::build_prompt::BuildPrompt;
+use super::earlier::{earlier_view_of, EarlierEntry, EarlierPhraseView};
 use super::material::PhraseMaterial;
 use crate::mistakes::domain::answer::same_sentence;
 use crate::mistakes::domain::practice::InputKind;
@@ -175,12 +176,14 @@ pub struct PhraseCardView {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 #[ts(export)]
 pub struct DailyPhrasesView {
+    pub earlier: Vec<EarlierPhraseView>,
     pub entries: Vec<PhraseCardView>,
     pub next: Option<NextPhraseStep>,
 }
 
-pub fn view_of(entries: &[PhraseEntry]) -> DailyPhrasesView {
+pub fn view_of(entries: &[PhraseEntry], earlier: &[EarlierEntry]) -> DailyPhrasesView {
     DailyPhrasesView {
+        earlier: earlier_view_of(earlier),
         entries: entries
             .iter()
             .map(|entry| PhraseCardView {
@@ -401,7 +404,7 @@ mod tests {
     fn the_view_lists_every_entry_with_its_results_and_the_next_step() {
         let mut first = entry(0, 0);
         first.met = true;
-        let view = view_of(&[first, entry(1, 1)]);
+        let view = view_of(&[first, entry(1, 1)], &[]);
         assert_eq!(view.entries.len(), 2);
         assert!(view.entries[0].met);
         assert_eq!(

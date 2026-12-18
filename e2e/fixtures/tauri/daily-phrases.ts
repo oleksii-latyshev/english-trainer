@@ -1,9 +1,10 @@
 import type { Page } from '@playwright/test';
-import type { PhraseSeed } from '../../data/daily-phrases';
+import type { EarlierSeed, PhraseSeed } from '../../data/daily-phrases';
 import type { LessonBackend } from './lesson';
 
 export class DailyPhrasesBackend {
   private phrases: readonly PhraseSeed[] = [];
+  private earlier: readonly EarlierSeed[] = [];
   private transcript = '';
 
   constructor(
@@ -13,6 +14,12 @@ export class DailyPhrasesBackend {
 
   withPhrases(phrases: readonly PhraseSeed[]): this {
     this.phrases = phrases;
+    this.lesson.withPhrasesStep();
+    return this;
+  }
+
+  withEarlier(earlier: readonly EarlierSeed[]): this {
+    this.earlier = earlier;
     this.lesson.withPhrasesStep();
     return this;
   }
@@ -28,9 +35,13 @@ export class DailyPhrasesBackend {
   }
 
   async install(): Promise<void> {
-    type Seed = { phrases: readonly PhraseSeed[]; transcript: string };
+    type Seed = {
+      phrases: readonly PhraseSeed[];
+      earlier: readonly EarlierSeed[];
+      transcript: string;
+    };
     await this.page.addInitScript(
-      ({ phrases, transcript }: Seed) => {
+      ({ phrases, earlier, transcript }: Seed) => {
         const harness = window.__ET_HARNESS__;
         const internals = window.__TAURI_INTERNALS__;
         const originalInvoke = internals.invoke;
@@ -77,6 +88,31 @@ export class DailyPhrasesBackend {
           }
           return null;
         }
+        type EarlierOutcome = { answer: string | null; used: boolean; counted: boolean };
+        const earlierResults: (EarlierOutcome | null)[] = earlier.map(() => null);
+        function earlierView() {
+          return earlier.map((seed, position) => ({
+            position,
+            phrase: seed.phrase,
+            forms: seed.forms,
+            prompt: { text: seed.prompt, native_language: seed.language },
+            sentence: seed.sentence,
+            result: earlierResults[position],
+          }));
+        }
+        function answerEarlier(args: Record<string, unknown>) {
+          const position = Number(args.position);
+          const seed = earlier[position];
+          if (!seed) refuse('That phrase is no longer available.');
+          const text = typeof args.answer === 'string' ? args.answer.trim() : null;
+          if (text === '') refuse('Write or say your answer first.');
+          earlierResults[position] ??= {
+            answer: text,
+            used: text !== null && seed.forms.some((form) => matches(form, text)),
+            counted: text !== null && args.input === 'spoken',
+          };
+          return phrasesView();
+        }
         let reads = 0;
         function buildPrompt(phrase: PhraseSeed) {
           return phrase.build && reads > 1
@@ -92,6 +128,7 @@ export class DailyPhrasesBackend {
         }
         function phrasesView() {
           return {
+            earlier: earlierView(),
             entries: phrases.map((phrase, position) => ({
               position,
               material: {
@@ -212,6 +249,7 @@ export class DailyPhrasesBackend {
         const handlers: Record<string, (args: Record<string, unknown>) => unknown> = {
           start_daily_phrases: startPhrases,
           answer_daily_phrase: answerPhrase,
+          answer_earlier_phrase: answerEarlier,
           get_today_phrases: todayPhrases,
           ...(transcript === ''
             ? {}
@@ -228,7 +266,7 @@ export class DailyPhrasesBackend {
           return handler(args);
         };
       },
-      { phrases: this.phrases, transcript: this.transcript },
+      { phrases: this.phrases, earlier: this.earlier, transcript: this.transcript },
     );
   }
 }

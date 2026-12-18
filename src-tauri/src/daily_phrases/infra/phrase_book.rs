@@ -1,6 +1,6 @@
 use crate::daily_phrases::error::DailyPhrasesError;
 use crate::daily_phrases::ports::PhraseBook;
-use crate::learning::{CardOrigin, LearningService};
+use crate::learning::{CardOrigin, LearningService, ReviewResponse};
 
 pub struct LearningPhraseBook {
     learning: LearningService,
@@ -20,6 +20,12 @@ impl PhraseBook for LearningPhraseBook {
         self.learning
             .save_phrase(phrase, meaning, None, None, origin)
             .map(|card| card.id)
+            .map_err(DailyPhrasesError::Memory)
+    }
+
+    fn review(&self, card_id: u64, response: ReviewResponse) -> Result<(), DailyPhrasesError> {
+        self.learning
+            .review_phrase(card_id, response)
             .map_err(DailyPhrasesError::Memory)
     }
 }
@@ -43,6 +49,24 @@ mod tests {
         assert_eq!(origins.len(), 1);
         assert_eq!(origins[0].origin, PhraseOrigin::PhraseOfTheDay);
         assert_eq!(origins[0].lesson_day.as_deref(), Some("2026-12-16"));
+    }
+
+    #[test]
+    fn a_review_answer_moves_the_card_through_the_memory_schedule() {
+        let memory = TestMemory::open();
+        let book = LearningPhraseBook::new(memory.learning.clone());
+        let card_id = book
+            .save(
+                "keep track of",
+                "Follow how something changes.",
+                "2026-12-16",
+            )
+            .unwrap();
+        book.review(card_id, ReviewResponse::Remembered).unwrap();
+        let card = memory.learning.memory().unwrap().phrase_cards.remove(0);
+        assert_eq!(card.interval_days, 2);
+        assert!(card.last_reviewed_at.is_some());
+        assert!(!card.is_due);
     }
 
     #[test]

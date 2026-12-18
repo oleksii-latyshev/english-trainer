@@ -1,5 +1,6 @@
 use crate::conversation::SessionStore;
 use crate::daily_phrases::domain::build_prompt::BuildPrompt;
+use crate::daily_phrases::domain::earlier::{EarlierEntry, EarlierPick, EarlierResult};
 use crate::daily_phrases::domain::material::PhraseMaterial;
 use crate::daily_phrases::domain::progress::{PhraseEntry, StageResult, UseResult};
 use crate::daily_phrases::error::DailyPhrasesError;
@@ -63,16 +64,32 @@ fn stage_of(
     }))
 }
 
-fn entry_of(row: &rusqlite::Row<'_>) -> rusqlite::Result<PhraseEntry> {
-    let material: PhraseMaterial =
-        serde_json::from_str(&row.get::<_, String>(1)?).map_err(corrupt)?;
-    let build_prompt = match row.get::<_, Option<String>>(17)? {
+fn material_of(row: &rusqlite::Row<'_>, index: usize) -> rusqlite::Result<PhraseMaterial> {
+    serde_json::from_str(&row.get::<_, String>(index)?).map_err(corrupt)
+}
+
+fn prompt_of(
+    row: &rusqlite::Row<'_>,
+    text: usize,
+    language: usize,
+    material: &PhraseMaterial,
+) -> rusqlite::Result<BuildPrompt> {
+    Ok(match row.get::<_, Option<String>>(text)? {
         Some(text) => BuildPrompt {
             text,
-            native_language: row.get(18)?,
+            native_language: row.get(language)?,
         },
-        None => BuildPrompt::meaning_of(&material),
-    };
+        None => BuildPrompt::meaning_of(material),
+    })
+}
+
+fn sql_id(id: u64) -> rusqlite::Result<i64> {
+    i64::try_from(id).map_err(|_| rusqlite::Error::IntegralValueOutOfRange(0, i64::MAX))
+}
+
+fn entry_of(row: &rusqlite::Row<'_>) -> rusqlite::Result<PhraseEntry> {
+    let material = material_of(row, 1)?;
+    let build_prompt = prompt_of(row, 17, 18, &material)?;
     Ok(PhraseEntry {
         position: u32::try_from(row.get::<_, i64>(0)?).unwrap_or(0),
         build_prompt,
@@ -200,6 +217,122 @@ fn save_build_prompt(
     Ok(())
 }
 
+fn due_earlier(
+    connection: &Connection,
+    day: &str,
+    now_ms: i64,
+    limit: usize,
+) -> rusqlite::Result<Vec<EarlierPick>> {
+    let mut statement = connection.prepare(
+        "SELECT p.id, d.day, MIN(d.position) FROM phrase_cards p
+         JOIN phrase_card_origins o ON o.card_id = p.id AND o.origin = 'phrase_of_the_day'
+         JOIN daily_phrase_items d ON d.day = o.lesson_day
+             AND (d.card_id = p.id OR (d.card_id IS NULL AND d.normalized_phrase = p.normalized_phrase))
+         WHERE o.lesson_day < ?1 AND p.status != 'archived' AND p.next_review_at <= ?2
+         GROUP BY p.id
+         ORDER BY p.next_review_at, p.id
+         LIMIT ?3",
+    )?;
+    let limit = i64::try_from(limit).unwrap_or(i64::MAX);
+    let rows = statement.query_map(params![day, now_ms, limit], |row| {
+        Ok(EarlierPick {
+            card_id: u64::try_from(row.get::<_, i64>(0)?).unwrap_or(0),
+            source_day: row.get(1)?,
+            source_position: u32::try_from(row.get::<_, i64>(2)?).unwrap_or(0),
+        })
+    })?;
+    rows.collect()
+}
+
+fn earlier_of(row: &rusqlite::Row<'_>) -> rusqlite::Result<EarlierEntry> {
+    let material = material_of(row, 4)?;
+    let prompt = prompt_of(row, 5, 6, &material)?;
+    let result = match row.get::<_, Option<i64>>(10)? {
+        Some(_) => Some(EarlierResult {
+            answer: row.get(7)?,
+            input: input_of(row, 8)?,
+            used: row.get::<_, i64>(9)? == 1,
+            counted: row.get::<_, i64>(11)? == 1,
+        }),
+        None => None,
+    };
+    Ok(EarlierEntry {
+        position: u32::try_from(row.get::<_, i64>(0)?).unwrap_or(0),
+        card_id: u64::try_from(row.get::<_, i64>(1)?).unwrap_or(0),
+        source_day: row.get(2)?,
+        source_position: u32::try_from(row.get::<_, i64>(3)?).unwrap_or(0),
+        material,
+        prompt,
+        result,
+    })
+}
+
+fn read_earlier(connection: &Connection, day: &str) -> rusqlite::Result<Vec<EarlierEntry>> {
+    let mut statement = connection.prepare(
+        "SELECT r.position, r.card_id, r.source_day, r.source_position, d.item_json,
+                d.build_prompt, d.build_prompt_language, r.answer, r.input, r.used,
+                r.answered_at, r.counted
+         FROM daily_phrase_reviews r
+         JOIN daily_phrase_items d ON d.day = r.source_day AND d.position = r.source_position
+         WHERE r.day = ?1
+         ORDER BY r.position",
+    )?;
+    let rows = statement.query_map([day], earlier_of)?;
+    rows.collect()
+}
+
+fn create_earlier(
+    connection: &mut Connection,
+    day: &str,
+    picks: &[EarlierPick],
+    now_ms: i64,
+) -> rusqlite::Result<()> {
+    let transaction = connection.transaction()?;
+    for (position, pick) in picks.iter().enumerate() {
+        transaction.execute(
+            "INSERT OR IGNORE INTO daily_phrase_reviews
+                (day, position, card_id, source_day, source_position, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            params![
+                day,
+                i64::try_from(position).unwrap_or(i64::MAX),
+                sql_id(pick.card_id)?,
+                pick.source_day,
+                i64::from(pick.source_position),
+                now_ms
+            ],
+        )?;
+    }
+    transaction.commit()
+}
+
+fn save_earlier(
+    connection: &Connection,
+    day: &str,
+    entry: &EarlierEntry,
+    now_ms: i64,
+) -> rusqlite::Result<()> {
+    let result = entry.result.as_ref();
+    connection.execute(
+        "UPDATE daily_phrase_reviews SET answer = ?3, input = ?4, used = ?5, counted = ?6,
+            answered_at = CASE WHEN ?7 THEN COALESCE(answered_at, ?8) END
+         WHERE day = ?1 AND position = ?2",
+        params![
+            day,
+            i64::from(entry.position),
+            result.and_then(|result| result.answer.clone()),
+            result
+                .and_then(|result| result.input)
+                .map(InputKind::as_str),
+            result.is_some_and(|result| result.used),
+            result.is_some_and(|result| result.counted),
+            result.is_some(),
+            now_ms
+        ],
+    )?;
+    Ok(())
+}
+
 fn taught_before(connection: &Connection, day: &str) -> rusqlite::Result<HashSet<String>> {
     let mut statement =
         connection.prepare("SELECT normalized_phrase FROM daily_phrase_items WHERE day < ?1")?;
@@ -252,6 +385,43 @@ impl PhraseStore for SessionPhraseStore {
     ) -> Result<(), DailyPhrasesError> {
         self.run("save", |connection| {
             save_entry(connection, day, entry, now_ms)
+        })
+    }
+
+    fn due_earlier(
+        &self,
+        day: &str,
+        now_ms: i64,
+        limit: usize,
+    ) -> Result<Vec<EarlierPick>, DailyPhrasesError> {
+        self.run("read", |connection| {
+            due_earlier(connection, day, now_ms, limit)
+        })
+    }
+
+    fn earlier(&self, day: &str) -> Result<Vec<EarlierEntry>, DailyPhrasesError> {
+        self.run("read", |connection| read_earlier(connection, day))
+    }
+
+    fn create_earlier(
+        &self,
+        day: &str,
+        picks: &[EarlierPick],
+        now_ms: i64,
+    ) -> Result<(), DailyPhrasesError> {
+        self.run("save", |connection| {
+            create_earlier(connection, day, picks, now_ms)
+        })
+    }
+
+    fn save_earlier(
+        &self,
+        day: &str,
+        entry: &EarlierEntry,
+        now_ms: i64,
+    ) -> Result<(), DailyPhrasesError> {
+        self.run("save", |connection| {
+            save_earlier(connection, day, entry, now_ms)
         })
     }
 }
@@ -389,5 +559,86 @@ mod tests {
         let stored = read_entries(db.connection(), "2026-12-11").unwrap();
         assert_eq!(stored.len(), 3);
         assert_eq!(stored[0].card_id, None);
+    }
+
+    fn card(db: &SessionDatabase, id: i64, phrase: &str, status: &str, next_review_at: i64) {
+        db.connection()
+            .execute(
+                "INSERT INTO phrase_cards (id, phrase, normalized_phrase, meaning_or_note, created_at, next_review_at, status)
+                 VALUES (?1, ?2, ?2, 'm', 1, ?3, ?4)",
+                params![id, phrase, next_review_at, status],
+            )
+            .unwrap();
+        db.connection()
+            .execute(
+                "INSERT INTO phrase_card_origins (card_id, origin, lesson_day, added_at)
+                 VALUES (?1, 'phrase_of_the_day', '2026-12-10', 1)",
+                [id],
+            )
+            .unwrap();
+    }
+
+    #[test]
+    fn due_earlier_phrases_are_oldest_first_and_skip_archived_or_not_yet_due_cards() {
+        let mut db = SessionDatabase::open_in_memory().unwrap();
+        let mut set = entries();
+        for (index, entry) in set.iter_mut().enumerate() {
+            entry.card_id = Some(u64::try_from(index).unwrap() + 1);
+        }
+        card(&db, 1, &set[0].material.phrase, "learning", 50);
+        card(&db, 2, &set[1].material.phrase, "learning", 20);
+        card(&db, 3, &set[2].material.phrase, "archived", 10);
+        create_entries(db.connection_mut(), "2026-12-10", &set, 5).unwrap();
+        let due = due_earlier(db.connection(), "2026-12-11", 40, 3).unwrap();
+        assert_eq!(
+            due,
+            [EarlierPick {
+                card_id: 2,
+                source_day: "2026-12-10".into(),
+                source_position: 1
+            }]
+        );
+        assert!(due_earlier(db.connection(), "2026-12-10", 100, 3)
+            .unwrap()
+            .is_empty());
+        assert_eq!(
+            due_earlier(db.connection(), "2026-12-11", 100, 3)
+                .unwrap()
+                .len(),
+            2
+        );
+    }
+
+    #[test]
+    fn an_earlier_phrase_is_read_with_its_source_material_and_keeps_its_answer() {
+        let mut db = SessionDatabase::open_in_memory().unwrap();
+        let mut set = entries();
+        set[1].card_id = Some(2);
+        card(&db, 2, &set[1].material.phrase, "learning", 1);
+        create_entries(db.connection_mut(), "2026-12-10", &set, 5).unwrap();
+        let native = BuildPrompt::native("ru", "Разберись.".into());
+        save_build_prompt(db.connection(), "2026-12-10", 1, &native).unwrap();
+        let pick = EarlierPick {
+            card_id: 2,
+            source_day: "2026-12-10".into(),
+            source_position: 1,
+        };
+        create_earlier(db.connection_mut(), "2026-12-11", &[pick], 6).unwrap();
+        let mut earlier = read_earlier(db.connection(), "2026-12-11").unwrap();
+        assert_eq!(earlier.len(), 1);
+        assert_eq!(earlier[0].material, set[1].material);
+        assert_eq!(earlier[0].prompt, native);
+        assert_eq!(earlier[0].result, None);
+        earlier[0].result = Some(EarlierResult {
+            answer: Some("I sort it out.".into()),
+            used: true,
+            counted: true,
+            input: Some(InputKind::Spoken),
+        });
+        save_earlier(db.connection(), "2026-12-11", &earlier[0], 9).unwrap();
+        assert_eq!(
+            read_earlier(db.connection(), "2026-12-11").unwrap(),
+            earlier
+        );
     }
 }

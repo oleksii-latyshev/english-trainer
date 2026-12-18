@@ -127,7 +127,10 @@ sequenceDiagram
     Route->>Run: mount (mic blocked reason)
     Run->>Service: start()
     Service->>Rust: start_daily_phrases
-    Rust-->>Run: entries, next
+    Rust-->>Run: earlier, entries, next
+    opt earlier phrases due
+        Run-->>Learner: Back from earlier first (below)
+    end
     alt no entries
         Run-->>Learner: No phrases today, Next completes the step
     end
@@ -149,6 +152,51 @@ sequenceDiagram
     Run-->>Learner: summary, Ready to use or Needs practice
     Learner->>Run: Next: Talk
     Run->>Route: onDone, complete_lesson_step(phrases)
+```
+
+### Back from earlier
+
+Before today's phrases, up to three phrases of earlier days come back for a Memory review. On the
+first `start_daily_phrases` of the day that comes before any phrase is met, Rust picks the phrase of
+the day cards (`phrase_card_origins`, a lesson day before today) that are due and not archived,
+oldest review first, and keeps them for the day in `daily_phrase_reviews` with the item they came
+from. Nothing due means no rows and no part. Each one shows the item's `build_prompt` (the native
+sentence when the translation thread has filled it, otherwise the English meaning; the same thread
+translates these items too) under "Say it in English". The learner answers by voice (`SpokenAnswer`,
+the same capture and editable "What we heard" field as Use), types, or picks Show me.
+`answer_earlier_phrase` checks locally whether the answer holds one of the phrase's forms. Only a
+spoken answer writes a Memory review on the card through the usual scheduling: with the phrase it
+is Remembered, without it Need practice (back tomorrow). A typed answer or Show me writes nothing, so
+the card stays due. The answer is kept once; the English sentence then shows with the phrase marked
+and Hear it. `shownEarlierAtom` keeps the answered card on screen until Next. The lesson needs the
+Phrases step when either part has something.
+
+```mermaid
+sequenceDiagram
+    actor Learner
+    participant Run as PhrasesRun
+    participant Rust as daily_phrases
+    participant Memory as LearningService
+
+    Run->>Rust: start_daily_phrases
+    opt first open of the day, no phrase met yet
+        Rust->>Rust: due phrase of the day cards from earlier days, oldest first, up to three
+        Rust->>Rust: keep them in daily_phrase_reviews, translate their prompts in the background
+    end
+    Rust-->>Run: earlier, entries, next
+    loop each earlier phrase without a result
+        Run-->>Learner: native sentence or meaning, Say it in English
+        Learner->>Run: spoken (edited) or typed answer, or Show me
+        Run->>Rust: answer_earlier_phrase(position, answer or none, input)
+        alt spoken answer
+            Rust->>Memory: review_phrase(card, Remembered or NeedPractice)
+        else typed or Show me
+            Rust-->>Rust: no review, the card stays due
+        end
+        Rust-->>Run: result kept for the day
+        Run-->>Learner: English sentence with the phrase marked, Next
+    end
+    Run-->>Learner: today's phrases from Meet
 ```
 
 ### Build prompt in the native language

@@ -620,6 +620,7 @@ pub fn run() {
             mistakes::commands::say_fix_yesterday,
             daily_phrases::commands::start_daily_phrases,
             daily_phrases::commands::answer_daily_phrase,
+            daily_phrases::commands::answer_earlier_phrase,
             daily_phrases::commands::get_today_phrases,
             mistakes::commands::get_debrief_self_fix,
             mistakes::commands::answer_debrief_self_fix,

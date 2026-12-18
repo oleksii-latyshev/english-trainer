@@ -1,4 +1,5 @@
 import type {
+  EarlierPhrase,
   NextPhraseStep,
   PhraseCard,
   PhraseMaterial,
@@ -37,6 +38,46 @@ export const USE_USED_NOTE = 'Eva checks the rest of the sentence in the Debrief
 export const USE_MISSED_NOTE = 'Try once more, or keep it for the talk.';
 
 export const SUMMARY_NOTE = 'All of them are in Memory. Review: tomorrow.';
+
+export const EARLIER_TITLE = 'Back from earlier';
+
+export const EARLIER_BUBBLE = 'A few phrases from earlier days are due. Say them in English.';
+
+export const EARLIER_ASK = 'Say it in English';
+
+export type EarlierNote = {
+  readonly passed: boolean;
+  readonly title: string;
+  readonly note: string;
+};
+
+export function earlierLine(index: number, total: number): string {
+  return `Phrase ${index + 1} of ${total} · Due for review`;
+}
+
+export function earlierNote(
+  phrase: string,
+  result: NonNullable<EarlierPhrase['result']>,
+): EarlierNote {
+  if (result.answer === null) {
+    return { passed: false, title: 'Here it is.', note: 'It stays due and comes back tomorrow.' };
+  }
+  if (result.used && result.counted) {
+    return { passed: true, title: 'You remembered it.', note: 'It moves up in Memory.' };
+  }
+  if (result.used) {
+    return {
+      passed: true,
+      title: 'Right.',
+      note: 'Typed answers keep it due. Say it aloud next time to move it up.',
+    };
+  }
+  return {
+    passed: false,
+    title: `I did not ${result.counted ? 'hear' : 'see'} “${phrase}”.`,
+    note: 'It comes back tomorrow.',
+  };
+}
 
 export type Highlighted = { readonly text: string; readonly isMatch: boolean };
 
