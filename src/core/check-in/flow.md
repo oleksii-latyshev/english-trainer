@@ -33,10 +33,45 @@ sequenceDiagram
 
 ## After a completed check-in
 
-`finishCheckInAtom` calls `finish_check_in`: Rust resets the nudge interval, withdraws a shown
-notification and clears the menu-bar dot. A missed nudge is never counted; there is nothing to catch
-up on. The panel's own commands (`hide_check_in_panel`, `snooze_check_ins`, `try_construction`,
+`finishCheckInAtom` calls `finish_check_in`: Rust marks a shown nudge answered, resets the gap and
+the back-off, withdraws a shown notification and clears the menu-bar dot. A missed nudge only
+lengthens the gap; there is nothing to catch up on and nothing is shown. Closing the panel
+(`hide_check_in_panel`) marks a shown nudge Later and Snooze (`snooze_check_ins`) marks it Busy. The panel's own commands (`hide_check_in_panel`, `snooze_check_ins`, `try_construction`,
 `self_talk_check_in`, `open_in_main_window`) are on `CheckInService` and are called by the panel feature.
+
+## When a nudge is shown (Rust)
+
+```mermaid
+sequenceDiagram
+    participant Scheduler as scheduler thread (every 15 s)
+    participant Service as CheckInService::tick
+    participant Signals as MacSignals
+    participant Watch as Watch (in memory)
+    participant Decide as decide_prompt
+    participant Store as check-ins.json
+    participant Nudger as notification and menu-bar dot
+    participant Log as diagnostics log
+
+    Scheduler->>Service: tick
+    Service->>Signals: idle, last key press, microphone in another app, front app id, full screen, Focus
+    Service->>Store: settings and today's prompts
+    opt the shown nudge is 20 minutes old
+        Service->>Nudger: withdraw
+        Service->>Store: outcome ignored
+    end
+    Service->>Watch: observe the readings
+    Watch-->>Service: open breakpoint or none (back from idle, call ended, app switch, start of the day)
+    Service->>Decide: settings, today's prompts, signals, breakpoint, now
+    alt Show
+        Decide-->>Service: Show(breakpoint)
+        Service->>Nudger: nudge (construction or self-talk)
+        Service->>Store: prompt time, kind, outcome shown
+        Service->>Watch: close the breakpoint
+    else Hold
+        Decide-->>Service: Hold(reason): off, weekend, quiet hours, day ended, cap, busy, too soon, no breakpoint, full screen, Focus, microphone, typing
+    end
+    Service->>Log: "Prompt shown/held …" when the line changes (no content, no app)
+```
 
 ## Open a page from the panel
 

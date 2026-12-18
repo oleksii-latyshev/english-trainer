@@ -8,24 +8,28 @@ pub mod panel;
 mod review_shelf;
 mod scheduler;
 #[cfg(target_os = "macos")]
+mod signals;
+#[cfg(target_os = "macos")]
 mod widget_file;
 
 pub use adapters::{LearningMemory, SessionFocus};
 pub use file_store::FileCheckInStore;
 pub use local_clock::SystemLocalClock;
 #[cfg(target_os = "macos")]
-pub use macos::{listen_for_nudge_clicks, NotificationNudger, ScreenSurroundings};
+pub use macos::{listen_for_nudge_clicks, NotificationNudger};
 pub use review_shelf::{ClaudeSelfTalkCoach, SessionReviewShelf};
 pub use scheduler::start_scheduler;
+#[cfg(target_os = "macos")]
+pub use signals::MacSignals;
 #[cfg(target_os = "macos")]
 pub use widget_file::WidgetFile;
 
 #[cfg(not(target_os = "macos"))]
 mod elsewhere {
     use crate::check_in::{
-        domain::Surroundings,
+        breakpoints::Signals,
         error::CheckInError,
-        ports::{Nudger, SurroundingsProbe, WidgetShelf},
+        ports::{Nudger, SignalsProbe, WidgetShelf},
         widget::WidgetSnapshot,
     };
 
@@ -37,11 +41,9 @@ mod elsewhere {
         fn withdraw(&self) {}
     }
 
-    impl SurroundingsProbe for NoNudges {
-        fn surroundings(&self) -> Surroundings {
-            Surroundings {
-                full_screen_app_in_front: false,
-            }
+    impl SignalsProbe for NoNudges {
+        fn signals(&self) -> Signals {
+            Signals::default()
         }
     }
 

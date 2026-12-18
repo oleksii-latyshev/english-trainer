@@ -4,7 +4,7 @@ import type { SelfTalkResult } from '@/core/ipc/bindings/SelfTalkResult';
 export const quietOverview: CheckInOverview = {
   settings: {
     nudges: false,
-    every: 'two_hours',
+    per_day: 'sometimes',
     quiet_from_minute: 19 * 60,
     quiet_to_minute: 8 * 60,
     weekdays_only: true,

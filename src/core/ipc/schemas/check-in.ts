@@ -4,7 +4,7 @@ import type { CheckInSettings } from '../bindings/CheckInSettings';
 import type { ConstructionAttempt } from '../bindings/ConstructionAttempt';
 import type { ConstructionCard } from '../bindings/ConstructionCard';
 import type { FocusCard } from '../bindings/FocusCard';
-import type { NudgeEvery } from '../bindings/NudgeEvery';
+import type { PromptsPerDay } from '../bindings/PromptsPerDay';
 import type { SelfTalkFix } from '../bindings/SelfTalkFix';
 import type { SelfTalkResult } from '../bindings/SelfTalkResult';
 import { bindingSchema } from './binding-schema';
@@ -13,14 +13,14 @@ import { ContrastLineSchema } from './mistakes';
 
 const Minute = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 1439 }));
 
-const NudgeEverySchema = bindingSchema<NudgeEvery>()(
-  Schema.Literals(['hour', 'two_hours', 'three_hours']),
+const PromptsPerDaySchema = bindingSchema<PromptsPerDay>()(
+  Schema.Literals(['rarely', 'sometimes', 'often']),
 );
 
 export const CheckInSettingsSchema = bindingSchema<CheckInSettings>()(
   Schema.Struct({
     nudges: Schema.Boolean,
-    every: NudgeEverySchema,
+    per_day: PromptsPerDaySchema,
     quiet_from_minute: Minute,
     quiet_to_minute: Minute,
     weekdays_only: Schema.Boolean,

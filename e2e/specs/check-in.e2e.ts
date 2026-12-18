@@ -228,7 +228,7 @@ test('Settings › Check-ins saves each change', async ({ app, settings, tauri }
 
   await settings.nudgeMe.click();
   await expect.poll(async () => (await tauri.calls('save_check_in_settings')).length).toBe(1);
-  await settings.howOften('3 hours').click();
+  await settings.howOften('Often').click();
   await settings.onlyWeekdays.click();
   await settings.quietFrom.fill('21:30');
 
@@ -237,7 +237,7 @@ test('Settings › Check-ins saves each change', async ({ app, settings, tauri }
     .toEqual({
       settings: {
         nudges: true,
-        every: 'three_hours',
+        per_day: 'often',
         quiet_from_minute: 21 * 60 + 30,
         quiet_to_minute: 8 * 60,
         weekdays_only: false,
