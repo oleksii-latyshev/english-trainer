@@ -1,5 +1,7 @@
 import { useAtomMount, useAtomValue } from '@effect/atom-react';
-import type { SelfTalkFix } from '@/core/check-in';
+import { Option } from 'effect';
+import { AsyncResult } from 'effect/reactivity';
+import { checkInOverviewAtom, type SelfTalkFix } from '@/core/check-in';
 import { useShownCalque } from '@/core/translation-settings';
 import { Button } from '@/shared/ui/button';
 import { CalqueNote } from '@/shared/ui/calque-note';
@@ -23,9 +25,11 @@ import { CardAlert, CardNote } from '../check-in-card/note';
 const KIND = 'One minute about now';
 
 function Speaking() {
+  const overview = Option.getOrNull(AsyncResult.value(useAtomValue(checkInOverviewAtom)));
+  const question = overview?.self_talk_question ?? 'What are you doing right now?';
   return (
     <>
-      <Cue text="What are you doing right now? The task, the next step, what is in the way." />
+      <Cue text={`${question} The task, the next step, what is in the way.`} />
       <AnswerControls
         hint="Talk for up to a minute. Eva picks one or two things to fix."
         startLabel="Start"

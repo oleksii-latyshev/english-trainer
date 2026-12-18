@@ -30,6 +30,7 @@ export const CheckInSettingsSchema = bindingSchema<CheckInSettings>()(
     quiet_from_minute: Minute,
     quiet_to_minute: Minute,
     weekdays_only: Schema.Boolean,
+    app_kind_questions: Schema.Boolean,
   }),
 );
 
@@ -88,6 +89,7 @@ export const CheckInOverviewSchema = bindingSchema<CheckInOverview>()(
     focus: Schema.NullOr(FocusCardSchema),
     snoozed_until_ms: Schema.NullOr(Schema.Int),
     prompt_status: PromptStatusSchema,
+    self_talk_question: Schema.NullOr(Schema.String),
   }),
 );
 

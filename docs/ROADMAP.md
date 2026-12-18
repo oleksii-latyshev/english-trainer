@@ -65,6 +65,9 @@ Approved in the glass design canvas ([DESIGN](DESIGN.md)); each has a GitHub iss
   tokens. Still to compare with the boards on the Mac: hands-free as a pill in the header (it is a
   switch in the flow strip under Eva), the chat fading over Eva's lower half, and the exact spacing
   of the stage.
+- **Phrase of the hour in Talk** (#372) — the widget and the menu-bar panel share one phrase of
+  the hour; Eva's hints in Talk do not use it yet, so each phrase is still met on fewer surfaces than
+  the issue asks.
 
 ## Built after the MVP
 

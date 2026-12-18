@@ -12,6 +12,7 @@ const SETTINGS = {
   quiet_from_minute: 1140,
   quiet_to_minute: 480,
   weekdays_only: true,
+  app_kind_questions: false,
 };
 
 function makeRegistry(reject = false) {
@@ -37,6 +38,7 @@ function makeRegistry(reject = false) {
             },
             focus: null,
             snoozed_until_ms: null,
+            self_talk_question: null,
           });
         }
         if (reject) {

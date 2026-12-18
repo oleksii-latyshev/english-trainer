@@ -9,6 +9,7 @@ export const quietOverview: CheckInOverview = {
     quiet_from_minute: 19 * 60,
     quiet_to_minute: 8 * 60,
     weekdays_only: true,
+    app_kind_questions: false,
   },
   construction: {
     id: 'it_turns_out',
@@ -34,6 +35,7 @@ export const quietOverview: CheckInOverview = {
   focus: null,
   snoozed_until_ms: null,
   prompt_status: { kind: 'on' },
+  self_talk_question: null,
 };
 
 export const focusOverview: CheckInOverview = {
@@ -47,6 +49,11 @@ export const focusOverview: CheckInOverview = {
 export const focusOnOverview: CheckInOverview = {
   ...quietOverview,
   prompt_status: { kind: 'focus' },
+};
+
+export const editorQuestionOverview: CheckInOverview = {
+  ...quietOverview,
+  self_talk_question: "You're in the editor — what are you fixing and why?",
 };
 
 export const selfTalkSpoken =

@@ -34,6 +34,8 @@ pub struct CheckInSettings {
     pub quiet_from_minute: u16,
     pub quiet_to_minute: u16,
     pub weekdays_only: bool,
+    #[serde(default)]
+    pub app_kind_questions: bool,
 }
 
 impl Default for CheckInSettings {
@@ -44,6 +46,7 @@ impl Default for CheckInSettings {
             quiet_from_minute: 19 * 60,
             quiet_to_minute: 9 * 60,
             weekdays_only: true,
+            app_kind_questions: false,
         }
     }
 }
@@ -148,14 +151,13 @@ pub struct Moment {
     pub is_weekend: bool,
 }
 
-pub fn nudge_body(kind: NudgeKind, construction_phrase: &str) -> String {
+pub fn nudge_body(kind: NudgeKind, construction_phrase: &str, question: &str) -> String {
     match kind {
         NudgeKind::Construction => format!(
             "Today's construction is \u{201c}{construction_phrase}\u{201d}. A quick check-in is ready in the menu bar."
         ),
         NudgeKind::SelfTalk => {
-            "One minute of self-talk: say what you're doing right now. It's ready in the menu bar."
-                .to_string()
+            format!("{question} One minute of self-talk is ready in the menu bar.")
         }
     }
 }
@@ -229,6 +231,7 @@ mod tests {
         .unwrap();
         assert_eq!(settings.per_day, PromptsPerDay::Sometimes);
         assert!(settings.nudges);
+        assert!(!settings.app_kind_questions);
     }
 
     #[test]
@@ -264,9 +267,12 @@ mod tests {
 
     #[test]
     fn each_kind_of_nudge_says_what_is_waiting() {
-        assert!(nudge_body(NudgeKind::Construction, "It turns out")
+        assert!(nudge_body(NudgeKind::Construction, "It turns out", "Why?")
             .contains("\u{201c}It turns out\u{201d}"));
-        assert!(nudge_body(NudgeKind::SelfTalk, "It turns out").contains("self-talk"));
+        assert_eq!(
+            nudge_body(NudgeKind::SelfTalk, "It turns out", "Back from a call — what was decided?"),
+            "Back from a call — what was decided? One minute of self-talk is ready in the menu bar."
+        );
     }
 
     #[test]
@@ -295,5 +301,6 @@ mod tests {
         assert_eq!(json["per_day"], "sometimes");
         assert_eq!(json["quiet_from_minute"], 19 * 60);
         assert_eq!(json["nudges"], false);
+        assert_eq!(json["app_kind_questions"], false);
     }
 }
