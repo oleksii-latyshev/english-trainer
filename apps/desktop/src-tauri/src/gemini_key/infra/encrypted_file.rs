@@ -1,18 +1,8 @@
+use crate::core::sealed_file::{self, SealedFileError};
 use crate::gemini_key::{error::GeminiKeyError, ports::KeyStore};
-use chacha20poly1305::{
-    aead::{Aead, KeyInit, Payload},
-    ChaCha20Poly1305, Key, Nonce,
-};
-use sha2::{Digest, Sha256};
-use std::{
-    fs,
-    io::Write,
-    path::{Path, PathBuf},
-};
+use std::path::{Path, PathBuf};
 
 const FILE_NAME: &str = "gemini-api-key.enc";
-const FORMAT_VERSION: u8 = 1;
-const NONCE_LEN: usize = 12;
 const CONTEXT: &[u8] = b"english-trainer/gemini-api-key/v1";
 
 pub struct EncryptedFileStore {
@@ -33,125 +23,53 @@ impl KeyStore for EncryptedFileStore {
     }
 
     fn read(&self) -> Result<Option<String>, GeminiKeyError> {
-        read_key(&self.path, &device_secret()?)
+        Ok(sealed_file::read(&self.path, &device_secret()?, CONTEXT)?)
     }
 
     fn write(&self, key: &str) -> Result<(), GeminiKeyError> {
-        write_key(&self.path, &device_secret()?, key)
+        Ok(sealed_file::write(
+            &self.path,
+            &device_secret()?,
+            CONTEXT,
+            key,
+        )?)
     }
 
     fn remove(&self) -> Result<(), GeminiKeyError> {
-        match fs::remove_file(&self.path) {
-            Ok(()) => Ok(()),
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
-            Err(source) => Err(GeminiKeyError::Storage {
-                operation: "remove",
-                source,
-            }),
-        }
+        Ok(sealed_file::remove(&self.path)?)
     }
 }
 
 fn device_secret() -> Result<[u8; 32], GeminiKeyError> {
-    let machine_id = machine_uid::get().map_err(|_| GeminiKeyError::DeviceSecret)?;
-    Ok(secret_for(&machine_id))
+    Ok(sealed_file::device_secret(CONTEXT)?)
 }
 
-fn secret_for(machine_id: &str) -> [u8; 32] {
-    let mut hasher = Sha256::new();
-    hasher.update(CONTEXT);
-    hasher.update(machine_id.trim().as_bytes());
-    hasher.finalize().into()
-}
-
-fn cipher(secret: &[u8; 32]) -> ChaCha20Poly1305 {
-    ChaCha20Poly1305::new(&Key::from(*secret))
-}
-
-fn read_key(path: &Path, secret: &[u8; 32]) -> Result<Option<String>, GeminiKeyError> {
-    let bytes = match fs::read(path) {
-        Ok(bytes) => bytes,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-        Err(source) => {
-            return Err(GeminiKeyError::Storage {
-                operation: "read",
-                source,
-            })
+impl From<SealedFileError> for GeminiKeyError {
+    fn from(error: SealedFileError) -> Self {
+        match error {
+            SealedFileError::Storage { operation, source } => Self::Storage { operation, source },
+            SealedFileError::DeviceSecret => Self::DeviceSecret,
+            SealedFileError::Encryption => Self::Encryption,
+            SealedFileError::Unreadable => Self::Unreadable,
         }
-    };
-    let Some((&FORMAT_VERSION, rest)) = bytes.split_first() else {
-        return Err(GeminiKeyError::Unreadable);
-    };
-    if rest.len() <= NONCE_LEN {
-        return Err(GeminiKeyError::Unreadable);
     }
-    let (nonce, sealed) = rest.split_at(NONCE_LEN);
-    let nonce = Nonce::try_from(nonce).map_err(|_| GeminiKeyError::Unreadable)?;
-    let plain = cipher(secret)
-        .decrypt(
-            &nonce,
-            Payload {
-                msg: sealed,
-                aad: CONTEXT,
-            },
-        )
-        .map_err(|_| GeminiKeyError::Unreadable)?;
-    String::from_utf8(plain)
-        .map(Some)
-        .map_err(|_| GeminiKeyError::Unreadable)
-}
-
-fn write_key(path: &Path, secret: &[u8; 32], key: &str) -> Result<(), GeminiKeyError> {
-    let mut nonce = [0u8; NONCE_LEN];
-    getrandom::fill(&mut nonce).map_err(|_| GeminiKeyError::Encryption)?;
-    let sealed = cipher(secret)
-        .encrypt(
-            &Nonce::from(nonce),
-            Payload {
-                msg: key.as_bytes(),
-                aad: CONTEXT,
-            },
-        )
-        .map_err(|_| GeminiKeyError::Encryption)?;
-    let mut contents = Vec::with_capacity(1 + NONCE_LEN + sealed.len());
-    contents.push(FORMAT_VERSION);
-    contents.extend_from_slice(&nonce);
-    contents.extend_from_slice(&sealed);
-
-    replace_atomically(path, &contents).map_err(|source| GeminiKeyError::Storage {
-        operation: "write",
-        source,
-    })
-}
-
-fn replace_atomically(path: &Path, contents: &[u8]) -> std::io::Result<()> {
-    let temporary = path.with_extension("tmp");
-    let written = owner_only_file(&temporary)
-        .and_then(|mut file| file.write_all(contents).and_then(|()| file.sync_all()))
-        .and_then(|()| fs::rename(&temporary, path));
-    if written.is_err() {
-        discard_leftover_temporary_file(&temporary);
-    }
-    written
-}
-
-fn discard_leftover_temporary_file(temporary: &Path) {
-    let _ = fs::remove_file(temporary);
-}
-
-fn owner_only_file(path: &Path) -> std::io::Result<fs::File> {
-    let mut options = fs::OpenOptions::new();
-    options.write(true).create(true).truncate(true);
-    #[cfg(unix)]
-    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
-    options.open(path)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs;
 
     const KEY: &str = "AIzaSyExampleExampleExample1";
+    const FORMAT_VERSION: u8 = 1;
+
+    fn read_key(path: &Path, secret: &[u8; 32]) -> Result<Option<String>, GeminiKeyError> {
+        Ok(sealed_file::read(path, secret, CONTEXT)?)
+    }
+
+    fn write_key(path: &Path, secret: &[u8; 32], key: &str) -> Result<(), GeminiKeyError> {
+        Ok(sealed_file::write(path, secret, CONTEXT, key)?)
+    }
 
     fn a_device_secret() -> [u8; 32] {
         let mut secret = [0u8; 32];
@@ -222,7 +140,7 @@ mod tests {
     #[test]
     fn the_device_secret_derivation_is_unchanged() {
         assert_eq!(
-            secret_for(" 0000-MACHINE-ID\n").to_vec(),
+            sealed_file::secret_for(CONTEXT, " 0000-MACHINE-ID\n").to_vec(),
             from_hex("41fc43aa10b54af15c63937ca490e6dde4f2cfb9cf26df30db9b7e9cbf55a48f")
         );
     }
