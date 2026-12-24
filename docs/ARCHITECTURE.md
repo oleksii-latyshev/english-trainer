@@ -278,6 +278,12 @@ persistence schema module. Provider calls run on blocking worker threads and nev
 Tables: TR §8. UI-only conveniences (microphone device, flow preferences, Dock icon) live in WebView
 storage.
 
+**Notion export.** Off until the learner pastes the token of their own Notion connection. The Rust
+`notion_export` context calls `api.notion.com` from its own thread (30 seconds after start, then every
+15 minutes, and on Sync now), reads a snapshot without holding the database lock during requests, and
+sends only rows whose content changed. Nothing is read back, no AI request is made and no
+conversation code calls it or waits for it. Contract: TR §8.1.
+
 ## 9. Failure handling
 
 - STT failure: the recording stays in memory for retry until reset; the session is untouched.

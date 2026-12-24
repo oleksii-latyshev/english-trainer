@@ -3,7 +3,7 @@
 Practise **speaking** English with Eva, an AI partner on your Mac that answers in about two seconds,
 helps you structure an answer and brings back the phrases worth remembering.
 
-macOS · Apple Silicon · local speech recognition · your history never leaves the Mac
+macOS · Apple Silicon · local speech recognition · your history stays on the Mac unless you connect Notion
 
 ![The Start screen: how and what to talk about, a phrase to say again today and speaking activity](docs/images/start-screen.webp)
 

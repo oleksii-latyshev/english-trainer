@@ -204,6 +204,7 @@ Screen: [`screens/settings`](apps/desktop/src/screens/settings/flow.md).
 | Voice | V1 | Natural local voices or system voices, speed, a sample | [voice-settings](apps/desktop/src/features/voice-settings/flow.md) · [voice-preference](apps/desktop/src/core/voice-preference/flow.md) · [speech](apps/desktop/src/core/speech/flow.md) |
 | About you | F8 | Name, role, stack, interests and goals for Eva's prompts | [personal-profile](apps/desktop/src/features/personal-profile/flow.md) |
 | Translation | F13 | Native language and preparing the language pair | [translation-settings](apps/desktop/src/features/translation-settings/flow.md) · [core](apps/desktop/src/core/translation-settings/flow.md) |
+| Notion | — | One-way export of mistakes, phrases and talks into the learner's own Notion page; off until connected | [notion-export](apps/desktop/src/features/notion-export/flow.md) |
 | Appearance | — | System, Light or Dark | [appearance](apps/desktop/src/features/appearance/flow.md) |
 | Permissions | — | What macOS may ask for, its state and why; macOS only | [system-permissions](apps/desktop/src/features/system-permissions/flow.md) |
 | Privacy | — | What stays on the Mac, keeping raw audio, deleting recordings | [privacy](apps/desktop/src/features/privacy/flow.md) |

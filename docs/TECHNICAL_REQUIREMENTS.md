@@ -602,6 +602,17 @@ translation emits `memory-translated { translated }`, and the open Memory list r
   `recordings/review/`), never uploaded, removed by "Delete kept recordings". Speech check recordings
   are kept on purpose in `<app data>/speech-check/` (§3). API keys are never stored in SQLite.
 
+### 8.1 Notion export
+
+| Item | Contract |
+| :--- | :--- |
+| Token | Sealed in `<app data>/notion-token.enc` like the Gemini key; never in SQLite, logs or errors |
+| Tables (migration 51) | `notion_connection` (one row: page, workspace, database ids, last sync, last error), `notion_rows` (`kind`, `key`, `page_id`, content `fingerprint`), `installation` (random id, kept on disconnect) |
+| Folder | The single page the connection sees; with several, the one titled English |
+| Sent | Mistakes (sentence, better version, why, the question and the whole answer), phrases, one row per ended talk, and a "My English" page with goals, role, stack, frequent rules and totals. No audio, full transcripts, glossary or usage data |
+| Row identity | `Key` is SHA-256 of the mistake key, the phrase, or the installation id with the session id; a row is looked up by it before it is created |
+| Limits | At most 2.5 requests a second; 429 and 529 follow `Retry-After` up to three tries; creates are not retried |
+
 ## 9. Learning rules
 
 ### 9.1 Scheduling
@@ -1039,7 +1050,7 @@ only).
 | :--- | :--- |
 | Entitlement `com.apple.security.device.audio-input` | The microphone under the hardened runtime; the app's only entitlement |
 | Widget sandbox, read-only exception for the app's `widget/` folder | The widget's phrase of the hour |
-| Network (outgoing) | Gemini, the model and voice downloads, the providers' own CLIs; `whisper-server` listens on 127.0.0.1 only |
+| Network (outgoing) | Gemini, Notion once connected, the model and voice downloads, the providers' own CLIs; `whisper-server` listens on 127.0.0.1 only |
 | Idle time, other apps' microphone use, the front app's bundle id, window bounds | Choosing the moment of a nudge; read every 15 s, also while nudges are off, and never stored |
 | Global shortcut | Words from other apps, bound only while it is on |
 | Clipboard | Words from other apps when an app shares no selection |
