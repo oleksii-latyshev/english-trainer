@@ -13,7 +13,7 @@ Everything the learner can use, by screen:
 
 ```mermaid
 mindmap
-  root((English Trainer))
+  root((diena))
     Start
       Practice setup
       Greeting by name

@@ -8,7 +8,7 @@ microphone check and records the marker (`core/first-run`).
 
 ```text
 FirstRunScreen
-  header   English Trainer, StepBars (done / current / upcoming), Skip setup
+  header   diena, StepBars (done / current / upcoming), Skip setup
   step 1   MicrophoneStep  -> features/microphone-settings MicrophoneCheck, then SpeechModelDownload
                            (only while the speech model is missing; consent first) and VoiceModelDownload
                            (only while Eva's natural voice is not downloaded; one press starts it)

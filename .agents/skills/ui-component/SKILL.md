@@ -1,6 +1,6 @@
 ---
 name: ui-component
-description: Find or create a basic UI control (button, input, switch, tabs, dialog, tooltip, toast, chip, kbd…) for English Trainer. Use whenever a component needs a control that is not built yet, before writing any styled element in a feature or screen.
+description: Find or create a basic UI control (button, input, switch, tabs, dialog, tooltip, toast, chip, kbd…) for diena. Use whenever a component needs a control that is not built yet, before writing any styled element in a feature or screen.
 ---
 
 # UI kit component

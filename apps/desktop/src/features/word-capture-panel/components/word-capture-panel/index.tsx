@@ -59,9 +59,8 @@ function AccessNeeded() {
         Allow access to save words
       </h1>
       <p className="text-muted leading-copy m-0 text-sm">
-        macOS asks for Accessibility access so English Trainer can read the text you selected — only
-        when you press the shortcut. Nothing else is read, and nothing is kept unless you press
-        Save.
+        macOS asks for Accessibility access so diena can read the text you selected — only when you
+        press the shortcut. Nothing else is read, and nothing is kept unless you press Save.
       </p>
       <div className="flex gap-2">
         <Button onClick={() => act('allow-access')} size="sm" tone="primary">

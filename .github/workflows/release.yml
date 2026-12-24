@@ -55,16 +55,16 @@ jobs:
         run: bun run build:desktop
 
       - name: Archive app preserving its bundle metadata
-        run: ditto -c -k --sequesterRsrc --keepParent "apps/desktop/src-tauri/target/release/bundle/macos/English Trainer.app" "English-Trainer-${VERSION}-macos-arm64.app.zip"
+        run: ditto -c -k --sequesterRsrc --keepParent "apps/desktop/src-tauri/target/release/bundle/macos/diena.app" "diena-${VERSION}-macos-arm64.app.zip"
 
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp apps/desktop/src-tauri/target/release/bundle/dmg/*.dmg "English-Trainer-${VERSION}-macos-arm64.dmg"
+          cp apps/desktop/src-tauri/target/release/bundle/dmg/*.dmg "diena-${VERSION}-macos-arm64.dmg"
           gh release create "$VERSION" \
-            "English-Trainer-${VERSION}-macos-arm64.dmg" \
-            "English-Trainer-${VERSION}-macos-arm64.app.zip" \
-            --title "English Trainer ${VERSION}" \
+            "diena-${VERSION}-macos-arm64.dmg" \
+            "diena-${VERSION}-macos-arm64.app.zip" \
+            --title "diena ${VERSION}" \
             --generate-notes \
             --verify-tag

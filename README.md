@@ -1,4 +1,4 @@
-# English Trainer
+# diena
 
 Practise **speaking** English with Eva, an AI partner on your Mac that answers in about two seconds,
 helps you structure an answer and brings back the phrases worth remembering.

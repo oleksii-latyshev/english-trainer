@@ -54,7 +54,7 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
     TrayIconBuilder::with_id(TRAY_ID)
         .icon(Image::from_bytes(ICON)?)
         .icon_as_template(true)
-        .tooltip("English Trainer — Eva")
+        .tooltip("diena — Eva")
         .on_tray_icon_event(|tray, event| {
             if let TrayIconEvent::Click {
                 rect,

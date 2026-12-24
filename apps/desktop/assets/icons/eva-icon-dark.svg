@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-  <title>English Trainer, dark</title>
+  <title>diena, dark</title>
   <defs>
     <rect id="tile" x="100" y="100" width="824" height="824" rx="185.4"/>
     <clipPath id="clip"><use href="#tile"/></clipPath>

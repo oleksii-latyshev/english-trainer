@@ -1,4 +1,4 @@
-# English Trainer agent guide
+# diena agent guide
 
 This file is the only agent instruction file: Claude Code, Codex and other agents load it directly.
 There is deliberately no `CLAUDE.md`; while one exists, Claude Code reads it instead of this file.

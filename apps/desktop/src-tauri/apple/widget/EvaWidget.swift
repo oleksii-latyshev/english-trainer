@@ -233,7 +233,7 @@ struct EvaWidgetView: View {
             } else {
                 VStack(alignment: .leading, spacing: 8) {
                     EvaMark()
-                    Text("Open English Trainer once to see a phrase here.")
+                    Text("Open diena once to see a phrase here.")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(.secondary)
                 }

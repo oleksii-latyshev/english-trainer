@@ -73,7 +73,7 @@ export function Sidebar({
       className="rounded-card border-line bg-surface shadow-overlay backdrop-blur-glass max-rail:w-17 max-rail:px-2.5 flex w-55 flex-none flex-col gap-1.5 overflow-y-auto border px-3 py-4 backdrop-saturate-170"
     >
       <div className="max-rail:hidden px-2.5 pt-1 pb-3.5 text-lg font-bold tracking-tight">
-        English Trainer
+        diena
       </div>
       {NAVIGATION.map((item) => (
         <SidebarItem

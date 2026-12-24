@@ -1,6 +1,6 @@
 ---
 name: effect
-description: Look up Effect 4 APIs and patterns before writing or changing Effect code (services, Layer, Schema, errors, atoms from effect/reactivity, Stream, Scope, TestClock) in English Trainer. Use whenever unsure whether an Effect API exists or how it is spelled in v4.
+description: Look up Effect 4 APIs and patterns before writing or changing Effect code (services, Layer, Schema, errors, atoms from effect/reactivity, Stream, Scope, TestClock) in diena. Use whenever unsure whether an Effect API exists or how it is spelled in v4.
 ---
 
 # Effect 4 lookup

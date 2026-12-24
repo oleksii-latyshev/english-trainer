@@ -45,8 +45,8 @@ export function PermissionsSettings() {
         ))
       )}
       <ListFootnote className="py-3">
-        English Trainer never needs your Desktop, Documents or other folders, or your screen. Change
-        a permission in System Settings. After an app update macOS may ask again.
+        diena never needs your Desktop, Documents or other folders, or your screen. Change a
+        permission in System Settings. After an app update macOS may ask again.
       </ListFootnote>
     </GroupCard>
   );

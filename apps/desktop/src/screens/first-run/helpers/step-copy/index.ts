@@ -6,7 +6,7 @@ function copyFor(thisDevice: string): Record<FirstRunStepId, StepCopy> {
   return {
     microphone: {
       title: 'First, let’s hear you',
-      lead: `English Trainer is a speaking app. Speech is turned into text on ${thisDevice}; audio is not kept.`,
+      lead: `diena is a speaking app. Speech is turned into text on ${thisDevice}; audio is not kept.`,
     },
     ai: {
       title: 'Who will Eva be?',

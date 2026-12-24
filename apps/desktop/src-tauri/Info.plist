@@ -3,9 +3,9 @@
 <plist version="1.0">
   <dict>
     <key>NSMicrophoneUsageDescription</key>
-    <string>English Trainer uses your microphone to record speaking practice for local playback and transcription.</string>
+    <string>diena uses your microphone to record speaking practice for local playback and transcription.</string>
     <key>NSFocusStatusUsageDescription</key>
-    <string>English Trainer reads whether Focus is on so a check-in card never interrupts you while Focus is on.</string>
+    <string>diena reads whether Focus is on so a check-in card never interrupts you while Focus is on.</string>
     <key>CFBundleURLTypes</key>
     <array>
       <dict>

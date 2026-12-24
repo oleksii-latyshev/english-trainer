@@ -1,6 +1,6 @@
 ---
 name: dod
-description: Review a finished English Trainer change before it is committed or reported done — diff review, risk checklist, checks to run, manual checks to request. Use at the end of every implementation or after a subagent reports back.
+description: Review a finished diena change before it is committed or reported done — diff review, risk checklist, checks to run, manual checks to request. Use at the end of every implementation or after a subagent reports back.
 ---
 
 # Definition of done

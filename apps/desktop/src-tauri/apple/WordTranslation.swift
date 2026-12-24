@@ -170,7 +170,7 @@ struct PreparationView: View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Prepare translation languages").font(.title2)
             Text("macOS may ask to download English and your chosen native language. Translation then runs on this Mac.")
-            Text("You can return to English Trainer while the languages are prepared.").font(.callout)
+            Text("You can return to diena while the languages are prepared.").font(.callout)
             Button("Cancel") { coordinator.failed() }
         }
         .padding(24)
@@ -192,7 +192,7 @@ func prepareLanguages(_ target: String) {
     let coordinator = PreparationCoordinator()
     let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 460, height: 200),
                           styleMask: [.titled, .closable], backing: .buffered, defer: false)
-    window.title = "English Trainer — Translation"
+    window.title = "diena — Translation"
     window.contentView = NSHostingView(rootView: PreparationView(target: target, coordinator: coordinator))
     window.delegate = coordinator
     window.isReleasedWhenClosed = false

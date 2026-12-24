@@ -3,7 +3,7 @@ set -eu
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 source_dir="$root/src-tauri/apple/widget"
-app=${1:-"$root/src-tauri/target/release/bundle/macos/English Trainer.app"}
+app=${1:-"$root/src-tauri/target/release/bundle/macos/diena.app"}
 appex="$app/Contents/PlugIns/EvaWidget.appex"
 work="$root/src-tauri/target/widget"
 version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")

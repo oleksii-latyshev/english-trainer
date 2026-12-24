@@ -6,8 +6,8 @@ DMGBUILD_VERSION=1.6.7
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 bundle="$root/src-tauri/target/release/bundle"
-app="$bundle/macos/English Trainer.app"
-output="$bundle/dmg/English Trainer.dmg"
+app="$bundle/macos/diena.app"
+output="$bundle/dmg/diena.dmg"
 venv="$root/src-tauri/target/dmgbuild-venv"
 
 if [ ! -x "$venv/bin/dmgbuild" ]; then
@@ -22,4 +22,4 @@ rm -f "$output"
   -D app="$app" \
   -D background="$root/src-tauri/dmg/background.tiff" \
   -D volume_icon="$root/src-tauri/icons/icon.icns" \
-  "English Trainer" "$output"
+  "diena" "$output"

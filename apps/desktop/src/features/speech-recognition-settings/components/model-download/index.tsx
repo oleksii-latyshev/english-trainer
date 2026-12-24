@@ -92,8 +92,8 @@ export function ModelDownload() {
         title="Download the speech model?"
       >
         <p>
-          English Trainer needs a {size} model from huggingface.co to hear you. It is saved on this
-          computer, and your speech never leaves it.
+          diena needs a {size} model from huggingface.co to hear you. It is saved on this computer,
+          and your speech never leaves it.
         </p>
       </AlertDialog>
     </>

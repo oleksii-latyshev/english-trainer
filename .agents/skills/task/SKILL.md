@@ -1,6 +1,6 @@
 ---
 name: task
-description: Run the English Trainer issue-to-PR workflow — create a labelled issue, a linked branch, a PR that closes it, and a squash merge once CI is green. Use for any repository change and whenever the owner asks to record work as an issue.
+description: Run the diena issue-to-PR workflow — create a labelled issue, a linked branch, a PR that closes it, and a squash merge once CI is green. Use for any repository change and whenever the owner asks to record work as an issue.
 ---
 
 # Task workflow

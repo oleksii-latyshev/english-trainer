@@ -1,6 +1,6 @@
 ---
 name: writing
-description: Write or edit English Trainer prose — UI copy, error messages, docs, commit messages, roadmap entries. Use when adding user-facing strings or changing any Markdown file in the repository.
+description: Write or edit diena prose — UI copy, error messages, docs, commit messages, roadmap entries. Use when adding user-facing strings or changing any Markdown file in the repository.
 ---
 
 # Writing

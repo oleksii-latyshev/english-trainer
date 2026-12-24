@@ -114,7 +114,7 @@ export function WordCaptureSettings() {
             />
           </FormRow>
           <FormRow
-            description="macOS asks for it so English Trainer can read the text you selected — only when you press the shortcut."
+            description="macOS asks for it so diena can read the text you selected — only when you press the shortcut."
             title="Accessibility access"
           >
             {current.access_granted ? (

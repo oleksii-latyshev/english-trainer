@@ -1,6 +1,6 @@
 ---
 name: feature
-description: Create a new frontend feature slice in features/, core/, shared/ or screens/ in English Trainer. Use before adding a folder under apps/desktop/src/features or adding a new Tauri command with its UI.
+description: Create a new frontend feature slice in features/, core/, shared/ or screens/ in diena. Use before adding a folder under apps/desktop/src/features or adding a new Tauri command with its UI.
 ---
 
 # Feature slice

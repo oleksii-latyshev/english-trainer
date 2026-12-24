@@ -1,6 +1,6 @@
 ---
 name: e2e
-description: Write or change a Playwright end-to-end test for English Trainer using page objects, component objects and fixtures. Use when adding e2e coverage for a user flow or editing files under apps/desktop/e2e/.
+description: Write or change a Playwright end-to-end test for diena using page objects, component objects and fixtures. Use when adding e2e coverage for a user flow or editing files under apps/desktop/e2e/.
 ---
 
 # E2E test

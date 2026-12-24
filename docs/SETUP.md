@@ -93,7 +93,7 @@ Development overrides (only when the app inherits the shell environment, not fro
 bun run build:desktop
 ```
 
-Produces `apps/desktop/src-tauri/target/release/bundle/macos/English Trainer.app` and a DMG. Tauri builds only the
+Produces `apps/desktop/src-tauri/target/release/bundle/macos/diena.app` and a DMG. Tauri builds only the
 app; `apps/desktop/scripts/build-dmg.sh` then packs the DMG with `dmgbuild` (pinned, installed into a venv under
 `apps/desktop/src-tauri/target`). Tauri's own DMG bundler skips the window layout when `CI=true`, and `dmgbuild`
 writes it without Finder, so the installer window (background, icon positions) works locally and in
@@ -101,6 +101,10 @@ CI. The layout lives in `apps/desktop/src-tauri/dmg/settings.py`; after editing 
 `bun run build:dmg-background` and commit the regenerated files in `apps/desktop/src-tauri/dmg`. Builds are ad-hoc
 signed, not notarised: a downloaded build may need System Settings › Privacy & Security › Open Anyway.
 The bundle identifier stays `com.user.english-trainer`, so data survives updates.
+
+The app was called English Trainer before. `diena.app` does not replace an installed `English Trainer.app`:
+quit the old app and delete it before opening the new one. Both use the same identifier and data folder, so
+history, the Gemini key and models stay, and the two must never run together.
 
 ## Release
 

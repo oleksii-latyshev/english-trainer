@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "English Trainer",
+  "productName": "diena",
   "version": "0.1.0",
   "identifier": "com.user.english-trainer",
   "build": {
@@ -13,7 +13,7 @@
     "macOSPrivateApi": true,
     "windows": [
       {
-        "title": "English Trainer",
+        "title": "diena",
         "width": 1280,
         "height": 800,
         "minWidth": 960,
