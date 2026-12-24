@@ -79,7 +79,7 @@ pub(crate) fn make_prompt(request: &RescueRequest) -> String {
     let task = match request.kind {
         RescueKind::NextStep => "Offer one short next connector or sentence start to help continue the learner's spoken answer.",
         RescueKind::Simpler => "Suggest one simpler way to express the learner's intended idea, preserving its meaning.",
-        RescueKind::MissingWord => "Suggest 3 to 5 short English words or terms matching the described missing word.",
+        RescueKind::MissingWord => "Suggest 3 to 5 short English words or terms for the missing word, the most natural first. The description is either an English description of it or the word or phrase itself in the learner's own language.",
     };
     let shape = match request.kind {
         RescueKind::NextStep => r#"{"kind":"next_step","suggestion":"..."}"#,

@@ -135,9 +135,18 @@ pub struct ActiveSession {
     pub(crate) interview: Option<InterviewPlan>,
     pub(crate) steers_to_rule: bool,
     pub(crate) talk_phrases: Vec<TalkPhrase>,
+    pub(crate) corrected_turn: Option<usize>,
 }
 
 impl ActiveSession {
+    pub(crate) fn allows_correction(&self) -> bool {
+        self.practice_mode == PracticeMode::Voice
+            && self.practice_phase == PracticePhase::Speaking
+            && !self.is_mistake_practice
+            && self.interview.is_none()
+            && self.corrected_turn != Some(self.turns.len())
+    }
+
     pub(crate) fn interview_position(&self) -> Option<InterviewPosition> {
         self.interview
             .as_ref()

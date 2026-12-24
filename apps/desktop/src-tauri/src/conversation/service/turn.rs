@@ -114,6 +114,7 @@ impl SessionStore {
         let profile = state.database.get_personal_profile()?.without_name();
         let session = active_session_mut(&mut state, session_id)?;
         session.in_flight = true;
+        let correction_allowed = session.allows_correction();
         tick_said_phrases(&mut session.talk_phrases, transcript);
         let talk_phrases = if session.talk_phrases.iter().any(|phrase| !phrase.used) {
             session.talk_phrases.clone()
@@ -135,6 +136,7 @@ impl SessionStore {
         let context = ConversationContext {
             interview: directive,
             talk_phrases,
+            correction_allowed,
             ..context
         };
         Ok(PreparedTurn {
@@ -187,8 +189,15 @@ impl SessionStore {
             ),
             prepared.steered,
         )?;
+        turn.corrected_words = turn
+            .corrected_words
+            .take()
+            .filter(|_| prepared.context.correction_allowed);
         let session = active_session_mut(&mut state, session_id)?;
         session.turns.push(stored);
+        if turn.corrected_words.is_some() {
+            session.corrected_turn = Some(sequence);
+        }
         turn.interview = session.interview_progress();
         turn.phrase_hint = turn
             .phrase_hint
@@ -358,6 +367,7 @@ mod continuation_tests {
             answered_by: None,
             phrase_hint: None,
             phrases: None,
+            corrected_words: None,
         }
     }
 
@@ -456,5 +466,93 @@ mod steering_tests {
             .collect();
 
         assert_eq!(steering, [0, 3, 6, 9]);
+    }
+}
+
+#[cfg(test)]
+mod correction_tests {
+    use super::*;
+    use crate::conversation::domain::{PracticeMode, StartPracticeOptions};
+
+    fn reply(corrected_words: Option<&str>) -> ConversationTurn {
+        ConversationTurn {
+            interview: None,
+            spoken_reply: "I went there too.".into(),
+            question: Some("Say it once more?".into()),
+            session_phase: "conversation".into(),
+            is_complete: false,
+            provider_latency_ms: None,
+            first_token_ms: None,
+            answered_by: None,
+            phrase_hint: None,
+            phrases: None,
+            corrected_words: corrected_words.map(Into::into),
+        }
+    }
+
+    fn send(
+        store: &SessionStore,
+        id: u64,
+        corrected_words: Option<&str>,
+    ) -> (bool, Option<String>) {
+        let mut allowed = false;
+        let turn = store
+            .send_turn(id, "I have went there.".into(), |context| {
+                allowed = context.correction_allowed;
+                Ok(reply(corrected_words))
+            })
+            .unwrap();
+        (allowed, turn.corrected_words)
+    }
+
+    #[test]
+    fn a_voice_talk_never_corrects_twice_in_a_row() {
+        let store = SessionStore::default();
+        let id = store.start().unwrap().session_id;
+        assert_eq!(
+            send(&store, id, Some("I went")),
+            (true, Some("I went".into()))
+        );
+        assert_eq!(send(&store, id, Some("I went")), (false, None));
+        assert_eq!(send(&store, id, None), (true, None));
+        assert_eq!(send(&store, id, None), (true, None));
+    }
+
+    #[test]
+    fn typed_practice_and_interviews_never_allow_a_correction() {
+        for options in [
+            StartPracticeOptions {
+                practice_mode: Some(PracticeMode::TextChat),
+                ..Default::default()
+            },
+            StartPracticeOptions {
+                topic_id: Some(
+                    crate::conversation::domain::topics::TOPIC_JOB_INTERVIEW_BEHAVIOURAL.into(),
+                ),
+                mock_interview: true,
+                ..Default::default()
+            },
+        ] {
+            let store = SessionStore::default();
+            let id = store
+                .start_practice_session(Some(options))
+                .unwrap()
+                .session_id;
+            let mut allowed = true;
+            let turn = store
+                .send_turn_with_source(
+                    id,
+                    "I have went there.".into(),
+                    InputSource::Text,
+                    None,
+                    |context| {
+                        allowed = context.correction_allowed;
+                        Ok(reply(Some("I went")))
+                    },
+                )
+                .unwrap();
+            assert!(!allowed);
+            assert_eq!(turn.corrected_words, None);
+        }
     }
 }

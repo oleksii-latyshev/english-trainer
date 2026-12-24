@@ -27,9 +27,13 @@ pub struct RescueRequest {
 
 impl RescueRequest {
     pub fn validate(&self) -> Result<(), ProviderError> {
-        if !valid_request_text(&self.question, 500, true)
-            || !valid_request_text(&self.partial_transcript, 1_500, false)
-            || !valid_request_text(&self.description, 300, false)
+        let script = match self.kind {
+            RescueKind::NextStep | RescueKind::Simpler => Script::English,
+            RescueKind::MissingWord => Script::Any,
+        };
+        if !valid_request_text(&self.question, 500, true, script)
+            || !valid_request_text(&self.partial_transcript, 1_500, false, Script::English)
+            || !valid_request_text(&self.description, 300, false, script)
         {
             return Err(ProviderError::new(
                 ProviderErrorCode::InvalidRequest,
@@ -89,12 +93,19 @@ pub fn parse_rescue_response(
     Ok(response)
 }
 
-fn valid_request_text(value: &str, limit: usize, required: bool) -> bool {
+#[derive(Clone, Copy, PartialEq)]
+enum Script {
+    English,
+    Any,
+}
+
+fn valid_request_text(value: &str, limit: usize, required: bool, script: Script) -> bool {
     let trimmed = value.trim();
     (!required || !trimmed.is_empty())
         && value.chars().count() <= limit
         && !value.chars().any(|character| {
-            character.is_control() || (character.is_alphabetic() && !character.is_ascii())
+            character.is_control()
+                || (script == Script::English && character.is_alphabetic() && !character.is_ascii())
         })
 }
 
@@ -179,6 +190,19 @@ mod tests {
             partial_transcript: "I think remote work".into(),
             description: String::new(),
         }
+    }
+
+    #[test]
+    fn a_missing_word_may_be_typed_in_the_learners_own_language() {
+        let mut missing = request(RescueKind::MissingWord);
+        missing.partial_transcript.clear();
+        missing.description = "мне тоже".into();
+        assert!(missing.validate().is_ok());
+        missing.partial_transcript = "я".into();
+        assert_eq!(
+            missing.validate().unwrap_err().code,
+            ProviderErrorCode::InvalidRequest
+        );
     }
 
     #[test]

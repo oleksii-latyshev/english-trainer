@@ -5,7 +5,7 @@ const MAX_REPLY_CHARS: usize = 520;
 const HINT_OPENER: char = '[';
 
 pub(super) fn plain_turn(raw: &str) -> Result<ConversationTurn, ProviderError> {
-    let (raw, phrase_hint) = split_hint(raw);
+    let (raw, tags) = split_tags(raw);
     let text = cap_at_sentence(&strip_markdown(raw));
     if text.is_empty() {
         return Err(ProviderError::new(
@@ -14,6 +14,7 @@ pub(super) fn plain_turn(raw: &str) -> Result<ConversationTurn, ProviderError> {
         ));
     }
     let (spoken_reply, question) = split_question(&text);
+    let corrected_words = tags.fixed.and_then(|words| words_in(&text, &words));
     Ok(ConversationTurn {
         interview: None,
         spoken_reply,
@@ -23,22 +24,47 @@ pub(super) fn plain_turn(raw: &str) -> Result<ConversationTurn, ProviderError> {
         provider_latency_ms: None,
         first_token_ms: None,
         answered_by: None,
-        phrase_hint,
+        phrase_hint: tags.hint,
         phrases: None,
+        corrected_words,
     })
 }
 
-fn split_hint(raw: &str) -> (&str, Option<String>) {
+#[derive(Default)]
+struct Tags {
+    hint: Option<String>,
+    fixed: Option<String>,
+}
+
+fn split_tags(raw: &str) -> (&str, Tags) {
+    let mut tags = Tags::default();
     let Some((reply, tail)) = raw.split_once(HINT_OPENER) else {
-        return (raw, None);
+        return (raw, tags);
     };
-    let tag = tail.split(']').next().unwrap_or_default().trim();
-    let hint = tag
-        .split_once(':')
-        .filter(|(label, _)| label.trim().eq_ignore_ascii_case("hint"))
-        .map(|(_, phrase)| phrase.trim().to_string())
-        .filter(|phrase| !phrase.is_empty());
-    (reply, hint)
+    for part in tail.split(HINT_OPENER) {
+        let body = part.split(']').next().unwrap_or_default();
+        let Some((label, value)) = body.split_once(':') else {
+            continue;
+        };
+        let value = value.trim();
+        if value.is_empty() {
+            continue;
+        }
+        let label = label.trim();
+        if label.eq_ignore_ascii_case("hint") {
+            tags.hint = Some(value.to_string());
+        } else if label.eq_ignore_ascii_case("fixed") {
+            tags.fixed = Some(value.to_string());
+        }
+    }
+    (reply, tags)
+}
+
+fn words_in(reply: &str, named: &str) -> Option<String> {
+    let cleaned = strip_markdown(named);
+    let words = cleaned.trim_matches(|character: char| !character.is_alphanumeric());
+    let is_said = !words.is_empty() && reply.to_lowercase().contains(&words.to_lowercase());
+    is_said.then(|| words.to_string())
 }
 
 #[derive(Default)]
@@ -220,6 +246,38 @@ mod tests {
         assert_eq!(turn.question.as_deref(), Some("Why?"));
         assert_eq!(turn.phrase_hint, None);
         assert_eq!(plain_turn("Nice. Why?").unwrap().phrase_hint, None);
+    }
+
+    #[test]
+    fn hint_and_fixed_tags_are_read_in_any_order_and_never_spoken() {
+        for tags in [
+            "[hint: push back on]\n[fixed: I went]",
+            "[fixed: I went]\n[hint: push back on]",
+        ] {
+            let turn = plain_turn(&format!(
+                "Oh nice! I went there too. Say it once more?\n{tags}"
+            ))
+            .unwrap();
+            assert_eq!(turn.spoken_reply, "Oh nice! I went there too.");
+            assert_eq!(turn.question.as_deref(), Some("Say it once more?"));
+            assert_eq!(turn.phrase_hint.as_deref(), Some("push back on"));
+            assert_eq!(turn.corrected_words.as_deref(), Some("I went"));
+        }
+    }
+
+    #[test]
+    fn fixed_words_are_matched_without_case_or_quotes() {
+        let turn =
+            plain_turn("I Went there, nice. Say it once more?\n[fixed: \"i went.\"]").unwrap();
+        assert_eq!(turn.corrected_words.as_deref(), Some("i went"));
+        assert_eq!(turn.phrase_hint, None);
+    }
+
+    #[test]
+    fn fixed_words_that_are_not_in_the_reply_are_dropped() {
+        let turn = plain_turn("Sounds fun. Where was it?\n[fixed: I went]").unwrap();
+        assert_eq!(turn.corrected_words, None);
+        assert_eq!(turn.question.as_deref(), Some("Where was it?"));
     }
 
     #[test]

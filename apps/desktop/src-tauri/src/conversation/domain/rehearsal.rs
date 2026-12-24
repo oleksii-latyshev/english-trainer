@@ -114,6 +114,7 @@ impl ScriptedReply {
             answered_by: None,
             phrase_hint: None,
             phrases: None,
+            corrected_words: None,
         }
     }
 }

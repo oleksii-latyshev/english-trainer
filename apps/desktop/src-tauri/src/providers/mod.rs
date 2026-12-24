@@ -379,6 +379,8 @@ pub struct ConversationContext {
     pub question_style_hint: String,
     #[serde(skip)]
     pub eva_style: EvaStyle,
+    #[serde(skip)]
+    pub correction_allowed: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub interview: Option<InterviewDirective>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -451,6 +453,9 @@ pub struct ConversationTurn {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub phrases: Option<Vec<TalkPhrase>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub corrected_words: Option<String>,
 }
 
 impl ConversationTurn {
@@ -537,6 +542,7 @@ mod timing_tests {
                 answered_by: None,
                 phrase_hint: None,
                 phrases: None,
+                corrected_words: None,
             })
         })
         .unwrap();

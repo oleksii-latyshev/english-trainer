@@ -3,4 +3,4 @@ import type { AnsweredBy } from "./AnsweredBy";
 import type { InterviewProgress } from "./InterviewProgress";
 import type { TalkPhrase } from "./TalkPhrase";
 
-export type ConversationTurn = { spoken_reply: string, question: string | null, session_phase: string, is_complete: boolean, provider_latency_ms?: number, first_token_ms?: number, answered_by?: AnsweredBy, interview?: InterviewProgress, phrase_hint?: string, phrases?: Array<TalkPhrase>, };
+export type ConversationTurn = { spoken_reply: string, question: string | null, session_phase: string, is_complete: boolean, provider_latency_ms?: number, first_token_ms?: number, answered_by?: AnsweredBy, interview?: InterviewProgress, phrase_hint?: string, phrases?: Array<TalkPhrase>, corrected_words?: string, };

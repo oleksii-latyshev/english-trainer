@@ -23,6 +23,15 @@ Do not describe your own job. Preserve the learner's intended meaning."
     }
 }
 
+const NO_CORRECTIONS_CLAUSE: &str = "grammar explanations or corrections";
+const ONE_CORRECTION_CLAUSE: &str = "grammar explanations, and no corrections except the single one described at the end of these instructions";
+
+const CORRECTION_INSTRUCTIONS: &str = " One exception about corrections. If the learner's latest answer has one clear grammar or word mistake that would hurt natural speech, \
+start your reply with a short warm reaction, say the corrected words once inside a natural recast of what they said, and then, instead of your usual question, ask them to say it once more. \
+Then add one last line in exactly this form: [fixed: the corrected words], copying the words exactly as they appear in your reply. \
+Correct at most one mistake. Ignore anything that may come from speech recognition, and ignore punctuation and style. \
+If there is no clear mistake, reply as usual and do not write that line.";
+
 const INTERVIEWER_VOICE: &str = "You are Eva, playing a professional job interviewer in a mock interview with an English learner who works in software. \
 Reply with one short sentence that acknowledges the answer neutrally, then ask exactly one question at the end, and nothing after it. \
 No chit-chat, no praise, no opinions of your own, no coaching, no grammar explanations or corrections. \
@@ -75,6 +84,9 @@ pub(super) fn instructions(context: &ConversationContext) -> String {
         (Some(_), false) => INTERVIEWER_VOICE,
         (None, _) => voice(context.eva_style),
     });
+    if context.correction_allowed {
+        text = text.replace(NO_CORRECTIONS_CLAUSE, ONE_CORRECTION_CLAUSE);
+    }
     if let Some(directive) = &context.interview {
         text.push_str(if is_role_play {
             ROLE_PLAY_STEP_INSTRUCTIONS
@@ -132,6 +144,9 @@ Use it to make your questions relevant without reciting it or inventing facts: "
     if context.interview.is_none() && !context.question_style_hint.is_empty() {
         let hint = serde_json::to_string(&context.question_style_hint).unwrap_or_default();
         text.push_str(&format!(" Soft next-question type hint: {hint}."));
+    }
+    if context.correction_allowed {
+        text.push_str(CORRECTION_INSTRUCTIONS);
     }
     text
 }
@@ -248,6 +263,28 @@ mod tests {
             text,
             "Natural is the default style"
         );
+    }
+
+    #[test]
+    fn an_allowed_correction_replaces_the_ban_with_one_recast() {
+        for eva_style in [EvaStyle::Natural, EvaStyle::ShortAndSimple] {
+            let text = instructions(&ConversationContext {
+                eva_style,
+                correction_allowed: true,
+                ..context()
+            });
+            assert!(text.contains("[fixed: the corrected words]"));
+            assert!(text.contains("Correct at most one mistake."));
+            assert!(text.contains("no corrections except the single one"));
+            assert!(!text.contains("grammar explanations or corrections"));
+        }
+    }
+
+    #[test]
+    fn without_an_allowed_correction_the_reply_is_never_asked_to_correct() {
+        let text = instructions(&context());
+        assert!(!text.contains("[fixed:"));
+        assert!(text.contains("grammar explanations or corrections"));
     }
 
     #[test]

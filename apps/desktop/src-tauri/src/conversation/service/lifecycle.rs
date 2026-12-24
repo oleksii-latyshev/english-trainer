@@ -136,6 +136,7 @@ impl SessionStore {
             steered_targets: Vec::new(),
             interview,
             steers_to_rule,
+            corrected_turn: None,
             talk_phrases,
         };
         let practice_session = self.build_practice_session(&state, &active)?;
@@ -237,6 +238,7 @@ impl SessionStore {
                 steered_targets: Vec::new(),
                 interview: None,
                 steers_to_rule: false,
+                corrected_turn: None,
                 talk_phrases: Vec::new(),
             };
             state.active = Some(active);

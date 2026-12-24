@@ -72,6 +72,13 @@ const HELPER_MISSING_MESSAGE: &str =
 const HELPER_MISSING_MESSAGE: &str =
     "Apple Foundation Models are not available on this computer. Choose Gemini.";
 
+fn without_corrections(context: &ConversationContext) -> ConversationContext {
+    ConversationContext {
+        correction_allowed: false,
+        ..context.clone()
+    }
+}
+
 #[derive(Clone)]
 pub struct AppleHelper {
     binary: Option<PathBuf>,
@@ -149,7 +156,11 @@ impl AppleHelper {
         on_delta: &mut dyn FnMut(&str),
         cancelled: &std::sync::atomic::AtomicBool,
     ) -> Result<String, ProviderError> {
-        let context = &context.compact(MAX_TURNS, MAX_CONTEXT_CHARS, MAX_ASKED_QUESTIONS);
+        let context = &without_corrections(context).compact(
+            MAX_TURNS,
+            MAX_CONTEXT_CHARS,
+            MAX_ASKED_QUESTIONS,
+        );
         validate_plain_context(context, MAX_CONTEXT_CHARS)?;
         let instructions = plain_prompt::instructions(context);
         let prompt = plain_prompt::transcript_prompt(context);

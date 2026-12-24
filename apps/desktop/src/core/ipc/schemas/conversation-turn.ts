@@ -45,6 +45,7 @@ export const ConversationTurnSchema = bindingSchema<ConversationTurn>()(
     interview: Schema.optionalKey(InterviewProgressSchema),
     phrase_hint: Schema.optionalKey(Schema.String),
     phrases: Schema.optionalKey(Schema.Array(TalkPhraseSchema)),
+    corrected_words: Schema.optionalKey(Schema.String),
   }),
 );
 

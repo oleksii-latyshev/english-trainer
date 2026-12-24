@@ -56,6 +56,7 @@ fn generated(question: &str) -> ConversationTurn {
         answered_by: None,
         phrase_hint: None,
         phrases: None,
+        corrected_words: None,
     }
 }
 

@@ -260,6 +260,7 @@ fn validate_turn(raw: RawTurn, limits: ReplyLimits) -> Result<ConversationTurn, 
         answered_by: None,
         phrase_hint: None,
         phrases: None,
+        corrected_words: None,
     })
 }
 

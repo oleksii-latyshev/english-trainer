@@ -145,3 +145,16 @@ fn cancelling_a_waiting_apple_request_restarts_the_helper_for_the_next_turn() {
         "Nice."
     );
 }
+
+#[test]
+fn the_on_device_model_is_never_asked_to_correct() {
+    let allowed = ConversationContext {
+        correction_allowed: true,
+        ..context()
+    };
+
+    let context = without_corrections(&allowed);
+
+    assert!(!context.correction_allowed);
+    assert!(!plain_prompt::instructions(&context).contains("[fixed:"));
+}
