@@ -6,7 +6,7 @@ const MAX_TEXT_UNITS: usize = 2_000;
 const MAX_TEXT_PARTS: usize = 100;
 const MAX_TITLE_CHARS: usize = 100;
 const MAX_LISTED_CORRECTIONS: usize = 5;
-const APP_NAME: &str = "English Trainer";
+const APP_NAME: &str = "diena";
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ExportData {

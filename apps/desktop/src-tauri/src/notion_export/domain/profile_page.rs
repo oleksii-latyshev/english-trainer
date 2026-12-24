@@ -14,7 +14,7 @@ pub struct RuleCount {
     pub open: u32,
 }
 
-const EXPLANATION: &str = "This page and the databases next to it are written by English Trainer, an app where the learner practises spoken English with an AI partner. Mistakes holds sentences the learner got wrong, each with a better version, the reason, the grammar rule and how well it is learned (New, Learning, Fixed, Archived). Phrases holds words and expressions the learner is studying. Talks holds one row for each finished conversation, with its date, length, pace and main corrections; Mistakes and Phrases link to the Talk they came from. Use them to see what the learner knows and what to practise next. Changes made here are not read back and can be overwritten by the next sync.";
+const EXPLANATION: &str = "This page and the databases next to it are written by diena, an app where the learner practises spoken English with an AI partner. Mistakes holds sentences the learner got wrong, each with a better version, the reason, the grammar rule and how well it is learned (New, Learning, Fixed, Archived). Phrases holds words and expressions the learner is studying. Talks holds one row for each finished conversation, with its date, length, pace and main corrections; Mistakes and Phrases link to the Talk they came from. Use them to see what the learner knows and what to practise next. Changes made here are not read back and can be overwritten by the next sync.";
 
 const LISTED_RULES: usize = 8;
 
