@@ -14,6 +14,7 @@ import { AboutYou } from '@/features/personal-profile';
 import { PrivacySettings } from '@/features/privacy';
 import { SetupDetails } from '@/features/setup-details';
 import { SpeechRecognitionSettings } from '@/features/speech-recognition-settings';
+import { PermissionsSettings } from '@/features/system-permissions';
 import { TranslationSettings } from '@/features/translation-settings';
 import { SystemVoices, VoiceSettings } from '@/features/voice-settings';
 import { WordCaptureSettings } from '@/features/word-capture-settings';
@@ -62,6 +63,7 @@ export function SettingsScreen({
         <AboutYou />
         <Glossary />
       </GroupCard>
+      <PermissionsSettings />
       <PrivacySettings />
       <GroupCard id="usage" title="Usage">
         <ApiUsageSettings />

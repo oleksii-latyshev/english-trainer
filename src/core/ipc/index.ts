@@ -9,22 +9,18 @@ export type { ClaudeLogin } from './bindings/ClaudeLogin';
 export type { ComponentCheck } from './bindings/ComponentCheck';
 export type { ComponentStatus } from './bindings/ComponentStatus';
 export type { ConversationProvider } from './bindings/ConversationProvider';
-
 export type { DiagnosticEvent } from './bindings/DiagnosticEvent';
 export type { EvaStyle } from './bindings/EvaStyle';
 export type { FinishedPracticeSession } from './bindings/FinishedPracticeSession';
 export type { GeminiKeyStatus } from './bindings/GeminiKeyStatus';
-
 export type { InterviewProgress } from './bindings/InterviewProgress';
 export type { IpcErrorCode } from './bindings/IpcErrorCode';
-
 export type { KeySource } from './bindings/KeySource';
 export type { LearningItemType } from './bindings/LearningItemType';
 export type { LearningMemoryView } from './bindings/LearningMemoryView';
 export type { LearningStatus } from './bindings/LearningStatus';
 export type { LessonLength } from './bindings/LessonLength';
 export type { LimitNote } from './bindings/LimitNote';
-
 export type { MemoryReviewRun } from './bindings/MemoryReviewRun';
 export type { MemoryUsageEvidence } from './bindings/MemoryUsageEvidence';
 export type { MistakeRecord } from './bindings/MistakeRecord';
@@ -52,6 +48,7 @@ export type { SpeechEngineStatus } from './bindings/SpeechEngineStatus';
 export type { SpeechModel } from './bindings/SpeechModel';
 export type { SpeechModels } from './bindings/SpeechModels';
 export type { SpeechSettings } from './bindings/SpeechSettings';
+export type { SystemPermissions } from './bindings/SystemPermissions';
 
 export type { TextExplanation } from './bindings/TextExplanation';
 export type { TextTranslation } from './bindings/TextTranslation';
@@ -183,6 +180,7 @@ export {
   DailyRecallPlanSchema,
   SpokenRecallResultSchema,
 } from './schemas/spoken-recall';
+export { SystemPermissionsSchema } from './schemas/system-permissions';
 export {
   TextExplanationSchema,
   TextTranslationSchema,

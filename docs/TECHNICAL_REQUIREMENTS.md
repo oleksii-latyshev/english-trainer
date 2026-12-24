@@ -1023,9 +1023,39 @@ Synthetic benchmarks record timings and error categories only, never personal tr
 
 ## 13. Privacy and permissions
 
-- Required: microphone. Not required: Screen Recording, Accessibility, notifications, autostart.
-- Accessibility is asked for only when the learner turns on Words from other apps (or presses Allow
-  access). With it, the app reads the focused element's selected text and value only when the word
+Nothing is requested at install or at launch. Each request follows a learner's action whose screen
+says what macOS will ask, and a refusal leaves the rest of the app working. Settings › Permissions
+shows the state and purpose of the four requests in the first table (`get_system_permissions`, status
+only).
+
+| Permission | Requested when | Needed for | After a refusal |
+| :--- | :--- | :--- | :--- |
+| Microphone | Allow Microphone in setup, or the first recording | Speaking practice | Typed practice, Memory, Mistakes and Eva's voice work; conversations need it |
+| Notifications | Nudge me is on and the card is off | Nudges as notifications | The menu-bar panel, the widget and the card |
+| Focus status | Nudge me and the card are both on | Holding the card while Focus is on | The card still appears; Focus does not hold it |
+| Accessibility | Words from other apps is turned on, or Allow access is pressed | Reading the selection when the shortcut is pressed | The panel offers a field to type the word |
+
+| Used without a macOS request | For |
+| :--- | :--- |
+| Entitlement `com.apple.security.device.audio-input` | The microphone under the hardened runtime; the app's only entitlement |
+| Widget sandbox, read-only exception for the app's `widget/` folder | The widget's phrase of the hour |
+| Network (outgoing) | Gemini, the model and voice downloads, the providers' own CLIs; `whisper-server` listens on 127.0.0.1 only |
+| Idle time, other apps' microphone use, the front app's bundle id, window bounds | Choosing the moment of a nudge; read every 15 s, also while nudges are off, and never stored |
+| Global shortcut | Words from other apps, bound only while it is on |
+| Clipboard | Words from other apps when an app shares no selection |
+
+Not used: files and folders outside the app's own data folder, Screen Recording, Input Monitoring,
+Automation, Contacts, Calendar, Keychain, login items.
+
+- macOS attributes the file access of a child process to the app. `claude` opens the manifest of every
+  registered plugin marketplace, and one kept in a Desktop folder makes macOS ask for the Desktop.
+  Every `claude` process therefore gets an empty plugin root (`CLAUDE_CODE_PLUGIN_CACHE_DIR`) inside
+  its temporary workspace. The legacy `agy` has no such switch: it reads the skills linked in
+  `~/.agents/skills`, so a link into a Desktop folder still triggers the question where only `agy` is
+  installed or it is the saved conversation provider.
+- The app is ad-hoc signed: macOS identifies it by the hash of the build, so a grant can be asked for
+  again after an update. Only a Developer ID signature removes that.
+- With Accessibility access, the app reads the focused element's selected text and value only when the word
   shortcut is pressed; when an app shares no selection it posts ⌘C, reads the plain text and puts
   every previous clipboard item back at once. The capture stays in memory until the next one;
   nothing is written unless the learner presses Save, which stores only the phrase and its meaning.

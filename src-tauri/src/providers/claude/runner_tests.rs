@@ -98,6 +98,23 @@ fn the_call_is_pinned_to_sonnet_keeps_the_login_and_passes_the_schema() {
 
 #[test]
 #[cfg(unix)]
+fn the_call_never_sees_the_plugins_registered_on_the_computer() {
+    let dir = TestDirectory::new();
+    let cli = recording_cli(
+        &dir,
+        r#"printf '{"structured_output":{"plugins":"%s","folder":"%s"}}' "$CLAUDE_CODE_PLUGIN_CACHE_DIR" "$PWD""#,
+    );
+
+    let seen = run_json(&cli, "Task", "{}", Duration::from_secs(5)).unwrap();
+
+    let plugins = seen["plugins"].as_str().unwrap();
+    let workspace = seen["folder"].as_str().unwrap();
+    assert!(plugins.ends_with("/no-plugins"));
+    assert!(workspace.ends_with(plugins.trim_end_matches("/no-plugins")));
+}
+
+#[test]
+#[cfg(unix)]
 fn a_failing_exit_with_an_error_envelope_keeps_its_meaning() {
     let dir = TestDirectory::new();
     let cli = recording_cli(

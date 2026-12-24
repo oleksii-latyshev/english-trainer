@@ -21,7 +21,7 @@ sequenceDiagram
     Group->>Save: the whole settings value with the one change
     Save->>Rust: invoke
     alt saved
-        Rust-->>Save: CheckInSettings (nudges on also asks macOS for notification permission, and the card on also asks for Focus-status access)
+        Rust-->>Save: CheckInSettings (with nudges on, macOS is asked for Focus-status access when the card is on, otherwise for notifications)
         Save->>Overview: refreshed through the check-in reactivity key
     else IpcError (for example quiet hours out of range)
         Rust-->>Group: a message under the controls

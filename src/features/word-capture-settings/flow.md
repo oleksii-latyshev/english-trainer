@@ -25,7 +25,7 @@ sequenceDiagram
     Save->>Rust: invoke
     alt valid and free
         Rust->>Rust: normalises the shortcut, binds it (or releases it when off), stores the settings
-        Rust->>Rust: turning on without access asks macOS for Accessibility access once
+        Rust->>Rust: turning on without access asks macOS for Accessibility access, changing the shortcut does not
         Rust-->>Overview: refreshed through the word-capture reactivity key
     else invalid, or another app owns it
         Rust->>Rust: the previous shortcut stays bound and stored
