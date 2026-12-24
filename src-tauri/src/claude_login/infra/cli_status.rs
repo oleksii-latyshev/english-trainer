@@ -4,8 +4,8 @@ use super::super::{
     ports::StatusReader,
 };
 use crate::providers::agy::runner::{execute, read_head, ScratchDirectory};
-use crate::providers::claude::runner::resolve_binary;
-use std::{process::Command, time::Duration};
+use crate::providers::claude::runner::{command_without_plugins, resolve_binary};
+use std::time::Duration;
 
 const TIMEOUT: Duration = Duration::from_secs(5);
 
@@ -17,10 +17,8 @@ impl StatusReader for CliStatusReader {
             return Ok(Reading::NotInstalled);
         };
         let workspace = ScratchDirectory::new().map_err(|_| ClaudeLoginError::Workspace)?;
-        let mut command = Command::new(binary);
-        command
-            .current_dir(workspace.path())
-            .args(["auth", "status", "--json"]);
+        let mut command = command_without_plugins(&binary, workspace.path());
+        command.args(["auth", "status", "--json"]);
         let Ok(finished) = execute(&mut command, workspace.path(), TIMEOUT) else {
             return Ok(Reading::Unreadable);
         };

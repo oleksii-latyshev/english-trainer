@@ -35,6 +35,7 @@ import { SpeechBackend } from './speech';
 import { installSpeechSettings, type SpeechSettingsOptions } from './speech-settings';
 import { SpokenRecallBackend } from './spoken-recall';
 import { StreamingBackend } from './streaming';
+import { SystemPermissionsBackend } from './system-permissions';
 import { installTextTools } from './text-tools';
 import { TranslationBackend } from './translation';
 import { VoiceModelBackend } from './voice-model';
@@ -79,6 +80,7 @@ export class FakeBackend {
   readonly voiceModel: VoiceModelBackend;
   readonly platform: PlatformBackend;
   readonly claudeLogin: ClaudeLoginBackend;
+  readonly systemPermissions: SystemPermissionsBackend;
   readonly wordCapture: WordCaptureBackend;
   aiSettingsSeed: AiSettingsOptions = {};
   speechSettingsSeed: SpeechSettingsOptions | null = null;
@@ -122,6 +124,7 @@ export class FakeBackend {
     this.voiceModel = new VoiceModelBackend(page);
     this.platform = new PlatformBackend(page);
     this.claudeLogin = new ClaudeLoginBackend(page);
+    this.systemPermissions = new SystemPermissionsBackend(page);
     this.wordCapture = new WordCaptureBackend(page);
   }
 
@@ -178,6 +181,7 @@ export class FakeBackend {
     await this.speech.install();
     await this.platform.install();
     await this.claudeLogin.install();
+    await this.systemPermissions.install();
     await this.checkIn.install();
     await this.wordCapture.install();
     await installAiSettings(this.page, this.aiSettingsSeed);

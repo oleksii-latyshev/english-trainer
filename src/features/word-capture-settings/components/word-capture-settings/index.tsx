@@ -97,7 +97,7 @@ export function WordCaptureSettings() {
       ) : (
         <>
           <FormRow
-            description="Select text anywhere and press the shortcut"
+            description="Select text anywhere and press the shortcut. macOS asks for Accessibility access when you turn this on."
             title="Save words from other apps"
           >
             <Switch

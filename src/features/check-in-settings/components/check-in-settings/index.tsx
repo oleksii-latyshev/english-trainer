@@ -15,6 +15,7 @@ import { ListFootnote } from '@/shared/ui/list-group';
 import { Notice } from '@/shared/ui/notice';
 import { SegmentedControl } from '@/shared/ui/segmented-control';
 import { Switch } from '@/shared/ui/switch';
+import { cardText, nudgeText } from '../../helpers/nudge-copy';
 import { minutesToTime, timeToMinutes } from '../../helpers/time-field';
 import { PER_DAY_OPTIONS } from './constants';
 
@@ -58,7 +59,7 @@ export function CheckInSettings() {
         </FormRow>
       ) : (
         <>
-          <FormRow description="A quiet notification when it's a good moment" title="Nudge me">
+          <FormRow description={nudgeText(settings)} title="Nudge me">
             <Switch
               checked={settings.nudges}
               isLabelHidden
@@ -66,10 +67,7 @@ export function CheckInSettings() {
               onCheckedChange={(nudges) => change({ nudges })}
             />
           </FormRow>
-          <FormRow
-            description="Instead of a notification. It never takes your keyboard until you type."
-            title="Show prompts as a card at the top right"
-          >
+          <FormRow description={cardText(settings)} title="Show prompts as a card at the top right">
             <Switch
               checked={settings.card}
               isLabelHidden

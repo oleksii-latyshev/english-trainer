@@ -113,9 +113,10 @@ impl CheckInService {
         self.locked(|ports| {
             ports.store.save_settings(&settings)?;
             if settings.nudges {
-                ports.nudger.ask_permission();
                 if settings.card {
                     ports.nudger.ask_focus_access();
+                } else {
+                    ports.nudger.ask_permission();
                 }
             } else {
                 ports.nudger.withdraw();
@@ -886,7 +887,7 @@ mod tests {
     }
 
     #[test]
-    fn the_card_setting_shows_the_prompt_as_a_card_and_asks_for_focus_access() {
+    fn the_card_setting_shows_the_prompt_as_a_card_and_asks_only_for_focus_access() {
         let (service, fake) = service();
         service
             .save_settings(CheckInSettings {
@@ -896,6 +897,7 @@ mod tests {
             })
             .unwrap();
         assert_eq!(*fake.focus_asks.lock().unwrap(), 1);
+        assert_eq!(*fake.permission_asks.lock().unwrap(), 0);
         service.tick().unwrap();
         come_back(&service, &fake);
         assert_eq!(

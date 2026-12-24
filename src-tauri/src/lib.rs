@@ -25,6 +25,7 @@ mod say_better;
 mod setup;
 mod speaking_activity;
 mod speech_recognition;
+mod system_permissions;
 mod translation;
 mod translation_settings;
 mod voice;
@@ -670,6 +671,7 @@ pub fn run() {
             ai_settings::commands::save_ai_settings,
             ai_settings::commands::prewarm_conversation_provider,
             claude_login::commands::get_claude_login,
+            system_permissions::commands::get_system_permissions,
             gemini_key::commands::get_gemini_key_status,
             gemini_key::commands::save_gemini_api_key,
             gemini_key::commands::delete_gemini_api_key,

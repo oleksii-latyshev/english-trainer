@@ -78,8 +78,8 @@ the microphone or typing. The reason goes to the diagnostics log when it changes
 Focus status is unreliable for an ad-hoc signed app, so nudges are plain `UNUserNotificationCenter` notifications at the active
 interruption level, which macOS itself holds back during Focus; time-sensitive is never used. The `Nudger` port is the one
 place a prompt is shown: `ChoosingNudger` posts the notification, or, when the `card` setting is on, shows the card window and
-emits `check-in-card-offer` with the prompt kind (`construction` or `self_talk`); turning the card on also asks for Focus-status
-access (`NSFocusStatusUsageDescription`). The card's outcomes use the same service methods: Later `put_off`, Busy `snooze`,
+emits `check-in-card-offer` with the prompt kind (`construction` or `self_talk`); with the card on macOS is asked for Focus-status
+access (`NSFocusStatusUsageDescription`) and not for notifications. The card's outcomes use the same service methods: Later `put_off`, Busy `snooze`,
 Answered `practised`, and an untouched minute `ignore` (Ignored). An
 unanswered nudge is removed after 20 minutes and counts as ignored. Notifications need the app bundle, so `bun run dev`
 (an unbundled binary) shows the menu-bar dot but sends none. Settings, nudge times and today's
