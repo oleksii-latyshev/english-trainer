@@ -109,6 +109,8 @@ The conversation itself. Screen: [`screens/talk`](apps/desktop/src/screens/talk/
 | Feature | ID | What it does | Flow |
 | :--- | :---: | :--- | :--- |
 | Streaming conversation | F1, F4 | Eva's reply streams in and is spoken sentence by sentence; the learner can interrupt | [practice-turn](apps/desktop/src/core/practice-turn/flow.md) · [talk-dialogue](apps/desktop/src/features/talk-dialogue/flow.md) |
+| Call with Eva | — | The voice talk as a full-window call: Eva large, captions of the last three messages, Mute, Captions, End call, and a soft correction inside her reply | [screen](apps/desktop/src/screens/talk/flow.md) · [talk-composer](apps/desktop/src/features/talk-composer/flow.md) · [talk-dialogue](apps/desktop/src/features/talk-dialogue/flow.md) |
+| Type a word | — | Type a forgotten word in your own language; Eva says it in English and the question stays open | [word-help](apps/desktop/src/features/word-help/flow.md) |
 | Answer capture | F2, F3 | Warm microphone, push-to-talk or hands-free, turn detection, live transcript | [answer-capture](apps/desktop/src/core/answer-capture/flow.md) · [talk-composer](apps/desktop/src/features/talk-composer/flow.md) |
 | Session header and clock | F8 | Progress, the session clock and Finish | [talk-session](apps/desktop/src/features/talk-session/flow.md) |
 | Planning pause | F6 | Opt-in 20 second pause after Eva's reply with the four-step answer frame and Speak now | [planning-pause](apps/desktop/src/features/planning-pause/flow.md) |

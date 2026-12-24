@@ -90,6 +90,15 @@ cheeks and a smile — with a **sprout** on top that grows with speaking (see th
   board's Tinted style). The Eva Dock tile grows with her: it shows her current stage on the sky
   squircle, and falls back to the bundle icon while growth is hidden. Sources are in `apps/desktop/assets/icons/`.
 
+## Call with Eva
+
+The voice talk fills the window like a call, without the sidebar, and follows the app theme. Order
+from the top: topic with "Call with Eva · time" and chips, Eva with one status line, captions
+(newest at the bottom, fading at the top), help and the microphone control when a press is needed,
+then the control bar: Mute, Captions, Type a word, End call (danger). Words Eva corrected are bold
+in the ok colour. Eva shrinks when the window is short or a field or help panel is open. Board:
+[CallTeacher](https://claude.ai/artifact/2JbngoUp7LVQToZZgzzmuK#artboard-CallTeacher).
+
 ## Turn states
 
 The voice visual, the microphone control and the status label always agree.

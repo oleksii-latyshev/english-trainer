@@ -52,6 +52,23 @@ Principles:
 
 ## 4. Talk screen (main experience)
 
+A voice talk (Speak, including the talk of a lesson) is a call with Eva. Mistake practice, mock
+interviews, role-plays, Text chat and Write, then speak use the workspace layout described below.
+
+- **Call:** the sidebar is hidden while the call is on screen. Topic and time on top, Eva large in
+  the middle with one status line, captions of the last three messages, and Mute, Captions, Type a
+  word and End call below. Full history and coaching markers wait for the wrap-up; a chip counts
+  the answers with something noted.
+- **Soft correction, inside the call only:** when an answer has one clear mistake, Eva's reply says
+  it correctly, marks the fixed words in the caption and asks to say it once more. Never twice in a
+  row, only with Gemini, and it saves nothing. Every other mistake waits for the Debrief (§7).
+- **Type a word:** the learner types a word or short phrase in their own language; Eva says it in
+  English and the same question stays open. It takes no turn and is not coached. Eva waits while
+  the field is open. There is no asking aloud: recognition hears English only.
+- When the on-device backup answered, the call says "On this Mac".
+
+In the workspace layout:
+
 - **Top:** topic and current question; Eva shows listening, thinking and speaking states. Her
   listening visual follows actual microphone level; system speech events drive the speaking state.
 - Eva starts speaking completed sentences while the rest of her reply arrives. Mic/Space and Esc
