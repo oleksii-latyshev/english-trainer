@@ -1,0 +1,13 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "tasks": {
+    "build": {
+      "outputs": ["dist/**"]
+    },
+    "typecheck": {},
+    "//#typecheck:scripts": {
+      "inputs": ["scripts/**", "tsconfig.json"]
+    },
+    "test": {}
+  }
+}

@@ -8,7 +8,7 @@ description: Look up Effect 4 APIs and patterns before writing or changing Effec
 Effect 4 differs from Effect 3 and from most training data. Never guess an API.
 
 1. **Our conventions:** `docs/engineering/EFFECT.md` (read the one section you need) and the pilot
-   `src/features/gemini-key`, `src/core/ipc`, `src/core/runtime`.
+   `apps/desktop/src/features/gemini-key`, `apps/desktop/src/core/ipc`, `apps/desktop/src/core/runtime`.
 2. **Official guide shipped with the package:** `node_modules/effect/AGENTS.md`. Grep its headings
    (`grep -n '^#' node_modules/effect/AGENTS.md`) and read only the relevant section; follow its links
    into `node_modules/effect/ai-docs/` for examples.

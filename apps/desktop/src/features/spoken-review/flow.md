@@ -3,7 +3,7 @@
 The spoken review (F10): Eva gives a situation for each due phrase or mistake, the learner answers
 aloud, and Rust decides whether the saved wording came up. The same screen is the warm-up before a
 conversation. Rust owns the queue, the scoring and the schedule
-([TECHNICAL_REQUIREMENTS §9](../../../docs/TECHNICAL_REQUIREMENTS.md)); this feature opens the run,
+([TECHNICAL_REQUIREMENTS §9](../../../../../docs/TECHNICAL_REQUIREMENTS.md)); this feature opens the run,
 records the answer with a live transcript, shows the result and the way on.
 
 Two runtimes: `learningMemoryRuntime` (IPC, reactivity key `LEARNING_MEMORY`) and `captureRuntime`

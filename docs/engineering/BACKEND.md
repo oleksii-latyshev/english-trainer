@@ -1,6 +1,6 @@
 # Rust backend architecture
 
-How `src-tauri/src/` is organised. Rust owns sessions, providers, persistence, metrics and learning
+How `apps/desktop/src-tauri/src/` is organised. Rust owns sessions, providers, persistence, metrics and learning
 decisions ([`ARCHITECTURE.md`](../ARCHITECTURE.md)); this document is about *how* that code is
 shaped. There is no Effect for Rust and we do not need one: the language already gives typed
 errors (`Result`), explicit dependencies (traits + constructors) and guaranteed cleanup (`Drop`).
@@ -12,7 +12,7 @@ Each bounded context is a module folder. Inside it, code is split by **layer**, 
 frontend feature is split into `helpers / services / model / components`:
 
 ```text
-src-tauri/src/
+apps/desktop/src-tauri/src/
   lib.rs                 builder only: plugins, managed state, the invoke_handler list
   core/                  cross-cutting infrastructure used by every context
     ipc_error.rs         IpcError { code, message } — the only error type that crosses invoke()
@@ -90,13 +90,13 @@ Every type that crosses `invoke()` or a `Channel` derives `ts_rs::TS` and is exp
 pub enum KeySource { Settings, Environment }
 ```
 
-- `.cargo/config.toml` at the repository root sets `TS_RS_EXPORT_DIR` to `src/core/ipc/bindings` and
+- `.cargo/config.toml` at the repository root sets `TS_RS_EXPORT_DIR` to `apps/desktop/src/core/ipc/bindings` and
   `TS_RS_LARGE_INT = "number"` (JSON numbers, not `bigint`; IDs stay below 2^53, enforced by
   `MAX_SAFE_SESSION_ID`). Cargo reads this file from the working directory upwards, which is why it
-  is at the root and not in `src-tauri/`: `cargo ... --manifest-path src-tauri/Cargo.toml` run from
-  the root would not see `src-tauri/.cargo`.
-- `cargo test` regenerates the bindings. `scripts/check-rust.sh` (local `verify`, Lefthook and CI)
-  fails if `src/core/ipc/bindings` has unstaged changes or untracked files afterwards, so a Rust
+  is at the root: it applies from the root and from `apps/desktop`, while a file in
+  `apps/desktop/src-tauri/` would not be seen from either.
+- `cargo test` regenerates the bindings. `apps/desktop/scripts/check-rust.sh` (local `verify`, Lefthook and CI)
+  fails if `apps/desktop/src/core/ipc/bindings` has unstaged changes or untracked files afterwards, so a Rust
   change without its TypeScript counterpart cannot merge.
 - A binding is a plain struct or enum, so the paired Schema is one too. `GeminiKeyStatus` is
   `{ configured: boolean, source: KeySource | null }`, not a union of two shapes; a Rust enum with
@@ -136,7 +136,7 @@ pub enum KeySource { Settings, Environment }
 | Domain rules | `#[cfg(test)] mod tests` in the domain file — no I/O |
 | Services | tests with fake ports (in-memory repository, fake engine, fake clock) |
 | SQLite adapters | tests against a temporary database |
-| Pipeline | `src-tauri/tests/pipeline.rs` |
+| Pipeline | `apps/desktop/src-tauri/tests/pipeline.rs` |
 
 No mocks of code we own: fakes implement our ports. Provider CLIs are faked at the process edge
 (`ENG_TRAINER_AGY_BIN`).

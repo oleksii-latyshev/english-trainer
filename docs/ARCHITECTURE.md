@@ -40,7 +40,7 @@ How the running system is shaped. Numbers, limits and error codes live in
 
 - React/TypeScript owns UI, audio capture and playback controls. Rust owns sessions, providers,
   persistence, metrics and learning decisions. IPC is typed (TR §10).
-- Routes (`src/app/router.tsx`, in-memory history):
+- Routes (`apps/desktop/src/app/router.tsx`, in-memory history):
 
   | Area | Paths |
   | --- | --- |
@@ -148,7 +148,7 @@ sequenceDiagram
     snapshot folder under ad-hoc signing (the probe read the file; `~/Documents` stayed blocked);
   - the Swift static library with an `@_cdecl` entry point links into the Rust binary and reloads
     timelines.
-- **Build.** `scripts/embed-widget.sh` runs after `tauri build` in `scripts/build-macos.sh`: it
+- **Build.** `apps/desktop/scripts/embed-widget.sh` runs after `tauri build` in `apps/desktop/scripts/build-macos.sh`: it
   compiles the extension, puts the appex in `Contents/PlugIns`, signs it with its sandbox
   entitlements and re-signs the app keeping Tauri's entitlements and flags. `bun run dev` has no
   widget. A tap opens `english-trainer://check-in/say-it` (`CFBundleURLTypes` in `Info.plist`), which

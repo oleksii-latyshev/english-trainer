@@ -1,7 +1,7 @@
 # Learning memory flow
 
 What the learner saved (phrases) and what Eva noticed (mistakes), read from Rust. Rust owns the
-learning rules ([TECHNICAL_REQUIREMENTS §9](../../../docs/TECHNICAL_REQUIREMENTS.md)); this module
+learning rules ([TECHNICAL_REQUIREMENTS §9](../../../../../docs/TECHNICAL_REQUIREMENTS.md)); this module
 only reads, decodes and exposes the data to features. `ReviewRunService` wraps the spoken review
 commands (run, recall, skip, finish and the review situations) for `features/spoken-review`.
 

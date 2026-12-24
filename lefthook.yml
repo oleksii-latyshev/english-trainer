@@ -11,7 +11,7 @@ pre-commit:
       run: bun run check:knip
     rustfmt:
       glob: "*.rs"
-      run: cargo fmt --manifest-path src-tauri/Cargo.toml --all --check
+      run: cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml --all --check
 
 post-checkout:
   commands:

@@ -4,7 +4,7 @@ The frontend uses [Effect](https://effect.website) 4 (`effect@4.0.x`, LTS) for e
 every boundary and all shared state. React renders atoms; it does not orchestrate async work.
 
 Versions: `effect` and `@effect/atom-react` are pinned to the same exact version in
-`package.json` (the two are released together; `@effect/atom-react@4.0.3` declared a peer on an
+`apps/desktop/package.json` (the two are released together; `@effect/atom-react@4.0.3` declared a peer on an
 `effect@4.0.3` that was never published, so we stay on `4.0.2` until both line up).
 Atoms come from `effect/reactivity` (stable in 4.0, not `unstable`).
 
@@ -13,7 +13,7 @@ the TypeScript JS API through `require("typescript")`, so the root `typescript` 
 type checking itself runs on TypeScript 7 (CODE_REQUIREMENTS › Tooling).
 
 The patterns below were verified against `effect@4.0.2`; snippets are trimmed. The compiling
-reference is the pilot feature `src/features/gemini-key` with `src/core/ipc` — copy from there.
+reference is the pilot feature `apps/desktop/src/features/gemini-key` with `apps/desktop/src/core/ipc` — copy from there.
 
 ## 1. Where Effect is used
 
@@ -108,7 +108,7 @@ Rules:
 ## 4. Schemas and generated bindings
 
 Rust types that cross `invoke()` are exported to TypeScript by `ts-rs` into
-`src/core/ipc/bindings/` (see [`BACKEND.md`](BACKEND.md) §4). Bindings are types only; the runtime
+`apps/desktop/src/core/ipc/bindings/` (see [`BACKEND.md`](BACKEND.md) §4). Bindings are types only; the runtime
 check is an Effect Schema written beside them in `core/ipc/schemas/`, and the compiler proves the
 two agree:
 

@@ -20,13 +20,13 @@ Never read a doc end to end "for context".
 | How it looks | `docs/DESIGN.md` |
 | What is built and how one feature flows | `FEATURES.md` → the feature's `flow.md` |
 
-The reference implementation of every pattern is the pilot slice: `src/features/gemini-key`,
-`src/core/ipc`, `src/core/runtime`, `src-tauri/src/gemini_key`, `src-tauri/src/core`. Copy its
+The reference implementation of every pattern is the pilot slice: `apps/desktop/src/features/gemini-key`,
+`apps/desktop/src/core/ipc`, `apps/desktop/src/core/runtime`, `apps/desktop/src-tauri/src/gemini_key`, `apps/desktop/src-tauri/src/core`. Copy its
 shape.
 
 ## Product invariants
 
-- macOS-first Tauri v2 app. React/TypeScript owns UI and audio controls; Rust owns sessions,
+- macOS-first Tauri v2 app in `apps/desktop`. React/TypeScript owns UI and audio controls; Rust owns sessions,
   providers, persistence, metrics and learning decisions. IPC types are generated from Rust (ts-rs)
   and decoded with Effect Schema.
 - Preserve the core loop: speak → fast AI reply → speak again → a review of every answer after the
@@ -41,16 +41,19 @@ shape.
 
 ## Working in the code
 
+- The repository is a Bun workspace with Turborepo: every app lives in `apps/<name>` with its own `package.json`;
+  the root holds what they share (Biome, Knip, Lefthook, docs, skills). Run commands from the root: its
+  scripts pass them on to the app. Layer names such as `features/` are inside `apps/desktop/src`.
 - Everything is English. Code is self-describing with no comments; SOLID, KISS, DRY of knowledge
   (CODE_REQUIREMENTS › Principles). Every feature has a `flow.md` sequence diagram.
-- Basic UI controls come from our kit in `src/shared/ui/`; if one is missing, create it there on Base UI
-  + Tailwind (`ui-component` skill). Styling is Tailwind only; no `.css` besides `src/app/styles.css`.
+- Basic UI controls come from our kit in `apps/desktop/src/shared/ui/`; if one is missing, create it there on Base UI
+  + Tailwind (`ui-component` skill). Styling is Tailwind only; no `.css` besides `apps/desktop/src/app/styles.css`.
 - Frontend: layers `app → screens → features → core → shared`, features never import each other,
   side effects are Effects, state is atoms, errors are tagged values, functions use `function`,
   types use `type`, files are `kebab-case`.
 - Rust: one context folder layered `domain · ports · service · infra · commands · error`; commands
   thin; `IpcError` is the only error over IPC; IPC types derive `ts_rs::TS`. After changing such a
-  type run `bun run bindings` and commit the regenerated `src/core/ipc/bindings` with it.
+  type run `bun run bindings` and commit the regenerated `apps/desktop/src/core/ipc/bindings` with it.
 - Look things up instead of guessing: Effect 4 APIs differ from Effect 3 (e.g. `Context.Service`,
   `Schema.Literals`, atoms in `effect/reactivity`). Before using an API you have not seen in this
   repo, check the pilot, the relevant section of `node_modules/effect/AGENTS.md` (the official guide
@@ -68,17 +71,17 @@ corrected twice, add a tool check for it and a row here.
 | --- | --- |
 | Layers go down; features never import each other; public `index.ts` only; only `core/ipc` calls `invoke()` | Biome `noRestrictedImports` (`bun run check`) |
 | No import cycles, no `any`, no enums, no default exports, no non-null `!`, no floating promises, `type` over `interface`, `kebab-case` files, exhaustive `switch` | Biome (`bun run check`) |
-| No comments; every feature has a `flow.md` with a `sequenceDiagram`; no `.css` besides `src/app/styles.css`; no HeroUI; every function atom declares a lifetime (`Atom.keepAlive` or `Atom.setIdleTTL`) | `bun run check:conventions` |
+| No comments; every feature has a `flow.md` with a `sequenceDiagram`; no `.css` besides `apps/desktop/src/app/styles.css`; no HeroUI; every function atom declares a lifetime (`Atom.keepAlive` or `Atom.setIdleTTL`) | `bun run check:conventions` |
 | No unused files, exports or dependencies | `bun run check:knip` |
 | Effect APIs used correctly | `bun run check:effect` |
-| IPC bindings regenerated and committed with the Rust type | `scripts/check-rust.sh` (stale-bindings check, CI) |
-| No `unwrap`, `expect` or `panic` in Rust | Clippy `deny` in `src-tauri/Cargo.toml` |
+| IPC bindings regenerated and committed with the Rust type | `apps/desktop/scripts/check-rust.sh` (stale-bindings check, CI) |
+| No `unwrap`, `expect` or `panic` in Rust | Clippy `deny` in `apps/desktop/src-tauri/Cargo.toml` |
 | Biome, typecheck, conventions, knip and rustfmt before commit | Lefthook `pre-commit` |
 | Tests, Clippy, Effect diagnostics, e2e and everything above on every PR | CI |
 | Errors typed end to end, no swallowed `Result`, no `throw` | *review* (`dod`) |
 | The conversation never waits for coaching, help or wrap-up | *review* (`dod`), e2e for flows |
 | No raw audio kept, no key or transcript in logs | *review* (`dod`) |
-| `flow.md` matches the changed flow; controls from `src/shared/ui` | *review* (`dod`) |
+| `flow.md` matches the changed flow; controls from `apps/desktop/src/shared/ui` | *review* (`dod`) |
 
 ## Claude Code
 

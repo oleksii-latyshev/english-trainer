@@ -11,8 +11,8 @@ in [`CODE_REQUIREMENTS.md`](../../CODE_REQUIREMENTS.md) §7.
 | Property | an invariant over all valid inputs | `bun test` + Effect `Arbitrary` | beside the unit test |
 | Behaviour | a feature works through its atoms and services | `bun test` + test layers | `features/<x>/tests/` |
 | Rust unit / service | domain rules, use cases with fake ports | `cargo test` | beside the code |
-| Pipeline | session → SQLite → provider seam end to end | `cargo test` | `src-tauri/tests/` |
-| E2E | a user flow in the real UI with typed fake commands | Playwright | `e2e/` |
+| Pipeline | session → SQLite → provider seam end to end | `cargo test` | `apps/desktop/src-tauri/tests/` |
+| E2E | a user flow in the real UI with typed fake commands | Playwright | `apps/desktop/e2e/` |
 | Manual | microphone, Whisper, TTS, perceived latency | the built app on a Mac | commit message |
 
 Push each check to the lowest level that can prove it. E2E proves flows, not details.
@@ -102,7 +102,7 @@ E2E tests follow Playwright's [Page Object Model](https://playwright.dev/docs/po
 pages stay small and tests read like the product spec.
 
 ```text
-e2e/
+apps/desktop/e2e/
   fixtures/
     index.ts              test = base.extend<{ app, start, talk, wrapup, memory, review, settings, tauri }>
     tauri/                FakeBackend (`tauri`): one controller per area (session, memory, review,
@@ -124,7 +124,7 @@ e2e/
 ```
 
 ```ts
-// e2e/specs/talk.e2e.ts
+// apps/desktop/e2e/specs/talk.e2e.ts
 test('a failed send keeps the draft available for retry', async ({
   app,
   start,

@@ -1,12 +1,12 @@
 # Frontend architecture
 
-How `src/` is organised. The normative short form is in
+How `apps/desktop/src/` is organised. The normative short form is in
 [`CODE_REQUIREMENTS.md`](../../CODE_REQUIREMENTS.md); Effect patterns are in [`EFFECT.md`](EFFECT.md).
 
 ## 1. Layers
 
 ```text
-src/
+apps/desktop/src/
   main.tsx        entry: mounts <App />, nothing else
   app/            composition root: providers, router, shell, the Effect runtime and its layers
   screens/        one folder per route; composes features into a page
@@ -92,7 +92,7 @@ Rules:
 - `services/` is the only place that talks to `core/ipc` or other side-effecting core services.
 - `helpers/` are pure functions: no Effect runtime, no React, no DOM. They are unit-tested.
 - `tests/` holds behaviour tests that drive the feature through its atoms with test layers
-  (no DOM). User flows that need a real WebView are Playwright tests in `e2e/`.
+  (no DOM). User flows that need a real WebView are Playwright tests in `apps/desktop/e2e/`.
 - `flow.md` holds one Mermaid `sequenceDiagram` per user action of the feature, with these
   participants in this order: Learner, the component, atoms, the service, `Ipc`, the Rust command,
   the Rust service, and the store or provider it reaches. Show the success path and each typed
@@ -155,16 +155,16 @@ shared/
 
 ## 7. Styles
 
-- **Components come from our kit, `src/shared/ui/`.** Need a basic component? Look there first.
+- **Components come from our kit, `apps/desktop/src/shared/ui/`.** Need a basic component? Look there first.
   If it is missing, add it there: wrap the matching unstyled Base UI primitive (`@base-ui/react`:
   `Button`, `Input`, `Field`, `Switch`, `Tabs`, `Dialog`, `AlertDialog`, `Popover`, `Tooltip`,
   `Toast`, `Menu`, `Select`, …) or a plain semantic element when Base UI has none (`kbd`, a chip),
   style it with Tailwind and `tv()` variants, and export a small, product-agnostic API
   (`<Button tone="primary" size="sm">`). Features compose kit components and only add layout
   classes (spacing, grid); they never restyle a control. No other UI library is added; HeroUI is
-  removed and `bun run check:conventions` rejects any `@heroui/*` import in `src/`.
+  removed and `bun run check:conventions` rejects any `@heroui/*` import in `apps/desktop/src/`.
 - **Styling:** Tailwind utility classes in `className`. Design tokens live once, as `@theme`
-  variables in `src/app/styles.css`, so they become utilities (`bg-surface`, `text-muted`,
+  variables in `apps/desktop/src/app/styles.css`, so they become utilities (`bg-surface`, `text-muted`,
   `rounded-card`); no hex values, no arbitrary `[...]` values, no inline `style` except values
   computed at runtime (a level meter's width).
 - **Variants:** when a component has variants or a class list stops reading at a glance, define a
@@ -178,5 +178,5 @@ shared/
   });
   ```
 
-- **No `.css` files** anywhere except `src/app/styles.css` (`bun run check:conventions`). Class
+- **No `.css` files** anywhere except `apps/desktop/src/app/styles.css` (`bun run check:conventions`). Class
   order is kept sorted by Biome (`useSortedClasses`).
