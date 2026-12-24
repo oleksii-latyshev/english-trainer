@@ -1,5 +1,5 @@
 use super::domain::check_prompt::{CheckRequest, Verdict};
-use super::domain::fix_yesterday::{FixAttempt, FixCandidate, FixEntry, SaidAloud};
+use super::domain::fix_yesterday::{FixAttempt, FixCandidate, FixEntry, SaidAloud, SettledFix};
 use super::domain::ladder::{Progress, ScheduleUpdate};
 use super::domain::lesson::{
     Lesson, LessonBatchRequest, LessonRequest, RawLessonBatch, RuleCardContent,
@@ -206,6 +206,13 @@ pub trait FixYesterdayStore: Send + Sync {
         fix: &FixAttempt,
         update: Option<ScheduleUpdate>,
         now_ms: i64,
+    ) -> Result<bool, MistakesError>;
+    fn settle_fix(
+        &self,
+        day: &str,
+        entry: &FixEntry,
+        settled: &SettledFix,
+        update: Option<ScheduleUpdate>,
     ) -> Result<bool, MistakesError>;
     fn save_said(
         &self,

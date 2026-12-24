@@ -1,7 +1,12 @@
 use super::FixYesterdayService;
 use crate::conversation::SessionStore;
-use crate::mistakes::domain::practice::InputKind;
+use crate::mistakes::domain::fix_yesterday::CHECKING_NOTE;
+use crate::mistakes::domain::ladder::DAY_MS;
+use crate::mistakes::domain::practice::{InputKind, MISS_NOTE};
 use crate::mistakes::domain::rules::RuleKey;
+use crate::mistakes::domain::self_fix::{SelfFixResult, SLIP_NOTE};
+use crate::mistakes::domain::typed_diff::DiffMark;
+use crate::mistakes::error::CheckError;
 use crate::mistakes::infra::SessionMistakeStore;
 use crate::mistakes::ports::{LessonOutcome, LessonStore};
 use crate::mistakes::test_support::*;
@@ -12,17 +17,24 @@ const LATER: i64 = NOW + 10_000;
 struct Fixture {
     sessions: SessionStore,
     notifier: Arc<CountingNotifier>,
+    checker: Arc<FakeChecker>,
     service: FixYesterdayService,
     seeded: Seeded,
     store: SessionMistakeStore,
 }
 
 fn fixture() -> Fixture {
+    fixture_with(FakeChecker::default())
+}
+
+fn fixture_with(checker: FakeChecker) -> Fixture {
+    let checker = Arc::new(checker);
     let sessions = SessionStore::default();
     let store = SessionMistakeStore::new(sessions.clone());
     let notifier = Arc::new(CountingNotifier::default());
     let service = FixYesterdayService::new(
         Arc::new(store.clone()),
+        checker.clone(),
         notifier.clone(),
         Arc::new(FixedClock::at(LATER)),
     );
@@ -30,6 +42,7 @@ fn fixture() -> Fixture {
     Fixture {
         sessions,
         notifier,
+        checker,
         service,
         seeded,
         store,
@@ -62,6 +75,28 @@ impl Fixture {
                 )
             })
             .unwrap();
+    }
+
+    fn type_fix(&self, answer: &str) -> SelfFixResult {
+        self.service
+            .answer(0, Some(answer), InputKind::Typed)
+            .unwrap();
+        self.result()
+    }
+
+    fn result(&self) -> SelfFixResult {
+        self.service.start().unwrap().cards[0]
+            .result
+            .clone()
+            .unwrap()
+    }
+
+    fn step(&self, id: u64) -> i64 {
+        self.number("SELECT ladder_step FROM mistakes WHERE id = ?1", id)
+    }
+
+    fn next_review(&self, id: u64) -> i64 {
+        self.number("SELECT next_review_at FROM mistakes WHERE id = ?1", id)
     }
 
     fn number(&self, sql: &str, id: u64) -> i64 {
@@ -248,4 +283,108 @@ fn a_fixed_mistake_is_left_alone_when_it_comes_back() {
     fixture.set(id, "fixed_at = 5");
     fixture.service.came_back(&[id]).unwrap();
     assert!(fixture.notifier.0.lock().unwrap().is_empty());
+}
+
+const SAID: &str = "I work with them since May.";
+const KEEP: &str = "I have worked with them since May.";
+
+#[test]
+fn a_fixed_mistake_with_another_slip_moves_up_and_shows_the_slip() {
+    let mut fixture = fixture();
+    let id = fixture.mistake(SAID, KEEP);
+    let result = fixture.type_fix("I have worked for them since May.");
+    assert!(result.passed);
+    assert_eq!(result.note, SLIP_NOTE);
+    assert_eq!(result.keep, KEEP);
+    assert_eq!(result.new_step, Some(2));
+    assert!(result
+        .typed
+        .unwrap()
+        .iter()
+        .any(|word| word.mark == DiffMark::Wrong && word.text == "for"));
+    assert_eq!(fixture.step(id), 2);
+    fixture.service.settle_checks().unwrap();
+    assert_eq!(fixture.checker.calls(), 0);
+}
+
+#[test]
+fn an_answer_that_leaves_the_mistake_is_missed_at_once() {
+    let mut fixture = fixture();
+    let id = fixture.mistake(SAID, KEEP);
+    let result = fixture.type_fix("I work with them since June.");
+    assert!(!result.passed);
+    assert_eq!(result.note, MISS_NOTE);
+    fixture.service.settle_checks().unwrap();
+    assert_eq!(fixture.checker.calls(), 0);
+    assert_eq!(fixture.step(id), 1);
+}
+
+#[test]
+fn a_different_answer_is_not_called_wrong_and_a_later_pass_moves_the_mistake_up() {
+    let mut fixture = fixture_with(FakeChecker::replying(vec![verdict(
+        true,
+        "That works too.",
+    )]));
+    let id = fixture.mistake(SAID, KEEP);
+    let result = fixture.type_fix("I have been working with them since May.");
+    assert!(!result.passed);
+    assert_eq!(result.note, CHECKING_NOTE);
+    assert!(result
+        .typed
+        .unwrap()
+        .iter()
+        .all(|word| word.mark == DiffMark::Kept));
+    assert_eq!(fixture.step(id), 1);
+    assert!(fixture.next_review(id) <= LATER + DAY_MS);
+    assert_eq!(fixture.checker.calls(), 0);
+
+    fixture.service.settle_checks().unwrap();
+
+    let settled = fixture.result();
+    assert!(settled.passed);
+    assert_eq!(settled.note, "That works too.");
+    assert_eq!(settled.new_step, Some(2));
+    assert_eq!(fixture.step(id), 2);
+    assert_eq!(fixture.next_review(id), LATER + DAY_MS);
+    assert_eq!(fixture.notifier.0.lock().unwrap().len(), 2);
+    let request = fixture.checker.requests.lock().unwrap()[0].clone();
+    assert_eq!(request.said, SAID);
+    assert_eq!(request.answer, "I have been working with them since May.");
+    fixture.service.settle_checks().unwrap();
+    assert_eq!(fixture.checker.calls(), 1);
+}
+
+#[test]
+fn a_wrong_answer_that_differs_settles_as_a_miss_and_keeps_the_step() {
+    let mut fixture = fixture_with(FakeChecker::replying(vec![verdict(
+        false,
+        "It still needs the present perfect.",
+    )]));
+    let id = fixture.mistake(SAID, KEEP);
+    fixture.type_fix("I am work with them since May.");
+    fixture.service.settle_checks().unwrap();
+    let settled = fixture.result();
+    assert!(!settled.passed);
+    assert_eq!(settled.note, "It still needs the present perfect.");
+    assert!(settled
+        .typed
+        .unwrap()
+        .iter()
+        .any(|word| word.mark == DiffMark::Missing));
+    assert_eq!(settled.new_step, None);
+    assert_eq!(fixture.step(id), 1);
+}
+
+#[test]
+fn a_check_that_fails_stays_open_and_the_next_one_settles_it() {
+    let mut fixture = fixture_with(FakeChecker::replying(vec![
+        Err(CheckError::Failed),
+        verdict(true, "That works too."),
+    ]));
+    fixture.mistake(SAID, KEEP);
+    fixture.type_fix("I have been working with them since May.");
+    assert!(fixture.service.settle_checks().is_err());
+    assert_eq!(fixture.result().note, CHECKING_NOTE);
+    fixture.service.settle_checks().unwrap();
+    assert!(fixture.result().passed);
 }

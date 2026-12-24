@@ -27,6 +27,27 @@ export const fixYesterdayLoadAtom = mistakesRuntime.atom((get) =>
   }),
 );
 
+function withSettledResults(shown: FixYesterdayView, latest: FixYesterdayView): FixYesterdayView {
+  return {
+    cards: shown.cards.map((card) => {
+      const settled = latest.cards.find((other) => other.position === card.position)?.result;
+      return card.result && settled ? { ...card, result: settled } : card;
+    }),
+  };
+}
+
+export const fixYesterdaySettledAtom = mistakesRuntime
+  .atom((get) =>
+    Effect.gen(function* () {
+      if (get.registry.get(fixYesterdayViewAtom) === null) return;
+      const service = yield* MistakesService;
+      const latest = yield* service.startFixYesterday();
+      const shown = get.registry.get(fixYesterdayViewAtom);
+      if (shown) get.registry.set(fixYesterdayViewAtom, withSettledResults(shown, latest));
+    }),
+  )
+  .pipe(Atom.runtime.withReactivity(MISTAKES));
+
 function reportFailure<A>(effect: Effect.Effect<A, MistakesFailure>) {
   return effect.pipe(
     Effect.tapError((failure) =>

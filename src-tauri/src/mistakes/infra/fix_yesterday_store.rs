@@ -3,7 +3,7 @@ use super::sqlite_store::{
     from_json, json, latest_occurrence, question_for, sql_id, to_id, SessionMistakeStore,
 };
 use crate::mistakes::domain::fix_yesterday::{
-    calque_items, FixAttempt, FixCandidate, FixEntry, SaidAloud,
+    calque_items, FixAttempt, FixCandidate, FixEntry, FixOutcome, SaidAloud, SettledFix,
 };
 use crate::mistakes::domain::ladder::{Progress, ScheduleUpdate};
 use crate::mistakes::domain::lesson::WordRange;
@@ -196,7 +196,12 @@ fn entry_of(row: &rusqlite::Row<'_>) -> rusqlite::Result<FixEntry> {
         Some(_) => Some(FixAttempt {
             input: InputKind::parse(&row.get::<_, Option<String>>(2)?.unwrap_or_default()),
             answer: row.get::<_, Option<String>>(3)?.unwrap_or_default(),
-            passed: row.get::<_, Option<i64>>(4)? == Some(1),
+            outcome: match row.get::<_, Option<bool>>(4)? {
+                Some(true) => FixOutcome::Passed,
+                Some(false) => FixOutcome::Missed,
+                None => FixOutcome::Checking,
+            },
+            check_note: row.get(10)?,
             new_step: row
                 .get::<_, Option<i64>>(5)?
                 .and_then(|step| u8::try_from(step).ok()),
@@ -221,7 +226,7 @@ fn entry_of(row: &rusqlite::Row<'_>) -> rusqlite::Result<FixEntry> {
 fn read_entries(connection: &Connection, day: &str) -> rusqlite::Result<Vec<FixEntry>> {
     let mut statement = connection.prepare(
         "SELECT position, item_json, input, answer, passed, new_step, answered_at,
-                heard, said_passed, said_at
+                heard, said_passed, said_at, check_note
          FROM fix_yesterday_items WHERE day = ?1 ORDER BY position",
     )?;
     let rows = statement.query_map([day], entry_of)?;
@@ -292,9 +297,41 @@ impl FixYesterdayStore for SessionMistakeStore {
                     i64::from(entry.position),
                     fix.input.map_or(SHOWN, InputKind::as_str),
                     fix.answer,
-                    i64::from(fix.passed),
+                    match fix.outcome {
+                        FixOutcome::Passed => Some(true),
+                        FixOutcome::Missed => Some(false),
+                        FixOutcome::Checking => None,
+                    },
                     fix.new_step.map(i64::from),
                     now_ms
+                ],
+            )? > 0;
+            if let (true, Some(update)) = (saved, update) {
+                apply(&transaction, entry.item.mistake_id, &update)?;
+            }
+            transaction.commit()?;
+            Ok(saved)
+        })
+    }
+
+    fn settle_fix(
+        &self,
+        day: &str,
+        entry: &FixEntry,
+        settled: &SettledFix,
+        update: Option<ScheduleUpdate>,
+    ) -> Result<bool, MistakesError> {
+        self.run("save", |connection| {
+            let transaction = connection.transaction()?;
+            let saved = transaction.execute(
+                "UPDATE fix_yesterday_items SET passed = ?3, new_step = ?4, check_note = ?5
+                  WHERE day = ?1 AND position = ?2 AND answered_at IS NOT NULL AND passed IS NULL",
+                params![
+                    day,
+                    i64::from(entry.position),
+                    settled.passed,
+                    settled.new_step.map(i64::from),
+                    settled.note
                 ],
             )? > 0;
             if let (true, Some(update)) = (saved, update) {

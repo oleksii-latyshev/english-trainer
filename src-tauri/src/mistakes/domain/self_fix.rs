@@ -1,11 +1,12 @@
 use super::answer::{said_in_order, same_sentence};
 use super::answer_context::AnswerContext;
+use super::fix_reading::{read_fix, FixReading};
 use super::lesson::ContrastLine;
 use super::lock_in::{first_difference, LockInItem};
 use super::practice::{InputKind, MISS_NOTE};
 use super::rules::RuleKey;
 use super::spoken_match::said_close_enough;
-use super::typed_diff::{typed_diff, DiffWord};
+use super::typed_diff::{typed_diff, unmarked, DiffWord};
 use super::words::{changed_word_indexes, sentence_words};
 use serde::Serialize;
 use std::collections::BTreeSet;
@@ -13,9 +14,11 @@ use ts_rs::TS;
 
 pub const FIXED_NOTE: &str = "You fixed it yourself.";
 pub const SHOWN_NOTE: &str = "Here is the version to keep.";
+pub const SLIP_NOTE: &str = "You fixed the mistake. One small thing to tidy up:";
+pub const DIFFERENT_NOTE: &str = "Different from our version. It may be right too.";
 
-const ARTICLES: [&str; 3] = ["a", "an", "the"];
-const PREPOSITIONS: [&str; 26] = [
+pub(super) const ARTICLES: [&str; 3] = ["a", "an", "the"];
+pub(super) const PREPOSITIONS: [&str; 26] = [
     "in", "on", "at", "to", "for", "from", "of", "with", "by", "about", "into", "onto", "over",
     "under", "between", "among", "during", "since", "until", "till", "through", "across", "after",
     "before", "against", "without",
@@ -177,6 +180,37 @@ pub fn is_self_fixed(item: &LockInItem, answer: &str, input: InputKind) -> bool 
         })
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum FixVerdict {
+    Fixed,
+    FixedWithSlip { keep: String },
+    Different,
+    Missed,
+}
+
+impl FixVerdict {
+    pub fn passes(&self) -> bool {
+        matches!(self, Self::Fixed | Self::FixedWithSlip { .. })
+    }
+}
+
+pub fn judge_fix(item: &LockInItem, answer: &str, input: InputKind) -> FixVerdict {
+    if is_self_fixed(item, answer, input) {
+        return FixVerdict::Fixed;
+    }
+    match read_fix(
+        &item.said,
+        &item.corrected,
+        &item.accepted,
+        item.rule_key,
+        answer,
+    ) {
+        FixReading::Slip { keep } => FixVerdict::FixedWithSlip { keep },
+        FixReading::Different => FixVerdict::Different,
+        FixReading::Missed => FixVerdict::Missed,
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 #[ts(export)]
 pub struct SelfFixPrompt {
@@ -224,22 +258,41 @@ pub struct DebriefSelfFix {
     pub result: Option<SelfFixResult>,
 }
 
-pub fn fix_note(passed: bool, shown: bool) -> &'static str {
-    match (passed, shown) {
-        (true, _) => FIXED_NOTE,
-        (false, true) => SHOWN_NOTE,
-        (false, false) => MISS_NOTE,
-    }
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FixFeedback {
+    pub note: &'static str,
+    pub keep: String,
+    pub typed: Option<Vec<DiffWord>>,
 }
 
-pub fn typed_miss(
+pub fn feedback_of(
     item: &LockInItem,
     answer: &str,
     input: Option<InputKind>,
     passed: bool,
-) -> Option<Vec<DiffWord>> {
-    (input == Some(InputKind::Typed) && !passed && !answer.trim().is_empty())
-        .then(|| typed_diff(answer, &item.corrected))
+) -> FixFeedback {
+    let plain = |note, typed| FixFeedback {
+        note,
+        keep: item.corrected.clone(),
+        typed,
+    };
+    let Some(input) = input else {
+        return plain(SHOWN_NOTE, None);
+    };
+    match (judge_fix(item, answer, input), passed) {
+        (FixVerdict::FixedWithSlip { keep }, true) => FixFeedback {
+            note: SLIP_NOTE,
+            typed: Some(typed_diff(answer, &keep)),
+            keep,
+        },
+        (FixVerdict::Different, true) => plain(FIXED_NOTE, Some(unmarked(answer))),
+        (_, true) => plain(FIXED_NOTE, None),
+        (FixVerdict::Different, false) => plain(DIFFERENT_NOTE, Some(unmarked(answer))),
+        (_, false) => plain(
+            MISS_NOTE,
+            (input == InputKind::Typed).then(|| typed_diff(answer, &item.corrected)),
+        ),
+    }
 }
 
 pub fn result_of(
@@ -249,13 +302,13 @@ pub fn result_of(
     passed: bool,
     new_step: Option<u8>,
 ) -> SelfFixResult {
-    let shown = input.is_none();
+    let feedback = feedback_of(item, answer, input, passed);
     SelfFixResult {
         passed,
-        shown,
-        note: fix_note(passed, shown).to_string(),
-        keep: item.corrected.clone(),
-        typed: typed_miss(item, answer, input, passed),
+        shown: input.is_none(),
+        note: feedback.note.to_string(),
+        keep: feedback.keep,
+        typed: feedback.typed,
         explanation: item.explanation.clone(),
         contrast: item.contrast.clone(),
         new_step,
@@ -390,6 +443,27 @@ mod tests {
     }
 
     #[test]
+    fn a_fixed_mistake_with_another_slip_passes_and_shows_the_slip() {
+        let item = item(
+            "I was at the office since May",
+            "I have been at the office since May",
+            &[],
+        );
+        let answer = "I have been in the office since May";
+        assert!(judge_fix(&item, answer, InputKind::Typed).passes());
+        let result = result_of(&item, answer, Some(InputKind::Typed), true, Some(2));
+        assert_eq!(result.note, SLIP_NOTE);
+        let marked: Vec<String> = result
+            .typed
+            .unwrap()
+            .into_iter()
+            .filter(|word| word.mark != DiffMark::Kept)
+            .map(|word| word.text)
+            .collect();
+        assert_eq!(marked, ["in", "at"]);
+    }
+
+    #[test]
     fn a_spoken_fix_may_carry_extra_words_around_it() {
         let item = item(
             "I am slightly tired",
@@ -439,7 +513,7 @@ mod tests {
 
         let miss = result_of(
             &item,
-            "I had been there",
+            "I was there too",
             Some(InputKind::Typed),
             false,
             None,
@@ -451,12 +525,26 @@ mod tests {
 
         let spoken = result_of(
             &item,
-            "I had been there",
+            "I was there too",
             Some(InputKind::Spoken),
             false,
             None,
         );
         assert!(spoken.typed.is_none());
+
+        let different = result_of(
+            &item,
+            "I had been there",
+            Some(InputKind::Typed),
+            false,
+            None,
+        );
+        assert_eq!(different.note, DIFFERENT_NOTE);
+        assert!(different
+            .typed
+            .unwrap()
+            .iter()
+            .all(|word| word.mark == DiffMark::Kept));
 
         let shown = result_of(&item, "", None, false, None);
         assert_eq!(shown.note, SHOWN_NOTE);

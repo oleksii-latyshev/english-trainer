@@ -1169,6 +1169,35 @@ fn migrates_version_forty_one_turning_the_warm_up_into_fix_yesterday_and_keeping
 }
 
 #[test]
+fn migrates_version_forty_nine_adding_the_check_note_and_keeping_the_fixes() {
+    let path = test_database_path();
+    let db = SessionDatabase::open(&path).unwrap();
+    db.connection
+        .execute_batch(
+            "ALTER TABLE fix_yesterday_items DROP COLUMN check_note;
+             PRAGMA foreign_keys = OFF;
+             INSERT INTO fix_yesterday_items
+                 (day, position, mistake_id, item_json, input, answer, passed, created_at, answered_at)
+             VALUES ('2026-12-20', 0, 1, '{}', 'typed', 'I went home', 0, 1, 2);
+             PRAGMA user_version = 49;",
+        )
+        .unwrap();
+    drop(db);
+
+    let db = SessionDatabase::open(&path).unwrap();
+
+    let kept: (String, i64, Option<String>) = db
+        .connection
+        .query_row(
+            "SELECT answer, passed, check_note FROM fix_yesterday_items",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        )
+        .unwrap();
+    assert_eq!(kept, ("I went home".to_string(), 0, None));
+}
+
+#[test]
 fn migrates_version_forty_two_adding_phrases_to_lessons_and_the_daily_phrase_table() {
     let path = test_database_path();
     let db = SessionDatabase::open(&path).unwrap();

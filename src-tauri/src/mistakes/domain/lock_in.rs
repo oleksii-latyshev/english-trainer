@@ -6,7 +6,7 @@ use super::practice::{
     gap_words_of, rule_position, CandidateLesson, InputKind, RETRY_MATCH_NOTE, RETRY_MISS_NOTE,
 };
 use super::rules::RuleKey;
-use super::self_fix::is_self_fixed;
+use super::self_fix::judge_fix;
 use super::spoken_match::said_close_enough;
 use super::words::{changed_word_indexes, sentence_words};
 use crate::learning::calque::CalqueSource;
@@ -333,7 +333,7 @@ pub fn attempt_passes(
     input: Option<InputKind>,
 ) -> bool {
     match (round, input) {
-        (FIX_ROUND, Some(input)) => is_self_fixed(item, answer, input),
+        (FIX_ROUND, Some(input)) => judge_fix(item, answer, input).passes(),
         (FIX_ROUND, None) => false,
         _ => is_right(item, round, answer),
     }

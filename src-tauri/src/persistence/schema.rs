@@ -1125,6 +1125,15 @@ pub(super) fn migrate(connection: &Connection) -> rusqlite::Result<()> {
             CREATE INDEX IF NOT EXISTS idx_say_it_prompts_open
                 ON say_it_prompts(answered_at, created_at);",
         )?;
+        transaction.pragma_update(None, "user_version", 49)?;
+        transaction.commit()?;
+    }
+    if version < 50 {
+        let transaction = connection.unchecked_transaction()?;
+        if !has_column(&transaction, "fix_yesterday_items", "check_note")? {
+            transaction
+                .execute_batch("ALTER TABLE fix_yesterday_items ADD COLUMN check_note TEXT;")?;
+        }
         transaction.pragma_update(None, "user_version", SCHEMA_VERSION)?;
         transaction.commit()?;
     }

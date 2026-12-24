@@ -317,6 +317,7 @@ pub fn run() {
             ));
             let fix_yesterday = mistakes::FixYesterdayService::new(
                 lesson_store.clone(),
+                std::sync::Arc::new(mistakes::AgyAnswerChecker),
                 std::sync::Arc::new(mistakes::TauriMistakesNotifier::new(app.handle().clone())),
                 std::sync::Arc::new(mistakes::SystemClock),
             );

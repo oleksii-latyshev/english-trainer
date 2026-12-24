@@ -3,7 +3,7 @@ use crate::mistakes::domain::ladder::schedule;
 use crate::mistakes::domain::lock_in::item_at;
 use crate::mistakes::domain::lock_in::LockInItem;
 use crate::mistakes::domain::practice::{InputKind, Rejection};
-use crate::mistakes::domain::self_fix::{is_self_fixed, prompt_of, result_of, DebriefSelfFix};
+use crate::mistakes::domain::self_fix::{judge_fix, prompt_of, result_of, DebriefSelfFix};
 use crate::mistakes::error::MistakesError;
 use crate::mistakes::ports::{Clock, LockInStore, MistakesNotifier, NewSelfFix};
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -84,7 +84,7 @@ impl SelfFixService {
     ) -> Result<(), MistakesError> {
         let now = self.clock.now_ms();
         let given = answer.map(str::trim).unwrap_or_default();
-        let passed = answer.is_some() && is_self_fixed(item, given, input);
+        let passed = answer.is_some() && judge_fix(item, given, input).passes();
         let mut new_step = None;
         let mut update = None;
         if passed {

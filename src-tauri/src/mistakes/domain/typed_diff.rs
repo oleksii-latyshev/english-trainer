@@ -27,6 +27,12 @@ fn word(text: &str, mark: DiffMark) -> DiffWord {
     }
 }
 
+pub fn unmarked(text: &str) -> Vec<DiffWord> {
+    text.split_whitespace()
+        .map(|text| word(text, DiffMark::Kept))
+        .collect()
+}
+
 fn units(words: &[String], other: &[String]) -> Vec<(String, Range<usize>)> {
     let mut start = 0;
     compound_runs(words, other)

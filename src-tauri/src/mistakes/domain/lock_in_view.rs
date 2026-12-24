@@ -9,7 +9,7 @@ use super::practice::{
     choose_pair, sentence_view_of, GapSentenceView, InputKind, MISS_NOTE, PASS_NOTE,
 };
 use super::rules::RuleKey;
-use super::self_fix::{fix_note, prompt_of, typed_miss, SelfFixPrompt};
+use super::self_fix::{feedback_of, prompt_of, FixFeedback, SelfFixPrompt};
 use super::typed_diff::{typed_diff, DiffWord};
 use crate::learning::calque::CalqueSource;
 use serde::Serialize;
@@ -139,16 +139,19 @@ pub fn result_of(
 ) -> LockInResult {
     let is_retry = card.try_number == 2;
     let shown = input.is_none();
-    let note = match (card.round, is_retry, passed) {
-        (FIX_ROUND, _, _) => fix_note(passed, shown),
-        (_, true, _) => retry_note(passed),
-        (_, false, true) => PASS_NOTE,
-        (_, false, false) => MISS_NOTE,
-    };
-    let typed = match card.round {
-        FIX_ROUND => typed_miss(item, answer, input, passed),
-        WRITE_ROUND => (!passed).then(|| typed_diff(answer, &item.corrected)),
-        _ => None,
+    let feedback = if card.round == FIX_ROUND {
+        feedback_of(item, answer, input, passed)
+    } else {
+        FixFeedback {
+            note: match (is_retry, passed) {
+                (true, _) => retry_note(passed),
+                (false, true) => PASS_NOTE,
+                (false, false) => MISS_NOTE,
+            },
+            keep: item.corrected.clone(),
+            typed: (card.round == WRITE_ROUND && !passed)
+                .then(|| typed_diff(answer, &item.corrected)),
+        }
     };
     let said = (card.round == ROUNDS && input == Some(InputKind::Spoken) && !passed)
         .then(|| typed_diff(answer, &item.corrected));
@@ -156,9 +159,9 @@ pub fn result_of(
         passed,
         shown,
         is_retry,
-        note: note.to_string(),
-        keep: item.corrected.clone(),
-        typed,
+        note: feedback.note.to_string(),
+        keep: feedback.keep,
+        typed: feedback.typed,
         said,
         explanation: item.explanation.clone(),
         contrast: item.contrast.clone(),

@@ -50,7 +50,7 @@ sequenceDiagram
     Submit->>Run: reload
     Run-->>Stage: result with note, version to keep, lesson
     alt pass
-        Stage-->>Learner: Right. and Next
+        Stage-->>Learner: Right. and Next, or on Fix it the small slip that is left and the version to keep
     else miss
         Stage-->>Learner: Not quite, version to keep, lesson
         opt Fix it and the AI has not looked yet
@@ -220,7 +220,14 @@ learner's own sentence from the conversation (`prompt.prefill`) with the dropped
 typed attempt on a miss, the version to keep with the new words highlighted (`MarkedRewrite`), why and Hear it. The
 own sentence stays on the card while saying it aloud and after. Once a card is fixed it asks to say it aloud; what was heard is pinned on screen
 (`fixYesterdayPinAtom`) until Next. Next without saying sends `say_fix_yesterday` with no transcript, so a resumed
-lesson opens at the first card not yet finished. The route lives in `features/lesson-of-the-day/flow.md`.
+lesson opens at the first card not yet finished.
+
+Rust reads the fix with `judge_fix` (`mistakes/domain/self_fix.rs`, shared with Lock it in and the Debrief; Mistakes
+practice uses the same `read_fix`): fixed, fixed with a small slip, missed, or different from our version (§9.3). A
+different answer is stored with `passed` empty and settled by `settle_checks` in the background, with the checker of
+Mistakes practice. The check starts after an answer and when the step opens. Its `mistakes-updated` event
+invalidates `MISTAKES`; `fixYesterdaySettledAtom` then takes over only the results of cards already answered, so
+the card on screen and the pin do not move. The route lives in `features/lesson-of-the-day/flow.md`.
 
 ```mermaid
 sequenceDiagram
@@ -236,7 +243,11 @@ sequenceDiagram
     Run->>Service: answerFixYesterday(position, answer, input)
     Rust->>Rust: local check, schedule pass or miss, mistakes-updated on a change
     Rust-->>Run: card with the result
-    Run-->>Learner: own sentence with the dropped words struck, version to keep with the new words highlighted
+    opt different from our version
+        Rust->>Rust: settle_checks in the background, the learner goes on
+        Rust-->>Run: mistakes-updated, fixYesterdaySettledAtom fills in pass or miss
+    end
+    Run-->>Learner: the small slip when one is left, own sentence with the dropped words struck, version to keep with the new words highlighted
     Learner->>Run: Say it aloud
     Run->>Service: sayFixYesterday(position, transcript)
     Rust-->>Run: card with what was heard

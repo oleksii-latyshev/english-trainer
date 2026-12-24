@@ -2,7 +2,7 @@ use crate::mistakes::domain::check_prompt::CheckRequest;
 use crate::mistakes::domain::ladder::{schedule, ScheduleUpdate};
 use crate::mistakes::domain::practice::{
     decide, exercise_view, plan_run, run_view, AttemptOutcome, CheckedBy, Decision, ExerciseView,
-    InputKind, RunItem, RunRecord, RunView, MISS_NOTE, PASS_NOTE,
+    InputKind, RunItem, RunRecord, RunView,
 };
 use crate::mistakes::domain::rules::RuleKey;
 use crate::mistakes::error::MistakesError;
@@ -131,13 +131,13 @@ impl PracticeService {
         match decide(item, &run.attempts, answer) {
             Decision::Reject(rejection) => return Err(MistakesError::Rejected(rejection)),
             Decision::Retry { note } => attempt.note = note.to_string(),
-            Decision::Local { passed } => {
+            Decision::Local { passed, note } => {
                 attempt.outcome = if passed {
                     AttemptOutcome::Pass
                 } else {
                     AttemptOutcome::Miss
                 };
-                attempt.note = if passed { PASS_NOTE } else { MISS_NOTE }.to_string();
+                attempt.note = note.to_string();
                 update = self.schedule_for(item, passed, now)?;
             }
             Decision::Background => {

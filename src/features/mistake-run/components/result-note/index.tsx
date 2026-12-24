@@ -36,8 +36,9 @@ export function ResultNote({ exercise, heard }: Props) {
       {phase === 'missed' && <span>“{result.keep}”</span>}
       {result.said ? (
         <>
-          <span className="text-muted">You said:</span>
+          <span className="text-muted">{phase === 'passed' ? 'You wrote:' : 'You said:'}</span>
           <MarkedTyped words={result.said} />
+          {phase === 'passed' && <span>Keep: “{result.keep}”</span>}
         </>
       ) : (
         heard && <span className="text-muted">You said: “{heard}”</span>
