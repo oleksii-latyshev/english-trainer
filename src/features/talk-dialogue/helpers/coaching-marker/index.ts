@@ -1,8 +1,7 @@
 import type { TurnCoaching } from '../../types';
 
 export type CoachingMarker =
-  | { readonly kind: 'pending' }
-  | { readonly kind: 'label'; readonly text: string };
+  { readonly kind: 'pending' } | { readonly kind: 'label'; readonly text: string };
 
 export const COACHING_MARKER_HINT = 'Reviewed after the conversation';
 

@@ -1,13 +1,7 @@
 import type { CaptureState } from '@/core/answer-capture';
 
 export type CapturePhase =
-  | 'idle'
-  | 'requesting'
-  | 'capturing'
-  | 'transcribing'
-  | 'comparing'
-  | 'kept'
-  | 'failed';
+  'idle' | 'requesting' | 'capturing' | 'transcribing' | 'comparing' | 'kept' | 'failed';
 
 export function capturePhaseOf(state: CaptureState): CapturePhase {
   switch (state.tag) {
