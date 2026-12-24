@@ -23,7 +23,7 @@ export type TalkPhrase = PracticeSession['phrases'][number];
 
 export type AcceptedTurn = Pick<
   ConversationTurn,
-  'question' | 'spoken_reply' | 'interview' | 'phrases' | 'phrase_hint'
+  'question' | 'spoken_reply' | 'interview' | 'phrases' | 'phrase_hint' | 'corrected_words'
 >;
 
 export type PracticeFailure = IpcError | IpcDecodeError;
@@ -63,6 +63,7 @@ export type SessionDetails = {
   readonly rolePlay: RolePlayBrief | null;
   readonly phrases: readonly TalkPhrase[];
   readonly phraseHint: string | null;
+  readonly correctedWords: string | null;
 };
 
 export type RolePlayBrief = NonNullable<PracticeSession['role_play']>;

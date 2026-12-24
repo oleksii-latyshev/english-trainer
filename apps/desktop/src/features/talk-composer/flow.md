@@ -51,3 +51,22 @@ fixes, a transcript to review, idle. The presentation (Eva's mood, title, hint, 
 word of the folded Eva, the microphone name) comes from `helpers/turn-state`, so the picture, the
 status line and the control always agree. Releasing Space before the microphone is live abandons the start, even when the start waits
 for a pending reply to be cancelled.
+
+## In the call with Eva
+
+`CallStage` shows Eva large with one status line, `helpers/call-status` wording the same
+`TurnState`. `CallAnswer` shows the microphone control only when a press is needed (hands-free off,
+or auto-listening not available); in hands-free the call listens by itself.
+
+```mermaid
+sequenceDiagram
+    participant State as turnStateAtom
+    participant Stage as CallStage
+    participant Answer as CallAnswer
+    actor Learner
+
+    State-->>Stage: paused, listening, speaking, thinking, review, idle
+    Stage-->>Learner: Eva and one status line
+    State-->>Answer: the same state and the flow settings
+    Answer-->>Learner: push-to-talk when needed, the draft to review, notices
+```

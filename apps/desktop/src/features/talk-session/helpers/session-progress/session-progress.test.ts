@@ -25,6 +25,7 @@ const SESSION: SessionDetails = {
   rolePlay: null,
   phrases: [],
   phraseHint: null,
+  correctedWords: null,
 };
 
 describe('usual-mistake practice progress', () => {

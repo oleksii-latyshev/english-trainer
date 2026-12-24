@@ -54,3 +54,24 @@ height of the message and the chat never shifts. It is not a button.
 | ready, N focus items | "1 tip" or "N tips", tooltip "Reviewed after the conversation" |
 | ready, none | "Looks good" |
 | failed, paused | nothing |
+
+## Captions in the call
+
+The call shows only the last three messages, the reply still arriving included, then the live
+transcript. The newest saved reply marks its `corrected_words`. Captions can be turned off; the
+choice is kept for the run of the app. "N noted for later" counts the answers whose coaching found
+something.
+
+```mermaid
+sequenceDiagram
+    participant View as dialogueViewAtom
+    participant Captions as Captions
+    participant Screen as CallWorkspace
+    actor Learner
+
+    View-->>Captions: history and the streaming reply
+    Captions-->>Learner: the last three messages, fixed words marked
+    View-->>Screen: noted count, latest reply from backup
+    Learner->>Captions: Captions toggle
+    Captions-->>Learner: hidden or shown
+```

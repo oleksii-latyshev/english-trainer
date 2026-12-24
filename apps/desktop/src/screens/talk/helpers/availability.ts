@@ -3,6 +3,7 @@ import {
   practiceStageIsWriting,
   type SessionDetails,
 } from '@/core/practice-session';
+import type { useTurn } from '@/features/talk-composer';
 
 export function lockReason(
   isRecalling: boolean,
@@ -27,6 +28,11 @@ export function canHelp(session: SessionDetails, isOccupied: boolean): boolean {
   return session.question !== '' && !isOccupied;
 }
 
+export function canTypeWord(session: SessionDetails, turn: TurnTag, isOccupied: boolean): boolean {
+  if (isOccupied || session.question === '') return false;
+  return turn !== 'thinking' && turn !== 'transcribing' && turn !== 'review';
+}
+
 export function hasRescue(session: SessionDetails): boolean {
   if (session.isMistakePractice || session.practiceMode === 'text_chat') return false;
   return session.practiceMode !== 'write_then_speak' || session.practicePhase === 'speaking';
@@ -37,3 +43,5 @@ export function offersRecall(session: SessionDetails): boolean {
   if (session.practiceMode !== 'voice' || session.practicePhase !== 'speaking') return false;
   return session.turnCount >= session.targetTurns;
 }
+
+type TurnTag = ReturnType<typeof useTurn>['state']['tag'];

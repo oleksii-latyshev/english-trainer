@@ -1,6 +1,7 @@
 import { RegistryContext, useAtomMount, useAtomSet, useAtomValue } from '@effect/atom-react';
 import { useContext } from 'react';
 import { createPlayback } from '@/core/speech';
+import { isLatestReplyFromBackup, notedCount } from '../helpers/captions';
 import {
   coachingUpdatesAtom,
   dialogueRefreshAtom,
@@ -14,6 +15,11 @@ export function useDialogue() {
   const pendingReply = useAtomValue(visiblePendingReplyAtom);
   const refresh = useAtomSet(dialogueRefreshAtom);
   return { ...view, pendingReply, retry: () => refresh((tick) => tick + 1) };
+}
+
+export function useCallSummary() {
+  const { dialogue } = useAtomValue(dialogueViewAtom);
+  return { noted: notedCount(dialogue), isBackupReply: isLatestReplyFromBackup(dialogue) };
 }
 
 export function useReplay() {

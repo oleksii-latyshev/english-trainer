@@ -4,6 +4,7 @@ import { evaFoldedAtom } from '@/core/eva-look';
 import {
   isReviewPhase,
   isSessionBusyAtom,
+  isTeacherCall,
   practiceStageIsWriting,
   practiceStageUsesAudio,
   type SessionDetails,
@@ -30,6 +31,7 @@ import {
   useSessionState,
 } from '@/features/talk-session';
 import { OriginalQuestion } from '@/features/write-speak';
+import { CallWorkspace } from './components/call-workspace';
 import { DialogueExtras } from './components/dialogue-extras';
 import { ReviewStage } from './components/review-stage';
 import { TalkNotices } from './components/talk-notices';
@@ -137,8 +139,9 @@ function Content(props: ContentProps) {
     );
   }
   if (isReviewPhase(state)) return <ReviewStage guards={props.guards} session={state} />;
+  const Stage = isTeacherCall(state) ? CallWorkspace : Workspace;
   return (
-    <Workspace
+    <Stage
       {...props}
       isFinishing={state.tag === 'finishing'}
       isReplying={state.tag === 'waiting'}

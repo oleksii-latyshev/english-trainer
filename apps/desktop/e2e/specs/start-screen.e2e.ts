@@ -136,7 +136,7 @@ test('a name longer than forty characters is not saved', async ({ app, settings,
   expect(await tauri.calls('save_personal_profile')).toHaveLength(0);
 });
 
-test('a session without a time limit starts, and Talk shows the time without a goal or bar', async ({
+test('a session without a time limit starts, and the call shows the time without a goal', async ({
   app,
   start,
   talk,
@@ -150,22 +150,16 @@ test('a session without a time limit starts, and Talk shows the time without a g
   await expect(talk.openingQuestion).toBeVisible();
   expect(await tauri.session.lastOptions()).toMatchObject({ duration_goal_seconds: null });
   expect((await tauri.session.activeSession())?.duration_goal_seconds).toBeNull();
-  await expect(talk.sessionProgressLabel).toHaveText(/^\d\d:\d\d · Speak$/);
-  await expect(talk.sessionTimeBar).toHaveCount(0);
+  await expect(talk.callTime).toHaveText(/^Call with Eva · \d\d:\d\d$/u);
 });
 
-test('a session with a goal still shows the goal and the bar in Talk', async ({
-  app,
-  start,
-  talk,
-}) => {
+test('a session with a goal still shows the goal in the call', async ({ app, start, talk }) => {
   await app.open();
 
   await start.chooseLength(5);
   await start.start();
 
-  await expect(talk.sessionProgressLabel).toHaveText(/^\d\d:\d\d of 05:00 · Speak$/);
-  await expect(talk.sessionTimeBar).toHaveCount(1);
+  await expect(talk.callTime).toHaveText(/^Call with Eva · \d\d:\d\d of 05:00$/u);
 });
 
 test('the resume card of a no-limit session says how long it has run so far', async ({

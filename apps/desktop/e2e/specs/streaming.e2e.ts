@@ -48,7 +48,7 @@ test('an open stream gap does not auto-listen and completion fires only after th
   await sendTypedAnswer({ app, start, talk, tauri }, true);
   await expect.poll(() => tauri.streaming.spoken()).toHaveLength(1);
   await expect.poll(async () => (await tauri.speech.counts()).mediaRequests).toBeGreaterThan(0);
-  await expect(talk.microphoneStatus).toContainText('Microphone on');
+  await expect(talk.call.muteButton).toBeEnabled();
   const initialMedia = (await tauri.speech.counts()).mediaRequests;
   await tauri.streaming.finishSpeech();
   await app.settleRendering();

@@ -56,6 +56,7 @@ export function advancePractice(
     interview: interviewStateFrom(turn.interview) ?? current.interview,
     phrases: turn.phrases ?? current.phrases,
     phraseHint: turn.phrase_hint ?? null,
+    correctedWords: turn.corrected_words ?? null,
     turnCount: current.turnCount + 1,
     writtenTurnCount: writtenAfterTurn(current),
     spokenTurnCount: spokenAfterTurn(current),
@@ -75,6 +76,7 @@ export function reviseTurn(
     interview: interviewStateFrom(turn.interview) ?? current.interview,
     phrases: turn.phrases ?? current.phrases,
     phraseHint: turn.phrase_hint ?? null,
+    correctedWords: turn.corrected_words ?? null,
   };
 }
 

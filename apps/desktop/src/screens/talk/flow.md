@@ -44,3 +44,29 @@ Say it again retry is running the turn is locked (`lockTurn`), Finish is blocked
 retry is cancelled when the stage changes, and the composer shows the matching reason.
 Mistake practice shares the screen; its progress is in the header, help and rescue are not offered,
 and the stage locks with "Practice complete" once the five questions are answered.
+
+## Call with Eva
+
+A voice talk that is speaking and is not mistake practice, an interview or a role-play
+(`isTeacherCall`) renders `CallWorkspace` instead of the workspace; `app/shell` hides the sidebar on
+the same rule. The screen composes the call from the features' parts, because they cannot import
+each other.
+
+```mermaid
+sequenceDiagram
+    actor Learner
+    participant Screen as CallWorkspace
+    participant Session as features/talk-session
+    participant Composer as features/talk-composer
+    participant Dialogue as features/talk-dialogue
+    participant Word as features/word-help
+
+    Screen->>Session: CallHeader, MuteButton, EndCallButton
+    Screen->>Composer: CallStage, CallAnswer, live transcript
+    Screen->>Dialogue: Captions, CaptionsToggle, noted count, backup marker
+    Screen->>Word: TypeWordButton, WordForm, WordCaption
+    Learner->>Word: Type a word
+    Word-->>Screen: asking, the turn is locked
+    Learner->>Session: End call
+    Session-->>Screen: the same guards and pending state as Finish
+```

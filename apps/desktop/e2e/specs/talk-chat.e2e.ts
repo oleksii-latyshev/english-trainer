@@ -1,5 +1,5 @@
-import { longConversation } from '../data/builders';
-import { openingQuestion } from '../data/sessions';
+import { longConversation, workspaceTalk } from '../data/builders';
+import { initialSession, openingQuestion } from '../data/sessions';
 import { expect, test } from '../fixtures';
 import type { FakeBackend } from '../fixtures/tauri';
 import type { App } from '../pages/app';
@@ -14,7 +14,7 @@ const NEAR_COMPOSER_PX = 72;
 
 async function openLongConversation({ app, start, tauri }: Omit<Scene, 'talk'>) {
   const { session, dialogue } = longConversation(LONG_HISTORY_TURNS);
-  tauri.session.withOpenSession(session, dialogue);
+  tauri.session.withOpenSession(workspaceTalk(session), dialogue);
   await app.open();
   await start.continueSession();
 }
@@ -68,8 +68,9 @@ test('a short conversation sits next to the composer, not under the fade', async
   tauri,
 }) => {
   tauri.streaming.withWarmMicrophone();
+  tauri.session.withOpenSession(workspaceTalk(initialSession));
   await app.open();
-  await start.start();
+  await start.continueSession();
   await talk.planner.exampleButton.click();
   await expect(talk.chat.history.getByText(openingQuestion, { exact: true })).toBeVisible();
   await expect(talk.chat.history).not.toHaveAttribute('data-overflowing', 'true');

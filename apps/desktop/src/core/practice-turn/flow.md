@@ -116,3 +116,22 @@ the joined text is a plain new turn.
 can take an answer (device and echo cancellation follow the preferences), resets capture and
 speech when the session or stage changes, prewarms the conversation provider and Whisper, starts
 auto-listen after a reply, and watches the microphone for the learner talking over Eva.
+
+## Listening again
+
+`listenAgain` restarts hands-free listening after something else spoke (the word Eva gave in the
+call). It does nothing while the microphone is paused or auto-listening is not ready.
+
+```mermaid
+sequenceDiagram
+    participant Caller as features/word-help
+    participant Listen as listenAgain
+    participant Capture as core/answer-capture
+
+    Caller->>Listen: the word has been said
+    alt hands-free and ready
+        Listen->>Capture: startListening, auto
+    else muted or not ready
+        Listen-->>Caller: nothing
+    end
+```

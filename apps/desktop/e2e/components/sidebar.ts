@@ -4,15 +4,17 @@ export class Sidebar {
   readonly growthCard: Locator;
   readonly mistakesBadge: Locator;
   readonly progressBlock: Locator;
+  readonly talkButton: Locator;
 
   constructor(private readonly page: Page) {
+    this.talkButton = page.getByRole('button', { name: 'Talk', exact: true });
     this.progressBlock = page.getByRole('region', { name: 'Last 30 days' });
     this.mistakesBadge = page.getByRole('button', { name: 'Mistakes, 3 due' });
     this.growthCard = page.getByRole('button', { name: /^Eva's growth/ });
   }
 
   async openTalk(): Promise<void> {
-    await this.page.getByRole('button', { name: 'Talk', exact: true }).click();
+    await this.talkButton.click();
   }
 
   async openMemory(): Promise<void> {

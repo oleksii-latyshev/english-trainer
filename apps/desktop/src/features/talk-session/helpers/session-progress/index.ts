@@ -79,6 +79,12 @@ function interviewProgress(interview: InterviewState, isRolePlay: boolean) {
   };
 }
 
+export function callLabel(durationGoalSeconds: number | null, elapsedMs: number): string {
+  const elapsed = formatElapsedClock(elapsedMs);
+  if (durationGoalSeconds === null) return `Call with Eva · ${elapsed}`;
+  return `Call with Eva · ${elapsed} of ${formatElapsedClock(durationGoalSeconds * 1000)}`;
+}
+
 export function sessionProgress(session: SessionDetails, elapsedMs: number): SessionProgress {
   if (session.interview) {
     const interview = interviewProgress(session.interview, session.rolePlay !== null);

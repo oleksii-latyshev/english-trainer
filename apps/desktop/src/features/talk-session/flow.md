@@ -32,3 +32,20 @@ sequenceDiagram
     Header->>Atoms: pauseMicrophone (also stops Eva) or resumeMicrophone
     Note over Header: Pause explains itself when it cannot act (recording, transcribing, Eva replying)
 ```
+
+## In the call with Eva
+
+`CallHeader` shows the topic and "Call with Eva · mm:ss of mm:ss" without a progress bar.
+`MuteButton` is Pause and Resume under call wording; `EndCallButton` is Finish with the same guards.
+
+```mermaid
+sequenceDiagram
+    actor Learner
+    participant Buttons as MuteButton and EndCallButton
+    participant Atoms as core/practice-session and core/practice-turn
+
+    Learner->>Buttons: Mute or Unmute
+    Buttons->>Atoms: pauseMicrophone or resumeMicrophone
+    Learner->>Buttons: End call
+    Buttons->>Atoms: finishPracticeAtom
+```

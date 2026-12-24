@@ -10,7 +10,9 @@ import { dueMistakeCountAtom, mistakesUpdatesAtom } from '@/core/mistakes';
 import {
   isSessionBusyAtom,
   isSessionOpenAtom,
+  isTeacherCall,
   practiceStateAtom,
+  sessionDetailsAtom,
   startOrResumePractice,
 } from '@/core/practice-session';
 import { dueSayBetterCountAtom } from '@/core/say-better';
@@ -38,6 +40,11 @@ function useNavigationLocked(): boolean {
   const practiceTag = useAtomValue(practiceStateAtom).tag;
   const isBusy = useAtomValue(isSessionBusyAtom);
   return !canChangeSession || practiceTag === 'waiting' || isBusy;
+}
+
+function useIsInCall(currentPath: string): boolean {
+  const session = useAtomValue(sessionDetailsAtom);
+  return currentPath === '/conversation' && session !== undefined && isTeacherCall(session);
 }
 
 function useDueCounts(): DueCounts {
@@ -93,7 +100,9 @@ export function AppShell() {
   const currentHash = useRouterState({ select: (state) => state.location.hash });
   const { handleNavigate, handleOpenGrowth, handleOpenProgress, handleSettingsSection } =
     useShellNavigation(navigationLocked);
+  const isInCall = useIsInCall(currentPath);
   const isFocusedPage =
+    isInCall ||
     currentPath === '/summary' ||
     currentPath.startsWith('/conversations/') ||
     currentPath.startsWith('/lock-in/') ||

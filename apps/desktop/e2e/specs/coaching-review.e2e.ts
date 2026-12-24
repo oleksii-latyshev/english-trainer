@@ -1,3 +1,4 @@
+import { workspaceTalk } from '../data/builders';
 import {
   coachedConversation,
   firstAnswer,
@@ -23,7 +24,7 @@ test('Talk marks each answer quietly and never expands a note', async ({
     { state: 'pending' },
     { state: 'failed', reason: 'other' },
   ]);
-  tauri.session.withOpenSession(session, dialogue);
+  tauri.session.withOpenSession(workspaceTalk(session), dialogue);
   await app.open();
   await start.continueSession();
 
@@ -44,7 +45,7 @@ test('the marker appearing does not change the height of the message', async ({
 }) => {
   const { session, dialogue } = coachedConversation([{ state: 'pending' }, { state: 'pending' }]);
   tauri.coaching.available();
-  tauri.session.withOpenSession(session, dialogue);
+  tauri.session.withOpenSession(workspaceTalk(session), dialogue);
   await app.open();
   await start.continueSession();
   await expect(talk.beingChecked).toHaveCount(2);

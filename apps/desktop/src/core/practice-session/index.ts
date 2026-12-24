@@ -4,6 +4,7 @@ export {
   type InputSource,
   isInterviewFinished,
   isReviewPhase,
+  isTeacherCall,
   practiceKeepsMicrophoneWarm,
   practiceStageIsWriting,
   practiceStageUsesAudio,

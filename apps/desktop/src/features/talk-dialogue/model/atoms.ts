@@ -9,6 +9,8 @@ import { runtime } from './runtime';
 
 const NO_DIALOGUE: DialogueView = { dialogue: null, hasFailed: false };
 
+export const captionsShownAtom = Atom.keepAlive(Atom.make(true));
+
 export const dialogueRefreshAtom = Atom.keepAlive(Atom.make(0));
 
 const openSessionIdAtom = Atom.make((get) => get(sessionDetailsAtom)?.sessionId);

@@ -144,3 +144,7 @@ export function restoredSpeakingReview(): { session: PracticeSession; dialogue: 
   };
   return { session, dialogue };
 }
+
+export function workspaceTalk(session: PracticeSession): PracticeSession {
+  return { ...session, interview: { question_number: 1, question_total: 5, is_finished: false } };
+}

@@ -4,6 +4,7 @@ import { canSendPracticeStage, practiceStateAtom, sessionDetails } from '@/core/
 import { helpLevelAtom } from '@/features/answer-help';
 import { cancelSayAgain, sayAgainActiveAtom } from '@/features/coaching-note';
 import { recallActiveAtom } from '@/features/spoken-recall';
+import { useIsAskingWord } from '@/features/word-help';
 import { lockReason } from '../helpers/availability';
 import { useCancelOnStageChange, useTurnLock } from './use-turn-lock';
 
@@ -15,7 +16,9 @@ export function useTalkGuards() {
   const isRetrying = useAtomValue(sayAgainActiveAtom);
   const isHelpOpen = useAtomValue(helpLevelAtom) !== null;
 
-  useTurnLock(registry, isRecalling || isRetrying);
+  const isAskingWord = useIsAskingWord();
+
+  useTurnLock(registry, isRecalling || isRetrying || isAskingWord);
   useCancelOnStageChange(session, () => cancelSayAgain(registry));
 
   const isStageLocked = session !== undefined && !canSendPracticeStage(session);

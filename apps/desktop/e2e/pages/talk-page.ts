@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
+import { Call } from '../components/call';
 import { Chat } from '../components/chat';
 import { Composer } from '../components/composer';
 import { PlannerPanel } from '../components/planner-panel';
@@ -8,6 +9,7 @@ import { SpokenRecall } from '../components/spoken-recall';
 import { openingQuestion } from '../data/sessions';
 
 export class TalkPage {
+  readonly call: Call;
   readonly chat: Chat;
   readonly composer: Composer;
   readonly phrasePins: Locator;
@@ -47,14 +49,14 @@ export class TalkPage {
   readonly practiceComplete: Locator;
   readonly interviewComplete: Locator;
   readonly preparingQuestions: Locator;
-  readonly sessionTimeBar: Locator;
-  readonly sessionProgressLabel: Locator;
+  readonly callTime: Locator;
   readonly foldEvaButton: Locator;
   readonly unfoldEvaButton: Locator;
   readonly evaStage: Locator;
   readonly foldedEvaStatus: Locator;
 
   constructor(private readonly page: Page) {
+    this.call = new Call(page);
     this.chat = new Chat(page);
     this.composer = new Composer(page);
     this.recorder = new Recorder(page);
@@ -62,7 +64,7 @@ export class TalkPage {
     this.rescue = new RescuePanel(page);
     this.spokenRecall = new SpokenRecall(page);
     this.openingQuestion = page.getByText(openingQuestion);
-    this.finishButton = page.getByRole('button', { name: 'Finish', exact: true });
+    this.finishButton = page.getByRole('button', { name: /^(Finish|End call)$/u });
     this.reply = page.getByText('That sounds useful.');
     this.phrasePins = page.getByRole('region', { name: /^Phrases of the day, / });
     this.phraseHint = page.getByRole('paragraph').filter({ hasText: 'Good moment for' });
@@ -95,8 +97,7 @@ export class TalkPage {
     this.timingButton = page.getByLabel('Speech pipeline timing', { exact: true });
     this.timingDialog = page.getByRole('dialog', { name: 'Speech pipeline timing' });
     this.practiceComplete = page.getByText('Practice complete', { exact: true });
-    this.sessionProgressLabel = page.getByText(/^\d\d:\d\d( of \d\d:\d\d)? · Speak$/);
-    this.sessionTimeBar = page.getByRole('progressbar', { name: 'Suggested session time' });
+    this.callTime = page.getByText(/^Call with Eva · \d\d:\d\d( of \d\d:\d\d)?$/u);
     this.evaStage = page.getByRole('complementary', { name: 'Eva', exact: true });
     this.foldEvaButton = this.evaStage.getByRole('button', { name: 'Fold Eva', exact: true });
     this.unfoldEvaButton = page.getByRole('button', { name: 'Unfold Eva', exact: true });

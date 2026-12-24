@@ -4,6 +4,7 @@ import { installBase } from './base';
 import { CheckInBackend } from './check-in';
 import { ClaudeLoginBackend } from './claude-login';
 import { CoachingBackend } from './coaching';
+import { CorrectionBackend } from './correction';
 import { CrutchBackend } from './crutch';
 import { DailyPhrasesBackend } from './daily-phrases';
 import { EvaGrowthBackend } from './eva-growth';
@@ -69,6 +70,7 @@ export class FakeBackend {
   readonly spokenRecall: SpokenRecallBackend;
   readonly streaming: StreamingBackend;
   readonly rescue: RescueBackend;
+  readonly correction: CorrectionBackend;
   readonly retell: RetellBackend;
   readonly lesson: LessonBackend;
   readonly dailyPhrases: DailyPhrasesBackend;
@@ -113,6 +115,7 @@ export class FakeBackend {
     this.spokenRecall = new SpokenRecallBackend(page);
     this.streaming = new StreamingBackend(page);
     this.rescue = new RescueBackend(page);
+    this.correction = new CorrectionBackend(page);
     this.retell = new RetellBackend(page);
     this.lesson = new LessonBackend(page);
     this.dailyPhrases = new DailyPhrasesBackend(page, this.lesson);
@@ -169,6 +172,7 @@ export class FakeBackend {
     await this.spokenRecall.install();
     await this.streaming.install();
     await this.rescue.install();
+    await this.correction.install();
     await this.retell.install();
     await this.lesson.install();
     await this.dailyPhrases.install();

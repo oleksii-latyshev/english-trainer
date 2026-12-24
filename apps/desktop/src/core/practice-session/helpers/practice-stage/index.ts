@@ -80,6 +80,16 @@ export function isSpokenStage(session: SessionDetails): boolean {
   return session.practiceMode === 'voice' || session.practicePhase === 'speaking';
 }
 
+export function isTeacherCall(session: SessionDetails): boolean {
+  return (
+    session.practiceMode === 'voice' &&
+    session.practicePhase === 'speaking' &&
+    !session.isMistakePractice &&
+    session.interview === null &&
+    session.rolePlay === null
+  );
+}
+
 export function isReviewPhase(session: SessionDetails): boolean {
   return session.practicePhase === 'writing_review' || session.practicePhase === 'speaking_review';
 }

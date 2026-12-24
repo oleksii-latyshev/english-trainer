@@ -41,5 +41,6 @@ export function sessionDetailsFrom(session: PracticeSession, nowMs: number): Ses
     rolePlay: session.role_play,
     phrases: session.phrases,
     phraseHint: null,
+    correctedWords: null,
   };
 }

@@ -1,4 +1,4 @@
-import { longConversation } from '../data/builders';
+import { longConversation, workspaceTalk } from '../data/builders';
 import { expect, test } from '../fixtures';
 
 const LAPTOP_14 = { width: 1512, height: 860 };
@@ -15,7 +15,7 @@ test('on a 14-inch screen the newest question and the live transcript stay reada
   tauri,
 }) => {
   const { session, dialogue } = longConversation(LONG_HISTORY_TURNS);
-  tauri.session.withOpenSession(session, dialogue);
+  tauri.session.withOpenSession(workspaceTalk(session), dialogue);
   tauri.rescue.available();
   tauri.liveReview.withLiveTranscript();
   await app.open();
@@ -46,7 +46,7 @@ test('the folded choice shows Eva in the header, survives a reload and unfolds a
   tauri,
 }) => {
   const { session, dialogue } = longConversation(3);
-  tauri.session.withOpenSession(session, dialogue);
+  tauri.session.withOpenSession(workspaceTalk(session), dialogue);
   tauri.speech.grantMicrophone();
   await app.open();
   await start.continueSession();
