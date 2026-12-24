@@ -29,6 +29,7 @@ export type { ModelDownloadProgress } from './bindings/ModelDownloadProgress';
 export type { ModelRequests } from './bindings/ModelRequests';
 export type { ModelRun } from './bindings/ModelRun';
 export type { NativeLanguageSettings } from './bindings/NativeLanguageSettings';
+export type { NotionStatus } from './bindings/NotionStatus';
 export type { PersonalProfile } from './bindings/PersonalProfile';
 export type { PhraseCardRecord } from './bindings/PhraseCardRecord';
 export type { PhraseKind } from './bindings/PhraseKind';
@@ -129,6 +130,7 @@ export {
   RunViewSchema,
 } from './schemas/mistakes';
 export { GapCheckSchema, ModelAnswerViewSchema, ShadowTakeSchema } from './schemas/model-answer';
+export { NotionStatusSchema } from './schemas/notion-status';
 export { PersonalProfileSchema } from './schemas/personal-profile';
 export {
   PHRASE_DRILLS_UPDATED_EVENT,

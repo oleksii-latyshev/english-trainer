@@ -28,9 +28,21 @@ export class SettingsPage {
   readonly saveWords: Locator;
   readonly changeShortcut: Locator;
   readonly currentShortcut: Locator;
+  readonly notionToken: Locator;
+  readonly connectNotion: Locator;
+  readonly disconnectNotion: Locator;
+  readonly syncNotion: Locator;
+  readonly notionPage: Locator;
+  readonly notionProblem: Locator;
 
   constructor(private readonly page: Page) {
     this.voiceDownload = new VoiceDownload(page);
+    this.notionToken = page.getByLabel('Notion token');
+    this.connectNotion = page.getByRole('button', { name: 'Connect', exact: true });
+    this.disconnectNotion = page.getByRole('button', { name: 'Disconnect' });
+    this.syncNotion = page.getByRole('button', { name: 'Sync now' });
+    this.notionPage = page.getByText('Page: English');
+    this.notionProblem = page.getByRole('alert').filter({ hasText: 'Notion token' });
     this.planningPause = page.getByRole('switch', { name: 'Planning pause' });
     this.listenAutomatically = page.getByRole('switch', {
       name: 'Listen automatically after Eva speaks',

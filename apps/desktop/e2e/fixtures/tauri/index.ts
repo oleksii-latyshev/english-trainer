@@ -18,6 +18,7 @@ import { MistakeRunBackend } from './mistake-run';
 import { MistakesBackend } from './mistakes';
 import { ModelAnswerBackend } from './model-answer';
 import { NaturalVoiceBackend } from './natural-voice';
+import { NotionBackend } from './notion';
 import { PersonalProfileBackend } from './personal-profile';
 import { PhraseDrillBackend } from './phrase-drill';
 import { PlannerBackend } from './planner';
@@ -80,6 +81,7 @@ export class FakeBackend {
   readonly voiceModel: VoiceModelBackend;
   readonly platform: PlatformBackend;
   readonly claudeLogin: ClaudeLoginBackend;
+  readonly notion: NotionBackend;
   readonly systemPermissions: SystemPermissionsBackend;
   readonly wordCapture: WordCaptureBackend;
   aiSettingsSeed: AiSettingsOptions = {};
@@ -124,6 +126,7 @@ export class FakeBackend {
     this.voiceModel = new VoiceModelBackend(page);
     this.platform = new PlatformBackend(page);
     this.claudeLogin = new ClaudeLoginBackend(page);
+    this.notion = new NotionBackend(page);
     this.systemPermissions = new SystemPermissionsBackend(page);
     this.wordCapture = new WordCaptureBackend(page);
   }
@@ -181,6 +184,7 @@ export class FakeBackend {
     await this.speech.install();
     await this.platform.install();
     await this.claudeLogin.install();
+    await this.notion.install();
     await this.systemPermissions.install();
     await this.checkIn.install();
     await this.wordCapture.install();

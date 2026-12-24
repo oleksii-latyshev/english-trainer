@@ -54,7 +54,7 @@ export function PrivacySettings() {
   return (
     <GroupCard id="privacy" title="Privacy">
       <FormRow
-        description="Speech recognition, your history, Memory, session numbers."
+        description="Speech recognition, your history, Memory, session numbers. Connecting Notion sends a copy of parts of them there."
         title={`Stays on ${thisDevice}`}
       />
       <FormRow

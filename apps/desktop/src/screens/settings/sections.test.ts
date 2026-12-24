@@ -5,6 +5,7 @@ describe('activeSettingsSection', () => {
   it('follows the hash on the Settings page, with or without the leading #', () => {
     expect(activeSettingsSection('/settings', 'microphone')).toBe('microphone');
     expect(activeSettingsSection('/settings', '#flow')).toBe('flow');
+    expect(activeSettingsSection('/settings', '#notion')).toBe('notion');
   });
 
   it('ignores unknown hashes and other pages', () => {

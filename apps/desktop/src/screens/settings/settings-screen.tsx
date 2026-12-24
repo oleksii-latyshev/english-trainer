@@ -10,6 +10,7 @@ import { ConversationFlowSettings } from '@/features/conversation-flow-settings'
 import { GeminiKeyField } from '@/features/gemini-key';
 import { Glossary } from '@/features/glossary';
 import { MicrophoneSettings } from '@/features/microphone-settings';
+import { NotionSettings } from '@/features/notion-export';
 import { AboutYou } from '@/features/personal-profile';
 import { PrivacySettings } from '@/features/privacy';
 import { SetupDetails } from '@/features/setup-details';
@@ -63,6 +64,7 @@ export function SettingsScreen({
         <AboutYou />
         <Glossary />
       </GroupCard>
+      <NotionSettings />
       <PermissionsSettings />
       <PrivacySettings />
       <GroupCard id="usage" title="Usage">

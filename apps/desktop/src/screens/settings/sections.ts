@@ -10,6 +10,7 @@ export const SETTINGS_SECTIONS = [
   { id: 'check-ins', label: 'Check-ins' },
   { id: 'translation', label: 'Translation' },
   { id: 'personalisation', label: 'Personalisation' },
+  { id: 'notion', label: 'Notion' },
   { id: 'privacy', label: 'Privacy' },
   { id: 'usage', label: 'Usage' },
   { id: 'appearance', label: 'Appearance' },
