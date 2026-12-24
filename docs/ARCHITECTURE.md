@@ -40,11 +40,21 @@ How the running system is shaped. Numbers, limits and error codes live in
 
 - React/TypeScript owns UI, audio capture and playback controls. Rust owns sessions, providers,
   persistence, metrics and learning decisions. IPC is typed (TR §10).
-- Routes: `/` (home), `/conversation` (the one Talk screen), `/memory`, `/settings`, `/summary`.
+- Routes (`src/app/router.tsx`, in-memory history):
+
+  | Area | Paths |
+  | --- | --- |
+  | Start and Talk | `/` (Start), `/conversation` (the one Talk screen), `/summary` (wrap-up) |
+  | Lesson and follow-ups | `/lesson`, `/lock-in/$sessionId`, `/rehearse`, `/rehearse/$sessionId`, `/retell`, `/write-for-work` |
+  | History and progress | `/conversations`, `/conversations/$sessionId`, `/progress`, `/growth` |
+  | Mistakes and Memory | `/mistakes`, `/mistakes/$mistakeId`, `/mistakes/practice/$runId`, `/mistakes/say-better`, `/memory`, `/memory/review` |
+  | Setup | `/first-run`, `/settings`, `/settings/eva` |
+
 - Frontend layers and state: [engineering/FRONTEND.md](engineering/FRONTEND.md). Backend conventions:
   [engineering/BACKEND.md](engineering/BACKEND.md).
 - UI lifecycle states (capture, practice) are discriminated unions.
-- Two windows: `main` and the menu-bar panel `check-in` (macOS only). The panel loads the same
+- Four windows: `main`, the menu-bar panel `check-in` (macOS only), the card `check-in-card` and the
+  word panel `word-capture` (both described below). The menu-bar panel loads the same
   bundle as `index.html?window=check-in` and renders its own root without the router or the app
   shell, so it never navigates the main window. Both windows share the Rust state, including the
   single active practice session. The panel opens pages in the main window through
@@ -53,12 +63,14 @@ How the running system is shaped. Numbers, limits and error codes live in
   The panel window is transparent with a native vibrancy effect (Tauri `macos-private-api`,
   `macOSPrivateApi` in `tauri.conf.json`) and is resized to its content height by
   `fit_check_in_panel`, so it never scrolls.
-- The opt-in top-right card is a third window, `check-in-card` (`index.html?window=check-in-card`),
+- The opt-in top-right card is a window of its own, `check-in-card` (`index.html?window=check-in-card`),
   with the same transparency and vibrancy. It is created `focusable(false)` and shown with
   `show()` only, so it never takes focus from the app in front; the page asks for the keyboard
   (`take_check_in_card_keyboard`) only when the learner chooses to type. Rust places it top-right
   of the primary display's work area, slides it in and out, and fits its height to the content
   (`fit_check_in_card`).
+- The word panel, `word-capture` (`index.html?window=word-capture`), is created by
+  `word_capture/` and renders its own root without the router.
 
 ### 3.1 Check-ins and nudges
 
