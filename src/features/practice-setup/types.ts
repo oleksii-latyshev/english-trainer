@@ -11,9 +11,7 @@ export type TopicChoiceId =
   | 'free_topic';
 
 export type InterviewFocus =
-  | 'job_interview_hr'
-  | 'job_interview_behavioural'
-  | 'job_interview_technical';
+  'job_interview_hr' | 'job_interview_behavioural' | 'job_interview_technical';
 
 type RolePlayTopic =
   | 'role_play_standup'

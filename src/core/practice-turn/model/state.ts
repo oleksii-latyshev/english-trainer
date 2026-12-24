@@ -11,8 +11,7 @@ import type {
 } from '../types';
 
 type TurnOutcome =
-  | { readonly tag: 'idle' }
-  | { readonly tag: 'failed'; readonly failure: SendFailure };
+  { readonly tag: 'idle' } | { readonly tag: 'failed'; readonly failure: SendFailure };
 
 export type RecordedOutcome = { readonly requestId: number; readonly outcome: TurnOutcome };
 

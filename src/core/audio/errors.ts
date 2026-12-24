@@ -2,12 +2,7 @@ import { Data } from 'effect';
 import { microphoneError } from './helpers/microphone-error';
 
 export type MicrophoneFailure =
-  | 'unsupported'
-  | 'not-ready'
-  | 'disconnected'
-  | 'no-audio'
-  | 'busy'
-  | 'unknown';
+  'unsupported' | 'not-ready' | 'disconnected' | 'no-audio' | 'busy' | 'unknown';
 
 export class MicrophoneError extends Data.TaggedError('MicrophoneError')<{
   readonly reason: MicrophoneFailure;
