@@ -102,14 +102,16 @@ export function describeWord(word: string): Promise<Word> {
   });
 }
 
-export function readWriting(text: string, homework: string): Promise<Written> {
+export type ChatLine = { role: 'user' | 'model'; parts: { text: string }[] };
+
+export function readWriting(text: string, homework: string, earlier: ChatLine[]): Promise<Written> {
   return generate<Written>({
     instructions: `${LEARNER}
-You are Eva, their friendly teacher, answering a chat message.${homework ? ` It is probably their homework: ${JSON.stringify(homework)}` : ''}
-- reply: react to the meaning in one or two short sentences. If they asked a question about English, answer it, in Russian when they asked in Russian.
+You are Eva, their friend and teacher, chatting with them in direct messages. Judge only their latest message.${homework ? ` It may be their homework: ${JSON.stringify(homework)}` : ''}
+- reply: react to the meaning in one or two short sentences and keep the chat going, usually with one question. If they asked a question about English, answer it, in Russian when they asked in Russian.
 - better: their text with only real mistakes fixed, their words and style kept. Empty when nothing is wrong or the message is not English.
 - notes: up to 3 real mistakes, the most useful first. Never report style, typos in names or informal chat spelling.`,
-    contents: [{ role: 'user', parts: [{ text: text.slice(0, 3000) }] }],
+    contents: [...earlier, { role: 'user', parts: [{ text: text.slice(0, 3000) }] }],
     schema: {
       type: 'object',
       properties: {

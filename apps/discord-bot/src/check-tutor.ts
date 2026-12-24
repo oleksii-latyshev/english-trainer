@@ -29,8 +29,10 @@ let answer: object = {
   homework: 'Write two sentences about your weekend.',
 };
 let isDown = false;
+let lastRequest = '';
 const api = createServer(async (request, response) => {
-  for await (const _ of request);
+  lastRequest = '';
+  for await (const part of request) lastRequest += part;
   response.statusCode = isDown ? 500 : 200;
   response.end(
     JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(answer) }] } }] }),
@@ -84,7 +86,6 @@ assert.deepEqual(practiceForTalk().wordsToUse, ['likewise']);
 assert.equal(practiceForTalk().writtenMistakes.length, 1);
 assert.equal(loadStudy().items.at(-1)?.due, dayAfter(1), 'the mistake comes back tomorrow');
 
-changeStudy({ channelId: '1' });
 const count = posts.length;
 const at = (days: number, hour: number) => {
   const day = new Date();
@@ -92,11 +93,18 @@ const at = (days: number, hour: number) => {
 };
 await tutor.daily(at(0, 3));
 assert.equal(posts.length, count, 'nothing at night');
+await tutor.read('And then I slept.', async (screen) => posts.push(screen));
+assert.match(
+  lastRequest,
+  /I goed to the park[\s\S]*Sounds fun[\s\S]*And then I slept/,
+  'the chat is remembered',
+);
+const afterChat = posts.length;
 changeStudy({ items: loadStudy().items.map((item) => ({ ...item, due: dayAfter(-1) })) });
 await tutor.daily(at(0, 12));
-assert.equal(posts.length, count + 2, 'the daily practice starts');
+assert.equal(posts.length, afterChat + 2, 'the daily practice starts');
 await tutor.daily(at(0, 13));
-assert.equal(posts.length, count + 2, 'once a day');
+assert.equal(posts.length, afterChat + 2, 'once a day');
 
 isDown = true;
 await tutor.card('deadline', 'The last day to finish something.');

@@ -16,7 +16,6 @@ type State = {
   queue: number[];
   homework: string;
   written: WrittenMistake[];
-  channelId: string;
   lastDaily: string;
 };
 
@@ -29,7 +28,6 @@ const EMPTY: State = {
   queue: [],
   homework: '',
   written: [],
-  channelId: '',
   lastDaily: '',
 };
 

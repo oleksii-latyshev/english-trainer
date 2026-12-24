@@ -1,4 +1,10 @@
-import { choiceFromNote, describeWord, prepareMaterial, readWriting } from './material.ts';
+import {
+  type ChatLine,
+  choiceFromNote,
+  describeWord,
+  prepareMaterial,
+  readWriting,
+} from './material.ts';
 import { homeworkTask, meaning, question, type Screen, verdict, writtenReply } from './screens.ts';
 import {
   addItems,
@@ -20,7 +26,10 @@ export type Post = (screen: Screen) => Promise<unknown>;
 const MIN_WORDS = 20;
 const DAILY_HOUR = Number(process.env.DAILY_HOUR || 10);
 
+const CHAT_LINES = 12;
+
 export class Tutor {
+  #chat: ChatLine[] = [];
   #post: Post;
 
   constructor(post: Post) {
@@ -70,7 +79,12 @@ export class Tutor {
   }
 
   async read(text: string, answer: Post) {
-    const written = await readWriting(text, loadStudy().homework);
+    const written = await readWriting(text, loadStudy().homework, this.#chat);
+    this.#chat = [
+      ...this.#chat,
+      { role: 'user' as const, parts: [{ text: text.slice(0, 1000) }] },
+      { role: 'model' as const, parts: [{ text: written.reply }] },
+    ].slice(-CHAT_LINES);
     await answer(writtenReply(written));
     if (written.notes.length === 0) return;
     rememberWriting(written.notes);
@@ -87,8 +101,8 @@ export class Tutor {
 
   async daily(now = new Date()) {
     const today = dayAfter(0, now);
-    const { lastDaily, channelId, homework, items } = loadStudy();
-    if (!channelId || lastDaily === today || now.getHours() < DAILY_HOUR) return;
+    const { lastDaily, homework, items } = loadStudy();
+    if (lastDaily === today || now.getHours() < DAILY_HOUR) return;
     changeStudy({ lastDaily: today });
     const due = items.filter((item) => item.due <= today).length;
     if (due === 0) return;

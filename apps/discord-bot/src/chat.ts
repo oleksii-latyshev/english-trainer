@@ -8,7 +8,6 @@ import {
   SlashCommandBuilder,
 } from 'discord.js';
 import type { Screen } from './screens.ts';
-import { changeStudy, loadStudy } from './study.ts';
 import { Tutor } from './tutor.ts';
 
 const DAILY_CHECK_MS = 5 * 60_000;
@@ -41,9 +40,7 @@ export class Chat {
     this.tutor = new Tutor((screen) => this.#post(screen));
     client.on(Events.InteractionCreate, (event) => this.run(() => this.#act(event)));
     client.on(Events.MessageCreate, (message) => this.run(() => this.#read(message)));
-    this.run(async () => {
-      for (const guild of client.guilds.cache.values()) await guild.commands.set(COMMANDS);
-    });
+    this.run(async () => client.application?.commands.set(COMMANDS));
     setInterval(() => this.run(() => this.tutor.daily()), DAILY_CHECK_MS);
     this.run(() => this.tutor.daily());
   }
@@ -56,13 +53,6 @@ export class Chat {
   }
 
   async #post(screen: MessageCreateOptions) {
-    const { channelId } = loadStudy();
-    try {
-      const channel = await this.#client.channels.fetch(channelId);
-      if (channel?.isSendable()) return await channel.send(screen);
-    } catch (error) {
-      console.warn('Could not write to the channel, using direct messages:', String(error));
-    }
     return await (await this.#client.users.fetch(this.#ownerId)).send(screen);
   }
 
@@ -78,7 +68,6 @@ export class Chat {
     }
     if (!event.isChatInputCommand()) return;
     await event.deferReply({ flags: MessageFlags.Ephemeral });
-    if (event.channelId) changeStudy({ channelId: event.channelId });
     try {
       if (event.commandName === 'practice') await this.tutor.practice();
       if (event.commandName === 'card')
@@ -94,8 +83,8 @@ export class Chat {
   }
 
   async #read(message: Message) {
-    const isForEva = message.channel.isDMBased() || message.channelId === loadStudy().channelId;
-    if (message.author.id !== this.#ownerId || !isForEva || !message.content.trim()) return;
+    const isForEva = message.author.id === this.#ownerId && message.channel.isDMBased();
+    if (!isForEva || !message.content.trim()) return;
     try {
       if (message.channel.isSendable()) await message.channel.sendTyping();
       await this.tutor.read(message.content, (screen) => message.reply(screen));

@@ -15,7 +15,6 @@ import {
 import { Call } from './call.ts';
 import { Chat } from './chat.ts';
 import { saveTalk } from './memory.ts';
-import { changeStudy } from './study.ts';
 import { summary } from './summary.ts';
 import type { Mode } from './talk.ts';
 
@@ -32,8 +31,6 @@ const client = new Client({
   intents: [
     GatewayIntentBits.Guilds,
     GatewayIntentBits.GuildVoiceStates,
-    GatewayIntentBits.GuildMessages,
-    GatewayIntentBits.MessageContent,
     GatewayIntentBits.DirectMessages,
   ],
   partials: [Partials.Channel],
@@ -125,7 +122,6 @@ async function pickUp(channel: VoiceBasedChannel) {
     failedChannelId = channel.id;
     schedule(() => (talk === current ? hangUp(reason) : Promise.resolve()));
   });
-  changeStudy({ channelId: channel.id });
   console.warn(`Talking in ${channel.name} as a ${modeOf(channel)}`);
 }
 
@@ -168,10 +164,6 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
 try {
   await client.login(process.env.DISCORD_TOKEN);
 } catch (error) {
-  const reason = (error as Error).message;
-  console.error('Discord login failed:', reason);
-  if (/disallowed intents/i.test(reason)) {
-    console.error('Turn on Message Content Intent in the Developer Portal, under Bot.');
-  }
+  console.error('Discord login failed:', (error as Error).message);
   process.exit(1);
 }
