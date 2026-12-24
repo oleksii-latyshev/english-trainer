@@ -34,9 +34,7 @@ pub fn sentence_words(text: &str) -> Vec<String> {
     text.split_whitespace().map(normalize_word).collect()
 }
 
-pub fn changed_word_indexes(said: &str, corrected: &str) -> BTreeSet<usize> {
-    let before = sentence_words(said);
-    let after = sentence_words(corrected);
+pub fn matched_pairs(before: &[String], after: &[String]) -> Vec<(usize, usize)> {
     let mut lengths = vec![vec![0usize; after.len() + 1]; before.len() + 1];
     for i in (0..before.len()).rev() {
         for j in (0..after.len()).rev() {
@@ -47,11 +45,11 @@ pub fn changed_word_indexes(said: &str, corrected: &str) -> BTreeSet<usize> {
             };
         }
     }
-    let mut unchanged = BTreeSet::new();
+    let mut pairs = Vec::new();
     let (mut i, mut j) = (0, 0);
     while i < before.len() && j < after.len() {
         if before[i] == after[j] {
-            unchanged.insert(j);
+            pairs.push((i, j));
             i += 1;
             j += 1;
         } else if lengths[i + 1][j] >= lengths[i][j + 1] {
@@ -60,6 +58,15 @@ pub fn changed_word_indexes(said: &str, corrected: &str) -> BTreeSet<usize> {
             j += 1;
         }
     }
+    pairs
+}
+
+pub fn changed_word_indexes(said: &str, corrected: &str) -> BTreeSet<usize> {
+    let after = sentence_words(corrected);
+    let unchanged: BTreeSet<usize> = matched_pairs(&sentence_words(said), &after)
+        .into_iter()
+        .map(|(_, index)| index)
+        .collect();
     (0..after.len())
         .filter(|index| !unchanged.contains(index))
         .collect()

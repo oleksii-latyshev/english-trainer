@@ -1,11 +1,13 @@
+use super::domain::check_prompt::{CheckRequest, Verdict};
 use super::domain::lesson::{Lesson, LessonBatchRequest, RawLessonBatch, WordRange};
 use super::domain::rules::RuleKey;
-use super::error::LessonProviderError;
-use super::ports::{Clock, LessonKick, LessonProvider, MistakesNotifier};
+use super::error::{CheckError, LessonProviderError};
+use super::ports::{AnswerChecker, Clock, LessonKick, LessonProvider, MistakesNotifier};
 use crate::conversation::SessionStore;
 use serde_json::{json, Value};
 use std::sync::atomic::{AtomicI64, AtomicUsize, Ordering};
 use std::sync::Mutex;
+use std::time::Duration;
 
 pub const NOW: i64 = 1_791_460_800_000;
 
@@ -116,6 +118,47 @@ pub fn ready_lesson(rule: RuleKey) -> Lesson {
         situations: vec![],
         calque: None,
     }
+}
+
+#[derive(Default)]
+pub struct FakeChecker {
+    pub replies: Mutex<Vec<Result<Verdict, CheckError>>>,
+    pub requests: Mutex<Vec<CheckRequest>>,
+    pub delay: Duration,
+}
+
+impl FakeChecker {
+    pub fn replying(replies: Vec<Result<Verdict, CheckError>>) -> Self {
+        Self {
+            replies: Mutex::new(replies),
+            ..Self::default()
+        }
+    }
+
+    pub fn calls(&self) -> usize {
+        self.requests.lock().map_or(0, |requests| requests.len())
+    }
+}
+
+impl AnswerChecker for FakeChecker {
+    fn check(&self, request: &CheckRequest) -> Result<Verdict, CheckError> {
+        if let Ok(mut requests) = self.requests.lock() {
+            requests.push(request.clone());
+        }
+        std::thread::sleep(self.delay);
+        let mut replies = self.replies.lock().map_err(|_| CheckError::Failed)?;
+        if replies.is_empty() {
+            return Err(CheckError::Failed);
+        }
+        replies.remove(0)
+    }
+}
+
+pub fn verdict(passed: bool, note: &str) -> Result<Verdict, CheckError> {
+    Ok(Verdict {
+        passed,
+        note: note.into(),
+    })
 }
 
 pub struct Seeded {

@@ -1,7 +1,10 @@
 use super::answer::{has_words, same_sentence};
+use super::check_prompt::FIX_IT_STEP;
+use super::fix_reading::{read_fix, FixReading};
 use super::ladder::CHOOSE_STEP;
 use super::lesson::WordRange;
 use super::rules::{RuleKey, RULES};
+use super::self_fix::{DIFFERENT_NOTE, SLIP_NOTE};
 use super::spoken_match::said_close_enough;
 use super::typed_diff::{typed_diff, DiffWord};
 use serde::{Deserialize, Serialize};
@@ -217,7 +220,7 @@ pub enum Rejection {
 pub enum Decision {
     Reject(Rejection),
     Retry { note: &'static str },
-    Local { passed: bool },
+    Local { passed: bool, note: &'static str },
     Background,
 }
 
@@ -252,6 +255,40 @@ pub fn local_match(item: &RunItem, answer: &str) -> bool {
     }
 }
 
+fn local_reading(item: &RunItem, answer: &str) -> FixReading {
+    if item.step == FIX_IT_STEP {
+        read_fix(
+            &item.said,
+            &item.corrected,
+            &item.accepted,
+            item.rule_key,
+            answer,
+        )
+    } else {
+        FixReading::Missed
+    }
+}
+
+fn local_decision(item: &RunItem, answer: &str) -> Decision {
+    let (passed, note) = if local_match(item, answer) {
+        (true, PASS_NOTE)
+    } else {
+        match local_reading(item, answer) {
+            FixReading::Slip { .. } => (true, SLIP_NOTE),
+            FixReading::Different => (false, DIFFERENT_NOTE),
+            FixReading::Missed => (false, MISS_NOTE),
+        }
+    };
+    Decision::Local { passed, note }
+}
+
+fn slip_version(item: &RunItem, answer: &str) -> Option<String> {
+    match local_reading(item, answer) {
+        FixReading::Slip { keep } if !local_match(item, answer) => Some(keep),
+        _ => None,
+    }
+}
+
 pub fn decide(item: &RunItem, attempts: &[AttemptRecord], answer: &str) -> Decision {
     if !has_words(answer) {
         return Decision::Reject(Rejection::EmptyAnswer);
@@ -281,15 +318,15 @@ pub fn decide(item: &RunItem, attempts: &[AttemptRecord], answer: &str) -> Decis
     if item.step == 4 {
         Decision::Background
     } else {
-        Decision::Local {
-            passed: local_match(item, answer),
-        }
+        local_decision(item, answer)
     }
 }
 
 fn retry_note(item: &RunItem, answer: &str) -> &'static str {
     if item.step == 4 {
         RETRY_PRACTICE_NOTE
+    } else if slip_version(item, answer).is_some() {
+        SLIP_NOTE
     } else if local_match(item, answer) {
         RETRY_MATCH_NOTE
     } else {
@@ -397,11 +434,18 @@ fn result_view(item: &RunItem, attempts: &[&AttemptRecord]) -> Option<ExerciseRe
         .iter()
         .rev()
         .find(|attempt| attempt.outcome == AttemptOutcome::Retry);
+    let slip = (decisive.outcome == AttemptOutcome::Pass
+        && decisive.checked_by == CheckedBy::Local)
+        .then(|| slip_version(item, &decisive.answer))
+        .flatten();
+    let is_missed_aloud = item.step == SAY_STEP
+        && decisive.input == InputKind::Spoken
+        && decisive.outcome == AttemptOutcome::Miss;
+    let keep = slip.clone().unwrap_or_else(|| item.corrected.clone());
     Some(ExerciseResult {
         attempt_id: decisive.id,
         outcome: decisive.outcome,
         note: decisive.note.clone(),
-        keep: item.corrected.clone(),
         lesson: item.lesson_line.clone(),
         can_check: item.step == 2
             && decisive.outcome == AttemptOutcome::Miss
@@ -410,10 +454,8 @@ fn result_view(item: &RunItem, attempts: &[&AttemptRecord]) -> Option<ExerciseRe
         retried: retry.is_some(),
         retry_note: retry.map(|attempt| attempt.note.clone()),
         check_failed: false,
-        said: (item.step == SAY_STEP
-            && decisive.input == InputKind::Spoken
-            && decisive.outcome == AttemptOutcome::Miss)
-            .then(|| typed_diff(&decisive.answer, &item.corrected)),
+        said: (slip.is_some() || is_missed_aloud).then(|| typed_diff(&decisive.answer, &keep)),
+        keep,
     })
 }
 
@@ -663,11 +705,24 @@ mod tests {
     fn the_first_answer_is_checked_locally_or_in_the_background() {
         assert_eq!(
             decide(&item(1), &[], "have been"),
-            Decision::Local { passed: true }
+            Decision::Local {
+                passed: true,
+                note: PASS_NOTE
+            }
+        );
+        assert_eq!(
+            decide(&item(1), &[], "nope"),
+            Decision::Local {
+                passed: false,
+                note: MISS_NOTE
+            }
         );
         assert_eq!(
             decide(&item(2), &[], "nope"),
-            Decision::Local { passed: false }
+            Decision::Local {
+                passed: false,
+                note: DIFFERENT_NOTE
+            }
         );
         assert_eq!(decide(&item(4), &[], "anything"), Decision::Background);
         assert_eq!(

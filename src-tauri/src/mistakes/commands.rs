@@ -255,15 +255,29 @@ pub async fn answer_debrief_self_fix(
     .map_err(IpcError::from)
 }
 
+fn spawn_fix_checks(service: FixYesterdayService) {
+    drop(tauri::async_runtime::spawn_blocking(move || {
+        if let Err(error) = service.settle_checks() {
+            crate::diagnostics::log(
+                "mistakes",
+                format_args!("A Fix yesterday check did not finish: {error}"),
+            );
+        }
+    }));
+}
+
 #[tauri::command]
 pub async fn start_fix_yesterday(
     service: tauri::State<'_, FixYesterdayService>,
 ) -> Result<FixYesterdayView, IpcError> {
     let service = service.inner().clone();
-    tauri::async_runtime::spawn_blocking(move || service.start())
+    let background = service.clone();
+    let view = tauri::async_runtime::spawn_blocking(move || service.start())
         .await
         .map_err(IpcError::task_failed("Could not open Fix yesterday."))?
-        .map_err(IpcError::from)
+        .map_err(IpcError::from)?;
+    spawn_fix_checks(background);
+    Ok(view)
 }
 
 #[tauri::command]
@@ -274,10 +288,15 @@ pub async fn answer_fix_yesterday(
     input: InputKind,
 ) -> Result<FixYesterdayView, IpcError> {
     let service = service.inner().clone();
-    tauri::async_runtime::spawn_blocking(move || service.answer(position, answer.as_deref(), input))
-        .await
-        .map_err(IpcError::task_failed("Could not save your answer."))?
-        .map_err(IpcError::from)
+    let background = service.clone();
+    let view = tauri::async_runtime::spawn_blocking(move || {
+        service.answer(position, answer.as_deref(), input)
+    })
+    .await
+    .map_err(IpcError::task_failed("Could not save your answer."))?
+    .map_err(IpcError::from)?;
+    spawn_fix_checks(background);
+    Ok(view)
 }
 
 #[tauri::command]

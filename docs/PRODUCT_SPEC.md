@@ -226,7 +226,8 @@ At the end of a session:
   dimmed, and a one-line hint of the kind of problem (tense, word order, preposition, article,
   agreement, verb form, word form, collocation, word choice) that never gives the answer. A field
   holds the said fragment. The learner types a fix and presses **Check**, says it with **Say it**
-  (transcribed locally, checked as spoken), or presses the quiet **Show me**. Only then the
+  (transcribed locally, checked as spoken), or presses the quiet **Show me**. The fix check of §9.3
+  reads it, so a small slip beside the fixed mistake or a different wording says so. Only then the
   outcome shows on top: "You fixed it yourself.", "Not quite — here is the version to keep." (a
   typed miss first shows "You wrote:" with the wrong and missing words marked, then "Keep:") or
   "Here is the version to keep.", the version to keep with the changed words marked, the
@@ -320,7 +321,7 @@ recognising the version to keep to saying it aloud.
 
 | Round | Exercise | Checked by |
 | :--- | :--- | :--- |
-| 0 (**Fix it**) | the learner's own sentence with the wrong words highlighted and a one-line hint of the kind of problem; type a fix (**Check**), say it (**Say it**) or press **Show me**; one try, then the version to keep appears | this Mac against the version to keep and the accepted variants after normalising; spoken input also passes with extra words around the right wording |
+| 0 (**Fix it**) | the learner's own sentence with the wrong words highlighted and a one-line hint of the kind of problem; type a fix (**Check**), say it (**Say it**) or press **Show me**; one try, then the version to keep appears | this Mac, with the fix check of §9.3; spoken input also passes with extra words around the right wording |
 | 1 | **Choose**: two versions of the sentence, what was said and the version to keep, in a fixed order for each mistake; pick the one to keep | this Mac |
 | 2 | **Fill the gap**: the version to keep with the changed words hidden; type them | this Mac, exact after normalising case, punctuation and contractions |
 | 3 | **Write it**: what was said; type the whole version to keep | this Mac against the version to keep and the lesson's accepted variants, after the same normalising |
@@ -507,10 +508,21 @@ Each mistake climbs a ladder; one exercise per mistake per session:
 | Step | Exercise | Checked by |
 | :--- | :--- | :--- |
 | 1 | **Fill the gaps**: the corrected sentence with the changed words hidden; type them | this Mac, exact after normalising case, punctuation and contractions |
-| 2 | **Fix it**: the learner's original sentence; rewrite it correctly | this Mac against the corrected version and prepared accepted variants; otherwise "Check it" asks the AI in the background |
+| 2 | **Fix it**: the learner's original sentence; rewrite it correctly | this Mac, with the fix check below; otherwise "Check it" asks the AI in the background |
 | 3 | **Say it**: see what was said, say the corrected sentence aloud | local transcript, the corrected wording in order |
 | 4 | **Use it**: a new question that needs the same rule; answer aloud in your own words | the AI in the background; the result appears when ready |
 
+- **The fix check** reads a rewritten sentence in every Fix it step (here, Fix yesterday §9.6a, Lock it in §7.1
+  and the Debrief). It is local and looks at the item's own mistake first:
+  - *Fixed*: the answer matches the version to keep or an accepted variant.
+  - *Fixed with a slip*: the main mistake is fixed, and all that differs is at most two articles or prepositions,
+    or up to three words in another place. For an article or preposition mistake every article or preposition has
+    to be right, but another mistake of the original may stay. For a word order mistake the order has to be right.
+    It passes; "You fixed the mistake. One small thing to tidy up:" shows the slip against the version to keep.
+  - *Missed*: the original sentence, or a change that leaves the marked part as it was.
+  - *Different*: anything else. This Mac cannot tell a right alternative from a wrong one, so it neither passes
+    nor calls it wrong: "Different from our version. It may be right too."
+  - Choose, Fill the gaps and Write it stay exact: there the sentence itself is the exercise.
 - Every exercise shows Eva's question and what the learner said. A mistake is never practised
   without its situation.
 - A mistake without a ready lesson gets **Choose** (§7.1) in place of its step. A pass does not
@@ -614,9 +626,13 @@ day.
 - Each item shows Eva's question, the learner's own sentence in its situation with the wrong part marked, and a
   one-line hint. The learner types or says the fix and gets one try, or picks Show me. Then the version to keep shows
   with why, and the learner says it aloud once; Next moves on with or without saying it.
-- Checking is local and never waits for AI. A fix that matches the version to keep moves the mistake one step up the
-  ladder with the usual spacing (1, 3, 7, 14 days); a miss or Show me keeps the step and brings it back tomorrow.
-  Saying it aloud is practice and does not change the schedule.
+- Checking is local (the fix check of §9.3) and never waits for AI. A fix, also one with a small slip beside it, moves
+  the mistake one step up the ladder with the usual spacing (1, 3, 7, 14 days); a miss or Show me keeps the step and
+  brings it back tomorrow. Saying it aloud is practice and does not change the schedule.
+- A *different* answer is not called wrong. It keeps the step and comes back tomorrow for now, while Eva checks it in
+  the background and the learner goes on. If it is right the mistake moves up as for any fix; if not it stays a miss.
+  The card, when still open, shows the result with one line why. A check that fails is tried again the next time the
+  step is opened or answered that day.
 - With nothing to fix the step is not needed: the lesson starts at Talk, which says so, and the result reads Nothing
   due.
 - Phrases of the day teaches three to five phrases the learner needed lately, chosen once a day and never taught

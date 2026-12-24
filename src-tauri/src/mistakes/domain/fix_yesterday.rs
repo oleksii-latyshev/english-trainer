@@ -1,13 +1,19 @@
+use super::check_prompt::{CheckRequest, FIX_IT_STEP};
 use super::lock_in::{item_of, LockInCandidate, LockInItem};
 use super::practice::{rule_position, InputKind};
 use super::rules::RuleKey;
-use super::self_fix::{is_self_fixed, prompt_of, result_of, SelfFixPrompt, SelfFixResult};
+use super::self_fix::{
+    is_self_fixed, judge_fix, prompt_of, result_of, FixVerdict, SelfFixPrompt, SelfFixResult,
+};
+use super::typed_diff::typed_diff;
 use serde::Serialize;
 use std::cmp::Reverse;
 use std::collections::HashSet;
 use ts_rs::TS;
 
 pub const MAX_FIX_ITEMS: usize = 6;
+pub const CHECKING_NOTE: &str =
+    "Different from our version. It may be right too: Eva checks it while you go on.";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum FixSource {
@@ -90,11 +96,26 @@ pub fn calque_items(candidates: Vec<FixCandidate>) -> Vec<LockInItem> {
         .collect()
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FixOutcome {
+    Passed,
+    Missed,
+    Checking,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FixAttempt {
     pub input: Option<InputKind>,
     pub answer: String,
+    pub outcome: FixOutcome,
+    pub new_step: Option<u8>,
+    pub check_note: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SettledFix {
     pub passed: bool,
+    pub note: String,
     pub new_step: Option<u8>,
 }
 
@@ -113,8 +134,28 @@ pub struct FixEntry {
     pub said: Option<SaidAloud>,
 }
 
-pub fn fix_passes(item: &LockInItem, answer: Option<&str>, input: InputKind) -> bool {
-    answer.is_some_and(|text| is_self_fixed(item, text.trim(), input))
+pub fn fix_outcome(item: &LockInItem, answer: Option<&str>, input: InputKind) -> FixOutcome {
+    match answer.map(|text| judge_fix(item, text.trim(), input)) {
+        Some(FixVerdict::Fixed | FixVerdict::FixedWithSlip { .. }) => FixOutcome::Passed,
+        Some(FixVerdict::Different) => FixOutcome::Checking,
+        Some(FixVerdict::Missed) | None => FixOutcome::Missed,
+    }
+}
+
+pub fn check_request(item: &LockInItem, answer: &str) -> CheckRequest {
+    CheckRequest {
+        step: FIX_IT_STEP,
+        question: item.question.clone(),
+        said: item.said.clone(),
+        corrected: item.corrected.clone(),
+        accepted: item.accepted.clone(),
+        answer: answer.to_string(),
+        rule_title: item
+            .rule_key
+            .map(|rule| rule.info().title.to_string())
+            .unwrap_or_default(),
+        explanation: item.explanation.clone(),
+    }
 }
 
 pub fn said_aloud(item: &LockInItem, transcript: Option<&str>) -> SaidAloud {
@@ -145,6 +186,27 @@ pub struct FixYesterdayView {
     pub cards: Vec<FixYesterdayCard>,
 }
 
+fn fix_result(item: &LockInItem, fix: &FixAttempt) -> SelfFixResult {
+    let passed = fix.outcome == FixOutcome::Passed;
+    let result = result_of(item, &fix.answer, fix.input, passed, fix.new_step);
+    match (&fix.check_note, fix.outcome) {
+        (Some(note), FixOutcome::Missed) => SelfFixResult {
+            note: note.clone(),
+            typed: Some(typed_diff(&fix.answer, &item.corrected)),
+            ..result
+        },
+        (Some(note), _) => SelfFixResult {
+            note: note.clone(),
+            ..result
+        },
+        (None, FixOutcome::Checking) => SelfFixResult {
+            note: CHECKING_NOTE.to_string(),
+            ..result
+        },
+        (None, FixOutcome::Passed | FixOutcome::Missed) => result,
+    }
+}
+
 pub fn view_of(entries: &[FixEntry]) -> FixYesterdayView {
     FixYesterdayView {
         cards: entries
@@ -152,15 +214,7 @@ pub fn view_of(entries: &[FixEntry]) -> FixYesterdayView {
             .map(|entry| FixYesterdayCard {
                 position: entry.position,
                 prompt: prompt_of(&entry.item),
-                result: entry.fix.as_ref().map(|fix| {
-                    result_of(
-                        &entry.item,
-                        &fix.answer,
-                        fix.input,
-                        fix.passed,
-                        fix.new_step,
-                    )
-                }),
+                result: entry.fix.as_ref().map(|fix| fix_result(&entry.item, fix)),
                 said: entry.said.clone(),
             })
             .collect(),
@@ -265,13 +319,12 @@ mod tests {
     #[test]
     fn a_fix_passes_on_the_corrected_sentence_and_show_me_never_passes() {
         let item = item_of(candidate(1, None).candidate);
-        assert!(fix_passes(&item, Some(" I went home. "), InputKind::Typed));
-        assert!(!fix_passes(
-            &item,
-            Some("I have went home."),
-            InputKind::Typed
-        ));
-        assert!(!fix_passes(&item, None, InputKind::Typed));
+        let outcome = |answer| fix_outcome(&item, answer, InputKind::Typed);
+        assert_eq!(outcome(Some(" I went home. ")), FixOutcome::Passed);
+        assert_eq!(outcome(Some("I went to home.")), FixOutcome::Checking);
+        assert_eq!(outcome(Some("I was going home.")), FixOutcome::Checking);
+        assert_eq!(outcome(Some("I have went home.")), FixOutcome::Missed);
+        assert_eq!(outcome(None), FixOutcome::Missed);
     }
 
     #[test]
@@ -303,8 +356,9 @@ mod tests {
             fix: Some(FixAttempt {
                 input: Some(InputKind::Typed),
                 answer: "I went home.".into(),
-                passed: true,
+                outcome: FixOutcome::Passed,
                 new_step: Some(2),
+                check_note: None,
             }),
             said: None,
         }];

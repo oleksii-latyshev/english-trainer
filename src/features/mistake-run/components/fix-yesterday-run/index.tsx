@@ -27,6 +27,7 @@ import {
   answerFixYesterdayAtom,
   fixYesterdayLoadAtom,
   fixYesterdayPinAtom,
+  fixYesterdaySettledAtom,
   fixYesterdayViewAtom,
   nextFixYesterdayAtom,
   saveFixYesterdaySaid,
@@ -123,6 +124,7 @@ function FixCard({ card, heading, micBlockedReason }: CardProps) {
 export function FixYesterdayRun({ micBlockedReason, onDone }: Props) {
   useAtomMount(spokenEffectsAtom);
   useAtomMount(spokenGuardAtom);
+  useAtomMount(fixYesterdaySettledAtom);
   const load = useAtomValue(fixYesterdayLoadAtom);
   const reload = useAtomRefresh(fixYesterdayLoadAtom);
   const view = useAtomValue(fixYesterdayViewAtom);

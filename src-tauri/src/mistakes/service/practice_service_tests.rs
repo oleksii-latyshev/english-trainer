@@ -1,61 +1,18 @@
 use super::PracticeService;
 use crate::conversation::SessionStore;
-use crate::mistakes::domain::check_prompt::{CheckRequest, Verdict};
 use crate::mistakes::domain::ladder::{CHOOSE_STEP, DAY_MS};
 use crate::mistakes::domain::lesson::WordRange;
 use crate::mistakes::domain::practice::{AttemptOutcome, InputKind, RunKind, RunView};
 use crate::mistakes::domain::rules::RuleKey;
+use crate::mistakes::domain::self_fix::SLIP_NOTE;
 use crate::mistakes::error::{CheckError, MistakesError};
 use crate::mistakes::infra::SessionMistakeStore;
-use crate::mistakes::ports::{
-    AnswerChecker, LessonOutcome, LessonStore, MistakeStore, PracticeStore, RunTarget,
-};
+use crate::mistakes::ports::{LessonOutcome, LessonStore, MistakeStore, PracticeStore, RunTarget};
 use crate::mistakes::test_support::*;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 const NOW_LATER: i64 = NOW + 10_000;
-
-#[derive(Default)]
-struct FakeChecker {
-    replies: Mutex<Vec<Result<Verdict, CheckError>>>,
-    requests: Mutex<Vec<CheckRequest>>,
-    delay: Duration,
-}
-
-impl FakeChecker {
-    fn replying(replies: Vec<Result<Verdict, CheckError>>) -> Self {
-        Self {
-            replies: Mutex::new(replies),
-            ..Self::default()
-        }
-    }
-
-    fn calls(&self) -> usize {
-        self.requests.lock().map_or(0, |requests| requests.len())
-    }
-}
-
-impl AnswerChecker for FakeChecker {
-    fn check(&self, request: &CheckRequest) -> Result<Verdict, CheckError> {
-        if let Ok(mut requests) = self.requests.lock() {
-            requests.push(request.clone());
-        }
-        std::thread::sleep(self.delay);
-        let mut replies = self.replies.lock().map_err(|_| CheckError::Failed)?;
-        if replies.is_empty() {
-            return Err(CheckError::Failed);
-        }
-        replies.remove(0)
-    }
-}
-
-fn verdict(passed: bool, note: &str) -> Result<Verdict, CheckError> {
-    Ok(Verdict {
-        passed,
-        note: note.into(),
-    })
-}
 
 struct Fixture {
     sessions: SessionStore,
@@ -395,6 +352,27 @@ fn fix_it_accepts_the_corrected_sentence_and_prepared_rewrites_locally() {
     );
     assert_eq!(f.column(id, "ladder_step"), 3);
     assert_eq!(f.column(id, "next_review_at"), NOW_LATER + 3 * DAY_MS);
+}
+
+#[test]
+fn fix_it_passes_with_a_small_slip_and_shows_it() {
+    let mut f = fixture();
+    let id = f.mistake(
+        "I work with them since May",
+        "I have worked with them since May",
+        Some(RuleKey::PastSimpleVsPresentPerfect),
+    );
+    f.set(id, "ladder_step = 2");
+    let view = f.one(id);
+    let answered = f
+        .answer(view.run_id, 0, "I have worked for them since May")
+        .unwrap();
+    let result = answered.exercise.result.unwrap();
+    assert_eq!(result.outcome, AttemptOutcome::Pass);
+    assert_eq!(result.note, SLIP_NOTE);
+    assert_eq!(result.keep, "I have worked with them since May");
+    assert!(result.said.is_some());
+    assert_eq!(f.column(id, "ladder_step"), 3);
 }
 
 #[test]
