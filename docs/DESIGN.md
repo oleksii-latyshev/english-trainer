@@ -23,8 +23,8 @@ silently. Light boards exist for Talk and Start; the other screens follow their 
 
 - macOS Tauri WebView. Default window 1280×800, minimum 960×640 (sidebar collapses to an icon rail);
   must also work at 1440×900 and full screen.
-- React + Tailwind v4 + our UI kit in `src/shared/ui/` (Base UI primitives styled with Tailwind on
-  the tokens below, defined once as `@theme` variables in `src/app/styles.css`); custom drawing only
+- React + Tailwind v4 + our UI kit in `apps/desktop/src/shared/ui/` (Base UI primitives styled with Tailwind on
+  the tokens below, defined once as `@theme` variables in `apps/desktop/src/app/styles.css`); custom drawing only
   for the voice visual and Eva.
 - Fully keyboard operable: Space hold = push-to-talk, Esc = cancel / stop Eva, H = help, S = stuck,
   ⌘↩ = send typed text.
@@ -45,7 +45,7 @@ silently. Light boards exist for Talk and Start; the other screens follow their 
 | Buttons | primary: accent fill, pill, 700, glow; secondary: white 8.5 % + line 14 %, 600; every tone shares the height of its size (md 40 px, sm 32 px); quiet: white 6 % + line 10 %; round mic 56 px |
 | Controls | switch 42×26 (on: accent + glow, off: white 16 %); segmented control: white 8.5 % track, selected white 16 %; chip selected = sky glass, default = quiet |
 
-Light theme (TalkLight, StartLight; `:root[data-theme="light"]` in `src/app/styles.css`):
+Light theme (TalkLight, StartLight; `:root[data-theme="light"]` in `apps/desktop/src/app/styles.css`):
 
 | Token | Value |
 | :--- | :--- |
@@ -88,7 +88,7 @@ cheeks and a smile — with a **sprout** on top that grows with speaking (see th
   faces and nothing else. The system Reduce Motion setting always stops all three.
 - App icon: Eva at stage 1 on a sky-blue squircle. The Dock setting offers Eva, Dark and Light (the
   board's Tinted style). The Eva Dock tile grows with her: it shows her current stage on the sky
-  squircle, and falls back to the bundle icon while growth is hidden. Sources are in `assets/icons/`.
+  squircle, and falls back to the bundle icon while growth is hidden. Sources are in `apps/desktop/assets/icons/`.
 
 ## Turn states
 

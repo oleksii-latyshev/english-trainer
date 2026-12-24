@@ -11,8 +11,8 @@
       "!**/dist",
       "!**/target",
       "!bun.lock",
-      "!src-tauri/gen",
-      "!src/core/ipc/bindings"
+      "!apps/desktop/src-tauri/gen",
+      "!apps/desktop/src/core/ipc/bindings"
     ]
   },
   "formatter": {
@@ -99,7 +99,7 @@
   },
   "overrides": [
     {
-      "includes": ["tsconfig*.json", ".vscode/*.json"],
+      "includes": ["**/tsconfig*.json", ".vscode/*.json"],
       "json": {
         "parser": {
           "allowComments": true
@@ -108,11 +108,11 @@
     },
     {
       "includes": [
-        "src/app/**",
-        "src/screens/**",
-        "src/features/**",
-        "src/core/**",
-        "src/shared/**"
+        "apps/desktop/src/app/**",
+        "apps/desktop/src/screens/**",
+        "apps/desktop/src/features/**",
+        "apps/desktop/src/core/**",
+        "apps/desktop/src/shared/**"
       ],
       "plugins": ["./biome/plugins/function-declarations.grit"],
       "linter": {
@@ -172,12 +172,12 @@
     },
     {
       "includes": [
-        "src/app/**",
-        "src/screens/**",
-        "src/features/**",
-        "src/core/**",
-        "src/shared/**",
-        "!src/app/**",
+        "apps/desktop/src/app/**",
+        "apps/desktop/src/screens/**",
+        "apps/desktop/src/features/**",
+        "apps/desktop/src/core/**",
+        "apps/desktop/src/shared/**",
+        "!apps/desktop/src/app/**",
         "!**/*.test.ts",
         "!**/*.test.tsx",
         "!**/tests/**"
@@ -188,7 +188,7 @@
       ]
     },
     {
-      "includes": ["src/shared/**"],
+      "includes": ["apps/desktop/src/shared/**"],
       "linter": {
         "rules": {
           "style": {
@@ -221,7 +221,7 @@
       }
     },
     {
-      "includes": ["src/core/**"],
+      "includes": ["apps/desktop/src/core/**"],
       "linter": {
         "rules": {
           "style": {
@@ -256,7 +256,7 @@
       }
     },
     {
-      "includes": ["src/core/ipc/**"],
+      "includes": ["apps/desktop/src/core/ipc/**"],
       "linter": {
         "rules": {
           "style": {
@@ -287,7 +287,7 @@
       }
     },
     {
-      "includes": ["src/features/**"],
+      "includes": ["apps/desktop/src/features/**"],
       "linter": {
         "rules": {
           "style": {
@@ -322,7 +322,7 @@
       }
     },
     {
-      "includes": ["src/screens/**"],
+      "includes": ["apps/desktop/src/screens/**"],
       "linter": {
         "rules": {
           "style": {
@@ -350,7 +350,7 @@
       }
     },
     {
-      "includes": ["src/app/**"],
+      "includes": ["apps/desktop/src/app/**"],
       "linter": {
         "rules": {
           "style": {

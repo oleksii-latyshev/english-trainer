@@ -8,6 +8,7 @@ pnpm-debug.log*
 lerna-debug.log*
 
 node_modules
+.turbo
 dist
 dist-ssr
 *.local
@@ -28,22 +29,22 @@ test-results/
 *.sw?
 
 # Compiled locally by the Rust build script; bundled with the app.
-src-tauri/binaries/apple-conversation
-src-tauri/binaries/apple-translation
+apps/desktop/src-tauri/binaries/apple-conversation
+apps/desktop/src-tauri/binaries/apple-translation
 
-src-tauri/binaries/natural-voice/*
+apps/desktop/src-tauri/binaries/natural-voice/*
 
-# Fetched by scripts/fetch-whisper-windows.sh; bundled on Windows.
-src-tauri/resources/whisper-windows/*
-!src-tauri/resources/whisper-windows/.gitkeep
-src-tauri/resources/.whisper-downloads/
-!src-tauri/binaries/natural-voice/.keep
+# Fetched by apps/desktop/scripts/fetch-whisper-windows.sh; bundled on Windows.
+apps/desktop/src-tauri/resources/whisper-windows/*
+!apps/desktop/src-tauri/resources/whisper-windows/.gitkeep
+apps/desktop/src-tauri/resources/.whisper-downloads/
+!apps/desktop/src-tauri/binaries/natural-voice/.keep
 
 # Claude Code local state
 .claude/settings.local.json
 .claude/worktrees/
 /.build/
 
-# Built by scripts/build-voice-windows.sh; bundled on Windows.
-src-tauri/resources/natural-voice-windows/*
-!src-tauri/resources/natural-voice-windows/.gitkeep
+# Built by apps/desktop/scripts/build-voice-windows.sh; bundled on Windows.
+apps/desktop/src-tauri/resources/natural-voice-windows/*
+!apps/desktop/src-tauri/resources/natural-voice-windows/.gitkeep

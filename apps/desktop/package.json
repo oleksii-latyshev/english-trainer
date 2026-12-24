@@ -1,0 +1,53 @@
+{
+  "name": "@diena/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tauri dev",
+    "dev:web": "vite",
+    "dev:browser": "vite --open",
+    "build": "node ../../node_modules/typescript-native/bin/tsc --noEmit && vite build",
+    "build:icons": "bun run scripts/build-icons.ts",
+    "build:dmg-background": "bun run scripts/build-dmg-background.ts",
+    "build:desktop": "sh ./scripts/build-macos.sh",
+    "preview": "vite preview",
+    "tauri": "tauri",
+    "check:rust": "sh ./scripts/check-rust.sh",
+    "check:conventions": "bun run scripts/check-conventions.ts",
+    "check:effect": "effect-language-service diagnostics --project tsconfig.json --strict",
+    "typecheck": "node ../../node_modules/typescript-native/bin/tsc --noEmit",
+    "typecheck:e2e": "node ../../node_modules/typescript-native/bin/tsc --noEmit -p tsconfig.e2e.json",
+    "test": "bun test --pass-with-no-tests",
+    "test:e2e": "playwright test",
+    "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml",
+    "bindings": "cargo test --manifest-path src-tauri/Cargo.toml export_bindings"
+  },
+  "dependencies": {
+    "@base-ui/react": "1.10.0",
+    "@effect/atom-react": "4.2.1",
+    "@tanstack/react-router": "^1.171.0",
+    "@tauri-apps/api": "^2",
+    "@tauri-apps/plugin-opener": "^2",
+    "effect": "4.2.1",
+    "lucide-react": "^1.94.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwind-variants": "4.1.0"
+  },
+  "devDependencies": {
+    "@effect/language-service": "0.87.5",
+    "@playwright/test": "^1.66.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@tauri-apps/cli": "^2",
+    "@types/bun": "1.4.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.1.6",
+    "@vitejs/plugin-react": "^6.3.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "~6.0.3",
+    "vite": "^8.4.4"
+  },
+  "license": "AGPL-3.0-or-later"
+}

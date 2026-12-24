@@ -5,9 +5,9 @@ description: Find or create a basic UI control (button, input, switch, tabs, dia
 
 # UI kit component
 
-1. **Look first:** `ls src/shared/ui/`. If the control exists, use it through its public props; extend
+1. **Look first:** `ls apps/desktop/src/shared/ui/`. If the control exists, use it through its public props; extend
    it with a new variant there if the design needs one. Never restyle it from a feature.
-2. **Create when missing:** `src/shared/ui/<kebab-name>/`
+2. **Create when missing:** `apps/desktop/src/shared/ui/<kebab-name>/`
    - `index.tsx` wraps the matching Base UI primitive (`@base-ui/react`; check exports in
      `node_modules/@base-ui/react/` before guessing an API) or a semantic element when Base UI has
      none. Function component, `type Props`, named export, forwards `className` for layout only.

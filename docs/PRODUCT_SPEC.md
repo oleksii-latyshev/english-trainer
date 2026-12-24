@@ -857,7 +857,7 @@ days or the CLI is missing, shows a calm notice with the command to run (`claude
 install command first), a Copy button and Check again; the check also repeats when the window
 regains focus. The notice appears on Start, above the lesson steps, in the Debrief and in Settings.
 It says that talking still works but Eva cannot check answers, and it never blocks a conversation.
-See `src/features/claude-login/flow.md`.
+See `apps/desktop/src/features/claude-login/flow.md`.
 
 ## 11. Later
 

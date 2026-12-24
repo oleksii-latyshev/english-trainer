@@ -12,9 +12,11 @@
 
 ```bash
 bun install                      # also installs the Lefthook git hooks
-bunx playwright install chromium # once per machine, for e2e
+bun run --cwd apps/desktop playwright install chromium # once per machine, for e2e
 bun run dev                      # desktop app with hot reload
 ```
+
+The repository is a Bun workspace with Turborepo. The desktop app is `apps/desktop`; commands run from the root.
 
 `bun run dev:web` serves only the frontend in a browser; Tauri commands are unavailable there.
 
@@ -23,7 +25,7 @@ bun run dev                      # desktop app with hot reload
 | `bun run verify` | everything CI runs: typecheck, Biome, unit tests, Rust fmt/Clippy/tests, e2e |
 | `bun run check:fix` | Biome format and safe fixes |
 | `bun run test` · `bun run test:rust` · `bun run test:e2e` | one suite |
-| `bunx playwright show-report` | the last e2e report with traces and screenshots |
+| `bun run --cwd apps/desktop playwright show-report` | the last e2e report with traces and screenshots |
 
 The pre-commit hook runs the same checks as CI and never edits or stages files.
 
@@ -31,7 +33,7 @@ The pre-commit hook runs the same checks as CI and never edits or stages files.
 (CODE_REQUIREMENTS › Principles). In Claude Code, `.claude/hooks/format-edited.sh` runs Biome with
 safe fixes on every file Claude edits; it is silent and never blocks the edit.
 
-Supply chain: `cargo deny --manifest-path src-tauri/Cargo.toml check` verifies advisories, licence
+Supply chain: `cargo deny --manifest-path apps/desktop/src-tauri/Cargo.toml check` verifies advisories, licence
 compatibility with AGPL-3.0 and crate sources. Unmaintained-crate findings are enforced for our own
 crates only (`unmaintained = "workspace"`); those deep in the Tauri tree are Tauri's to replace.
 
@@ -51,17 +53,17 @@ Settings › Speech recognition measures every installed model on your own recor
 
 ## Natural voice
 
-The Supertonic 3 helper and runtime are pinned build assets (`scripts/prepare-voice.sh`) and
+The Supertonic 3 helper and runtime are pinned build assets (`apps/desktop/scripts/prepare-voice.sh`) and
 ship with their licences. The model (about 123 MB) is not bundled: the app downloads it into its data folder
-(first-run microphone step, Settings › Voice). On Windows, run `scripts/build-voice-windows.sh` from Git Bash in a Visual Studio developer prompt.
-Tests and benchmarks need a local copy of the model: `scripts/fetch-voice-model.sh` downloads the pinned archive
+(first-run microphone step, Settings › Voice). On Windows, run `apps/desktop/scripts/build-voice-windows.sh` from Git Bash in a Visual Studio developer prompt.
+Tests and benchmarks need a local copy of the model: `apps/desktop/scripts/fetch-voice-model.sh` downloads the pinned archive
 into a cache and prints the unpacked folder. Measure real latency before changing phrase length or the helper:
 
 ```bash
-export ENG_TRAINER_VOICE_MODEL=$(sh scripts/fetch-voice-model.sh)
-python3 scripts/check-voice.py
-cargo test --manifest-path src-tauri/Cargo.toml voice::infra::supertonic::tests::real_bundled_voice_latency -- --ignored --nocapture
-bun scripts/measure-voice-gaps.ts --replies replies.json --rounds 3
+export ENG_TRAINER_VOICE_MODEL=$(sh apps/desktop/scripts/fetch-voice-model.sh)
+python3 apps/desktop/scripts/check-voice.py
+cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml voice::infra::supertonic::tests::real_bundled_voice_latency -- --ignored --nocapture
+bun apps/desktop/scripts/measure-voice-gaps.ts --replies replies.json --rounds 3
 ```
 
 The first fails when warm p95 generation exceeds 750 ms; the second exercises the persistent engine.
@@ -91,12 +93,12 @@ Development overrides (only when the app inherits the shell environment, not fro
 bun run build:desktop
 ```
 
-Produces `src-tauri/target/release/bundle/macos/English Trainer.app` and a DMG. Tauri builds only the
-app; `scripts/build-dmg.sh` then packs the DMG with `dmgbuild` (pinned, installed into a venv under
-`src-tauri/target`). Tauri's own DMG bundler skips the window layout when `CI=true`, and `dmgbuild`
+Produces `apps/desktop/src-tauri/target/release/bundle/macos/English Trainer.app` and a DMG. Tauri builds only the
+app; `apps/desktop/scripts/build-dmg.sh` then packs the DMG with `dmgbuild` (pinned, installed into a venv under
+`apps/desktop/src-tauri/target`). Tauri's own DMG bundler skips the window layout when `CI=true`, and `dmgbuild`
 writes it without Finder, so the installer window (background, icon positions) works locally and in
-CI. The layout lives in `src-tauri/dmg/settings.py`; after editing `assets/dmg/background.html`, run
-`bun run build:dmg-background` and commit the regenerated files in `src-tauri/dmg`. Builds are ad-hoc
+CI. The layout lives in `apps/desktop/src-tauri/dmg/settings.py`; after editing `apps/desktop/assets/dmg/background.html`, run
+`bun run build:dmg-background` and commit the regenerated files in `apps/desktop/src-tauri/dmg`. Builds are ad-hoc
 signed, not notarised: a downloaded build may need System Settings › Privacy & Security › Open Anyway.
 The bundle identifier stays `com.user.english-trainer`, so data survives updates.
 
@@ -104,7 +106,7 @@ The bundle identifier stays `com.user.english-trainer`, so data survives updates
 
 CI checks every push and pull request but builds no installer. A release tag does:
 
-1. Set the same version in `package.json`, `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`
+1. Set the same version in `apps/desktop/package.json`, `apps/desktop/src-tauri/tauri.conf.json` and `apps/desktop/src-tauri/Cargo.toml`
    and commit it.
 2. `git tag v0.2.0 && git push origin v0.2.0`
 

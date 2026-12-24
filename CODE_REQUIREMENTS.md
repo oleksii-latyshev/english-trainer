@@ -48,18 +48,18 @@ The bar: a reviewer signs off without a follow-up conversation.
 ## 1. Where code lives
 
 ```text
-src/
+apps/desktop/src/
   main.tsx      entry
   app/          composition root: providers, router, shell
   screens/      one folder per route; composes features
   features/     user-facing capabilities; never import each other
   core/         app-wide capabilities without UI: ipc (+ generated bindings), runtime, audio, speech, storage
   shared/       product-agnostic: ui kit, theme, pure helpers
-src-tauri/src/
+apps/desktop/src-tauri/src/
   lib.rs        builder only
   core/         IpcError, db, process runner, clock
   <context>/    domain · ports · service · infra · commands · error (BACKEND.md §1)
-e2e/            Playwright flows against Vite with typed fake commands
+apps/desktop/e2e/  Playwright flows against Vite with typed fake commands
 ```
 
 - Imports go down only: `app → screens → features → core → shared`. Features never import other
@@ -126,16 +126,16 @@ e2e/            Playwright flows against Vite with typed fake commands
 - Render `AsyncResult` with `AsyncResult.match` so loading, failure and success are all handled.
 - One level of ternary in JSX; past that, return early or extract a component.
 - Read `event.target.value` into a local variable before using it.
-- **Our own UI kit lives in `src/shared/ui/`**, built on unstyled **Base UI** primitives
+- **Our own UI kit lives in `apps/desktop/src/shared/ui/`**, built on unstyled **Base UI** primitives
   (`@base-ui/react`) styled with Tailwind. Need a basic component (button, input, switch, tabs,
-  dialog, tooltip, toast, chip, kbd …)? **First look in `src/shared/ui/`. If it is not there, create it
+  dialog, tooltip, toast, chip, kbd …)? **First look in `apps/desktop/src/shared/ui/`. If it is not there, create it
   there** on the matching Base UI primitive (or a plain semantic element when Base UI has none) with
   Tailwind and `tv()` variants — never style a basic control inline inside a feature, never add
   another UI library. A kit component is generic (no product words), accessible, and covers the
   states the design needs (hover, focus-visible, disabled, pressed). HeroUI is removed; importing
-  `@heroui/*` anywhere in `src/` fails `bun run check:conventions`.
+  `@heroui/*` anywhere in `apps/desktop/src/` fails `bun run check:conventions`.
 - Styling is **Tailwind utility classes only**. No `.css` files except the one global stylesheet
-  `src/app/styles.css` (Tailwind import, fonts, design tokens as `@theme` variables, the
+  `apps/desktop/src/app/styles.css` (Tailwind import, fonts, design tokens as `@theme` variables, the
   light/dark sets). Colours, radii and blur come from tokens (`bg-surface`, `text-muted`), never hex
   values or arbitrary `[...]` classes. A component with variants or long class lists defines them
   with `tv()` from `@/shared/ui/tv` in its `styles.ts`.
@@ -178,8 +178,8 @@ Patterns and examples: [`TESTING.md`](docs/engineering/TESTING.md).
 | Pure helpers (+ properties) | `helpers/<name>/<name>.test.ts` | `bun test` |
 | Feature behaviour | `features/<x>/tests/*.test.ts` — atoms + test layers, no DOM | `bun test` |
 | Rust domain and services | `#[cfg(test)]` beside the code, fakes for ports | `bun run test:rust` |
-| Pipeline | `src-tauri/tests/pipeline.rs` | `bun run test:rust` |
-| User flows | `e2e/specs/*.e2e.ts` | `bun run test:e2e` |
+| Pipeline | `apps/desktop/src-tauri/tests/pipeline.rs` | `bun run test:rust` |
+| User flows | `apps/desktop/e2e/specs/*.e2e.ts` | `bun run test:e2e` |
 
 - Unit and behaviour tests: the name states the behaviour; Arrange · Act · Assert with one act; inputs
   from test data builders with valid defaults (`aSession({ turn_count: 3 })`); `test.each` for tables of
@@ -210,7 +210,7 @@ Patterns and examples: [`TESTING.md`](docs/engineering/TESTING.md).
   `@effect/language-service` (`check:effect`) and the editor's tsserver need its JS API, which
   TypeScript 7 does not ship. Dependabot ignores majors of the root `typescript`. Drop 6.x once the
   Effect language service supports TypeScript 7.
-- Generated files (`src/core/ipc/bindings`, `src-tauri/gen`) are never edited by hand.
+- Generated files (`apps/desktop/src/core/ipc/bindings`, `apps/desktop/src-tauri/gen`) are never edited by hand.
 - Third-party GitHub Actions are pinned to a commit SHA with the version as the trailing
   `# vX.Y.Z` marker Dependabot reads; never a moving tag.
 - No dependency for what the platform or an installed package already does. Versions of `effect`

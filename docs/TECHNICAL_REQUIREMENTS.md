@@ -9,10 +9,10 @@ Contracts the code must keep. Product behaviour: [PRODUCT_SPEC.md](PRODUCT_SPEC.
 | :--- | :--- |
 | OS | macOS 14+, Apple Silicon. Apple Foundation Models and `apple-translation` need macOS 26+ (Apple Intelligence for the model). |
 | Desktop | Tauri v2, Rust stable, SQLite via `rusqlite` (bundled). |
-| Frontend | React 19, TypeScript (strict), Vite, Bun, Tailwind CSS v4, Base UI (own kit in `src/shared/ui`), TanStack Router, Lucide. |
+| Frontend | React 19, TypeScript (strict), Vite, Bun, Tailwind CSS v4, Base UI (own kit in `apps/desktop/src/shared/ui`), TanStack Router, Lucide. |
 | Quality | Biome, `tsc --noEmit`, `bun test`, rustfmt, Clippy with warnings as errors, `cargo test`; run by Lefthook pre-commit and GitHub Actions CI. |
 | Portability | The Rust core compiles and its unit tests pass on Windows (CI job `rust-windows`). Process control, `claude`/`agy` lookup (`.exe`/`.cmd`, `%USERPROFILE%\.localin`, `%APPDATA%
-pm`) and the home directory go through `src/platform`. Off macOS the Apple conversation and translation helpers report "not available on this computer" and Gemini is the conversation provider. Whisper is bundled on Windows (see §3, Windows backend); the natural voice is built there by `scripts/build-voice-windows.sh` (see §4). |
+pm`) and the home directory go through `apps/desktop/src-tauri/src/platform`. Off macOS the Apple conversation and translation helpers report "not available on this computer" and Gemini is the conversation provider. Whisper is bundled on Windows (see §3, Windows backend); the natural voice is built there by `apps/desktop/scripts/build-voice-windows.sh` (see §4). |
 | Packaging | `bun run build:desktop` → ad-hoc signed `.app` and DMG; the Apple helpers are compiled at build time and bundled. |
 
 ## 2. Audio capture
@@ -81,12 +81,12 @@ pm`) and the home directory go through `src/platform`. Off macOS the Apple conve
 - **Windows backend:** the Windows bundle carries two whisper.cpp builds under
   `<app folder>\whisper\`: `vulkan\` (built in CI from the pinned release tag `b5907` with `-DGGML_VULKAN=ON`,
   about 20 MB; any GPU with a Vulkan driver) and `cpu\` (the official `whisper-bin-x64.zip`). The tag and commit are
-  pinned in `scripts/whisper-pin.sh`. `scripts/fetch-whisper-windows.sh` downloads the CPU zip into
-  `src-tauri/resources/whisper-windows`, checking its pinned SHA-256; `scripts/build-whisper-vulkan-windows.sh`
+  pinned in `apps/desktop/scripts/whisper-pin.sh`. `apps/desktop/scripts/fetch-whisper-windows.sh` downloads the CPU zip into
+  `apps/desktop/src-tauri/resources/whisper-windows`, checking its pinned SHA-256; `apps/desktop/scripts/build-whisper-vulkan-windows.sh`
   clones the tag (commit checked) and builds `whisper-server.exe`, `whisper-cli.exe` and their DLLs with the LunarG
-  Vulkan SDK that `scripts/install-vulkan-sdk-windows.sh` installs from a pinned installer (SHA-256 checked); the
+  Vulkan SDK that `apps/desktop/scripts/install-vulkan-sdk-windows.sh` installs from a pinned installer (SHA-256 checked); the
   build output is cached in CI by tag and script hash. The Vulkan SDK is a build tool only: `vulkan-1.dll`
-  comes with GPU drivers, is never bundled and is allowed by `scripts/check-windows-imports.py` as a system DLL.
+  comes with GPU drivers, is never bundled and is allowed by `apps/desktop/scripts/check-windows-imports.py` as a system DLL.
   Both are run by the Windows installer build; the binaries are not committed, and a `.gitkeep` keeps the folder for `cargo check`. Lookup order (`speech_recognition/infra/binaries.rs`):
   the `ENG_TRAINER_WHISPER_*_BIN` override, then `whisper\vulkan` (skipped when `System32\vulkan-1.dll` is absent),
   then `whisper\cpu`, then `PATH` through
@@ -143,18 +143,18 @@ pm`) and the home directory go through `src/platform`. Off macOS the Apple conve
   process_failed`. WAV frames ≤ 60 s. The inference deadline is 750 ms plus 25 ms per character
   (cap 6 s), after which the helper is killed and recovered. A busy engine never queues. Generated
   audio is never retained or sent anywhere.
-- **Natural voice on Windows (x64):** the same helper (`src-tauri/voice/Speech.cpp`, binary stdin/stdout)
+- **Natural voice on Windows (x64):** the same helper (`apps/desktop/src-tauri/voice/Speech.cpp`, binary stdin/stdout)
   is compiled with MSVC against the pinned sherpa-onnx v1.13.8 `win-x64-shared-MD-Release` runtime
   (SHA-256 checked, bundles onnxruntime). The script
-  `scripts/build-voice-windows.sh` writes `speech.exe`, the DLLs beside it and `licenses/` (no model) to the
-  git-ignored `src-tauri/resources/natural-voice-windows/`, bundled as `natural-voice/`. CI job
+  `apps/desktop/scripts/build-voice-windows.sh` writes `speech.exe`, the DLLs beside it and `licenses/` (no model) to the
+  git-ignored `apps/desktop/src-tauri/resources/natural-voice-windows/`, bundled as `natural-voice/`. CI job
   `voice-windows.yml` (manual, and on changes to the helper or its scripts) builds it, fetches the model into the
-  build cache with `scripts/fetch-voice-model.sh` (never bundled) and synthesises a
-  sentence to a WAV with `scripts/smoke-voice.py --model <folder>`. If `speech.exe` is absent or fails, the engine reports
+  build cache with `apps/desktop/scripts/fetch-voice-model.sh` (never bundled) and synthesises a
+  sentence to a WAV with `apps/desktop/scripts/smoke-voice.py --model <folder>`. If `speech.exe` is absent or fails, the engine reports
   `unavailable` and the frontend uses the WebView2 system voice.
 - **Natural voice model download (both platforms, `voice/infra/model_download.rs`):** the model is the sherpa-onnx
   `tts-models` release archive `sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2` (128,774,318 bytes, about 123 MB;
-  URL, size and SHA-256 are constants in `voice/domain/model_source.rs`, mirrored by `scripts/fetch-voice-model.sh`).
+  URL, size and SHA-256 are constants in `voice/domain/model_source.rs`, mirrored by `apps/desktop/scripts/fetch-voice-model.sh`).
   `get_voice_model_offer() -> { size_bytes, is_installed }`, `download_voice_model(on_progress)` (channel of
   `{downloaded_bytes, total_bytes}`) and `cancel_voice_model_download()` stream the archive into
   `<app data>/voice-models/<name>.tar.bz2.partial`, hashing while streaming. A cancelled or interrupted download keeps
@@ -994,7 +994,7 @@ practice left out). A week without such a session is a gap (`null`), never a zer
   while growth is hidden or for the other styles) swaps in the tile `dock-eva-<stage>.png`, `eva`
   without one restores the bundle icon (Eva with her sprout on sky blue), `dark` and `light` swap in
   the Icon board's Dark and Tinted styles and ignore the stage. The six Eva tiles reuse the bundle
-  icon source with the plant geometry of `shared/ui/eva/plant.tsx`. The SVG sources live in `assets/icons/`;
+  icon source with the plant geometry of `shared/ui/eva/plant.tsx`. The SVG sources live in `apps/desktop/assets/icons/`;
   `bun run build:icons` renders them and runs `tauri icon` for every size.
 
 ## 11. Setup diagnostics
@@ -1071,7 +1071,7 @@ Automation, Contacts, Calendar, Keychain, login items.
 
 - Rust unit tests beside the code for parsers, validation, scheduling, migrations and transactions.
 - Fake providers at the edge: `ENG_TRAINER_CLAUDE_BIN` for `claude`, `ENG_TRAINER_AGY_BIN` for legacy `agy`; a fake conversation provider and a
-  temporary SQLite database for the pipeline test in `src-tauri/tests/`.
+  temporary SQLite database for the pipeline test in `apps/desktop/src-tauri/tests/`.
 - Live provider checks are `#[ignore]` and run explicitly with synthetic input only. The bundled
   translation helper has one such check (`real_bundled_helper_translates_and_explains_a_phrase_on_device`; needs
   macOS 26+, installed English/Russian models and Apple Intelligence; downloads nothing).

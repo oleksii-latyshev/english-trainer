@@ -28,11 +28,11 @@ jobs:
         run: |
           expected="${VERSION#v}"
           for found in \
-            "$(jq -r .version package.json)" \
-            "$(jq -r .version src-tauri/tauri.conf.json)" \
-            "$(sed -n 's/^version = "\(.*\)"/\1/p' src-tauri/Cargo.toml | head -1)"; do
+            "$(jq -r .version apps/desktop/package.json)" \
+            "$(jq -r .version apps/desktop/src-tauri/tauri.conf.json)" \
+            "$(sed -n 's/^version = "\(.*\)"/\1/p' apps/desktop/src-tauri/Cargo.toml | head -1)"; do
             if [ "$found" != "$expected" ]; then
-              echo "::error::Tag $VERSION does not match version $found in package.json, tauri.conf.json or Cargo.toml"
+              echo "::error::Tag $VERSION does not match version $found in apps/desktop/package.json, tauri.conf.json or Cargo.toml"
               exit 1
             fi
           done
@@ -46,7 +46,7 @@ jobs:
 
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          workspaces: src-tauri
+          workspaces: apps/desktop/src-tauri
 
       - name: Install frontend dependencies
         run: bun install --frozen-lockfile
@@ -55,13 +55,13 @@ jobs:
         run: bun run build:desktop
 
       - name: Archive app preserving its bundle metadata
-        run: ditto -c -k --sequesterRsrc --keepParent "src-tauri/target/release/bundle/macos/English Trainer.app" "English-Trainer-${VERSION}-macos-arm64.app.zip"
+        run: ditto -c -k --sequesterRsrc --keepParent "apps/desktop/src-tauri/target/release/bundle/macos/English Trainer.app" "English-Trainer-${VERSION}-macos-arm64.app.zip"
 
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp src-tauri/target/release/bundle/dmg/*.dmg "English-Trainer-${VERSION}-macos-arm64.dmg"
+          cp apps/desktop/src-tauri/target/release/bundle/dmg/*.dmg "English-Trainer-${VERSION}-macos-arm64.dmg"
           gh release create "$VERSION" \
             "English-Trainer-${VERSION}-macos-arm64.dmg" \
             "English-Trainer-${VERSION}-macos-arm64.app.zip" \
