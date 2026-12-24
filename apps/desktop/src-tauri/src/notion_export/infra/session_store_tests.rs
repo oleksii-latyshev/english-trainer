@@ -37,6 +37,7 @@ fn a_snapshot_reads_ended_talks_their_mistakes_and_the_question_answered() {
     assert_eq!(data.mistakes[0].question, "What does he do?");
     assert_eq!(data.mistakes[0].answer, "He go");
     assert_eq!(profile.talks, 1);
+    drop(store);
     std::fs::remove_file(path).unwrap();
 }
 
@@ -55,5 +56,6 @@ fn the_installation_id_survives_disconnecting() {
     store.clear().unwrap();
     assert_eq!(store.connection().unwrap(), None);
     assert_eq!(store.installation_id().unwrap(), id);
+    drop(store);
     std::fs::remove_file(path).unwrap();
 }
