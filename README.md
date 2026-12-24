@@ -60,6 +60,7 @@ Speech model, AI keys, checks and building the app: [`docs/SETUP.md`](docs/SETUP
 | [Features](FEATURES.md) · [Product](docs/PRODUCT_SPEC.md) · [Roadmap](docs/ROADMAP.md) · [Design](docs/DESIGN.md) | what is built, what it does, what is next, how it looks |
 | [Architecture](docs/ARCHITECTURE.md) · [Technical requirements](docs/TECHNICAL_REQUIREMENTS.md) | runtime structure and contracts |
 | [Code requirements](CODE_REQUIREMENTS.md) · [`docs/engineering/`](docs/engineering) | how code is written: layers, Effect, Rust, tests |
+| [Discord bot](apps/discord-bot/README.md) | a separate prototype: talk to Eva in a Discord voice channel |
 | [Contributing](CONTRIBUTING.md) · [AGENTS.md](AGENTS.md) | issue → PR workflow; entry point for AI coding agents |
 
 ## License
