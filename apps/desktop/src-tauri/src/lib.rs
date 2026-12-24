@@ -14,6 +14,7 @@ mod learning;
 mod lesson;
 mod mistakes;
 mod model_answer;
+mod notion_export;
 mod persistence;
 mod personal_profile;
 mod phrase_drill;
@@ -129,6 +130,22 @@ fn install_say_it(
     );
     service.refill_in_background();
     app.manage(service);
+}
+
+fn install_notion_export(
+    app: &tauri::App,
+    app_data: &std::path::Path,
+    sessions: conversation::SessionStore,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let service = notion_export::NotionService::new(
+        std::sync::Arc::new(notion_export::HttpNotionApi::new()),
+        std::sync::Arc::new(notion_export::EncryptedTokenStore::in_folder(app_data)),
+        std::sync::Arc::new(notion_export::SessionExportStore::new(sessions)),
+        std::sync::Arc::new(notion_export::SystemClock),
+    );
+    service.start()?;
+    app.manage(service);
+    Ok(())
 }
 
 fn install_check_ins(
@@ -337,6 +354,7 @@ pub fn run() {
                 std::sync::Arc::new(say_better::SessionReviewStore::new(sessions.clone())),
                 std::sync::Arc::new(say_better::SystemClock),
             ));
+            install_notion_export(app, &app_data, sessions.clone())?;
             let lesson_kick = lessons.kicker();
             let self_talk_lesson_kick = lessons.kicker();
             app.manage(lessons);
@@ -578,6 +596,10 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             diagnostics::commands::record_diagnostic_event,
+            notion_export::commands::get_notion_status,
+            notion_export::commands::connect_notion,
+            notion_export::commands::disconnect_notion,
+            notion_export::commands::sync_notion_now,
             voice::commands::prewarm_natural_voice,
             voice::commands::synthesize_natural_voice,
             voice::commands::get_voice_model_offer,

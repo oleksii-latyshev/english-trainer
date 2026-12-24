@@ -1134,6 +1134,38 @@ pub(super) fn migrate(connection: &Connection) -> rusqlite::Result<()> {
             transaction
                 .execute_batch("ALTER TABLE fix_yesterday_items ADD COLUMN check_note TEXT;")?;
         }
+        transaction.pragma_update(None, "user_version", 50)?;
+        transaction.commit()?;
+    }
+    if version < 51 {
+        let transaction = connection.unchecked_transaction()?;
+        transaction.execute_batch(
+            "CREATE TABLE IF NOT EXISTS notion_connection (
+                id INTEGER PRIMARY KEY CHECK(id = 1),
+                folder_page_id TEXT NOT NULL,
+                folder_title TEXT NOT NULL,
+                workspace_name TEXT NOT NULL,
+                mistakes_source_id TEXT,
+                phrases_source_id TEXT,
+                talks_source_id TEXT,
+                profile_page_id TEXT,
+                last_synced_at INTEGER,
+                last_error TEXT
+            );
+            CREATE TABLE IF NOT EXISTS notion_rows (
+                kind TEXT NOT NULL,
+                key TEXT NOT NULL,
+                page_id TEXT NOT NULL,
+                fingerprint TEXT NOT NULL,
+                PRIMARY KEY(kind, key)
+            );
+            CREATE TABLE IF NOT EXISTS installation (
+                id INTEGER PRIMARY KEY CHECK(id = 1),
+                installation_id TEXT NOT NULL
+            );
+            INSERT OR IGNORE INTO installation (id, installation_id)
+            VALUES (1, lower(hex(randomblob(16))));",
+        )?;
         transaction.pragma_update(None, "user_version", SCHEMA_VERSION)?;
         transaction.commit()?;
     }

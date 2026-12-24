@@ -5,7 +5,9 @@ mod weekly;
 use serde::Serialize;
 use ts_rs::TS;
 
-pub use pace::{is_valid_target, PaceTrend, DEFAULT_PACE_TARGET, PACE_TARGET_RANGE};
+pub use pace::{
+    is_valid_target, words_per_minute, PaceTrend, DEFAULT_PACE_TARGET, PACE_TARGET_RANGE,
+};
 pub use weekly::summarise;
 
 pub const WEEKS: usize = 8;
