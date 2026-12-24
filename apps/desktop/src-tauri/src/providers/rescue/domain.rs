@@ -5,6 +5,7 @@ use std::collections::HashSet;
 const MAX_RAW_CHARS: usize = 4_096;
 const MAX_SUGGESTION_CHARS: usize = 160;
 const MAX_CANDIDATE_CHARS: usize = 64;
+const MAX_CANDIDATE_WORDS: usize = 5;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ts_rs::TS)]
 #[serde(rename_all = "snake_case")]
@@ -147,7 +148,7 @@ fn validate_candidates(candidates: &[String]) -> Result<(), ProviderError> {
         if value.is_empty()
             || candidate.chars().any(char::is_control)
             || value.chars().count() > MAX_CANDIDATE_CHARS
-            || !(1..=3).contains(&value.split_whitespace().count())
+            || !(1..=MAX_CANDIDATE_WORDS).contains(&value.split_whitespace().count())
             || !value.split_whitespace().all(valid_candidate_word)
             || !unique.insert(value.to_ascii_lowercase())
         {
@@ -274,7 +275,7 @@ mod tests {
                 RescueKind::MissingWord,
             ),
             (
-                r#"{"kind":"missing_word","candidates":["library","a place for books","reading room"]}"#,
+                r#"{"kind":"missing_word","candidates":["library","a quiet place for reading books","reading room"]}"#,
                 RescueKind::MissingWord,
             ),
             (

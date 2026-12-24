@@ -8,7 +8,13 @@ import {
   sessionClockAtom,
   transitionPhaseAtom,
 } from '@/core/practice-session';
-import { pauseMicrophone, resumeMicrophone } from '@/core/practice-turn';
+import {
+  endCall,
+  muteCall,
+  pauseMicrophone,
+  resumeMicrophone,
+  unmuteCall,
+} from '@/core/practice-turn';
 
 export function useSessionClock() {
   useAtomMount(sessionClockAtom);
@@ -21,6 +27,9 @@ export function useSessionCommands() {
     transition: (phase: PracticePhase) => registry.set(transitionPhaseAtom, phase),
     pauseMicrophone: () => pauseMicrophone(registry),
     resumeMicrophone: () => resumeMicrophone(registry),
+    mute: () => muteCall(registry),
+    unmute: () => unmuteCall(registry),
+    endCall: () => endCall(registry),
   };
 }
 

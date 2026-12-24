@@ -9,7 +9,7 @@ import {
   sessionDetailsAtom,
 } from '@/core/practice-session';
 import { sendPendingAtom, speechTimingAtom, turnLockAtom } from '@/core/practice-turn';
-import { pauseControl } from '../helpers/pause-control';
+import { muteControl, pauseControl } from '../helpers/pause-control';
 
 export const secondTickAtom = Atom.make(
   Stream.tick(Duration.seconds(1)).pipe(Stream.map(() => performance.now())),
@@ -43,6 +43,18 @@ export const isActionBlockedAtom = Atom.make((get) => {
     capture.tag === 'stopping' ||
     capture.tag === 'transcribing';
   return state.tag !== 'active' || isCapturing || get(sendPendingAtom);
+});
+
+export const isEndCallBlockedAtom = Atom.make((get) => {
+  const { tag } = get(captureStateAtom);
+  const isAnswerOnItsWay = tag === 'stopping' || tag === 'transcribing' || get(sendPendingAtom);
+  return get(practiceStateAtom).tag !== 'active' || isAnswerOnItsWay;
+});
+
+export const muteAtom = Atom.make((get) => {
+  const snapshot = AsyncResult.getOrElse(get(microphoneSnapshotAtom), () => null);
+  const { tag } = get(captureStateAtom);
+  return muteControl(snapshot?.status ?? 'off', tag === 'stopping' || tag === 'transcribing');
 });
 
 export const timingAtom = speechTimingAtom;

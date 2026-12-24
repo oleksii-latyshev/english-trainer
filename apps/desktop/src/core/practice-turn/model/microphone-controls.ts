@@ -22,9 +22,13 @@ const resumeAtom = Atom.keepAlive(
   ),
 );
 
+export function pauseWarmMicrophone(registry: AtomRegistry.AtomRegistry) {
+  registry.set(pauseAtom, undefined);
+}
+
 export function pauseMicrophone(registry: AtomRegistry.AtomRegistry) {
   interruptReply(registry, { record: false, retainPreRoll: false });
-  registry.set(pauseAtom, undefined);
+  pauseWarmMicrophone(registry);
 }
 
 export function resumeMicrophone(registry: AtomRegistry.AtomRegistry) {

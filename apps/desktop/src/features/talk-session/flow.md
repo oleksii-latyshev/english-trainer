@@ -36,7 +36,9 @@ sequenceDiagram
 ## In the call with Eva
 
 `CallHeader` shows the topic and "Call with Eva · mm:ss of mm:ss" without a progress bar.
-`MuteButton` is Pause and Resume under call wording; `EndCallButton` is Finish with the same guards.
+`MuteButton` and `EndCallButton` work while the microphone is listening, unlike Pause and Finish: both drop
+the open recording first. They wait only while an answer is being transcribed or sent. Mute lets Eva finish
+speaking; Unmute listens again in hands-free mode.
 
 ```mermaid
 sequenceDiagram

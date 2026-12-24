@@ -3,7 +3,8 @@
 Type a word in the call with Eva: the learner types a word or phrase in their own language, Eva says
 it in English and the same question stays open. It takes no turn and is not coached; the backend
 marks the current answer as "used help".
-The lookup runs on the background rescue provider, so it can take seconds.
+The lookup asks Gemini Flash-Lite first; without a key, a connection or quota it falls back to the
+background rescue provider, which can take seconds.
 
 While the field is open the screen locks the turn (`lockTurn`), so Eva stops speaking and the
 microphone does not open by itself.
@@ -34,7 +35,7 @@ sequenceDiagram
         Command-->>Commands: typed error
         Commands-->>Learner: the message and Retry, the field stays open
     end
-    Note over Commands: Esc or the button closes the field and drops a late reply
+    Note over Commands: Esc or the button closes the field, drops a late reply and listens again if hands-free
 ```
 
 The caption belongs to the question it was asked on and disappears with the next turn. Recognition

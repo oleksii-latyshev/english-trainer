@@ -267,7 +267,8 @@ Rules:
   cannot delay first-answer scoring.
 - Answer help calls its providers through the `AnswerPlanner` port of the
   `conversation` context; the session store validates session, sequence and question and caches the
-  plan, the Gemini planner and its schema stay in `providers`. Stuck rescue calls the `claude`
+  plan, the Gemini planner and its schema stay in `providers`. A missing word (Stuck and Type a word)
+  asks Gemini Flash-Lite first; the rest of Stuck rescue, and the fallback, calls the `claude`
   `RescueEngine` through the `RescueProvider` port; the session store validates the question, records
   the help use for the answer and rejects overlapping requests.
 

@@ -1,5 +1,5 @@
 use super::infra::providers::{
-    AgyMistakeQuestions, AgyRescue, ConfiguredReplyEngine, GeminiAnswerPlanner,
+    AgyMistakeQuestions, ConfiguredReplyEngine, ConfiguredRescue, GeminiAnswerPlanner,
 };
 use super::ports::ReplyEngine;
 use super::{
@@ -334,7 +334,7 @@ pub async fn rescue_answer(
     blocking(
         sessions,
         "Could not prepare rescue help. Keep speaking and try Stuck again.",
-        move |store| store.rescue_answer(session_id, sequence, &request, AgyRescue),
+        move |store| store.rescue_answer(session_id, sequence, &request, ConfiguredRescue),
     )
     .await
 }

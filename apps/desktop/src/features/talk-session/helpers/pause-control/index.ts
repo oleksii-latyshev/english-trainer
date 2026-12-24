@@ -25,3 +25,16 @@ export function pauseControl(signals: PauseSignals): PauseControl {
   if (signals.micStatus === 'paused' || signals.micStatus === 'error') return { isPaused: true };
   return { isPaused: false, disabledReason: disabledReason(signals) };
 }
+
+export function muteControl(
+  micStatus: PauseSignals['micStatus'],
+  isTranscribing: boolean,
+): PauseControl {
+  return pauseControl({
+    micStatus,
+    isTranscribing,
+    isRecording: false,
+    isBusy: false,
+    isLocked: false,
+  });
+}

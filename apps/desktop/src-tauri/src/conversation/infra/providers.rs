@@ -5,7 +5,7 @@ use crate::conversation::ports::{
 use crate::learning::mistake_practice::{GeneratedMistakeQuestion, MistakePracticeCandidate};
 use crate::providers::{
     self, AnswerPlan, AppleHelper, ConversationContext, ConversationTurn, ProviderError,
-    ReplyStreamEvent, RescueRequest, RescueResponse,
+    ReplyStreamEvent, RescueKind, RescueRequest, RescueResponse,
 };
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
@@ -75,10 +75,15 @@ impl AnswerPlanner for GeminiAnswerPlanner {
     }
 }
 
-pub struct AgyRescue;
+pub struct ConfiguredRescue;
 
-impl RescueProvider for AgyRescue {
+impl RescueProvider for ConfiguredRescue {
     fn rescue(&self, request: &RescueRequest) -> Result<RescueResponse, ProviderError> {
-        providers::generate_rescue(request)
+        match request.kind {
+            RescueKind::MissingWord => {
+                providers::find_word(request).or_else(|_| providers::generate_rescue(request))
+            }
+            RescueKind::NextStep | RescueKind::Simpler => providers::generate_rescue(request),
+        }
     }
 }

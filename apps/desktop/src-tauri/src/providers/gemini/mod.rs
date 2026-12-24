@@ -4,6 +4,7 @@ mod structured;
 #[cfg(test)]
 mod tests;
 mod wire;
+mod word;
 
 use super::{
     answered_by::GEMINI_CONVERSATION_MODEL as CONVERSATION_MODEL,
@@ -22,6 +23,7 @@ fn resolve_key() -> Result<String, ProviderError> {
 
 pub use planner::generate_answer_plan;
 pub use structured::{generate_structured, StructuredRequest};
+pub use word::find_word;
 
 const BASE_URL: &str = "https://generativelanguage.googleapis.com";
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);

@@ -10,6 +10,7 @@ import {
   stageResetAtom,
   warmMicrophoneAtom,
 } from './effects';
+import { listenAfterUnmuteAtom } from './mute';
 import { planningPauseGuardAtom, planningPauseTickAtom } from './planning-pause';
 import { resumeAbandonedAnswerAtom } from './resume';
 import { planningAtom, turnLockAtom } from './state';
@@ -26,6 +27,7 @@ export const practiceTurnEffectsAtom = Atom.make((get) => {
   get.mount(planningPauseGuardAtom);
   get.mount(microphoneActivityAtom);
   get.mount(resumeAbandonedAnswerAtom);
+  get.mount(listenAfterUnmuteAtom);
 });
 
 export function setPlanning(registry: AtomRegistry.AtomRegistry, isPlanning: boolean) {

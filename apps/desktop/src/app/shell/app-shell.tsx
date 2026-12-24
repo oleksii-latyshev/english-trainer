@@ -132,7 +132,9 @@ export function AppShell() {
       >
         <Outlet />
       </main>
-      {isTranslatablePath(currentPath) && <TranslationLayer key={currentPath} />}
+      {isTranslatablePath(currentPath) && (
+        <TranslationLayer hasLauncher={!isInCall} key={currentPath} />
+      )}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { type PauseSignals, pauseControl } from '.';
+import { muteControl, type PauseSignals, pauseControl } from '.';
 
 const QUIET: PauseSignals = {
   micStatus: 'ready',
@@ -33,5 +33,14 @@ describe('pauseControl', () => {
     );
     expect(pauseControl({ ...QUIET, isBusy: true }).disabledReason).toContain('Eva is replying');
     expect(pauseControl({ ...QUIET, isLocked: true }).disabledReason).toContain('current step');
+  });
+});
+
+describe('muteControl', () => {
+  it('offers Mute whenever the microphone is open and no answer is being transcribed', () => {
+    expect(muteControl('ready', false)).toEqual({ isPaused: false, disabledReason: undefined });
+    expect(muteControl('ready', true).disabledReason).toContain('transcribed');
+    expect(muteControl('off', false).disabledReason).toContain('not open');
+    expect(muteControl('paused', true)).toEqual({ isPaused: true });
   });
 });

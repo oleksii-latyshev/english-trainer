@@ -36,6 +36,44 @@ test('the voice talk is a call that fills the window, with mute, captions and en
   await expect(app.sidebar.talkButton).toBeVisible();
 });
 
+test('End call works while the microphone is listening', async ({
+  app,
+  start,
+  talk,
+  wrapup,
+  tauri,
+}) => {
+  tauri.streaming.withWarmMicrophone();
+  tauri.rescue.available();
+  await app.open();
+  await start.start();
+  await talk.recorder.startAndWaitForSignal();
+
+  await talk.call.end();
+
+  await expect(wrapup.heading).toBeVisible();
+  expect(await tauri.calls('send_practice_turn')).toHaveLength(0);
+});
+
+test('Mute drops the open recording and keeps the question', async ({
+  app,
+  start,
+  talk,
+  tauri,
+}) => {
+  tauri.streaming.withWarmMicrophone();
+  tauri.rescue.available();
+  await app.open();
+  await start.start();
+  await talk.recorder.startAndWaitForSignal();
+
+  await talk.call.mute();
+
+  await expect(talk.call.mutedStatus).toBeVisible();
+  await expect(talk.call.captions.getByText(openingQuestion, { exact: true })).toBeVisible();
+  expect(await tauri.calls('send_practice_turn')).toHaveLength(0);
+});
+
 test('a correction inside Eva’s reply marks the fixed words', async ({
   app,
   start,
@@ -100,7 +138,7 @@ test('a word Eva cannot find can be retried, and Escape closes the field', async
 
   await call.openWordField();
   await call.askForWord('кэш');
-  await expect(app.alert).toContainText('Rescue help could not respond.');
+  await expect(app.alert).toContainText('Eva could not find that word. Try again.');
   await call.retry();
   await expect(call.captions.getByText('«кэш» — cache. Try it in a sentence.')).toBeVisible();
 

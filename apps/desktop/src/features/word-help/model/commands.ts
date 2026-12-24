@@ -1,13 +1,12 @@
 import { Effect } from 'effect';
 import { Atom, type AtomRegistry } from 'effect/reactivity';
 import { cancelListening } from '@/core/answer-capture';
-import { ipcFailureMessage } from '@/core/ipc';
 import { sessionDetailsAtom } from '@/core/practice-session';
-import { interruptReply, listenAgain } from '@/core/practice-turn';
+import { interruptReply, listenAgain, lockTurn } from '@/core/practice-turn';
 import { createPlayback, speechStateAtom } from '@/core/speech';
 import { wordTargetOf } from '../helpers/word-request';
 import { WordHelpService } from '../services/word-help-service';
-import type { WordHelpFailure, WordTarget } from '../types';
+import type { WordTarget } from '../types';
 import {
   wordAnswerEntryAtom,
   wordDraftAtom,
@@ -30,10 +29,6 @@ function isAwaited(registry: AtomRegistry.AtomRegistry, request: number): boolea
   return state.tag === 'loading' && state.request === request;
 }
 
-function failureMessage(failure: WordHelpFailure): string {
-  return failure._tag === 'WordNotFound' ? WORD_FAILED : ipcFailureMessage(failure, WORD_FAILED);
-}
-
 const askWordAtom = runtime
   .fn(
     Effect.fn('askWord')(function* (input: Request, get: Atom.FnContext) {
@@ -53,13 +48,13 @@ const askWordAtom = runtime
               registry.set(wordDraftAtom, '');
               createPlayback(registry).play(english, undefined, () => listenAgain(registry));
             }),
-          onFailure: (failure) =>
+          onFailure: () =>
             Effect.sync(() => {
               if (!isAwaited(registry, input.request)) return;
               registry.set(wordHelpEntryAtom, {
                 tag: 'failed',
                 target: input.target,
-                message: failureMessage(failure),
+                message: WORD_FAILED,
               });
             }),
         }),
@@ -85,6 +80,8 @@ export function openWordHelp(registry: AtomRegistry.AtomRegistry) {
 
 export function closeWordHelp(registry: AtomRegistry.AtomRegistry) {
   registry.set(wordHelpEntryAtom, { tag: 'closed' });
+  lockTurn(registry, false);
+  listenAgain(registry);
 }
 
 export function askWord(registry: AtomRegistry.AtomRegistry) {

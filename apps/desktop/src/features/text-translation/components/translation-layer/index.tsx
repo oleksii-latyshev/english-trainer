@@ -11,19 +11,25 @@ import { TranslationPanel } from '../translation-panel';
 
 const LAUNCHER_ATTRIBUTE = { [TRANSLATION_UI_ATTRIBUTE]: '' };
 
-export function TranslationLayer() {
+type Props = {
+  hasLauncher: boolean;
+};
+
+export function TranslationLayer({ hasLauncher }: Props) {
   useAtomMount(translationSessionAtom);
   const registry = useContext(RegistryContext);
   const isPanelOpen = useAtomValue(panelOpenAtom);
   return (
     <>
       <TranslateTrigger />
-      <div className="fixed right-6 bottom-5 z-80" {...LAUNCHER_ATTRIBUTE}>
-        <Button onClick={() => openPanel(registry)} size="sm" tone="secondary">
-          <Languages />
-          Translate a phrase
-        </Button>
-      </div>
+      {hasLauncher && (
+        <div className="fixed right-6 bottom-5 z-80" {...LAUNCHER_ATTRIBUTE}>
+          <Button onClick={() => openPanel(registry)} size="sm" tone="secondary">
+            <Languages />
+            Translate a phrase
+          </Button>
+        </div>
+      )}
       {isPanelOpen && <TranslationPanel />}
     </>
   );

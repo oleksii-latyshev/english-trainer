@@ -4,6 +4,7 @@ export { interruptReply } from './model/interrupt';
 export { listenAgain } from './model/listen-again';
 export { pauseMicrophone, resumeMicrophone } from './model/microphone-controls';
 export { lockTurn, practiceTurnEffectsAtom, setPlanning } from './model/mounts';
+export { endCall, muteCall, unmuteCall } from './model/mute';
 export {
   endPlanningPause,
   planningPauseSecondsAtom,
