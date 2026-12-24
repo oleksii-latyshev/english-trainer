@@ -1,0 +1,26 @@
+{
+  "name": "@diena/discord-bot",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node --env-file=.env.local src/bot.ts",
+    "typecheck": "node ../../node_modules/typescript-native/bin/tsc --noEmit",
+    "test": "node src/check.ts && node src/check-tutor.ts",
+    "check:local": "node src/check-local.ts"
+  },
+  "dependencies": {
+    "@discordjs/voice": "^0.19.2",
+    "@resvg/resvg-js": "^2.6.2",
+    "discord.js": "^14.29.0",
+    "opusscript": "^0.0.8",
+    "ws": "^8.23.4"
+  },
+  "version": "0.1.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/ws": "^8.18.1"
+  }
+}

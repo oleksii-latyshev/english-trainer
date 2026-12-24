@@ -9,6 +9,11 @@
       "entry": ["e2e/**/*.e2e.ts", "scripts/*.ts", "src/**/*.test.{ts,tsx}"],
       "project": ["src/**/*.css", "src/**/*.{ts,tsx}", "e2e/**/*.ts", "scripts/**/*.ts"],
       "ignore": ["src/core/ipc/bindings/**"]
+    },
+    "apps/discord-bot": {
+      "entry": ["src/check*.ts"],
+      "project": ["src/**/*.ts"],
+      "ignoreBinaries": ["whisper-server"]
     }
   }
 }
