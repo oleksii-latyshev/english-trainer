@@ -87,7 +87,7 @@ fn runs_as_app_bundle() -> bool {
         .ends_with(".app")
 }
 
-fn center() -> Option<Retained<UNUserNotificationCenter>> {
+pub fn notification_center() -> Option<Retained<UNUserNotificationCenter>> {
     runs_as_app_bundle().then(UNUserNotificationCenter::currentNotificationCenter)
 }
 
@@ -121,7 +121,7 @@ impl NudgeDelegate {
 }
 
 pub fn listen_for_nudge_clicks(on_open: impl Fn() + Send + Sync + 'static) {
-    let Some(center) = center() else {
+    let Some(center) = notification_center() else {
         return;
     };
     let delegate = NudgeDelegate::new(Box::new(on_open));
@@ -139,7 +139,7 @@ impl NotificationNudger {
 
 impl Nudger for NotificationNudger {
     fn ask_permission(&self) {
-        let Some(center) = center() else {
+        let Some(center) = notification_center() else {
             return;
         };
         let done = RcBlock::new(|_granted: Bool, _error: *mut NSError| {});
@@ -151,7 +151,7 @@ impl Nudger for NotificationNudger {
 
     fn nudge(&self, _kind: NudgeKind, body: &str, _as_card: bool) {
         (self.on_nudge)(true);
-        let Some(center) = center() else {
+        let Some(center) = notification_center() else {
             return;
         };
         let content = UNMutableNotificationContent::new();
@@ -168,7 +168,7 @@ impl Nudger for NotificationNudger {
 
     fn withdraw(&self) {
         (self.on_nudge)(false);
-        let Some(center) = center() else {
+        let Some(center) = notification_center() else {
             return;
         };
         let ids = NSArray::from_retained_slice(&[NSString::from_str(NUDGE_ID)]);

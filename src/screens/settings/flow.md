@@ -9,8 +9,8 @@ in by the app layer (`src/app/routes/settings`), which keeps the legacy Talk sta
 SettingsScreen
   header        title and the privacy line
   Microphone, Conversation AI (+ Gemini key), Voice (+ system voices), Speech recognition,
-  Eva link, Conversation flow, Check-ins, Translation, Personalisation (About you, Glossary),
-  Privacy, Usage, Appearance, Setup details
+  Eva link, Conversation flow, Check-ins, Words from other apps, Translation,
+  Personalisation (About you, Glossary), Permissions, Privacy, Usage, Appearance, Setup details
 SettingsEvaScreen
   back link, heading, EvaSettings
 ```

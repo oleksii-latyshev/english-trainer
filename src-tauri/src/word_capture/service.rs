@@ -65,7 +65,8 @@ impl WordCaptureService {
             return Err(error);
         }
         self.ports.store.save(&settings)?;
-        if settings.enabled && !self.ports.selection.access_granted() {
+        let turned_on = settings.enabled && !previous.enabled;
+        if turned_on && !self.ports.selection.access_granted() {
             self.ports.selection.request_access();
         }
         self.overview()

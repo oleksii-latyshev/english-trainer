@@ -22,7 +22,7 @@ pub use choosing_nudger::ChoosingNudger;
 pub use file_store::FileCheckInStore;
 pub use local_clock::SystemLocalClock;
 #[cfg(target_os = "macos")]
-pub use macos::{listen_for_nudge_clicks, NotificationNudger};
+pub use macos::{listen_for_nudge_clicks, notification_center, NotificationNudger};
 pub use review_shelf::{ClaudeSelfTalkCoach, SessionReviewShelf};
 pub use scheduler::start_scheduler;
 #[cfg(target_os = "macos")]

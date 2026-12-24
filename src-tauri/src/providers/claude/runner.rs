@@ -11,6 +11,7 @@ use std::{
 };
 
 pub(crate) const CLAUDE_MODEL: &str = "sonnet";
+const PLUGIN_ROOT_VARIABLE: &str = "CLAUDE_CODE_PLUGIN_CACHE_DIR";
 const QUOTA_MARKERS: [&str; 7] = [
     "usage limit",
     "hit your limit",
@@ -82,6 +83,14 @@ pub(crate) fn quota_error() -> ProviderError {
     )
 }
 
+pub(crate) fn command_without_plugins(binary: &Path, workspace: &Path) -> Command {
+    let mut command = Command::new(binary);
+    command
+        .current_dir(workspace)
+        .env(PLUGIN_ROOT_VARIABLE, workspace.join("no-plugins"));
+    command
+}
+
 pub(crate) fn run_json(
     binary: &Path,
     prompt: &str,
@@ -94,8 +103,8 @@ pub(crate) fn run_json(
             "Could not create a temporary workspace.",
         )
     })?;
-    let mut command = Command::new(binary);
-    command.current_dir(workspace.path()).args([
+    let mut command = command_without_plugins(binary, workspace.path());
+    command.args([
         "-p",
         "--model",
         CLAUDE_MODEL,

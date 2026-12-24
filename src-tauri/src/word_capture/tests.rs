@@ -124,6 +124,15 @@ fn turning_it_on_binds_the_shortcut_and_asks_for_access_once() {
 }
 
 #[test]
+fn changing_the_shortcut_does_not_ask_for_access_again() {
+    let fakes = Arc::new(Fakes::default());
+    let words = service(&fakes);
+    words.save_settings(turned_on("Control+Alt+E")).unwrap();
+    words.save_settings(turned_on("Control+Alt+D")).unwrap();
+    assert_eq!(*fakes.access_requests.lock().unwrap(), 1);
+}
+
+#[test]
 fn turning_it_off_releases_the_shortcut() {
     let fakes = Arc::new(Fakes::default());
     let words = service(&fakes);

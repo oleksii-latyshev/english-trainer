@@ -205,6 +205,7 @@ Screen: [`screens/settings`](src/screens/settings/flow.md).
 | About you | F8 | Name, role, stack, interests and goals for Eva's prompts | [personal-profile](src/features/personal-profile/flow.md) |
 | Translation | F13 | Native language and preparing the language pair | [translation-settings](src/features/translation-settings/flow.md) · [core](src/core/translation-settings/flow.md) |
 | Appearance | — | System, Light or Dark | [appearance](src/features/appearance/flow.md) |
+| Permissions | — | What macOS may ask for, its state and why; macOS only | [system-permissions](src/features/system-permissions/flow.md) |
 | Privacy | — | What stays on the Mac, keeping raw audio, deleting recordings | [privacy](src/features/privacy/flow.md) |
 | Setup details | — | What the app found for Whisper, `claude` and the database; run setup again | [setup-details](src/features/setup-details/flow.md) |
 
