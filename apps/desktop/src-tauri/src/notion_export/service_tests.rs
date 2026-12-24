@@ -1,5 +1,5 @@
 use super::*;
-use crate::notion_export::domain::{RuleCount, SharedDataSource, SharedPage};
+use crate::notion_export::domain::{RuleCount, SharedPage};
 use crate::notion_export::test_support::{a_mistake, a_talk};
 use std::collections::BTreeMap;
 
@@ -7,7 +7,8 @@ use std::collections::BTreeMap;
 struct FakeNotion {
     calls: Mutex<Vec<String>>,
     pages: Mutex<Vec<SharedPage>>,
-    sources: Mutex<Vec<SharedDataSource>>,
+    entries: Mutex<Vec<FolderEntry>>,
+    refuses_talk_links: Mutex<bool>,
     rows_by_key: Mutex<HashMap<String, String>>,
     gone_pages: Mutex<Vec<String>>,
     created: Mutex<u32>,
@@ -40,16 +41,16 @@ impl NotionApi for FakeNotion {
         Ok(lock(&self.pages).clone())
     }
 
-    fn shared_data_sources(&self, _: &NotionToken) -> Result<Vec<SharedDataSource>, NotionError> {
-        Ok(lock(&self.sources).clone())
+    fn folder_entries(&self, _: &NotionToken, _: &str) -> Result<Vec<FolderEntry>, NotionError> {
+        Ok(lock(&self.entries).clone())
     }
 
-    fn database_parent_page(
+    fn data_source_of(
         &self,
         _: &NotionToken,
         database_id: &str,
     ) -> Result<Option<String>, NotionError> {
-        Ok((database_id == "inside").then(|| "folder".to_owned()))
+        Ok(Some(format!("source of {database_id}")))
     }
 
     fn create_database(
@@ -60,6 +61,11 @@ impl NotionApi for FakeNotion {
         _: &Value,
     ) -> Result<String, NotionError> {
         self.log(format!("create database {title}"));
+        lock(&self.entries).push(FolderEntry {
+            id: title.to_owned(),
+            title: title.to_owned(),
+            kind: FolderEntryKind::Database,
+        });
         Ok(self.next_id("source"))
     }
 
@@ -70,7 +76,13 @@ impl NotionApi for FakeNotion {
         title: &str,
     ) -> Result<String, NotionError> {
         self.log(format!("create page {title}"));
-        Ok(self.next_id("profile"))
+        let id = self.next_id("profile");
+        lock(&self.entries).push(FolderEntry {
+            id: id.clone(),
+            title: title.to_owned(),
+            kind: FolderEntryKind::Page,
+        });
+        Ok(id)
     }
 
     fn replace_content(&self, _: &NotionToken, _: &str, _: &str) -> Result<(), NotionError> {
@@ -82,7 +94,15 @@ impl NotionApi for FakeNotion {
         Ok(lock(&self.rows_by_key).get(key).cloned())
     }
 
-    fn create_row(&self, _: &NotionToken, _: &str, _: &Value) -> Result<String, NotionError> {
+    fn create_row(
+        &self,
+        _: &NotionToken,
+        _: &str,
+        properties: &Value,
+    ) -> Result<String, NotionError> {
+        if *lock(&self.refuses_talk_links) && links_to_talk(properties) {
+            return Err(NotionError::Gone);
+        }
         if let Some(failure) = *lock(&self.failure) {
             return Err(failure());
         }
@@ -264,11 +284,10 @@ fn only_a_changed_row_is_sent() {
 #[test]
 fn an_existing_table_and_row_are_reused() {
     let setup = connected();
-    lock(&setup.api.sources).push(SharedDataSource {
+    lock(&setup.api.entries).push(FolderEntry {
         id: "kept".into(),
         title: "Mistakes".into(),
-        database_id: Some("inside".into()),
-        parent_page_id: None,
+        kind: FolderEntryKind::Database,
     });
     lock(&setup.api.rows_by_key).insert(mistake_key("he go"), "found".into());
     setup.service.sync_once();
@@ -329,4 +348,44 @@ fn a_sync_without_a_connection_is_refused() {
         setup.service.request_sync(),
         Err(NotionError::NotConnected)
     ));
+}
+
+#[test]
+fn reconnecting_right_after_the_first_sync_reuses_the_places() {
+    let setup = connected();
+    setup.service.sync_once();
+    setup.service.disconnect().unwrap();
+    setup.service.connect("token").unwrap();
+    setup.api.take_calls();
+    setup.service.sync_once();
+    let calls = setup.api.take_calls();
+    assert!(
+        !calls
+            .iter()
+            .any(|call| call.starts_with("create database") || call.starts_with("create page")),
+        "{calls:?}"
+    );
+}
+
+#[test]
+fn a_mistake_is_sent_without_its_talk_when_notion_refuses_the_link() {
+    let setup = connected();
+    lock(&setup.store.data).mistakes[0].session_id = Some(1);
+    *lock(&setup.api.refuses_talk_links) = true;
+    setup.service.sync_once();
+    assert_eq!(setup.service.status().unwrap().last_error, None);
+    setup.api.take_calls();
+    setup.service.sync_once();
+    assert!(setup.api.take_calls().is_empty());
+}
+
+#[test]
+fn a_requested_sync_shows_as_running_until_it_ends() {
+    let setup = connected();
+    let (sender, _receiver) = mpsc::channel();
+    *lock(&setup.service.inner.wake) = Some(sender);
+    setup.service.request_sync().unwrap();
+    assert!(setup.service.status().unwrap().is_syncing);
+    setup.service.sync_once();
+    assert!(!setup.service.status().unwrap().is_syncing);
 }

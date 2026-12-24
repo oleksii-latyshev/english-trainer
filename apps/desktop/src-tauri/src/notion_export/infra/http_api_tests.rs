@@ -80,6 +80,27 @@ fn search_follows_the_cursor_and_reads_pages() {
 }
 
 #[test]
+fn folder_entries_are_its_live_pages_and_databases() {
+    let first = r#"{"results":[{"id":"d","type":"child_database","child_database":{"title":"Talks"}},{"id":"x","type":"paragraph","paragraph":{}}],"has_more":true,"next_cursor":"next"}"#;
+    let second = r#"{"results":[{"id":"old","type":"child_database","in_trash":true,"child_database":{"title":"Talks"}},{"id":"p","type":"child_page","child_page":{"title":"My English"}}],"has_more":false,"next_cursor":null}"#;
+    let database = r#"{"id":"d","data_sources":[{"id":"source"}]}"#;
+    let (api, requests) = fake_server(vec![
+        (200, first.into()),
+        (200, second.into()),
+        (200, database.into()),
+    ]);
+    let entries = api.folder_entries(&token(), "folder").unwrap();
+    let ids: Vec<&str> = entries.iter().map(|entry| entry.id.as_str()).collect();
+    assert_eq!(ids, ["d", "p"]);
+    assert_eq!(
+        api.data_source_of(&token(), "d").unwrap().as_deref(),
+        Some("source")
+    );
+    requests.recv().unwrap();
+    assert!(requests.recv().unwrap().contains("start_cursor=next"));
+}
+
+#[test]
 fn a_rate_limit_is_retried_and_then_reported() {
     let limited = (429, "{}".to_owned());
     let (api, requests) = fake_server(vec![

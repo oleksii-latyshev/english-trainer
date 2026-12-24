@@ -49,7 +49,7 @@ sequenceDiagram
 
     Thread->>Service: sync_once
     opt databases or My English not known yet
-        Service->>Notion: search, reuse by title inside the page, else create
+        Service->>Notion: list the page, reuse by title, else create
     end
     Service->>Db: read talks, mistakes, phrases, profile
     loop talks, then mistakes and phrases

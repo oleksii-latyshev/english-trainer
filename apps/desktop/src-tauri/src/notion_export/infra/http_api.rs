@@ -1,5 +1,5 @@
 use crate::notion_export::{
-    domain::{NotionToken, SharedDataSource, SharedPage},
+    domain::{FolderEntry, FolderEntryKind, NotionToken, SharedPage},
     error::NotionError,
     ports::NotionApi,
 };
@@ -108,12 +108,12 @@ impl HttpNotionApi {
         Err(NotionError::RateLimited)
     }
 
-    fn search(&self, token: &NotionToken, object: &str) -> Result<Vec<Value>, NotionError> {
+    fn search_pages(&self, token: &NotionToken) -> Result<Vec<Value>, NotionError> {
         let mut results = Vec::new();
         let mut cursor: Option<String> = None;
         loop {
             let mut body = json!({
-                "filter": {"property": "object", "value": object},
+                "filter": {"property": "object", "value": "page"},
                 "page_size": PAGE_SIZE,
             });
             if let Some(cursor) = &cursor {
@@ -198,12 +198,20 @@ fn shared_page(page: &Value) -> Option<SharedPage> {
     })
 }
 
-fn shared_data_source(source: &Value) -> Option<SharedDataSource> {
-    Some(SharedDataSource {
-        id: source["id"].as_str()?.to_owned(),
-        title: plain_text(&source["title"]),
-        database_id: source["parent"]["database_id"].as_str().map(str::to_owned),
-        parent_page_id: parent_page_id(&source["database_parent"]),
+fn folder_entry(block: &Value) -> Option<FolderEntry> {
+    let kind = match block["type"].as_str()? {
+        "child_page" => FolderEntryKind::Page,
+        "child_database" => FolderEntryKind::Database,
+        _ => return None,
+    };
+    let content = match kind {
+        FolderEntryKind::Page => &block["child_page"],
+        FolderEntryKind::Database => &block["child_database"],
+    };
+    Some(FolderEntry {
+        id: block["id"].as_str()?.to_owned(),
+        title: content["title"].as_str()?.to_owned(),
+        kind,
     })
 }
 
@@ -225,33 +233,50 @@ impl NotionApi for HttpNotionApi {
 
     fn shared_pages(&self, token: &NotionToken) -> Result<Vec<SharedPage>, NotionError> {
         Ok(self
-            .search(token, "page")?
+            .search_pages(token)?
             .iter()
             .filter(|page| !is_trashed(page))
             .filter_map(shared_page)
             .collect())
     }
 
-    fn shared_data_sources(
+    fn folder_entries(
         &self,
         token: &NotionToken,
-    ) -> Result<Vec<SharedDataSource>, NotionError> {
-        Ok(self
-            .search(token, "data_source")?
-            .iter()
-            .filter(|source| !is_trashed(source))
-            .filter_map(shared_data_source)
-            .collect())
+        folder_id: &str,
+    ) -> Result<Vec<FolderEntry>, NotionError> {
+        let first_page = format!("/v1/blocks/{folder_id}/children?page_size={PAGE_SIZE}");
+        let mut entries = Vec::new();
+        let mut cursor: Option<String> = None;
+        loop {
+            let path = match &cursor {
+                Some(cursor) => format!("{first_page}&start_cursor={cursor}"),
+                None => first_page.clone(),
+            };
+            let answer = self.send(token, Method::GET, &path, None)?;
+            entries.extend(
+                answer["results"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter(|block| !is_trashed(block))
+                    .filter_map(folder_entry),
+            );
+            cursor = answer["next_cursor"].as_str().map(str::to_owned);
+            if answer["has_more"] != true || cursor.is_none() {
+                return Ok(entries);
+            }
+        }
     }
 
-    fn database_parent_page(
+    fn data_source_of(
         &self,
         token: &NotionToken,
         database_id: &str,
     ) -> Result<Option<String>, NotionError> {
         let path = format!("/v1/databases/{database_id}");
         match self.send(token, Method::GET, &path, None) {
-            Ok(database) if !is_trashed(&database) => Ok(parent_page_id(&database["parent"])),
+            Ok(database) if !is_trashed(&database) => id_of(&database["data_sources"][0]).map(Some),
             Ok(_) | Err(NotionError::Gone) => Ok(None),
             Err(error) => Err(error),
         }

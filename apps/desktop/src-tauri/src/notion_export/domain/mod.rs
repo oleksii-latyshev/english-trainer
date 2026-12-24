@@ -5,7 +5,7 @@ mod schema;
 mod status;
 mod token;
 
-pub use folder::{choose_folder, find_child_page, find_table, SharedDataSource, SharedPage};
+pub use folder::{choose_folder, find_entry, FolderEntry, FolderEntryKind, SharedPage};
 pub use profile_page::{profile_markdown, ProfileSummary, RuleCount};
 pub use properties::{
     fingerprint, mistake_key, mistake_properties, phrase_key, phrase_properties, talk_key,

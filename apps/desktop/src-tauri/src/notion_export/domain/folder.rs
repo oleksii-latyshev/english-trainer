@@ -1,4 +1,3 @@
-use super::schema::Table;
 use crate::notion_export::error::NotionError;
 
 const PREFERRED_FOLDER_TITLE: &str = "English";
@@ -11,12 +10,17 @@ pub struct SharedPage {
     pub is_inside_database: bool,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FolderEntryKind {
+    Page,
+    Database,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SharedDataSource {
+pub struct FolderEntry {
     pub id: String,
     pub title: String,
-    pub database_id: Option<String>,
-    pub parent_page_id: Option<String>,
+    pub kind: FolderEntryKind,
 }
 
 pub fn choose_folder(pages: &[SharedPage]) -> Result<&SharedPage, NotionError> {
@@ -47,23 +51,14 @@ pub fn choose_folder(pages: &[SharedPage]) -> Result<&SharedPage, NotionError> {
     }
 }
 
-pub fn find_child_page<'a>(
-    pages: &'a [SharedPage],
-    folder_id: &str,
+pub fn find_entry<'a>(
+    entries: &'a [FolderEntry],
+    kind: FolderEntryKind,
     title: &str,
-) -> Option<&'a SharedPage> {
-    pages
+) -> Option<&'a FolderEntry> {
+    entries
         .iter()
-        .find(|page| page.title == title && page.parent_page_id.as_deref() == Some(folder_id))
-}
-
-pub fn find_table(
-    sources: &[SharedDataSource],
-    table: Table,
-) -> impl Iterator<Item = &SharedDataSource> {
-    sources
-        .iter()
-        .filter(move |source| source.title == table.title())
+        .find(|entry| entry.kind == kind && entry.title == title)
 }
 
 #[cfg(test)]

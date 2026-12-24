@@ -1,7 +1,8 @@
 use super::domain::{
-    choose_folder, find_child_page, find_table, fingerprint, mistake_key, mistake_properties,
-    phrase_key, phrase_properties, profile_markdown, talk_key, talk_properties, ExportData,
-    NotionConnection, NotionStatus, NotionToken, ProfileSummary, Table, PROFILE_PAGE_TITLE,
+    choose_folder, find_entry, fingerprint, mistake_key, mistake_properties, phrase_key,
+    phrase_properties, profile_markdown, talk_key, talk_properties, ExportData, FolderEntry,
+    FolderEntryKind, NotionConnection, NotionStatus, NotionToken, ProfileSummary, Table,
+    PROFILE_PAGE_TITLE,
 };
 use super::error::NotionError;
 use super::ports::{Clock, ExportStore, NotionApi, SentRow, TokenStore};
@@ -39,6 +40,13 @@ struct Run {
     connection: NotionConnection,
     generation: u64,
     refused: bool,
+}
+
+struct RowPlace<'a> {
+    table: Table,
+    source: &'a str,
+    key: &'a str,
+    known: Option<&'a str>,
 }
 
 impl NotionService {
@@ -135,8 +143,9 @@ impl NotionService {
             return Err(NotionError::NotConnected);
         }
         if let Some(wake) = lock(&self.inner.wake).as_ref() {
-            if wake.send(()).is_ok() {
-                self.inner.is_syncing.store(true, Ordering::SeqCst);
+            self.inner.is_syncing.store(true, Ordering::SeqCst);
+            if wake.send(()).is_err() {
+                self.inner.is_syncing.store(false, Ordering::SeqCst);
             }
         }
         Ok(())
@@ -226,33 +235,41 @@ impl NotionService {
             .into_iter()
             .filter(|table| run.connection.source_id(*table).is_none())
             .collect();
-        if !missing.is_empty() {
-            let sources = self.inner.api.shared_data_sources(&run.token)?;
-            for table in missing {
-                self.check_current(run)?;
-                let id = match self.existing_table(run, &sources, table)? {
-                    Some(id) => id,
-                    None => self.inner.api.create_database(
-                        &run.token,
-                        &run.connection.folder_page_id,
-                        table.title(),
-                        &table.properties(run.connection.talks_source_id.as_deref()),
-                    )?,
-                };
-                run.connection.set_source_id(table, Some(id));
-                self.save_run_connection(run)?;
-            }
+        if missing.is_empty() && run.connection.profile_page_id.is_some() {
+            return Ok(());
+        }
+        let folder = run.connection.folder_page_id.clone();
+        let entries = self
+            .inner
+            .api
+            .folder_entries(&run.token, &folder)
+            .map_err(|error| match error {
+                NotionError::Gone => NotionError::NoSharedPage,
+                other => other,
+            })?;
+        for table in missing {
+            self.check_current(run)?;
+            let id = match self.existing_table(run, &entries, table)? {
+                Some(id) => id,
+                None => self.inner.api.create_database(
+                    &run.token,
+                    &folder,
+                    table.title(),
+                    &table.properties(run.connection.talks_source_id.as_deref()),
+                )?,
+            };
+            run.connection.set_source_id(table, Some(id));
+            self.save_run_connection(run)?;
         }
         if run.connection.profile_page_id.is_none() {
-            let pages = self.inner.api.shared_pages(&run.token)?;
-            let folder = &run.connection.folder_page_id;
             self.check_current(run)?;
-            let id = match find_child_page(&pages, folder, PROFILE_PAGE_TITLE) {
+            let id = match find_entry(&entries, FolderEntryKind::Page, PROFILE_PAGE_TITLE) {
                 Some(page) => page.id.clone(),
-                None => self
-                    .inner
-                    .api
-                    .create_child_page(&run.token, folder, PROFILE_PAGE_TITLE)?,
+                None => {
+                    self.inner
+                        .api
+                        .create_child_page(&run.token, &folder, PROFILE_PAGE_TITLE)?
+                }
             };
             run.connection.profile_page_id = Some(id);
             self.save_run_connection(run)?;
@@ -263,23 +280,13 @@ impl NotionService {
     fn existing_table(
         &self,
         run: &Run,
-        sources: &[super::domain::SharedDataSource],
+        entries: &[FolderEntry],
         table: Table,
     ) -> Result<Option<String>, NotionError> {
-        for source in find_table(sources, table) {
-            let parent = match (&source.parent_page_id, &source.database_id) {
-                (Some(parent), _) => Some(parent.clone()),
-                (None, Some(database_id)) => self
-                    .inner
-                    .api
-                    .database_parent_page(&run.token, database_id)?,
-                (None, None) => None,
-            };
-            if parent.as_ref() == Some(&run.connection.folder_page_id) {
-                return Ok(Some(source.id.clone()));
-            }
+        match find_entry(entries, FolderEntryKind::Database, table.title()) {
+            Some(database) => self.inner.api.data_source_of(&run.token, &database.id),
+            None => Ok(None),
         }
-        Ok(None)
     }
 
     fn send_rows(&self, run: &mut Run, data: &ExportData) -> Result<(), NotionError> {
@@ -354,17 +361,17 @@ impl NotionService {
             Some(row) => Some(row.page_id),
             None => self.inner.api.find_row(&run.token, source, key)?,
         };
-        let page_id = match known {
-            Some(page_id) => match self.inner.api.update_row(&run.token, &page_id, properties) {
-                Ok(()) => page_id,
-                Err(NotionError::Gone) => {
-                    self.write(run.generation, |store| store.forget_row(kind, key))?;
-                    self.check_current(run)?;
-                    self.inner.api.create_row(&run.token, source, properties)?
-                }
-                Err(error) => return Err(error),
-            },
-            None => self.inner.api.create_row(&run.token, source, properties)?,
+        let place = RowPlace {
+            table,
+            source,
+            key,
+            known: known.as_deref(),
+        };
+        let page_id = match self.deliver_row(run, &place, properties) {
+            Err(NotionError::Gone | NotionError::Rejected) if links_to_talk(properties) => {
+                self.deliver_row(run, &place, &without_talk_link(properties))?
+            }
+            delivered => delivered?,
         };
         let row = SentRow {
             page_id: page_id.clone(),
@@ -372,6 +379,30 @@ impl NotionService {
         };
         self.write(run.generation, |store| store.save_row(kind, key, &row))?;
         Ok(page_id)
+    }
+
+    fn deliver_row(
+        &self,
+        run: &Run,
+        place: &RowPlace<'_>,
+        properties: &Value,
+    ) -> Result<String, NotionError> {
+        self.check_current(run)?;
+        if let Some(page_id) = place.known {
+            match self.inner.api.update_row(&run.token, page_id, properties) {
+                Ok(()) => return Ok(page_id.to_owned()),
+                Err(NotionError::Gone) => {
+                    self.write(run.generation, |store| {
+                        store.forget_row(place.table.row_kind(), place.key)
+                    })?;
+                    self.check_current(run)?;
+                }
+                Err(error) => return Err(error),
+            }
+        }
+        self.inner
+            .api
+            .create_row(&run.token, place.source, properties)
     }
 
     fn send_profile(&self, run: &mut Run, profile: &ProfileSummary) -> Result<(), NotionError> {
@@ -409,6 +440,20 @@ impl NotionService {
             Err(error) => Err(error),
         }
     }
+}
+
+fn links_to_talk(properties: &Value) -> bool {
+    properties["Talk"]["relation"]
+        .as_array()
+        .is_some_and(|pages| !pages.is_empty())
+}
+
+fn without_talk_link(properties: &Value) -> Value {
+    let mut unlinked = properties.clone();
+    if let Some(columns) = unlinked.as_object_mut() {
+        columns.remove("Talk");
+    }
+    unlinked
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {

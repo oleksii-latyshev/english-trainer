@@ -1,5 +1,5 @@
 use super::domain::{
-    ExportData, NotionConnection, NotionToken, ProfileSummary, SharedDataSource, SharedPage,
+    ExportData, FolderEntry, NotionConnection, NotionToken, ProfileSummary, SharedPage,
 };
 use super::error::NotionError;
 use serde_json::Value;
@@ -13,11 +13,12 @@ pub trait TokenStore: Send + Sync {
 pub trait NotionApi: Send + Sync {
     fn workspace_name(&self, token: &NotionToken) -> Result<String, NotionError>;
     fn shared_pages(&self, token: &NotionToken) -> Result<Vec<SharedPage>, NotionError>;
-    fn shared_data_sources(
+    fn folder_entries(
         &self,
         token: &NotionToken,
-    ) -> Result<Vec<SharedDataSource>, NotionError>;
-    fn database_parent_page(
+        folder_id: &str,
+    ) -> Result<Vec<FolderEntry>, NotionError>;
+    fn data_source_of(
         &self,
         token: &NotionToken,
         database_id: &str,
